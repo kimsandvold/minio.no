@@ -28,6 +28,8 @@ interface Props {
   /** Designets Firestore-id. Påkrevd for type 'byggeplan'. */
   designId?: string
   onClose: () => void
+  /** Åpner kode-feltet (byggeplan bestilt mot faktura – koden er sendt på e-post). */
+  onSkrivKode?: () => void
 }
 
 const TITLER: Record<ForesporselType, { tittel: string; ingress: string; ikon: string }> = {
@@ -50,6 +52,7 @@ const TITLER: Record<ForesporselType, { tittel: string; ingress: string; ikon: s
 
 export default function ForesporselModal(props: Props) {
   const t = TITLER[props.type]
+  const [kundeVarslet, setKundeVarslet] = useState(true)
   const [melding, setMelding] = useState('')
   /*
    * Byggeplanen faktureres, og da holder det ikke med e-posten Google gir oss:
@@ -95,6 +98,7 @@ export default function ForesporselModal(props: Props) {
           arealM2: props.arealTekst ? parseFloat(props.arealTekst.replace(',', '.')) || null : null,
           estimatKr: props.estimatKr,
         })
+        setKundeVarslet(res.kundeVarslet !== false)
         setStatus(res.ok ? 'ok' : 'feil')
         return
       }
@@ -132,17 +136,28 @@ export default function ForesporselModal(props: Props) {
         {status === 'ok' ? (
           <Sent>
             <SentIcon><Icon name="faCircleCheck" /></SentIcon>
-            <h3>Forespørsel sendt</h3>
+            <h3>{props.type === 'byggeplan' ? 'Bestilling mottatt' : 'Forespørsel sendt'}</h3>
             {props.type === 'byggeplan' ? (
-              <p>
-                Takk! Vi sender tilgangskoden for «{props.designNavn}» til{' '}
-                <strong>{props.userEmail}</strong>, og faktura i en egen e-post etterpå. Skriv inn
-                koden her i designverktøyet for å låse opp planen.
-              </p>
+              kundeVarslet ? (
+                <p>
+                  Takk! Tilgangskoden for «{props.designNavn}» er sendt til{' '}
+                  <strong>{props.userEmail}</strong>. Klikk lenken i e-posten, eller skriv inn koden her.
+                  Faktura kommer i en egen e-post.
+                </p>
+              ) : (
+                <p>
+                  Takk! Vi har mottatt bestillingen og sender tilgangskoden for «{props.designNavn}» til{' '}
+                  <strong>{props.userEmail}</strong> så snart som mulig, og faktura i en egen e-post.
+                </p>
+              )
             ) : (
               <p>Takk! Vi har fått «{props.designNavn}» med alle mål og materialer, og tar kontakt på <strong>{props.userEmail}</strong> med et uforpliktende tilbud.</p>
             )}
-            <Primary onClick={props.onClose}>Lukk</Primary>
+            {props.type === 'byggeplan' && kundeVarslet && props.onSkrivKode ? (
+              <Primary onClick={props.onSkrivKode}>Skriv inn koden</Primary>
+            ) : (
+              <Primary onClick={props.onClose}>Lukk</Primary>
+            )}
           </Sent>
         ) : (
           <>
@@ -242,80 +257,79 @@ const Overlay = styled.div`
   position: fixed;
   inset: 0;
   z-index: 2300;
-  background: rgba(10, 11, 14, 0.62);
-  backdrop-filter: blur(4px);
+  background: rgba(20, 24, 32, 0.38);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   display: grid;
   place-items: center;
-  padding: 1.5rem;
+  padding: 1.25rem;
 `
 
 const Box = styled.div`
   position: relative;
   width: 100%;
-  max-width: 440px;
+  max-width: 460px;
   max-height: 90vh;
   overflow-y: auto;
-  padding: 1.9rem 1.75rem 1.6rem;
-  background: #1b1e24;
-  color: #e7eaef;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  padding: 2rem 1.75rem 1.6rem;
+  background: #fff;
+  color: #1f2329;
+  border-radius: 26px;
+  box-shadow: 0 2px 6px rgba(16, 24, 40, 0.06), 0 40px 90px -20px rgba(16, 24, 40, 0.4);
 
-  h3 { margin: 0 0 0.4rem; font-size: 1.2rem; font-weight: 700; color: #fff; }
-  .ingress { margin: 0 0 1.1rem; font-size: 0.85rem; color: #979fa9; line-height: 1.55; }
+  h3 { margin: 0 0 0.4rem; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; color: #1f2329; }
+  .ingress { margin: 0 0 1.2rem; font-size: 0.87rem; color: #6b7280; line-height: 1.55; }
 `
 
 const Close = styled.button`
   position: absolute;
-  top: 0.75rem;
-  right: 0.75rem;
-  width: 32px;
-  height: 32px;
+  top: 0.9rem;
+  right: 0.9rem;
+  width: 34px;
+  height: 34px;
   display: grid;
   place-items: center;
-  background: rgba(255, 255, 255, 0.05);
+  background: #f1f2f5;
   border: none;
-  border-radius: 8px;
-  color: #ccd2d9;
+  border-radius: 50%;
+  color: #3a3f47;
   cursor: pointer;
-  &:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+  &:hover { background: #e5e7eb; }
 `
 
 const IconTop = styled.div`
-  width: 46px;
-  height: 46px;
-  margin-bottom: 0.85rem;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 0.9rem;
   display: grid;
   place-items: center;
-  border-radius: 12px;
-  background: rgba(91, 99, 196, 0.20);
-  color: #b9bff0;
-  font-size: 1.1rem;
+  border-radius: 16px;
+  background: #fdeee6;
+  color: #bf4b1c;
+  font-size: 1.15rem;
 `
 
 const Card = styled.div`
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
-  padding: 0.85rem 0.95rem;
-  margin-bottom: 1.1rem;
-  background: rgba(255, 255, 255, 0.03);
+  border-radius: 16px;
+  padding: 0.95rem 1rem;
+  margin-bottom: 1.2rem;
+  background: #f5f6f8;
 `
 
 const CardHead = styled.div`
   display: flex;
   flex-direction: column;
   gap: 0.1rem;
-  padding-bottom: 0.6rem;
-  margin-bottom: 0.6rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  span { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; color: #838b95; }
-  b { font-size: 1rem; font-weight: 700; color: #fff; }
+  padding-bottom: 0.65rem;
+  margin-bottom: 0.65rem;
+  border-bottom: 1px solid rgba(20, 24, 32, 0.08);
+  span { font-size: 0.74rem; font-weight: 500; color: #6b7280; }
+  b { font-size: 1rem; font-weight: 600; color: #1f2329; }
 `
 
 const Rows = styled.div`
   display: grid;
-  gap: 0.3rem;
+  gap: 0.35rem;
 `
 
 const Row = styled.div`
@@ -323,41 +337,43 @@ const Row = styled.div`
   align-items: baseline;
   justify-content: space-between;
   gap: 0.75rem;
-  em { font-style: normal; font-size: 0.78rem; color: #838b95; }
-  span { font-size: 0.85rem; font-weight: 600; color: #e7eaef; font-variant-numeric: tabular-nums; }
+  em { font-style: normal; font-size: 0.8rem; color: #6b7280; }
+  span { font-size: 0.86rem; font-weight: 600; color: #1f2329; font-variant-numeric: tabular-nums; }
 `
 
 const Spec = styled.div`
   margin-top: 0.7rem;
-  padding-top: 0.6rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: 0.74rem;
-  color: #838b95;
-  line-height: 1.45;
+  padding-top: 0.65rem;
+  border-top: 1px solid rgba(20, 24, 32, 0.08);
+  font-size: 0.75rem;
+  color: #6b7280;
+  line-height: 1.5;
 `
 
 const Label = styled.label`
   display: block;
   margin-bottom: 0.4rem;
   font-size: 0.82rem;
-  font-weight: 700;
-  color: #e7eaef;
-  span { font-weight: 400; color: #838b95; }
+  font-weight: 600;
+  color: #1f2329;
+  span { font-weight: 400; color: #6b7280; }
 `
 
 const Felt = styled.input`
   width: 100%;
-  padding: 0.7rem 0.8rem;
-  margin-bottom: 0.7rem;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 9px;
-  color: #e7eaef;
+  height: 46px;
+  padding: 0 0.85rem;
+  margin-bottom: 0.75rem;
+  background: #fff;
+  border: 1px solid rgba(20, 24, 32, 0.15);
+  border-radius: 12px;
+  color: #1f2329;
   font-family: inherit;
-  font-size: 0.9rem;
-
-  &::placeholder { color: #6c757e; }
-  &:focus { outline: 2px solid #e0895f; outline-offset: 1px; }
+  font-size: 0.92rem;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  &::placeholder { color: #9ca3af; }
+  &:focus { border-color: #bf4b1c; box-shadow: 0 0 0 3px rgba(191, 75, 28, 0.2); }
 `
 
 const Rad2 = styled.div`
@@ -369,52 +385,52 @@ const Rad2 = styled.div`
 const Textarea = styled.textarea`
   width: 100%;
   resize: vertical;
-  padding: 0.7rem 0.8rem;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.04);
-  color: #fff;
-  font-size: 0.9rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 12px;
+  border: 1px solid rgba(20, 24, 32, 0.15);
+  background: #fff;
+  color: #1f2329;
+  font-size: 0.92rem;
   font-family: inherit;
   line-height: 1.5;
   outline: none;
-  &:focus { border-color: #7880dc; background: rgba(255, 255, 255, 0.06); }
-  &::placeholder { color: #626a74; }
+  transition: border-color 0.15s, box-shadow 0.15s;
+  &:focus { border-color: #bf4b1c; box-shadow: 0 0 0 3px rgba(191, 75, 28, 0.2); }
+  &::placeholder { color: #9ca3af; }
 `
 
 const Samtykke = styled.div`
   display: flex;
-  gap: 0.6rem;
+  gap: 0.65rem;
   align-items: flex-start;
   margin: 0 0 0.9rem;
-  padding: 0.75rem 0.85rem;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 10px;
+  padding: 0.8rem 0.9rem;
+  background: #f5f6f8;
+  border-radius: 14px;
 
   input {
     flex: none;
-    width: 17px;
-    height: 17px;
-    margin: 0.12rem 0 0;
-    accent-color: #e0895f;
+    width: 18px;
+    height: 18px;
+    margin: 0.1rem 0 0;
+    accent-color: #bf4b1c;
     cursor: pointer;
   }
 
   label {
-    font-size: 0.78rem;
+    font-size: 0.79rem;
     line-height: 1.5;
-    color: #b9c0c8;
+    color: #3a3f47;
     cursor: pointer;
   }
 
-  strong { color: #e7eaef; }
+  strong { color: #1f2329; }
 `
 
 const Feil = styled.p`
   margin: 0.7rem 0 0;
   font-size: 0.8rem;
-  color: #e8756b;
+  color: #b23b2e;
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -422,46 +438,48 @@ const Feil = styled.p`
 
 const Primary = styled.button`
   width: 100%;
+  height: 52px;
   margin-top: 1rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.55rem;
-  padding: 0.9rem;
   border: none;
-  border-radius: 12px;
+  border-radius: 16px;
   font-size: 0.95rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
-  color: #16181d;
-  background: #f7f8fa;
-  transition: background 0.15s;
-  &:hover:not(:disabled) { background: #fff; }
+  color: #fff;
+  background: #bf4b1c;
+  box-shadow: 0 8px 20px -8px rgba(191, 75, 28, 0.7);
+  transition: background 0.15s, transform 0.1s;
+  &:hover:not(:disabled) { background: #a23f17; }
+  &:active:not(:disabled) { transform: scale(0.985); }
   &:disabled { opacity: 0.7; cursor: default; }
 `
 
 const Hint = styled.p`
-  margin: 0.7rem 0 0;
-  font-size: 0.74rem;
-  color: #626a74;
+  margin: 0.75rem 0 0;
+  font-size: 0.75rem;
+  color: #9ca3af;
   text-align: center;
 `
 
 const Sent = styled.div`
   text-align: center;
   padding: 0.5rem 0;
-  p { font-size: 0.88rem; color: #979fa9; line-height: 1.6; margin: 0 0 1.2rem; }
-  strong { color: #e7eaef; }
+  p { font-size: 0.9rem; color: #6b7280; line-height: 1.6; margin: 0 0 1.2rem; }
+  strong { color: #1f2329; }
 `
 
 const SentIcon = styled.div`
-  width: 56px;
-  height: 56px;
+  width: 60px;
+  height: 60px;
   margin: 0.5rem auto 1rem;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.16);
-  color: #1a1d21;
+  background: #e6f0e8;
+  color: #3f7d52;
   font-size: 1.6rem;
 `

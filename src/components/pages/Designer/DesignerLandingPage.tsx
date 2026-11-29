@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
 import styled from 'styled-components'
 import { Link } from 'react-router-dom'
 import Navbar from '../../layout/Navbar'
@@ -9,6 +9,9 @@ import { useSEO } from '../../../hooks/useSEO'
 import { Eyebrow, Hode, Ingress, Knapp, Reveal, Seksjon, SideHode, Tittel, Wrap } from '../../editorial'
 import { TEMPLATES, KOMMER_SNART } from '../../../designer/registry'
 import type { ProductTemplate } from '../../../designer/types'
+import { hentPubliserteFerdigDesign } from '../../../services/ferdigDesignService'
+import type { FerdigDesign } from '../../../types/ferdigDesign'
+import FerdigDesignKort from '../FerdigeDesign/FerdigDesignKort'
 
 /* ── Data ─────────────────────────────────────────────────────────────── */
 
@@ -39,6 +42,8 @@ const FILTRE: Array<{ id: Filter; navn: string; passer: (t: ProductTemplate) => 
 ]
 
 const GRATIS = TEMPLATES.filter((t) => t.gratis)
+// Gratis i enkel variant (f.eks. én enkel plantekasse), betalt når den blir avansert.
+const DELVIS_GRATIS = TEMPLATES.filter((t) => !t.gratis && t.gratisNar)
 const BETALTE = TEMPLATES.filter((t) => !t.gratis)
 const LAVESTE_PLANPRIS = BETALTE.length ? Math.min(...BETALTE.map((t) => t.fraPris)) : null
 const kr = (n: number) => `${n.toLocaleString('nb-NO')} kr`
@@ -124,6 +129,9 @@ const JSONLD = [
 
 export default function DesignerLandingPage() {
   const [filter, setFilter] = useState<Filter>('alle')
+  // Ferdige design fra butikken – seksjonen vises bare når noe er publisert.
+  const [ferdige, setFerdige] = useState<FerdigDesign[]>([])
+  useEffect(() => { hentPubliserteFerdigDesign().then(setFerdige).catch(() => setFerdige([])) }, [])
 
   useSEO({
     title: 'Designverktøy – tegn uteprosjektet ditt i 3D | Minio',
@@ -213,7 +221,7 @@ export default function DesignerLandingPage() {
                           ? <img src={t.bilde} alt={`${t.navn} tegnet i Minios 3D-designverktøy`} loading="lazy" />
                           : <Icon name={t.ikon} />}
                         <Pris $gratis={t.gratis}>
-                          {t.gratis ? 'Gratis byggeplan' : `Plan fra ${kr(t.fraPris)}`}
+                          {t.gratis ? 'Gratis byggeplan' : t.gratisNar ? `Enkel gratis · avansert ${kr(t.fraPris)}` : `Plan fra ${kr(t.fraPris)}`}
                         </Pris>
                       </Render>
                       <ModellTekst>
@@ -244,10 +252,43 @@ export default function DesignerLandingPage() {
 
               <Fotnote>
                 Alle modeller er gratis å tegne. Byggeplanen kjøper du først når du er fornøyd
-                {GRATIS.length > 0 && <> – for {listeNavn(GRATIS.map((t) => t.navn.toLowerCase()))} er også planen gratis</>}.
+                {GRATIS.length > 0 && <> – for {listeNavn(GRATIS.map((t) => t.navn.toLowerCase()))} er også planen gratis</>}
+                {DELVIS_GRATIS.length > 0 && <>{GRATIS.length > 0 ? ', og' : ' –'} for en enkel {listeNavn(DELVIS_GRATIS.map((t) => t.navn.toLowerCase()))} er planen gratis</>}.
               </Fotnote>
             </Wrap>
           </Seksjon>
+
+          {/* ── Ferdige design (butikken) ── */}
+          {ferdige.length > 0 && (
+            <Seksjon $flate="surface">
+              <Wrap>
+                <Reveal>
+                  <Hode>
+                    <div>
+                      <Eyebrow>Ferdige byggeplaner</Eyebrow>
+                      <Tittel>Eller start fra noe ferdig.</Tittel>
+                    </div>
+                    <Ingress>
+                      Kjøp en ferdig byggeplan som PDF – tegninger, kappliste og materialliste. Du bygger
+                      selv; materialer er ikke inkludert. Eller åpne designet og tilpass det i 3D.
+                    </Ingress>
+                  </Hode>
+                </Reveal>
+                <FerdigGrid>
+                  {ferdige.slice(0, 6).map((f, i) => (
+                    <Reveal key={f.id} forsinkelse={(i % 3) * 70}>
+                      <FerdigDesignKort f={f} />
+                    </Reveal>
+                  ))}
+                </FerdigGrid>
+                {ferdige.length > 3 && (
+                  <FerdigLenke>
+                    <Knapp to="/ferdige-design">Se alle byggeplaner <Icon name="faArrowRight" /></Knapp>
+                  </FerdigLenke>
+                )}
+              </Wrap>
+            </Seksjon>
+          )}
 
           {/* ── Slik fungerer det ── */}
           <Seksjon $flate="surface">
@@ -881,4 +922,17 @@ const Avslutning = styled.div`
     flex-direction: column;
     align-items: flex-start;
   }
+`
+
+const FerdigGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.5rem;
+  @media (max-width: 640px) { grid-template-columns: 1fr; }
+`
+
+const FerdigLenke = styled.div`
+  display: flex;
+  justify-content: center;
+  margin-top: 2.5rem;
 `

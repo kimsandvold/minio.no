@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Bom, BomLine, BuildOptions, Byggeregler, DesignConfig, ProductTemplate, Tegning2D } from '../types'
 import type { Beregningsgrunnlag, KapplisteDelPlan, MonteringSteg } from '../plan-typer'
 import { TRESLAG, treslagValg, fargeValg } from '../materials'
@@ -51,6 +52,8 @@ export interface PlantekasseConfig {
   topplist: boolean
   topplistOverheng: number // cm
   espalier: boolean
+  /** Tverrstag i toppen + mellomstolper (av som standard – trengs bare i høye/lange kasser). */
+  tverrstag: boolean
   espalierHoyde: number // cm over kassen
   foring: string // 'fiberduk' | 'plast' | 'ingen'
   [key: string]: DesignConfig[string]
@@ -64,8 +67,13 @@ const DUK = 0.0008
 const K0 = 0.5 // hviletrykkskoeffisient
 const GAMMA_JORD = 15 // kN/m³ – fuktig plantejord, konservativt
 const ESP_STOLPE = 0.048
-const ESP_SPILE_T = 0.028
-const ESP_SPILE_B = 0.048
+// Espalierspiler 11 × 36 mm (tynne, lette lister – som kjøpt espalierlekt).
+const ESP_SPILE_T = 0.011
+const ESP_SPILE_B = 0.036
+/** Rutenett i espalieret (senteravstand mellom spilene). */
+const ESP_RUTE = 0.2
+/** Korteste vegg som får espalier. */
+const ESP_MIN_VEGG = 0.2
 
 const BORD_DIMS: Record<string, { label: string; t: number; h: number; pris: string }> = {
   '21x98': { label: '21 × 98 mm', t: 21, h: 98, pris: 'bord-21x98' },
@@ -222,7 +230,8 @@ function geo(c: PlantekasseConfig): Geo {
   const k = kanter(v)
   const r = rader(cm(c.hoyde), bh)
   const benY = Math.max(0, cm(c.ben))
-  const bunn = Boolean(c.bunn) || benY > 0
+  // Alle plantekasser har bunn med dreneringsspalter (bunnbord på bunnlister).
+  const bunn = true
   const kapp = c.hjorne !== 'stolpe'
   const sd = stolpeAv(c)
   // Mellomstolper: 48×48 for hjørnebord-varianten, ellers valgt stolpe.
@@ -244,7 +253,11 @@ function geo(c: PlantekasseConfig): Geo {
     return Array.from({ length: n - 1 }, (_, i) => a + ((i + 1) * (bb - a)) / n)
   }
 
-  let s = Lmax
+  // Uten tverrstag finnes ingen mellomstolper heller: en mellomstolpe uten
+  // stag i toppen er ikke forankret og tar ikke jordtrykket. Veggbordene
+  // spenner da hele veggen mellom hjørnene – det kontrolleres under.
+  const medStag = Boolean(c.tverrstag)
+  let s = medStag ? Lmax : 1e6
   let stolper: Stolpe[] = []
   let stag: Stag[] = []
   let st: Statikk | undefined
@@ -322,7 +335,7 @@ function geo(c: PlantekasseConfig): Geo {
     }
 
     // Kontroller: største faktiske bordspenn mellom stolpene langs veggene.
-    const spennVegg = Math.min(Lmax, s)
+    const spennVegg = medStag ? Math.min(Lmax, s) : Math.max(...k.map((kk) => kk.L))
     const vegg = { ...kontrollerBjelke(bordTv, veggInput(spennVegg)), navn: 'Veggbord (nederste rad)' }
     const harMid = stolper.some((p) => p.mid)
     const stTv = tverrsnitt(Math.round(pMid * 1000), Math.round(pMid * 1000), 1, 'C24', kapp ? 'stolpe-48x48' : sd.pris)
@@ -361,9 +374,10 @@ function geo(c: PlantekasseConfig): Geo {
       meld.push(`Med ben bærer bunnbordene all jorda: ${f0(jordDybde * 100)} cm jord tåler maks ca. ${f0((maks + LIST + 2 * t) * 100)} cm utvendig ${erL(c) ? 'armbredde' : 'dybde'} med ${b.label}. Reduser dybden/høyden, velg tykkere bord eller sett kassen uten ben på bakken.`)
     }
     if (ben && !ben.ok) meld.push('Beina er for svake for jordvekten – reduser benhøyden eller velg kraftigere stolpe.')
+    if (!medStag && !vegg.ok) meld.push(`Uten tverrstag spenner veggbordene ${f0(spennVegg * 100)} cm mellom hjørnene, men ${b.label} med ${f0(jordDybde * 100)} cm jord tåler maks ca. ${f0(Lmax * 100)} cm. Gjør kassen kortere/lavere, velg tykkere bord – eller slå på «Tverrstag og mellomstolper».`)
     st = { maksSpenn: Lmax, spennVegg, vegg, stolpe, bunnbord, bunnlist, ben, listH, ok: okAlle, melding: meld }
     // Ikke OK pga. stolpe eller bunnlist → tettere stolper.
-    if ((stolpe && !stolpe.ok) || (bunnlist && !bunnlist.ok)) {
+    if (medStag && ((stolpe && !stolpe.ok) || (bunnlist && !bunnlist.ok))) {
       s = s * 0.8
       continue
     }
@@ -615,11 +629,46 @@ function konstruer(c: PlantekasseConfig): { staver: Stav[]; g: Geo } {
     }
   }
 
+  // Espalierstolpenes posisjoner langs hver espaliervegg (brukes av både
+  // topplisten – utsparinger – og selve espalieret).
+  /**
+   * `pos` = stolpesentre langs veggen, `ut` = ekstra avstand utover fra veggen
+   * (distanseklosser når en midtstolpe på en kort vegg ellers ville kollidert
+   * med hjørnebordene). Alle vegger fra 20 cm får espalier.
+   */
+  const espStolper = (ki: number): { pos: number[]; ut: number } | null => {
+    const kk = k[ki]
+    // Avstand fra hjørnene: fri for hjørnebord, og ved innvendig hjørne fri for
+    // naboveggen; der to espaliervegger møtes, fri for nabogitteret.
+    const innsett = (vert: number, annen: number) => {
+      let i0 = (kapp ? bh + t : 0) + 0.03
+      if (!konveks(k, vert)) i0 = (kapp ? bh + t : 0) + ESP_STOLPE + t + 0.02
+      else if (g.espKanter.includes(annen)) i0 = Math.max(i0, 2 * ESP_SPILE_T + 0.04)
+      return i0
+    }
+    const in0 = innsett(ki, (ki - 1 + N) % N)
+    const in1 = innsett((ki + 1) % N, (ki + 1) % N)
+    const span = kk.L - in0 - in1 - ESP_STOLPE
+    if (kk.L < ESP_MIN_VEGG) return null
+    if (span >= 0.02) {
+      const nSt = Math.max(2, Math.ceil(span / 1.2 - 1e-9) + 1)
+      return { pos: Array.from({ length: nSt }, (_, i) => in0 + ESP_STOLPE / 2 + (i * span) / (nSt - 1)), ut: 0 }
+    }
+    // Kort vegg: én stolpe midt på. Treffer den hjørnebordene, står den
+    // utenpå dem på distanseklosser (hjørnebordets tykkelse).
+    const midt = kk.L / 2
+    const hjBord = kapp ? bh + t : 0
+    const kolliderer = kapp && (midt - ESP_STOLPE / 2 < hjBord || midt + ESP_STOLPE / 2 > kk.L - hjBord)
+    return { pos: [midt], ut: kolliderer ? t : 0 }
+  }
+
   // ── Topplist (gjæret 45°) ──
   if (c.topplist) {
     const ovMaks = bh - t - 0.01
     const ovStd = Math.min(ovMaks, Math.max(0, cm(c.topplistOverheng)))
-    const ov = k.map((kk) => (g.espKanter.includes(kk.i) ? 0 : ovStd))
+    // Likt utheng hele veien rundt. Langs espalieret får topplisten i stedet
+    // utsparinger der stolpene går opp (stikksag), så kanten ser lik ut overalt.
+    const ov = k.map(() => ovStd)
     const ytre = (kk: Kant) => -ov[kk.i] // innover-koordinat for ytterkant
     const indre = (kk: Kant) => bh - ov[kk.i]
     k.forEach((kk) => {
@@ -631,51 +680,66 @@ function konstruer(c: PlantekasseConfig): { staver: Stav[]; g: Geo } {
       const sSlutt = (n: number) => (konveks(k, kB.i) ? kk.L + ov[kB.i] - ov[kk.i] - n : kk.L - ov[kB.i] + ov[kk.i] + n)
       const n0 = ytre(kk)
       const n1 = indre(kk)
-      const geom = langsKant(kk, 0, 0, n0, n1, topY, topY + t, (_y, n) => sStart(n), (_y, n) => sSlutt(n))
+      const stolperHer = g.espKanter.includes(kk.i) && ov[kk.i] > 0.001 ? espStolper(kk.i)?.pos ?? null : null
+      let geom: THREE.BufferGeometry
+      if (stolperHer) {
+        // Utsparinger: hoveddelen fra vegglinja og inn, pluss uthengsstrimler
+        // mellom stolpene (samme bord – bare modellert i biter).
+        const deler = [langsKant(kk, 0, 0, 0, n1, topY, topY + t, (_y, n) => sStart(n), (_y, n) => sSlutt(n))]
+        const luft = 0.002
+        const kutt = stolperHer.map((sp) => [sp - ESP_STOLPE / 2 - luft, sp + ESP_STOLPE / 2 + luft] as const)
+        const grenser: Array<[((n: number) => number) | number, ((n: number) => number) | number]> = []
+        let fra: ((n: number) => number) | number = sStart
+        for (const [a0, a1] of kutt) { grenser.push([fra, a0]); fra = a1 }
+        grenser.push([fra, sSlutt])
+        for (const [a, bb] of grenser) {
+          const fa = typeof a === 'number' ? () => a : (_y: number, n: number) => a(n)
+          const fb = typeof bb === 'number' ? () => bb : (_y: number, n: number) => bb(n)
+          deler.push(langsKant(kk, 0, 0, n0, 0, topY, topY + t, fa, fb))
+        }
+        geom = mergeGeometries(deler.map((d) => (d.index ? d.toNonIndexed() : d)), false) ?? deler[0]
+      } else {
+        geom = langsKant(kk, 0, 0, n0, n1, topY, topY + t, (_y, n) => sStart(n), (_y, n) => sSlutt(n))
+      }
       const lengde = Math.max(sSlutt(n0), sSlutt(n1)) - Math.min(sStart(n0), sStart(n1))
-      add({ navn: 'Topplist', profil: bordP, pris: b.pris, lengdeMm: lengde * 1000, endeA: ende(45, 'gjaering'), endeB: ende(45, 'gjaering'), merknad: ov[kk.i] > 0 ? `Ligger flatt, ${f0(ov[kk.i] * 1000)} mm utheng. Gjæres 45° og limes i skjøtene.` : 'Ligger flatt, flukter med veggen mot espalieret. Gjæres 45°.', part: 'topplist', pid: `topplist-${kk.i}`, geom, explode: new THREE.Vector3(0, 0.35, 0), kategori: 'kledning' })
+      add({ navn: 'Topplist', profil: bordP, pris: b.pris, lengdeMm: lengde * 1000, endeA: ende(45, 'gjaering'), endeB: ende(45, 'gjaering'), merknad: stolperHer ? `Ligger flatt, ${f0(ov[kk.i] * 1000)} mm utheng. ${stolperHer.length} utsparinger ${f0(ESP_STOLPE * 1000 + 4)} × ${f0(ov[kk.i] * 1000)} mm for espalierstolpene (stikksag). Gjæres 45°.` : `Ligger flatt, ${f0(ov[kk.i] * 1000)} mm utheng. Gjæres 45° og limes i skjøtene.`, part: 'topplist', pid: `topplist-${kk.i}`, geom, explode: new THREE.Vector3(0, 0.35, 0), kategori: 'kledning' })
     })
   }
 
   // ── Espalier ──
   if (g.espKanter.length) {
-    const eh = cm(Math.max(40, Math.min(200, Number(c.espalierHoyde) || 100)))
+    const eh = cm(Math.max(20, Math.min(200, Number(c.espalierHoyde) || 100)))
     const yTopKasse = topY + (c.topplist ? t : 0)
     const yTopp = topY + eh
     g.espKanter.forEach((ki) => {
       const kk = k[ki]
-      // Avstand fra hjørnene: fri for hjørnebord, og ved innvendig hjørne fri for
-      // naboveggen; der to espaliervegger møtes, fri for nabogitteret.
-      const innsett = (vert: number, annen: number) => {
-        let i0 = (kapp ? bh + t : 0) + 0.03
-        if (!konveks(k, vert)) i0 = (kapp ? bh + t : 0) + ESP_STOLPE + t + 0.02
-        else if (g.espKanter.includes(annen)) i0 = Math.max(i0, 2 * ESP_SPILE_T + 0.04)
-        return i0
-      }
-      const in0 = innsett(ki, (ki - 1 + N) % N)
-      const in1 = innsett((ki + 1) % N, (ki + 1) % N)
-      const span = kk.L - in0 - in1 - ESP_STOLPE
-      if (span < 0.25) return
-      const inset = in0
-      const nSt = Math.max(2, Math.ceil(span / 1.2 - 1e-9) + 1)
-      const sPos = Array.from({ length: nSt }, (_, i) => inset + ESP_STOLPE / 2 + (i * span) / (nSt - 1))
+      const esp = espStolper(ki)
+      if (!esp) return
+      const sPos = esp.pos
+      const ut = esp.ut
       // Stolper utenpå veggen (innover ∈ [−48, 0]) fra bakken til toppen.
       sPos.forEach((sp, i) => {
-        add({ navn: 'Espalierstolpe', profil: prof(48, 48), pris: 'stolpe-48x48', lengdeMm: yTopp * 1000, endeA: ende(0), endeB: ende(0), merknad: 'Skrus utenpå veggen med 2 skruer per bordrad.', part: 'espalier', pid: `esp-st-${ki}-${i}`, geom: langsKant(kk, sp - ESP_STOLPE / 2, sp + ESP_STOLPE / 2, -ESP_STOLPE, 0, 0, yTopp), darken: 0.85, explode: new THREE.Vector3(-kk.inn[0] * 0.3, 0.2, -kk.inn[1] * 0.3), kategori: 'konstruksjon' })
+        add({ navn: 'Espalierstolpe', profil: prof(48, 48), pris: 'stolpe-48x48', lengdeMm: yTopp * 1000, endeA: ende(0), endeB: ende(0), merknad: ut > 0 ? `Skrus utenpå veggen på distanseklosser (${f0(ut * 1000)} mm, samme som hjørnebordene) med 2 skruer per bordrad.` : 'Skrus utenpå veggen med 2 skruer per bordrad.', part: 'espalier', pid: `esp-st-${ki}-${i}`, geom: langsKant(kk, sp - ESP_STOLPE / 2, sp + ESP_STOLPE / 2, -ESP_STOLPE - ut, -ut, 0, yTopp), darken: 0.85, explode: new THREE.Vector3(-kk.inn[0] * 0.3, 0.2, -kk.inn[1] * 0.3), kategori: 'konstruksjon' })
       })
       // Loddrette spiler (mot kassen) og vannrette spiler (innerst), over topplisten.
-      const s0 = sPos[0] - ESP_STOLPE / 2
-      const s1 = sPos[sPos.length - 1] + ESP_STOLPE / 2
+      // Spilene går helt ut til kassens ytterkant (utenpå hjørnebordene) – stolpene
+      // står der de står. Der to espalier møtes i et utvendig hjørne, går det
+      // forrige gjennom og dette butter mot det; i innvendig hjørne stopper
+      // spilene mot naboveggen.
+      const kantUt = kapp ? t : 0
+      const forrigeHar = g.espKanter.includes((ki - 1 + N) % N)
+      const s0 = !konveks(k, ki) ? t + 0.005 : forrigeHar ? 2 * ESP_SPILE_T : -kantUt
+      const s1 = !konveks(k, (ki + 1) % N) ? kk.L - t - 0.005 : kk.L + kantUt
       const yS0 = yTopKasse + 0.005
-      const nV = Math.max(2, Math.round((s1 - s0 - ESP_SPILE_B) / 0.2) + 1)
+      const nV = Math.max(2, Math.round((s1 - s0 - ESP_SPILE_B) / ESP_RUTE) + 1)
       for (let i = 0; i < nV; i++) {
         const sc = s0 + ESP_SPILE_B / 2 + (i * (s1 - s0 - ESP_SPILE_B)) / (nV - 1)
-        add({ navn: 'Espalierspile, loddrett', profil: prof(28, 48), pris: 'espalier-28x48', lengdeMm: (yTopp - yS0) * 1000, endeA: ende(0), endeB: ende(0), part: 'espalier', pid: `esp-v-${ki}-${i}`, geom: langsKant(kk, sc - ESP_SPILE_B / 2, sc + ESP_SPILE_B / 2, 0, ESP_SPILE_T, yS0, yTopp), explode: new THREE.Vector3(0, 0.3, 0), kategori: 'kledning' })
+        add({ navn: 'Espalierspile, loddrett', profil: prof(11, 36), pris: 'espalier-11x36', lengdeMm: (yTopp - yS0) * 1000, endeA: ende(0), endeB: ende(0), part: 'espalier', pid: `esp-v-${ki}-${i}`, geom: langsKant(kk, sc - ESP_SPILE_B / 2, sc + ESP_SPILE_B / 2, 0, ESP_SPILE_T, yS0, yTopp), explode: new THREE.Vector3(0, 0.3, 0), kategori: 'kledning' })
       }
-      const nH = Math.max(2, Math.round((yTopp - yS0 - ESP_SPILE_B) / 0.2) + 1)
+      const nH = Math.max(2, Math.round((yTopp - yS0 - ESP_SPILE_B) / ESP_RUTE) + 1)
       for (let j = 0; j < nH; j++) {
         const yc = yS0 + ESP_SPILE_B / 2 + (j * (yTopp - yS0 - ESP_SPILE_B)) / (nH - 1)
-        add({ navn: 'Espalierspile, vannrett', profil: prof(28, 48), pris: 'espalier-28x48', lengdeMm: (s1 - s0) * 1000, endeA: ende(0), endeB: ende(0), part: 'espalier', pid: `esp-h-${ki}-${j}`, geom: langsKant(kk, s0, s1, ESP_SPILE_T, 2 * ESP_SPILE_T, yc - ESP_SPILE_B / 2, yc + ESP_SPILE_B / 2), explode: new THREE.Vector3(0, 0.35, 0), kategori: 'kledning' })
+        add({ navn: 'Espalierspile, vannrett', profil: prof(11, 36), pris: 'espalier-11x36', lengdeMm: (s1 - s0) * 1000, endeA: ende(0), endeB: ende(0), part: 'espalier', pid: `esp-h-${ki}-${j}`, geom: langsKant(kk, s0, s1, ESP_SPILE_T, 2 * ESP_SPILE_T, yc - ESP_SPILE_B / 2, yc + ESP_SPILE_B / 2), explode: new THREE.Vector3(0, 0.35, 0), kategori: 'kledning' })
       }
     })
   }
@@ -771,7 +835,7 @@ function beregningsgrunnlag(c: PlantekasseConfig): Beregningsgrunnlag {
       laster: [{ navn: 'Jordtrykk ved bunnen', symbol: 'p', verdi: K0 * GAMMA_JORD * Math.max(0.05, g.Hf - 0.03), enhet: 'kN/m²', uttrykk: `p = K0·γ·z = ${fmt(K0, 1)}·${GAMMA_JORD}·${fmt(Math.max(0.05, g.Hf - 0.03), 2)}` }],
       deler,
       merknader: [
-        g.stag.length ? `${g.stag.length} tverrstag i toppen holder langveggene sammen – de tar strekk fra jordtrykket (ca. ${fmt((K0 * GAMMA_JORD * g.Hf * g.Hf * st.spennVegg) / 6, 2)} kN per stag).` : 'Kassen er så lav/kort at veggbordene spenner fritt mellom hjørnene – ingen tverrstag trengs.',
+        g.stag.length ? `${g.stag.length} tverrstag i toppen holder langveggene sammen – de tar strekk fra jordtrykket (ca. ${fmt((K0 * GAMMA_JORD * g.Hf * g.Hf * st.spennVegg) / 6, 2)} kN per stag).` : st.vegg.ok ? 'Veggbordene spenner fritt mellom hjørnene og tåler jordtrykket – ingen tverrstag trengs.' : 'Uten tverrstag er veggbordene for svake for jordtrykket over dette spennet – se advarselen.',
         'Vann i jorda øker vekten; sørg for drenering i bunnen så jorda ikke blir vannmettet.',
       ],
       ekstraAdvarsler: st.melding,
@@ -787,7 +851,7 @@ function byggeregler(c: PlantekasseConfig): Byggeregler {
     punkter: [
       'En plantekasse er ikke en bygning og er ikke søknadspliktig.',
       `Faktisk kassehøyde: ${f0(g.Hf * 100)} cm (${g.rader} rader ${bordAv(c).label}${g.topH < g.bh - 0.0005 ? `, øverste rad kløyvd til ${f0(g.topH * 1000)} mm` : ''}).`,
-      g.stag.length ? `Jordtrykket krever mellomstolper med maks ${f0(g.st.spennVegg * 100)} cm avstand og ${g.stag.length} tverrstag.` : 'Veggene tåler jordtrykket uten mellomstolper.',
+      g.stag.length ? `Jordtrykket krever mellomstolper med maks ${f0(g.st.spennVegg * 100)} cm avstand og ${g.stag.length} tverrstag.` : g.st.vegg.ok ? 'Veggene tåler jordtrykket uten mellomstolper.' : 'Veggene er for svake for jordtrykket uten tverrstag – se Statikk.',
       'Impregnert virke (NTR AB) er godkjent for dyrking av grønnsaker – fôr gjerne innsiden med plast eller duk om du vil unngå direkte kontakt.',
       'Plasser ikke kassen slik at den hindrer rømningsvei, sikt i avkjørsel eller tilkomst for brannbil.',
     ],
@@ -811,8 +875,8 @@ function monteringPlan(c: PlantekasseConfig): MonteringSteg[] {
   if (g.stag.length) steg.push({ tittel: 'Tverrstag', trinn: 'kledning', tekst: `Skru ${g.stag.length} tverrstag på høykant i toppen, inntil mellomstolpene (2 + 2 skruer). Stagene holder langveggene fra å bule ut når jorda trykker.`, tidTimer: 0.3 })
   if (g.bunn) steg.push({ tittel: 'Bunn', trinn: 'kledning', tekst: `Skru bunnlister (${prof(48, Math.round(g.st.listH * 1000))}) innvendig langs veggene i bunnen, mellom stolpene. Legg bunnbordene med 6 mm dreneringsspalte – bordene ligger mellom stolpene.`, tidTimer: 0.5 })
   if (c.foring !== 'ingen') steg.push({ tittel: c.foring === 'plast' ? 'Plastforing' : 'Fiberduk', trinn: 'kledning', tekst: c.foring === 'plast' ? 'Stift plast på innsiden av veggene fra bunnen til 1 cm under kanten. La bunnen være åpen så vannet renner ut.' : 'Kle vegger og bunn med fiberduk (stift i toppen). Duken slipper vann gjennom, men holder jorda på plass.', tidTimer: 0.3 })
-  if (c.topplist) steg.push({ tittel: 'Topplist', trinn: 'kledning', tekst: `Gjær topplistene 45°, lim skjøtene med D4-lim og skru ned i veggbordene/stolpene ovenfra.${g.espKanter.length ? ' Langs espalieret flukter topplisten med veggen.' : ''}`, tidTimer: 0.5 })
-  if (g.espKanter.length) steg.push({ tittel: 'Espalier', trinn: 'kledning', tekst: `Skru espalierstolpene (48×48) utenpå bakveggen, fra bakken og ${f0((Number(c.espalierHoyde) || 100))} cm over kassen. Skru loddrette spiler mot kassesiden og vannrette spiler innerst, ca. 20 cm rutenett.`, tidTimer: 1 })
+  if (c.topplist) steg.push({ tittel: 'Topplist', trinn: 'kledning', tekst: `Gjær topplistene 45°, lim skjøtene med D4-lim og skru ned i veggbordene/stolpene ovenfra.${g.espKanter.length ? ' Langs espalieret sager du ut utsparinger i uthenget der espalierstolpene går opp – mål stolpeplasseringene fra tegningen og merk av før du skrur topplisten fast.' : ''}`, tidTimer: 0.5 })
+  if (g.espKanter.length) steg.push({ tittel: 'Espalier', trinn: 'kledning', tekst: `Skru espalierstolpene (48×48) utenpå bakveggen, fra bakken og ${f0((Number(c.espalierHoyde) || 100))} cm over kassen. Skru loddrette spiler mot kassesiden og vannrette spiler innerst, ca. 20 × 20 cm rutenett.`, tidTimer: 1 })
   steg.push({ tittel: 'Plasser og fyll', trinn: 'ferdig', tekst: `Sett kassen i vater på drenert underlag (grus/heller). Fyll ca. ${Math.round((innvendigAreal(g).Ainn * Math.max(0, g.Hf - 0.03) * 1000) / 10) * 10} liter jord – drenerende lag (lettklinker/grus) nederst i høye kasser.`, tidTimer: 0.5 })
   return steg
 }
@@ -829,7 +893,7 @@ function tegning2D(c: PlantekasseConfig): Tegning2D {
   const ben = cmv(g.benY)
   const Hk = cmv(g.Hf)
   const tl = c.topplist ? cmv(g.t) : 0
-  const eh = staver.some((s) => s.part === 'espalier') ? Math.max(40, Math.min(200, Number(c.espalierHoyde) || 100)) : 0
+  const eh = staver.some((s) => s.part === 'espalier') ? Math.max(20, Math.min(200, Number(c.espalierHoyde) || 100)) : 0
   const H = ben + Hk + Math.max(tl, eh)
   const yTopp = H - ben - Hk // kassens overkant (tegning, y ned)
   const ovMaks = cmv(g.bh - g.t - 0.01)
@@ -915,8 +979,10 @@ export const plantekasse: ProductTemplate<PlantekasseConfig> & {
   seoBeskrivelse: 'Tegn plantekassen i 3D – fire former, hjørner i forband, ben og espalier. Få komplett materialliste, prisestimat og byggeplan som PDF.',
   bilde: '/images/designer/plantekasse-3d.webp',
   tilgjengelig: true,
-  gratis: true,
-  fraPris: 199,
+  // Én enkel kasse er gratis: kvadratisk eller rektangulær, rett på bakken,
+  // uten espalier. L-former, ben (plantebord) og espalier er «avansert».
+  gratisNar: (c) => (c.shape === 'square' || c.shape === 'rect') && !(Number(c.ben) > 0) && !c.espalier,
+  fraPris: 149,
   leveranser: ['ferdig', 'plan'],
   defaultConfig: {
     shape: 'rect',
@@ -930,28 +996,24 @@ export const plantekasse: ProductTemplate<PlantekasseConfig> & {
     stolpeDim: '48x48',
     treslag: 'impregnert',
     farge: 'ubehandlet',
-    bunn: false,
+    bunn: true,
     topplist: true,
     topplistOverheng: 3,
     espalier: false,
     espalierHoyde: 100,
+    tverrstag: false,
     foring: 'fiberduk',
   },
-  presets: [
-    { id: 'hoybed', navn: 'Høybed', beskrivelse: '180×80×60, stolper og stag', config: { shape: 'rect', bredde: 180, dybde: 80, hoyde: 60, ben: 0, hjorne: 'stolpe', stolpeDim: '48x48', bunn: false, topplist: true, topplistOverheng: 4, espalier: false, foring: 'plast', bordDim: '28x145' } },
-    { id: 'plantebord', navn: 'Plantebord på ben', beskrivelse: 'Arbeidshøyde for ryggen', config: { shape: 'rect', bredde: 120, dybde: 60, hoyde: 30, ben: 50, hjorne: 'kapp', bunn: true, topplist: true, topplistOverheng: 4, espalier: false, foring: 'fiberduk', bordDim: '28x120' } },
-    { id: 'espalier', navn: 'Med espalier', beskrivelse: 'For klatreplanter', config: { shape: 'rect', bredde: 100, dybde: 40, hoyde: 40, ben: 0, hjorne: 'kapp', bunn: false, topplist: true, topplistOverheng: 3, espalier: true, espalierHoyde: 120, foring: 'fiberduk', bordDim: '28x120' } },
-    { id: 'hjorne', navn: 'Hjørnekasse', beskrivelse: 'L-form inn i et hjørne', config: { shape: 'inside-corner', bredde: 160, dybde: 160, hoyde: 50, arm: 50, ben: 0, hjorne: 'stolpe', stolpeDim: '48x48', bunn: false, topplist: true, topplistOverheng: 3, espalier: false, foring: 'fiberduk', bordDim: '28x120' } },
-    { id: 'liten', navn: 'Urtekasse', beskrivelse: 'Liten, 21×98-bord', config: { shape: 'square', bredde: 60, hoyde: 30, ben: 0, hjorne: 'kapp', bunn: true, topplist: true, topplistOverheng: 2, espalier: false, foring: 'fiberduk', bordDim: '21x98' } },
-  ],
   former: {
     key: 'shape',
     label: 'Form',
     choices: [
       { id: 'square', label: 'Kvadrat', ikon: 'square' },
       { id: 'rect', label: 'Rektangel', ikon: 'rect' },
-      { id: 'outside-corner', label: 'Utvendig hjørne', ikon: 'outside-corner' },
-      { id: 'inside-corner', label: 'Innvendig hjørne', ikon: 'inside-corner' },
+      // L-formene får mål der armene faktisk blir en L (120 × 60 med 50 cm arm
+      // gir en nesten flat L uten plass til espalier på innsiden).
+      { id: 'outside-corner', label: 'Utvendig hjørne', ikon: 'outside-corner', patch: { bredde: 160, dybde: 160, arm: 50 } },
+      { id: 'inside-corner', label: 'Innvendig hjørne', ikon: 'inside-corner', patch: { bredde: 160, dybde: 160, arm: 50 } },
     ],
   },
   dimensjoner: [
@@ -961,7 +1023,7 @@ export const plantekasse: ProductTemplate<PlantekasseConfig> & {
     { key: 'arm', label: 'Armbredde', min: 30, max: 100, step: 5, axis: 'x', handle: false, visibleWhen: (c) => c.shape === 'outside-corner' || c.shape === 'inside-corner' },
     { key: 'ben', label: 'Ben under kassen', min: 0, max: 70, step: 2, axis: 'y', handle: false },
     { key: 'topplistOverheng', label: 'Topplist-utheng', min: 0, max: 8, step: 1, axis: 'x', handle: false, visibleWhen: (c) => Boolean(c.topplist) },
-    { key: 'espalierHoyde', label: 'Espalier over kassen', min: 40, max: 200, step: 10, axis: 'y', handle: false, visibleWhen: (c) => Boolean(c.espalier) },
+    { key: 'espalierHoyde', label: 'Espalier over kassen', min: 20, max: 200, step: 10, axis: 'y', handle: false, visibleWhen: (c) => Boolean(c.espalier) },
   ],
   materialer: [
     { key: 'treslag', label: 'Treslag', choices: treslagValg(['impregnert', 'gran', 'royal', 'lerk', 'kebony']) },
@@ -989,9 +1051,9 @@ export const plantekasse: ProductTemplate<PlantekasseConfig> & {
     },
   ],
   valg: [
-    { key: 'bunn', label: 'Bunn med drenering', note: 'Alltid med når kassen har ben.' },
     { key: 'topplist', label: 'Topplist', note: 'Gjæret ramme rundt toppen.' },
     { key: 'espalier', label: 'Espalier på baksiden', note: 'For klatreplanter.' },
+    { key: 'tverrstag', label: 'Tverrstag og mellomstolper', note: 'Bare for høye/lange kasser – holder langveggene mot jordtrykket.' },
   ],
   parts: [
     { key: 'kledning', label: 'Veggbord' },
@@ -1012,7 +1074,7 @@ export const plantekasse: ProductTemplate<PlantekasseConfig> & {
     const r = [
       'Forbor alltid 8–10 mm fra bordendene og bruk rustfrie A4-skruer – vanlige skruer ruster og gir svarte renner.',
       'Hjørnene legges i forband: annenhver rad går gjennom på hver side. Det gir sterkere hjørner og et ryddig, tømret uttrykk.',
-      g.stag.length ? `Jordtrykket på ${f0(g.Hf * 100)} cm jord er stort: mellomstolpene og tverrstagene må med, ellers buler langveggene ut.` : 'Kassen er lav nok til at veggene tåler jordtrykket uten stag.',
+      g.stag.length ? `Jordtrykket på ${f0(g.Hf * 100)} cm jord er stort: mellomstolpene og tverrstagene må med, ellers buler langveggene ut.` : g.st.vegg.ok ? 'Kassen er lav nok til at veggene tåler jordtrykket uten stag.' : `Med ${f0(g.Hf * 100)} cm jord og ${f0(g.st.spennVegg * 100)} cm vegg er bordene i grenseland uten stag – vurder tykkere bord eller «Tverrstag og mellomstolper».`,
       c.foring === 'plast' ? 'Plast på veggene forlenger levetiden – men la bunnen være åpen så vannet renner ut.' : c.foring === 'fiberduk' ? 'Fiberduk innvendig holder jorda på plass og slipper vannet gjennom.' : 'Uten foring: jorda ligger rett på treet – velg impregnert eller kebony.',
       g.bunn ? 'Bunnen har 6 mm spalter for drenering. Legg 5–10 cm lettklinker eller grus nederst i høye kasser.' : 'Uten bunn: sett kassen på drenerende grus, og legg gjerne netting i bunnen mot mus og muldvarp.',
       c.topplist ? 'Lim gjæringene i topplisten med D4-lim før du skrur – da åpner de seg ikke.' : 'Slip toppkanten lett så den er god å ta i.',

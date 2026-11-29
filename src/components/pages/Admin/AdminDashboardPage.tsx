@@ -5,6 +5,7 @@ import Icon from '../../shared/Icon'
 import { getAllOrders } from '../../../services/orderService'
 import { getAlleForesporsler } from '../../../services/foresporselService'
 import { antallUfakturerteGraveringer } from '../../../services/graveringService'
+import { hentSalg, type Salg } from '../../../services/salgService'
 import type { Order } from '../../../types/order'
 import type { DesignForesporsel } from '../../../types/foresporsel'
 import { foresporselTypeLabel } from '../../../types/foresporsel'
@@ -17,6 +18,8 @@ export default function AdminDashboardPage() {
   const [orders, setOrders] = useState<Order[]>([])
   const [foresp, setForesp] = useState<DesignForesporsel[]>([])
   const [ufakturerteGraveringer, setUfakturerteGraveringer] = useState(0)
+  const [salg, setSalg] = useState<Salg[]>([])
+  const [naa] = useState(() => Date.now())
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -24,8 +27,9 @@ export default function AdminDashboardPage() {
       getAllOrders().catch(() => []),
       getAlleForesporsler().catch(() => []),
       antallUfakturerteGraveringer().catch(() => 0),
+      hentSalg(500).catch(() => []),
     ])
-      .then(([o, f, g]) => { setOrders(o); setForesp(f); setUfakturerteGraveringer(g) })
+      .then(([o, f, g, s]) => { setOrders(o); setForesp(f); setUfakturerteGraveringer(g); setSalg(s) })
       .finally(() => setLoading(false))
   }, [])
 
@@ -40,11 +44,15 @@ export default function AdminDashboardPage() {
     foresp.filter((f) => !f.fakturert).length +
     ufakturerteGraveringer
 
+  const salg30 = salg.filter((s) => (s.createdAt?.toMillis?.() ?? 0) >= naa - 30 * 86_400_000)
+  const salg30Kr = salg30.reduce((a, s) => a + (s.belopKr || 0), 0)
+
   return (
     <>
       <AdminPageHead title="Dashbord" subtitle="Oversikt over aktivitet i Minio." />
 
       <Stats>
+        <Stat icon="faChartBar" tone="green" label="Digitalt salg 30 d" value={formatKr(salg30Kr)} under={`${salg30.length} salg`} onClick={() => navigate('/admin/salg')} />
         <Stat icon="faBoxOpen" tone="amber" label="Nye bestillinger" value={nyeOrdre} onClick={() => navigate('/admin/bestillinger')} />
         <Stat icon="faLayerGroup" label="Bestillinger totalt" value={orders.length} onClick={() => navigate('/admin/bestillinger')} />
         <Stat icon="faHammer" tone="green" label="Nye forespørsler" value={nyeForesp} onClick={() => navigate('/admin/foresporsler')} />

@@ -71,7 +71,7 @@ export const PT_MM = 25.4 / 72
 // ── Tekst-sanering ──────────────────────────────────────────────────────
 
 const ERSTATT: Record<string, string> = {
-  '≤': '<=', '≥': '>=', '≠': '!=', '≈': '~', '→': '->', '←': '<-', '↔': '<->', '⇒': '=>',
+  '≤': ' maks. ', '≥': ' min. ', '≠': ' ulik ', '≈': 'ca. ', '→': ' til ', '←': ' fra ', '↔': ' – ', '⇒': ' gir ',
   '✓': '', '✔': '', '✗': 'x', '⚠': '!', '★': '*', '•': '•', '∙': '·', '⋅': '·', '−': '-',
   '‑': '-', '‐': '-', '⁄': '/', '√': 'rot ', '∑': 'Sum ', '∞': 'uendelig', '′': "'", '″': '"',
   'γ': 'g', 'Γ': 'G', 'ψ': 'psi', 'Ψ': 'Psi', 'μ': 'µ', 'λ': 'lambda', 'δ': 'd', 'Δ': 'D',
@@ -94,6 +94,16 @@ export function sanerTekst(t: string): string {
     if (e !== undefined) { ut += e; continue }
     // Ukjent tegn: dropp det heller enn å ødelegge hele strengen.
   }
+  // Helvetica/WinAnsi har ikke ≤ ≥ → ≈. Skrevet ut som ord leser planen
+  // naturlig («c/c maks. 600», «Drager til stolpe», «ca. 849 cm») – også der
+  // kildeteksten bruker ASCII-varianten.
+  ut = ut
+    .replace(/\s*<=\s*/g, ' maks. ')
+    .replace(/\s*>=\s*/g, ' min. ')
+    .replace(/\s*->\s*/g, ' til ')
+    .replace(/~\s*(?=\d)/g, 'ca. ')
+    .replace(/\(\s+/g, '(')
+    .replace(/ {2,}/g, ' ')
   return ut
 }
 
@@ -268,9 +278,20 @@ class PdfFlate implements Flate {
     if (!tt) return
     this.font(s.str, s.vekt, s.kursiv)
     this.doc.setTextColor(...rgb(s.farge ?? '#000000'))
+    // jsPDF forskyver sentrert/høyrejustert tekst vannrett også når den er
+    // rotert – juster langs tekstretningen selv og send den venstrejustert.
+    const v = s.vinkel ?? 0
+    let juster = s.juster ?? 'left'
+    if (v && juster !== 'left') {
+      const w = this.doc.getStringUnitWidth(tt) * s.str * PT_MM * (juster === 'center' ? 0.5 : 1)
+      const r = (v * Math.PI) / 180
+      x -= Math.cos(r) * w
+      y += Math.sin(r) * w
+      juster = 'left'
+    }
     this.doc.text(tt, x, y, {
-      align: s.juster ?? 'left',
-      angle: s.vinkel ?? 0,
+      align: juster,
+      angle: v,
       baseline: s.grunnlinje ?? 'alphabetic',
     })
   }

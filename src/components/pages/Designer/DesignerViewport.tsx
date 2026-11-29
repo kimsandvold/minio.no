@@ -2,8 +2,10 @@ import { useRef, useEffect, type MutableRefObject } from 'react'
 import styled from 'styled-components'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import type { DesignConfig, DimensionSpec, PartMaterial, ProductTemplate } from '../../../designer/types'
 import { makeWoodTexture } from '../../../designer/woodTexture'
+import { retteTreUv } from '../../../designer/treUv'
 import { trinnIModell } from '../../../designer/byggetrinn'
 
 export interface PartInfo { navn: string; profil: string; lengdeCm: number }
@@ -34,9 +36,13 @@ export interface SnapshotOpts {
 }
 
 /** Skjermområde (px) som dekkes av overlegg – modellen rammes inn i resten. */
-export interface Innfelt { topp: number; hoyre: number; bunn: number; venstre: number }
+export interface Innfelt { topp: number; hoyre: number; bunn: number; venstre: number; /** Avstand fra toppen til ViewCube (under topplinja). */ gizmoTopp?: number }
 
 const ISO_RETNING = new THREE.Vector3(0.8, 0.55, 1).normalize()
+/** Lysstyrker ved «Lysstyrke 100 %». Miljølyset (RoomEnvironment) bærer fyllet. */
+const SOL_STYRKE = 1.9
+const HEMI_STYRKE = 0.35
+
 const PRESET_RETNING: Record<ViewPreset, [number, number, number]> = {
   iso: [0.8, 0.55, 1],
   front: [0, 0.08, 1],
@@ -195,6 +201,13 @@ export default function DesignerViewport({ template, config, onConfigChange, onD
   // Signal til rebuild-effekten: endres når geometri/materialer endres.
   const geomKey = JSON.stringify({ config, overrides, woodTexture })
 
+  // Render ved behov: scenen tegnes bare når noe faktisk endrer seg (kamera,
+  // animasjon, peker, nye props) – pluss en kort hale så demping/overganger
+  // lander. I ro står GPU-en stille: kjølig iPad/mobil og lengre batteritid.
+  const renderTilRef = useRef(0)
+  const vekk = () => { renderTilRef.current = performance.now() + 450 }
+  useEffect(() => { vekk() })
+
   // Delte objekter mellom effekter.
   const sceneRef = useRef<THREE.Scene | null>(null)
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null)
@@ -204,7 +217,7 @@ export default function DesignerViewport({ template, config, onConfigChange, onD
   const keyLightRef = useRef<THREE.DirectionalLight | null>(null)
   const hemiLightRef = useRef<THREE.HemisphereLight | null>(null)
   const groundRef = useRef<THREE.Mesh | null>(null)
-  const gridRef = useRef<THREE.GridHelper | null>(null)
+  const gridRef = useRef<THREE.Mesh | null>(null)
   /** Setter synlighet ut fra skjulte lag + byggetrinn (fylles i scene-effekten). */
   const oppdaterSynlighetRef = useRef<() => void>(() => {})
   const slippInnRef = useRef<(trinn: number) => void>(() => {})
@@ -233,23 +246,37 @@ export default function DesignerViewport({ template, config, onConfigChange, onD
     camera.position.set(2.4, 1.9, 2.8)
     cameraRef.current = camera
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    // Berøringsenheter (mobil/iPad) får lettere skygger og litt lavere
+    // pikseltetthet – visuelt likt på små skjermer, men langt kjøligere GPU.
+    const lettEnhet = window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 900
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' })
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, lettEnhet ? 1.75 : 2))
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    // Khronos PBR Neutral: bevarer materialfargene (treslag/maling) i stedet for
+    // å mette/forskyve dem som ACES, men gir likevel myke høylys.
+    renderer.toneMapping = THREE.NeutralToneMapping
+    renderer.toneMappingExposure = 1.0
     // Vi rydder bufferet manuelt: ellers ville render av ViewCube-scenen nullstille
     // fargen i sitt scissor-rektangel og etterlate en synlig firkant i hjørnet.
     renderer.autoClear = false
     mount.appendChild(renderer.domElement)
 
-    // Lys – mykt studio-oppsett.
-    const hemi = new THREE.HemisphereLight(0xffffff, 0xdcd6c8, 0.9)
+    // Lys – fotostudio: et nøytralt rom (bildebasert lys) gir myke refleksjoner
+    // og naturlig fyll i skyggene; en varm sol tegner formen og kaster skygge.
+    const pmrem = new THREE.PMREMGenerator(renderer)
+    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+    scene.environment = envTex
+    scene.environmentIntensity = 0.55
+    pmrem.dispose()
+    const hemi = new THREE.HemisphereLight(0xffffff, 0xd4d8df, HEMI_STYRKE)
     scene.add(hemi)
     hemiLightRef.current = hemi
-    const key = new THREE.DirectionalLight(0xffffff, 1.5)
+    const key = new THREE.DirectionalLight(0xfff1e0, SOL_STYRKE)
     key.position.set(3, 5, 2)
     key.castShadow = true
-    key.shadow.mapSize.set(2048, 2048)
+    key.shadow.mapSize.set(lettEnhet ? 2048 : 4096, lettEnhet ? 2048 : 4096)
+    key.shadow.radius = 3
     key.shadow.camera.near = 0.5
     key.shadow.camera.far = 30
     key.shadow.camera.left = -8
@@ -260,27 +287,52 @@ export default function DesignerViewport({ template, config, onConfigChange, onD
     key.shadow.normalBias = 0.012
     scene.add(key)
     keyLightRef.current = key
-    const fill = new THREE.DirectionalLight(0xffffff, 0.4)
+    const fill = new THREE.DirectionalLight(0xe4ecff, 0.3)
     fill.position.set(-3, 2, -2)
     scene.add(fill)
 
     // Kontaktskygge på bakken.
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(40, 40),
-      new THREE.ShadowMaterial({ opacity: 0.16 }),
+      new THREE.ShadowMaterial({ color: 0x1e2633, opacity: 0.2 }),
     )
     ground.rotation.x = -Math.PI / 2
     ground.receiveShadow = true
     scene.add(ground)
     groundRef.current = ground
 
-    // Diskré gulvrutenett (0,5 m ruter) som toner ut mot kantene. Per-vertex
-    // alfa gir en jevn fade uavhengig av bakgrunnsfargen.
-    // Diskré gulvrutenett med 50 × 50 cm ruter (40 m totalt / 80 ruter = 0,5 m).
-    const grid = new THREE.GridHelper(40, 80, 0x9a927f, 0xbfb7a4)
-    const gmat = grid.material as THREE.Material
-    gmat.transparent = true
-    gmat.opacity = 0.35
+    // Diskré gulvrutenett med 50 × 50 cm ruter som toner mykt ut fra modellen.
+    // Tegnes i shader (antialiaserte linjer, ingen moiré på avstand).
+    const grid = new THREE.Mesh(
+      new THREE.PlaneGeometry(40, 40),
+      new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        uniforms: { uFarge: { value: new THREE.Color(0x7c8594) } },
+        vertexShader: `
+          varying vec3 vPos;
+          void main() {
+            vPos = (modelMatrix * vec4(position, 1.0)).xyz;
+            gl_Position = projectionMatrix * viewMatrix * vec4(vPos, 1.0);
+          }`,
+        fragmentShader: `
+          uniform vec3 uFarge;
+          varying vec3 vPos;
+          float linje(vec2 p, float rute) {
+            vec2 g = abs(fract(p / rute - 0.5) - 0.5) / fwidth(p / rute);
+            return 1.0 - min(min(g.x, g.y), 1.0);
+          }
+          void main() {
+            float fin = linje(vPos.xz, 0.5);
+            float grov = linje(vPos.xz, 2.0);
+            float fade = 1.0 - smoothstep(2.0, 9.0, length(vPos.xz));
+            float a = max(fin * 0.11, grov * 0.2) * fade;
+            if (a < 0.003) discard;
+            gl_FragColor = vec4(uFarge, a);
+          }`,
+      }),
+    )
+    grid.rotation.x = -Math.PI / 2
     grid.position.y = 0.002
     grid.visible = showGrid
     scene.add(grid)
@@ -596,6 +648,7 @@ export default function DesignerViewport({ template, config, onConfigChange, onD
       camera.position.copy(savedPos)
       controls.target.copy(savedTarget)
       controls.update()
+      vekk()
       return url
     }
     // --- Valg/markering av del ---
@@ -636,6 +689,7 @@ export default function DesignerViewport({ template, config, onConfigChange, onD
     // Orienteringskuben skaleres ned på smale skjermer (mobil).
     const gizmoStr = () => ((mount.clientWidth || 800) < 640 ? 92 : 132)
     const GIZMO_PAD = 10
+    const gizmoTopp = () => Math.max(GIZMO_PAD, innfeltRef.current.gizmoTopp ?? GIZMO_PAD)
 
     // --- Dra-håndtak ---
     const raycaster = new THREE.Raycaster()
@@ -692,9 +746,10 @@ export default function DesignerViewport({ template, config, onConfigChange, onD
       const py = e.clientY - grect.top
       const GIZMO_SIZE = gizmoStr()
       const gx0 = grect.width - GIZMO_SIZE - GIZMO_PAD
-      if (px >= gx0 && px <= grect.width - GIZMO_PAD && py >= GIZMO_PAD && py <= GIZMO_PAD + GIZMO_SIZE) {
+      const gy0 = gizmoTopp()
+      if (px >= gx0 && px <= grect.width - GIZMO_PAD && py >= gy0 && py <= gy0 + GIZMO_SIZE) {
         const nx = ((px - gx0) / GIZMO_SIZE) * 2 - 1
-        const ny = -((py - GIZMO_PAD) / GIZMO_SIZE) * 2 + 1
+        const ny = -((py - gy0) / GIZMO_SIZE) * 2 + 1
         raycaster.setFromCamera(new THREE.Vector2(nx, ny), gizmoCam)
         const gHit = raycaster.intersectObject(gizmoCube, false)[0]
         if (gHit?.face) {
@@ -818,8 +873,15 @@ export default function DesignerViewport({ template, config, onConfigChange, onD
       camera.updateProjectionMatrix()
     }
     resize()
-    const ro = new ResizeObserver(resize)
+    const ro = new ResizeObserver(() => { resize(); vekk() })
     ro.observe(mount)
+    // All direkte interaksjon med lerretet (hover-markering, dra, zoom) vekker rendringen.
+    const dom = renderer.domElement
+    dom.addEventListener('pointermove', vekk)
+    dom.addEventListener('pointerdown', vekk)
+    dom.addEventListener('wheel', vekk, { passive: true })
+    window.addEventListener('pointerup', vekk)
+    controls.addEventListener('change', vekk)
 
     let slipp: Array<{ obj: THREE.Object3D; baseY: number; hoyde: number; start: number }> = []
     oppdaterSynlighetRef.current = () => {
@@ -935,6 +997,7 @@ export default function DesignerViewport({ template, config, onConfigChange, onD
       if (!s) return
       for (const m of s.mats) { hiSaved.push({ m, hex: m.emissive.getHex(), intn: m.emissiveIntensity }); m.emissive.setHex(0xff9a3c) }
     }
+    const forrigeKam = new Float64Array(32)
     const loop = () => {
       // «Vis frem»: kinematisk kamerakjøring – kretsing (skiftende retning),
       // inn/ut-zoom, splittvisning som avdekker sammenføyninger, og puls på
@@ -1092,6 +1155,23 @@ export default function DesignerViewport({ template, config, onConfigChange, onD
       }
 
 
+      // Noe i bevegelse? Da holdes rendringen våken.
+      const animerer =
+        showcaseRef.current || slipp.length > 0 || kamMal !== null || rammeRef.current !== null ||
+        Math.abs(explodeAnimRef.current - target) > 0.0005
+      camera.updateMatrixWorld()
+      const me = camera.matrixWorld.elements
+      const pe = camera.projectionMatrix.elements
+      let kamEndret = false
+      for (let k = 0; k < 16; k++) {
+        if (me[k] !== forrigeKam[k] || pe[k] !== forrigeKam[16 + k]) { kamEndret = true; forrigeKam[k] = me[k]; forrigeKam[16 + k] = pe[k] }
+      }
+      if (animerer || kamEndret) vekk()
+      if (performance.now() > renderTilRef.current) {
+        raf = requestAnimationFrame(loop)
+        return
+      }
+
       const cw = mount.clientWidth
       const ch = mount.clientHeight
 
@@ -1106,8 +1186,9 @@ export default function DesignerViewport({ template, config, onConfigChange, onD
       camQuatInv.copy(camera.quaternion).invert()
       gizmoCube.quaternion.copy(camQuatInv)
       const GIZMO_SIZE = gizmoStr()
-      renderer.setViewport(cw - GIZMO_SIZE - GIZMO_PAD, ch - GIZMO_SIZE - GIZMO_PAD, GIZMO_SIZE, GIZMO_SIZE)
-      renderer.setScissor(cw - GIZMO_SIZE - GIZMO_PAD, ch - GIZMO_SIZE - GIZMO_PAD, GIZMO_SIZE, GIZMO_SIZE)
+      const gy = ch - GIZMO_SIZE - gizmoTopp()
+      renderer.setViewport(cw - GIZMO_SIZE - GIZMO_PAD, gy, GIZMO_SIZE, GIZMO_SIZE)
+      renderer.setScissor(cw - GIZMO_SIZE - GIZMO_PAD, gy, GIZMO_SIZE, GIZMO_SIZE)
       renderer.setScissorTest(true)
       renderer.clearDepth()
       renderer.render(gizmoScene, gizmoCam)
@@ -1123,7 +1204,12 @@ export default function DesignerViewport({ template, config, onConfigChange, onD
       renderer.domElement.removeEventListener('pointerdown', onPointerDown)
       renderer.domElement.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('pointerup', onPointerUp)
+      dom.removeEventListener('pointermove', vekk)
+      dom.removeEventListener('pointerdown', vekk)
+      dom.removeEventListener('wheel', vekk)
+      window.removeEventListener('pointerup', vekk)
       controls.dispose()
+      envTex.dispose()
       // Frigjør WebGL-konteksten eksplisitt – ellers hoper kontekster seg opp
       // ved gjentatte åpne/lukke, og nettleseren kutter dem (blank canvas).
       renderer.dispose()
@@ -1167,15 +1253,16 @@ export default function DesignerViewport({ template, config, onConfigChange, onD
 
   // --- Lysstyrke ---
   useEffect(() => {
-    if (keyLightRef.current) keyLightRef.current.intensity = 1.5 * lightIntensity
-    if (hemiLightRef.current) hemiLightRef.current.intensity = 0.9 * lightIntensity
+    if (keyLightRef.current) keyLightRef.current.intensity = SOL_STYRKE * lightIntensity
+    if (hemiLightRef.current) hemiLightRef.current.intensity = HEMI_STYRKE * lightIntensity
+    if (sceneRef.current) sceneRef.current.environmentIntensity = 0.55 * lightIntensity
   }, [lightIntensity])
 
   // --- Tåke/dis ---
   useEffect(() => {
     const scene = sceneRef.current
     if (!scene) return
-    scene.fog = fog ? new THREE.Fog(0xdad4c6, 1.5, 6.5) : null
+    scene.fog = fog ? new THREE.Fog(0xebedf1, 1.5, 6.5) : null
   }, [fog])
 
   // --- Gulvrutenett av/på ---
@@ -1229,6 +1316,26 @@ export default function DesignerViewport({ template, config, onConfigChange, onD
       woodTexture: woodOnRef.current ? woodTexRef.current : null,
     })
     modelGroup.add(built)
+    // Treverk: årene langs delen (nye UV-er fra delens lengdeakse) og også i
+    // bump-kartet, så lyset fanger strukturen.
+    const woodBump = woodTexRef.current?.userData.bump as THREE.Texture | undefined
+    if (woodOnRef.current && woodTexRef.current) {
+      built.traverse((o) => {
+        const m = o as THREE.Mesh
+        if (!m.isMesh) return
+        const mats = Array.isArray(m.material) ? m.material : [m.material]
+        if (!mats.some((mm) => (mm as THREE.MeshStandardMaterial).map === woodTexRef.current)) return
+        retteTreUv(m)
+        for (const mm of mats) {
+          const sm = mm as THREE.MeshStandardMaterial
+          if (sm.map === woodTexRef.current && woodBump) {
+            sm.bumpMap = woodBump
+            sm.bumpScale = 1.4
+            sm.needsUpdate = true
+          }
+        }
+      })
+    }
 
     // Samle deler som kan splittes (userData.explode) + påfør gjeldende split.
     explodablesRef.current = []

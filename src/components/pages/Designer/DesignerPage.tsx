@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import styled from 'styled-components'
-import Icon from '../../shared/Icon'
+import FaIcon from '../../shared/Icon'
+import LinjeIkon from './LinjeIkon'
 import Innlogging from '../../shared/Innlogging'
 import { useSEO } from '../../../hooks/useSEO'
 import { trackEvent, trackShare } from '../../../utils/analytics'
@@ -16,6 +17,7 @@ import {
   opprettProsjekt, oppdaterProsjekt, getBrukerProsjekter, getProsjekt, slettProsjekt, MaksDesignError,
 } from '../../../services/designerService'
 import { startVippsBetaling, sjekkVippsStatus, losInnTilgangskode, vippsBelopFor } from '../../../services/vippsService'
+import { stripeAktiv, startStripeBetaling, sjekkStripeStatus } from '../../../services/stripeService'
 import type { DesignerProsjekt, Vare } from '../../../types/designerProsjekt'
 import { MAKS_DESIGN_PER_TYPE, entitlements, paaFrossenPlan } from '../../../types/designerProsjekt'
 import type { DesignConfig } from '../../../designer/types'
@@ -27,6 +29,12 @@ import ByggestedPanel from './ByggestedPanel'
 import { dinEgen } from './navnGrammatikk'
 import StatikkPanel from './StatikkPanel'
 import ByggeplanForhandsvisning from './ByggeplanForhandsvisning'
+import FerdigDesignModal from './FerdigDesignModal'
+import { lagFerdigTekst } from '../../../designer/ferdigTekst'
+import PresetModal from './PresetModal'
+import { hentPresetDocs, slaSammen, tilbakestillPreset, type Preset, type PresetConfig, type PresetDoc } from '../../../services/presetService'
+import { erUendret, hentFerdigDesign } from '../../../services/ferdigDesignService'
+import type { FerdigDesign } from '../../../types/ferdigDesign'
 import { byggestedTekst, overforByggested, skrivByggested, type Byggested } from '../../../designer/byggested'
 import { hentBeregningsgrunnlag, statikkOppsummering } from '../../../designer/plan-typer'
 import type { ForesporselType } from '../../../types/foresporsel'
@@ -34,6 +42,29 @@ import type { ForesporselType } from '../../../types/foresporsel'
 const formatKr = (n: number) => `${n.toLocaleString('nb-NO')} kr`
 
 // Kamera-navigasjon uten mus: hastigheter per animasjonsramme mens en knapp holdes.
+/**
+ * UI-ikon: FontAwesome-navn i kromen oversettes til det tynne linjesettet
+ * (LinjeIkon). Navn uten «fa»-prefiks er linjeikoner direkte. Ukjente navn
+ * (f.eks. produktikoner fra templatene) faller tilbake til FontAwesome.
+ */
+const LINJE: Record<string, string> = {
+  faChevronLeft: 'chevronLeft', faChevronRight: 'chevronRight', faChevronDown: 'chevronDown', faChevronUp: 'chevronUp',
+  faTableColumns: 'sidebar', faUndo: 'undo', faRedo: 'redo', faShareNodes: 'share', faXmark: 'x', faPen: 'pencil',
+  faPencilRuler: 'plan', faSave: 'save', faCircleCheck: 'circleCheck', faCheckCircle: 'circleCheck', faFolderOpen: 'folder',
+  faRulerCombined: 'ruler', faBorderAll: 'area', faSliders: 'sliders', faCartShopping: 'cart', faLock: 'lock',
+  faCheck: 'check', faTriangleExclamation: 'alert', faExclamationTriangle: 'alert', faWandMagicSparkles: 'wand',
+  faHammer: 'hammer', faBoxOpen: 'box', faFilePdf: 'file', faClipboardList: 'clipboard', faBookOpen: 'book',
+  faCubes: 'cube', faDownload: 'download', faPrint: 'print', faPalette: 'palette', faLayerGroup: 'layers',
+  faCube: 'cube', faUpDownLeftRight: 'split', faTableList: 'list', faEye: 'eye', faEyeSlash: 'eyeOff',
+  faPlus: 'plus', faMinus: 'minus', faExpand: 'expand', faArrowLeft: 'arrowLeft', faArrowRight: 'arrowRight',
+  faPlay: 'play', faPause: 'pause', faGears: 'sliders', faHome: 'expand',
+}
+function Icon({ name, spin }: { name: string; spin?: boolean }) {
+  if (!name.startsWith('fa')) return <LinjeIkon navn={name} />
+  const l = LINJE[name]
+  return l && !spin ? <LinjeIkon navn={l} /> : <FaIcon name={name} spin={spin} />
+}
+
 const ORBIT_STEP = 0.028 // rad/ramme (~1,6°) – rotasjon
 const ZOOM_IN = 0.985 // faktor/ramme – zoom inn
 const ZOOM_OUT = 1.015 // faktor/ramme – zoom ut
@@ -69,6 +100,22 @@ function HoldBtn({ action, title, icon, className }: { action: () => void; title
       <Icon name={icon} />
     </NavBtn>
   )
+}
+
+/** Bredde på det flytende panelet + marg (px). Brukes av CSS og innramming. */
+const PANEL_BREDDE = 372
+const PANEL_FRI = PANEL_BREDDE + 24
+
+const SEKSJON_IKON: Record<string, string> = {
+  form: 'shapes',
+  preset: 'wand',
+  mal: 'ruler',
+  byggested: 'pin',
+  statikk: 'scale',
+  materialer: 'swatch',
+  byggeregler: 'doc',
+  priser: 'tag',
+  tilvalg: 'plus',
 }
 
 /**
@@ -130,7 +177,7 @@ function skalertTimer(stdTimer: number, estimatKr: number, refEstimat: number, m
 }
 
 // 6-sifret kode-inntasting (én boks per siffer, som 2FA).
-function CodeModal({ error, errorMsg, busy, belop, manuell, onSubmit, onVipps, onClose }: { error: boolean; errorMsg?: string; busy?: boolean; belop: number; manuell?: boolean; onSubmit: (code: string) => void; onVipps: () => void; onClose: () => void }) {
+function CodeModal({ error, errorMsg, busy, belop, manuell, onSubmit, onVipps, onStripe, onClose }: { error: boolean; errorMsg?: string; busy?: boolean; belop: number; manuell?: boolean; onSubmit: (code: string) => void; onVipps: () => void; onStripe?: () => void; onClose: () => void }) {
   const [digits, setDigits] = useState(['', '', '', '', '', ''])
   const refs = useRef<Array<HTMLInputElement | null>>([])
 
@@ -185,6 +232,11 @@ function CodeModal({ error, errorMsg, busy, belop, manuell, onSubmit, onVipps, o
             ? `Be om byggeplan – kr ${belop.toLocaleString('nb-NO')}`
             : `Betal med Vipps – kr ${belop.toLocaleString('nb-NO')}`}
         </VippsBtn>
+        {onStripe && !manuell && (
+          <KortBtn type="button" onClick={onStripe}>
+            <Icon name="faLock" /> Betal med kort – kr {belop.toLocaleString('nb-NO')}
+          </KortBtn>
+        )}
         <FreezeNote>
           <Icon name="faSnowflake" /> Ved kjøp fryses designet slik det er nå. Planen du
           laster ned gjelder disse målene – endrer du designet etterpå, må du kjøpe en ny
@@ -203,16 +255,20 @@ function CodeModal({ error, errorMsg, busy, belop, manuell, onSubmit, onVipps, o
 interface SectionProps {
   id: string
   title: string
+  /** Kort status til høyre i overskriften (f.eks. «maks 63 %»). */
+  meta?: ReactNode
   open: boolean
   onToggle: (id: string) => void
   children: ReactNode
 }
 
-function Section({ id, title, open, onToggle, children }: SectionProps) {
+function Section({ id, title, meta, open, onToggle, children }: SectionProps) {
   return (
-    <SectionWrap>
+    <SectionWrap $open={open}>
       <SectionHead onClick={() => onToggle(id)} aria-expanded={open}>
-        <span>{title}</span>
+        <SecIco $open={open}><Icon name={SEKSJON_IKON[id] ?? 'sliders'} /></SecIco>
+        <SecTitle>{title}</SecTitle>
+        {meta && <SecMeta>{meta}</SecMeta>}
         <Chevron $open={open}><Icon name="faChevronDown" /></Chevron>
       </SectionHead>
       <SectionBody $open={open}>
@@ -322,9 +378,9 @@ export default function DesignerPage() {
   const [byggetrinn, setByggetrinn] = useState<number | null>(null)
   const [trinnSpill, setTrinnSpill] = useState(false)
   // Smal skjerm (mobil): andre overlegg → andre innfelt for innrammingen.
-  const [smal, setSmal] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 820)
+  const [smal, setSmal] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 900)
   useEffect(() => {
-    const f = () => setSmal(window.innerWidth <= 820)
+    const f = () => setSmal(window.innerWidth <= 900)
     window.addEventListener('resize', f)
     return () => window.removeEventListener('resize', f)
   }, [])
@@ -358,6 +414,17 @@ export default function DesignerPage() {
     return () => document.removeEventListener('pointerdown', onDown)
   }, [viewSettingsOpen])
   const [viewMenuOpen, setViewMenuOpen] = useState(false)
+  const viewMenuRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!viewMenuOpen) return
+    const onDown = (e: PointerEvent) => {
+      if (!viewMenuRef.current?.contains(e.target as Node)) setViewMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', onDown)
+    return () => document.removeEventListener('pointerdown', onDown)
+  }, [viewMenuOpen])
+  // Panelet har to faner: «Tilpass» (konfigurasjon) og «Bestill» (leveranser).
+  const [panelFane, setPanelFane] = useState<'tilpass' | 'bestill'>('tilpass')
   const [productMenuOpen, setProductMenuOpen] = useState(false)
   const productMenuRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -376,7 +443,8 @@ export default function DesignerPage() {
   const is3D = viewMode === 'assembled' || viewMode === 'explode'
   // Plantekasse er helt gratis: materialliste, 2D-plan, nedlasting og utskrift
   // er alltid åpne. For alle andre produkter styres opplåsingen av kode/betaling.
-  const gratis = !!template?.gratis
+  // Helt gratis produkt, eller gratis bare for enkle varianter (gratisNar).
+  const gratis = template?.gratisNar ? template.gratisNar(cfg) : !!template?.gratis
   // Kode-basert opplåsing (demo/tilgangskode) gjelder hele økten og gir tilgang
   // til alle leveranser. Betalt/kjøpt tilgang leses per leveranse fra designet.
   const [codeUnlockAll, setCodeUnlockAll] = useState(false)
@@ -458,6 +526,69 @@ export default function DesignerPage() {
   }
 
   const flash = (m: string) => { setToast(m); window.setTimeout(() => setToast(''), 2200) }
+
+  // ── Ferdige oppsett (presets) – innebygde + admin-endringer fra Firestore ──
+  const [presetDocs, setPresetDocs] = useState<PresetDoc[]>([])
+  const [presetVersjon, setPresetVersjon] = useState(0)
+  const [redigerPreset, setRedigerPreset] = useState<Preset | 'ny' | null>(null)
+  useEffect(() => {
+    if (!template) return
+    let avbrutt = false
+    hentPresetDocs(template.id).then((d) => { if (!avbrutt) setPresetDocs(d) }).catch(() => { if (!avbrutt) setPresetDocs([]) })
+    return () => { avbrutt = true }
+  }, [template, presetVersjon])
+  const presets = useMemo(
+    () => slaSammen((template?.presets ?? []) as Array<{ id: string; navn: string; beskrivelse?: string; config: Record<string, unknown> }>, presetDocs),
+    [template, presetDocs],
+  )
+  const skjulteInnebygde = (template?.presets ?? []).filter((p) => presetDocs.some((d) => d.presetId === p.id && d.slettet))
+  const brukPreset = (pr: Preset) => {
+    patch(pr.config as Partial<DesignConfig>)
+    if (pr.overrides) setOverrides(pr.overrides)
+  }
+
+  // ── Ferdigdesign (butikken) ──
+  // `ferdig` er ferdigdesignet som gjelder nå: åpnet via ?ferdig=<slug> («Tilpass
+  // i designverktøyet» / admin redigerer), eller kilden til et kjøpt design
+  // (currentDesign.ferdigDesignId). Så lenge designet er uendret gjelder
+  // ferdigdesignets egen pris – serveren håndhever det samme.
+  const [ferdig, setFerdig] = useState<FerdigDesign | null>(null)
+  const [visPubliser, setVisPubliser] = useState(false)
+  const ferdigParamHandtert = useRef(false)
+  useEffect(() => {
+    const slug = searchParams.get('ferdig')
+    if (!slug || !template || ferdigParamHandtert.current) return
+    ferdigParamHandtert.current = true
+    void hentFerdigDesign(slug).then((f) => {
+      if (!f || f.templateId !== template.id) return
+      setConfig({ ...template.defaultConfig, ...f.config } as DesignConfig)
+      setOverrides(f.overrides ?? {})
+      setFerdig(f)
+      flash(`Åpnet «${f.navn}»`)
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [template])
+  const kildeFerdigId = currentDesign?.ferdigDesignId
+  useEffect(() => {
+    if (!kildeFerdigId) return
+    let avbrutt = false
+    void hentFerdigDesign(kildeFerdigId).then((f) => { if (!avbrutt && f) setFerdig(f) })
+    return () => { avbrutt = true }
+  }, [kildeFerdigId])
+  const ferdigPrisGjelder = !!ferdig && ferdig.publisert && ferdig.templateId === template?.id && erUendret(ferdig, config, overrides)
+  /** Prisen kunden betaler for byggeplanen akkurat nå (visning – serveren er autoritativ). */
+  const planPris = ferdigPrisGjelder ? ferdig!.pris : (template?.fraPris ?? 0)
+
+  // Fra butikken: ?design=<id>&kjop=1 → åpne kjøpet når designet er lastet.
+  const kjopParamHandtert = useRef(false)
+  useEffect(() => {
+    if (kjopParamHandtert.current || searchParams.get('kjop') !== '1') return
+    if (!currentDesignId || currentDesignId !== searchParams.get('design')) return
+    kjopParamHandtert.current = true
+    setPanelFane('bestill')
+    setShowCode(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentDesignId])
 
   // prisVersjon tvinger ny beregning når en pris endres (leses fra global prisliste).
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -759,6 +890,43 @@ export default function DesignerPage() {
     })()
   }, [searchParams, uid, setSearchParams])
 
+  // Retur fra Stripe: ?stripe=<prosjektId>&session=<id>. Webhooken kan ligge
+  // litt etter, så status sjekkes noen ganger før vi gir opp.
+  const stripeHandled = useRef(false)
+  useEffect(() => {
+    const prosjektId = searchParams.get('stripe')
+    const sessionId = searchParams.get('session') ?? undefined
+    if (!prosjektId || !uid || stripeHandled.current) return
+    stripeHandled.current = true
+    flash('Sjekker betaling …')
+    ;(async () => {
+      let res = await sjekkStripeStatus(prosjektId, sessionId)
+      for (let forsok = 0; !res.betalt && forsok < 4; forsok++) {
+        await new Promise((r) => setTimeout(r, 1500))
+        res = await sjekkStripeStatus(prosjektId, sessionId)
+      }
+      if (res.betalt) {
+        const oppdatert = await getProsjekt(prosjektId)
+        if (oppdatert) {
+          openDesign(oppdatert)
+          setSavedList((prev) =>
+            prev.some((d) => d.id === oppdatert.id) ? prev.map((d) => (d.id === oppdatert.id ? oppdatert : d)) : [oppdatert, ...prev],
+          )
+        }
+        const kode = res.tilgangskode ? ` Tilgangskode: ${res.tilgangskode}` : ''
+        flash(`Betaling fullført – byggeplanen er låst opp!${kode}`)
+        setUnlockedModal(true)
+      } else {
+        flash('Betalingen ble ikke fullført.')
+      }
+      searchParams.delete('stripe')
+      searchParams.delete('session')
+      setSearchParams(searchParams, { replace: true })
+    })()
+    // openDesign er en vanlig funksjon i komponenten – kjøres én gang per retur.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, uid, setSearchParams])
+
   const startRename = (id: string, navn: string) => {
     setRenameId(id)
     setRenameName(navn)
@@ -838,6 +1006,19 @@ export default function DesignerPage() {
     }
     flash('Starter Vipps-betaling …')
     const res = await startVippsBetaling(currentDesign, vare)
+    if (res.ok && res.redirectUrl) {
+      window.location.href = res.redirectUrl
+      return
+    }
+    flash(res.message)
+  }
+
+  // Kortbetaling (Stripe) – samme forutsetninger som Vipps: lagret, uendret design.
+  const startStripe = async (vare: Vare | 'bundle' = 'plan') => {
+    if (!currentDesign) { flash('Lagre designet først'); return }
+    if (dirty) { flash('Lagre endringene først – byggeplanen lages fra det lagrede designet'); return }
+    flash('Starter kortbetaling …')
+    const res = await startStripeBetaling(currentDesign, vare)
     if (res.ok && res.redirectUrl) {
       window.location.href = res.redirectUrl
       return
@@ -998,7 +1179,12 @@ export default function DesignerPage() {
   // fjernes fra config i stedet for å lagres som undefined.
   const settByggested = (b: Byggested) => setConfig((c) => skrivByggested(c as DesignConfig, b))
   const visByggested = !!template && !UTEN_BYGGESTED.has(template.id)
-  const innfelt: Innfelt = smal ? { topp: 54, hoyre: 58, bunn: 56, venstre: 8 } : { topp: 66, hoyre: 84, bunn: 74, venstre: configOpen ? 36 : 12 }
+  // Panelet flyter over lerretet på desktop: modellen sentreres i det frie
+  // området til høyre for det (PANEL_FRI), under topplinja og over docken.
+  const panelFri = configOpen && !smal ? PANEL_FRI : 0
+  const innfelt: Innfelt = smal
+    ? { topp: 100, hoyre: 12, bunn: 60, venstre: 12, gizmoTopp: 58 }
+    : { topp: 104, hoyre: 40, bunn: 84, venstre: panelFri + 12, gizmoTopp: 68 }
   const harDel = (...k: string[]) => modellInfo.parts.some((p) => k.includes(p))
   const lagKnapper = { kledning: harDel('kledning', 'vegg'), tak: harDel('tak'), gulv: harDel('gulv') }
   const harLag = lagKnapper.kledning || lagKnapper.tak || lagKnapper.gulv
@@ -1073,68 +1259,84 @@ export default function DesignerPage() {
   // Ugyldig / manglende produkt-id: send til landingssiden (med standard header).
   if (!template) return <Navigate to="/designverktoy" replace />
 
+  const visningGruppe = template.alternativer?.find((a) => a.key === 'visning')
+  const visRad2 = is3D && ((visningGruppe && true) || (harLag && byggetrinn === null) || viewMode === 'explode')
+  const antallBestill = [kanLeveranse('ferdig'), kanLeveranse('materialpakke'), true, !!template.soknadTegning].filter(Boolean).length
+
   return (
-    <Shell>
+    <Shell style={{ ['--fri-venstre' as string]: `${panelFri}px`, ['--panel-b' as string]: `${PANEL_BREDDE}px` }}>
       <TopBar>
-        <AllBtn onClick={() => navigate('/designverktoy')} title="Alle produkter">
-          <Icon name="faBars" /> <span>Alle</span>
-        </AllBtn>
-        <Switcher ref={productMenuRef}>
-          <CurrentBtn
-            $active={productMenuOpen}
-            aria-haspopup="menu"
-            aria-expanded={productMenuOpen}
-            onClick={() => setProductMenuOpen((o) => !o)}
-          >
-            <Icon name={template.ikon} />
-            <span>{template.navn}</span>
-            <Chevron $open={productMenuOpen}><Icon name="faChevronDown" /></Chevron>
-          </CurrentBtn>
-          {productMenuOpen && (
-            <ProductMenu role="menu">
-              <ProductMenuHead>Bytt produkt</ProductMenuHead>
-              <ProductGrid>
-                {TEMPLATES.map((t) => (
-                  <ProductCard
-                    key={t.id}
-                    $active={t.id === template.id}
-                    onClick={() => {
-                      setProductMenuOpen(false)
-                      if (t.id !== template.id) chooseProduct(t.id)
-                    }}
-                  >
-                    <ProductThumb>
-                      {t.bilde ? <img src={t.bilde} alt="" loading="lazy" /> : <Icon name={t.ikon} />}
-                    </ProductThumb>
-                    <ProductName>{t.navn}</ProductName>
-                  </ProductCard>
-                ))}
-                {KOMMER_SNART.map((k) => (
-                  <ProductCard key={k.id} as="div" $soon title={`${k.navn} – kommer snart`}>
-                    <ProductThumb><Icon name={k.ikon} /></ProductThumb>
-                    <ProductName>{k.navn} <Soon>snart</Soon></ProductName>
-                  </ProductCard>
-                ))}
-              </ProductGrid>
-            </ProductMenu>
+        <Cluster>
+          <IconBtn onClick={() => navigate('/designverktoy')} title="Alle modeller" aria-label="Alle modeller">
+            <Icon name="faChevronLeft" />
+          </IconBtn>
+          <Switcher ref={productMenuRef}>
+            <CurrentBtn
+              $active={productMenuOpen}
+              aria-haspopup="menu"
+              aria-expanded={productMenuOpen}
+              onClick={() => setProductMenuOpen((o) => !o)}
+            >
+              <ProduktIkon><FaIcon name={template.ikon} /></ProduktIkon>
+              <span>{template.navn}</span>
+              <Chevron $open={productMenuOpen}><Icon name="faChevronDown" /></Chevron>
+            </CurrentBtn>
+            {productMenuOpen && (
+              <ProductMenu role="menu">
+                <ProductMenuHead>Bytt modell</ProductMenuHead>
+                <ProductGrid>
+                  {TEMPLATES.map((t) => (
+                    <ProductCard
+                      key={t.id}
+                      $active={t.id === template.id}
+                      onClick={() => {
+                        setProductMenuOpen(false)
+                        if (t.id !== template.id) chooseProduct(t.id)
+                      }}
+                    >
+                      <ProductThumb>
+                        {t.bilde ? <img src={t.bilde} alt="" loading="lazy" /> : <FaIcon name={t.ikon} />}
+                      </ProductThumb>
+                      <ProductName>{t.navn}</ProductName>
+                    </ProductCard>
+                  ))}
+                  {KOMMER_SNART.map((k) => (
+                    <ProductCard key={k.id} as="div" $soon title={`${k.navn} – kommer snart`}>
+                      <ProductThumb><FaIcon name={k.ikon} /></ProductThumb>
+                      <ProductName>{k.navn} <Soon>snart</Soon></ProductName>
+                    </ProductCard>
+                  ))}
+                </ProductGrid>
+              </ProductMenu>
+            )}
+          </Switcher>
+          {bom && (
+            <IconBtn
+              className="kunDesktop"
+              $active={configOpen}
+              onClick={() => setConfigOpen((o) => !o)}
+              title={configOpen ? 'Skjul panelet' : 'Vis panelet'}
+              aria-label={configOpen ? 'Skjul panelet' : 'Vis panelet'}
+            >
+              <Icon name="faTableColumns" />
+            </IconBtn>
           )}
-        </Switcher>
-        <CloseBtn onClick={() => navigate('/designverktoy')} aria-label="Lukk designverktøy">
-          <Icon name="faXmark" />
-        </CloseBtn>
+        </Cluster>
+
+        <Cluster>
+          <IconBtn onClick={angre} disabled={!kanAngre} title="Angre (Ctrl/⌘+Z)" aria-label="Angre"><Icon name="faUndo" /></IconBtn>
+          <IconBtn onClick={gjorOm} disabled={!kanGjorOm} title="Gjør om (Shift+Ctrl/⌘+Z)" aria-label="Gjør om"><Icon name="faRedo" /></IconBtn>
+          <ClusterSkille />
+          <IconBtn onClick={() => void delDesign()} title="Del designet (kopier lenke)" aria-label="Del designet"><Icon name="faShareNodes" /></IconBtn>
+          <IconBtn onClick={() => navigate('/designverktoy')} aria-label="Lukk designverktøy" title="Lukk"><Icon name="faXmark" /></IconBtn>
+        </Cluster>
       </TopBar>
 
       <Body>
         {bom && (
-          <SummaryRail $open={configOpen}>
-            <RailHead>
-              <RailHeadTop>
-                <SumTitle>Ditt design</SumTitle>
-                <FileBarBtn onClick={() => setShowMine(true)} title="Mine design">
-                  <Icon name="faFolderOpen" />
-                </FileBarBtn>
-              </RailHeadTop>
-              <RailNameRow>
+          <Panel $open={configOpen} aria-label="Ditt design">
+            <PanelHead>
+              <NameRow>
                 {editingName ? (
                   <NameEdit
                     autoFocus
@@ -1150,6 +1352,7 @@ export default function DesignerPage() {
                 ) : (
                   <FileNameBtn onClick={beginNaming} title="Klikk for å gi nytt navn">
                     {currentDesign ? currentDesign.navn : 'Uten navn'}
+                    <Icon name="faPen" />
                   </FileNameBtn>
                 )}
                 <SaveState
@@ -1158,313 +1361,399 @@ export default function DesignerPage() {
                   title={busy ? 'Lagrer…' : dirty ? 'Lagre' : 'Alt lagret'}
                   aria-label="Lagre"
                 >
-                  <Icon name={busy ? 'faSpinner' : dirty ? 'faSave' : 'faCheckCircle'} spin={busy} />
+                  <Icon name={busy ? 'faSpinner' : dirty ? 'faSave' : 'faCircleCheck'} spin={busy} />
+                  <span>{busy ? 'Lagrer' : dirty ? 'Lagre' : 'Lagret'}</span>
                 </SaveState>
-              </RailNameRow>
-            </RailHead>
+                <FileBarBtn onClick={() => setShowMine(true)} title="Mine design" aria-label="Mine design">
+                  <Icon name="faFolderOpen" />
+                </FileBarBtn>
+              </NameRow>
 
-            <RailScroll>
-              <FactRow>
-                <Fact><em>Areal</em><b>{arealTekst}</b></Fact>
-                <Fact><em>Mål</em><b>{maalTekst}</b></Fact>
-              </FactRow>
+              <Hero>
+                <HeroLabel>Veiledende materialkostnad</HeroLabel>
+                <HeroPris>{formatKr(bom.estimatKr)}</HeroPris>
+                <HeroFakta>
+                  <span><Icon name="faRulerCombined" /> {maalTekst}</span>
+                  <span><Icon name="faBorderAll" /> {arealTekst}</span>
+                </HeroFakta>
+              </Hero>
 
-              <MatCost>
-                <span>Veiledende materialkostnad</span>
-                <b>{formatKr(bom.estimatKr)}</b>
-              </MatCost>
+              <Faner role="tablist">
+                <Fane role="tab" aria-selected={panelFane === 'tilpass'} $active={panelFane === 'tilpass'} onClick={() => setPanelFane('tilpass')}>
+                  <Icon name="faSliders" /> Tilpass
+                </Fane>
+                <Fane role="tab" aria-selected={panelFane === 'bestill'} $active={panelFane === 'bestill'} onClick={() => setPanelFane('bestill')}>
+                  <Icon name="faCartShopping" /> Bestill <FaneTall>{antallBestill}</FaneTall>
+                </Fane>
+              </Faner>
+            </PanelHead>
 
-              <ConfigTitle>Tilpass designet</ConfigTitle>
-              <ConfigBlock>
-                {frozenView && (
-                  <PanelLock>
-                    <Icon name="faLock" />
-                    <b>Kjøpt plan – redigering låst</b>
-                    <span>Du ser den fryste byggeplanen. Gå tilbake for å endre designet (endringer krever ny plan).</span>
-                    <PanelLockBtn onClick={exitFrozenView}><Icon name="faPen" /> Rediger design</PanelLockBtn>
-                  </PanelLock>
-                )}
-                {template.former && (
-                  <Section id="form" title="Form" open={openSection === 'form'} onToggle={toggleSection}>
-                    <ShapeGrid>
-                      {template.former.choices.map((s) => (
-                        <ShapeBtn
-                          key={s.id}
-                          $active={cfg[template.former!.key] === s.id}
-                          onClick={() => patch({ [template.former!.key]: s.id })}
-                        >
-                          <ShapeIcon shape={s.ikon ?? s.id} />
-                          <span>{s.label}</span>
-                        </ShapeBtn>
-                      ))}
-                    </ShapeGrid>
-                  </Section>
-                )}
-
-                {template.presets && template.presets.length > 0 && (
-                  <Section id="preset" title="Ferdige oppsett" open={openSection === 'preset'} onToggle={toggleSection}>
-                    <PresetGrid>
-                      {template.presets.map((pr) => {
-                        const aktiv = Object.entries(pr.config).every(([k, v]) => cfg[k] === v)
-                        return (
-                          <PresetBtn key={pr.id} $active={aktiv} onClick={() => patch(pr.config)}>
-                            <strong>{pr.navn}</strong>
-                            {pr.beskrivelse && <span>{pr.beskrivelse}</span>}
-                          </PresetBtn>
-                        )
-                      })}
-                    </PresetGrid>
-                  </Section>
-                )}
-
-                <Section id="mal" title="Mål og konstruksjon" open={openSection === 'mal'} onToggle={toggleSection}>
-                  {template.dimensjoner
-                    .filter((d) => !d.visibleWhen || d.visibleWhen(cfg))
-                    .map((d) => {
-                      const val = Number(cfg[d.key])
-                      return (
-                        <Slider key={d.key}>
-                          <SliderTop>
-                            <span>{d.label}</span>
-                            <b>{val} {d.unit ?? 'cm'}</b>
-                          </SliderTop>
-                          <input
-                            type="range"
-                            aria-label={d.label}
-                            min={d.min}
-                            max={d.max}
-                            step={d.step}
-                            value={val}
-                            onChange={(e) => patch({ [d.key]: Number(e.target.value) })}
-                          />
-                          {d.markers && d.markers.length > 0 && (
-                            <MarkerRow>
-                              {d.markers.map((mk) => (
-                                <MarkerChip key={mk} type="button" $active={val === mk} onClick={() => patch({ [d.key]: mk })}>
-                                  {mk}{d.unit ?? 'cm'}
-                                </MarkerChip>
-                              ))}
-                            </MarkerRow>
-                          )}
-                        </Slider>
-                      )
-                    })}
-                  {template.alternativer && template.alternativer.length > 0 &&
-                    template.alternativer
-                      .filter((a) => a.key !== 'visning')
-                      .filter((a) => !a.visibleWhen || a.visibleWhen(cfg))
-                      .map((a) => (
-                        <SubGroup key={a.key}>
-                          <SubLabel>{a.label}</SubLabel>
-                          <SegRow>
-                            {a.choices.map((c) => (
-                              <SegBtn key={c.id} $active={cfg[a.key] === c.id} onClick={() => patch({ [a.key]: c.id, ...(c.patch ?? {}) })}>
-                                {c.label}
-                              </SegBtn>
-                            ))}
-                          </SegRow>
-                        </SubGroup>
-                      ))}
-                  {template.valg && template.valg.length > 0 &&
-                    template.valg.map((t) => (
-                      <Toggle key={t.key} $on={Boolean(cfg[t.key])} onClick={() => patch({ [t.key]: !cfg[t.key] })}>
-                        <span>
-                          {t.label}
-                          {t.note && <em>{t.note}</em>}
-                        </span>
-                        <Track $on={Boolean(cfg[t.key])}><Knob $on={Boolean(cfg[t.key])} /></Track>
-                      </Toggle>
-                    ))}
-                </Section>
-
-                {visByggested && (
-                  <Section id="byggested" title="Byggested – snø, frost og grunn" open={openSection === 'byggested'} onToggle={toggleSection}>
-                    <ByggestedPanel config={cfg} onChange={settByggested} disabled={frozenView} />
-                  </Section>
-                )}
-
-                {beregning && beregning.kontroller.length > 0 && (
-                  <Section
-                    id="statikk"
-                    title={statikk ? `Statikk · maks ${Math.round(statikk.maks * 100)} %` : 'Statikk'}
-                    open={openSection === 'statikk'}
-                    onToggle={toggleSection}
-                  >
-                    <StatikkPanel grunnlag={beregning} />
-                  </Section>
-                )}
-
-                <Section id="materialer" title="Materialer" open={openSection === 'materialer'} onToggle={toggleSection}>
-                  {template.materialer.map((m) => (
-                    <SubGroup key={m.key}>
-                      <SubLabel>{m.label}</SubLabel>
-                      {m.asSwatches ? (
-                        <>
-                          <Swatches>
-                            {m.choices.map((c) => {
-                              const active = cfg[m.key] === c.id
-                              const swatch = c.swatch ?? `#${c.hex.toString(16).padStart(6, '0')}`
-                              return (
-                                <SwatchBtn
-                                  key={c.id}
-                                  $active={active}
-                                  $transparent={swatch === 'transparent'}
-                                  style={swatch === 'transparent' ? undefined : { background: swatch }}
-                                  onClick={() => patch({ [m.key]: c.id })}
-                                  title={c.label}
-                                  aria-label={c.label}
-                                >
-                                  {active && <Icon name="faCheck" />}
-                                </SwatchBtn>
-                              )
-                            })}
-                          </Swatches>
-                          {cfg[m.key] && <SwatchName>{FARGER[String(cfg[m.key])]?.label ?? ''}</SwatchName>}
-                        </>
-                      ) : (
-                        <Choices>
-                          {m.choices.map((c) => (
-                            <ChoiceBtn key={c.id} $active={cfg[m.key] === c.id} onClick={() => patch({ [m.key]: c.id })}>
-                              <span>{c.label}</span>
-                              {c.note && <em>{c.note}</em>}
-                            </ChoiceBtn>
-                          ))}
-                        </Choices>
-                      )}
-                    </SubGroup>
-                  ))}
-                </Section>
-
-                {template.byggeregler && (() => {
-                  const b = template.byggeregler(cfg)
-                  return (
-                    <Section id="byggeregler" title="Byggeregler" open={openSection === 'byggeregler'} onToggle={toggleSection}>
-                      <ByggStatus $ok={b.sokfri}>
-                        <Icon name={b.sokfri ? 'faCheckCircle' : 'faExclamationTriangle'} /> {b.tittel}
-                      </ByggStatus>
-                      <ByggList>
-                        {b.punkter.map((p, i) => (
-                          <li key={i}>{p}</li>
+            <PanelScroll>
+              {panelFane === 'tilpass' ? (
+                <ConfigBlock>
+                  {frozenView && (
+                    <PanelLock>
+                      <Icon name="faLock" />
+                      <b>Kjøpt plan – redigering låst</b>
+                      <span>Du ser den fryste byggeplanen. Gå tilbake for å endre designet (endringer krever ny plan).</span>
+                      <PanelLockBtn onClick={exitFrozenView}><Icon name="faPen" /> Rediger design</PanelLockBtn>
+                    </PanelLock>
+                  )}
+                  {template.former && (
+                    <Section id="form" title="Form" open={openSection === 'form'} onToggle={toggleSection}>
+                      <ShapeGrid>
+                        {template.former.choices.map((s) => (
+                          <ShapeBtn
+                            key={s.id}
+                            $active={cfg[template.former!.key] === s.id}
+                            onClick={() => patch({ [template.former!.key]: s.id, ...(s.patch ?? {}) })}
+                          >
+                            <ShapeIcon shape={s.ikon ?? s.id} />
+                            <span>{s.label}</span>
+                          </ShapeBtn>
                         ))}
-                      </ByggList>
-                      {template.soknadTegning && SOKNAD_SALG && (
-                        <SoknadNote>
-                          Trenger du å søke? Last ned <b>byggesøknad-heftet</b> (plan, fasader &amp; snitt + situasjonsplan-veiledning) under «Hva vil du gjøre?» nedenfor. Veiledende – du er selv ansvarlig søker.
-                        </SoknadNote>
+                      </ShapeGrid>
+                    </Section>
+                  )}
+
+                  {(presets.length > 0 || isAdmin) && (
+                    <Section id="preset" title="Ferdige oppsett" meta={isAdmin ? 'Admin' : undefined} open={openSection === 'preset'} onToggle={toggleSection}>
+                      <PresetGrid>
+                        {presets.map((pr) => {
+                          const aktiv = Object.entries(pr.config).every(([k, v]) => cfg[k] === v)
+                          return (
+                            <PresetCelle key={pr.id}>
+                              <PresetBtn $active={aktiv} onClick={() => brukPreset(pr)}>
+                                <strong>{pr.navn}</strong>
+                                {pr.beskrivelse && <span>{pr.beskrivelse}</span>}
+                                {aktiv && <PresetCheck><Icon name="faCheck" /></PresetCheck>}
+                              </PresetBtn>
+                              {isAdmin && (
+                                <PresetRediger type="button" onClick={() => setRedigerPreset(pr)} title={`Rediger «${pr.navn}»`} aria-label={`Rediger «${pr.navn}»`}>
+                                  <Icon name="pencil" />
+                                </PresetRediger>
+                              )}
+                            </PresetCelle>
+                          )
+                        })}
+                        {isAdmin && (
+                          <NyPreset type="button" onClick={() => setRedigerPreset('ny')}>
+                            <Icon name="plus" />
+                            <span>Lagre nåværende design som oppsett</span>
+                          </NyPreset>
+                        )}
+                      </PresetGrid>
+                      {isAdmin && skjulteInnebygde.length > 0 && (
+                        <SkjulteRad>
+                          <span>Skjult:</span>
+                          {skjulteInnebygde.map((p) => (
+                            <button
+                              key={p.id}
+                              type="button"
+                              onClick={() => void tilbakestillPreset(template.id, p.id).then(() => { setPresetVersjon((v) => v + 1); flash(`«${p.navn}» er gjenopprettet`) })}
+                              title="Gjenopprett"
+                            >
+                              {p.navn} <Icon name="undo" />
+                            </button>
+                          ))}
+                        </SkjulteRad>
                       )}
                     </Section>
-                  )
-                })()}
+                  )}
 
-                <Section id="priser" title="Priser" open={openSection === 'priser'} onToggle={toggleSection}>
-                  <PriceNote>Veiledende ca-priser (impregnert). Juster hvis butikken din har andre priser – alle mål og kostnader oppdateres.</PriceNote>
-                  {alleprisposter().map((p) => (
-                    <PriceRow key={p.id}>
-                      <span>{p.navn}</span>
-                      <PriceInput
-                        type="number"
-                        min={0}
-                        step={0.5}
-                        defaultValue={p.pris}
-                        onChange={(e) => endrePris(p.id, Number(e.target.value))}
-                      />
-                      <em>kr/{p.enhet}</em>
-                    </PriceRow>
-                  ))}
-                </Section>
-              </ConfigBlock>
+                  <Section id="mal" title="Mål og konstruksjon" meta={maalTekst} open={openSection === 'mal'} onToggle={toggleSection}>
+                    {template.dimensjoner
+                      .filter((d) => !d.visibleWhen || d.visibleWhen(cfg))
+                      .map((d) => {
+                        const val = Number(cfg[d.key])
+                        const pst = ((val - d.min) / Math.max(1, d.max - d.min)) * 100
+                        return (
+                          <Slider key={d.key}>
+                            <SliderTop>
+                              <span>{d.label}</span>
+                              <b>{val} <small>{d.unit ?? 'cm'}</small></b>
+                            </SliderTop>
+                            <input
+                              type="range"
+                              aria-label={d.label}
+                              min={d.min}
+                              max={d.max}
+                              step={d.step}
+                              value={val}
+                              style={{ ['--p' as string]: `${pst}%` }}
+                              onChange={(e) => patch({ [d.key]: Number(e.target.value) })}
+                            />
+                            {d.markers && d.markers.length > 0 && (
+                              <MarkerRow>
+                                {d.markers.map((mk) => (
+                                  <MarkerChip key={mk} type="button" $active={val === mk} onClick={() => patch({ [d.key]: mk })}>
+                                    {mk}{d.unit ?? 'cm'}
+                                  </MarkerChip>
+                                ))}
+                              </MarkerRow>
+                            )}
+                          </Slider>
+                        )
+                      })}
+                    {template.alternativer && template.alternativer.length > 0 &&
+                      template.alternativer
+                        .filter((a) => a.key !== 'visning')
+                        .filter((a) => !a.visibleWhen || a.visibleWhen(cfg))
+                        .map((a) => (
+                          <SubGroup key={a.key}>
+                            <SubLabel>{a.label}</SubLabel>
+                            <SegRow>
+                              {a.choices.map((c) => (
+                                <SegBtn key={c.id} $active={cfg[a.key] === c.id} onClick={() => patch({ [a.key]: c.id, ...(c.patch ?? {}) })}>
+                                  {c.label}
+                                </SegBtn>
+                              ))}
+                            </SegRow>
+                          </SubGroup>
+                        ))}
+                  </Section>
 
-              <SumFoot><Icon name="faWandMagicSparkles" /> Design selv – helt gratis</SumFoot>
-            </RailScroll>
+                  {template.valg && template.valg.length > 0 && (
+                    <Section
+                      id="tilvalg"
+                      title="Tilvalg"
+                      meta={(() => {
+                        const paa = template.valg.filter((t) => Boolean(cfg[t.key]))
+                        return paa.length ? paa.map((t) => t.label.split(' ')[0]).join(', ') : 'Ingen valgt'
+                      })()}
+                      open={openSection === 'tilvalg'}
+                      onToggle={toggleSection}
+                    >
+                      {template.valg.map((t) => (
+                        <Toggle key={t.key} $on={Boolean(cfg[t.key])} onClick={() => patch({ [t.key]: !cfg[t.key] })}>
+                          <span>
+                            {t.label}
+                            {t.note && <em>{t.note}</em>}
+                          </span>
+                          <Track $on={Boolean(cfg[t.key])}><Knob $on={Boolean(cfg[t.key])} /></Track>
+                        </Toggle>
+                      ))}
+                    </Section>
+                  )}
 
-            <RailActions>
-              <OptTitle>Hva vil du gjøre?</OptTitle>
-              <OptList>
-                {/* Kun små produkter bygges ferdig – store prosjekter er bygg selv / snekker. */}
-                {kanLeveranse('ferdig') && (
-                  <OptRow onClick={() => setForesporsel('ferdig')}>
-                    <OptIco><Icon name="faHammer" /></OptIco>
-                    <OptText><b>Forespør om bygging</b><em>Vi bygger og leverer</em></OptText>
-                    <OptPrice><span>fra</span>{formatKr(prisFerdig)}</OptPrice>
-                    <OptArrow><Icon name="faChevronRight" /></OptArrow>
-                  </OptRow>
-                )}
-                {/* Vises kun for produkter som faktisk tilbyr kapping. */}
-                {kanLeveranse('materialpakke') && (
-                  <OptRow onClick={() => setForesporsel('materialpakke')}>
-                    <OptIco><Icon name="faBoxOpen" /></OptIco>
-                    <OptText><b>Forespør materialpakke</b><em>Vi kapper, du bygger selv</em></OptText>
-                    <OptPrice><span>fra</span>{formatKr(prisPakke)}</OptPrice>
-                    <OptArrow><Icon name="faChevronRight" /></OptArrow>
-                  </OptRow>
-                )}
-                {gratis ? (
-                  <OptRow $highlight onClick={() => exportPlan('pdf')}>
-                    <OptBadge>Gratis</OptBadge>
-                    <OptIco $highlight><Icon name="faFilePdf" /></OptIco>
-                    <OptText><b>Byggeplan (PDF)</b><em>Materialliste + tegninger</em></OptText>
-                    <OptPrice>Gratis</OptPrice>
-                    <OptArrow><Icon name="faChevronRight" /></OptArrow>
-                  </OptRow>
-                ) : har('plan') ? (
-                  <OptRow $highlight onClick={() => (paaPlan ? exportPlan('pdf') : enterFrozenView())}>
-                    <OptBadge>{paaPlan ? 'Kjøpt' : 'Endret'}</OptBadge>
-                    <OptIco $highlight><Icon name={paaPlan ? 'faFilePdf' : 'faExclamationTriangle'} /></OptIco>
-                    <OptText>
-                      <b>Byggeplan (PDF)</b>
-                      <em>{paaPlan ? 'Materialliste + tegninger' : 'Endret siden kjøp – vis kjøpt plan'}</em>
-                    </OptText>
-                    <OptPrice>{paaPlan ? 'Last ned' : 'Vis plan'}</OptPrice>
-                    <OptArrow><Icon name="faChevronRight" /></OptArrow>
-                  </OptRow>
-                ) : (
-                  <OptRow $highlight onClick={() => setShowCode(true)}>
-                    <OptBadge>Kjøp</OptBadge>
-                    <OptIco $highlight><Icon name="faFilePdf" /></OptIco>
-                    <OptText><b>Byggeplan (PDF)</b><em>Materialliste + tegninger</em></OptText>
-                    <OptPrice>{formatKr(template.fraPris)}</OptPrice>
-                    <OptArrow><Icon name="faChevronRight" /></OptArrow>
-                  </OptRow>
-                )}
-                {template.soknadTegning && (
-                  <OptRow
-                    $disabled={avslatt('soknad')}
-                    disabled={avslatt('soknad')}
-                    onClick={() => !avslatt('soknad') && exportSoknad('pdf')}
-                  >
-                    {!har('soknad') && !gratis && !avslatt('soknad') && <OptBadge>Tillegg</OptBadge>}
-                    <OptIco><Icon name="faClipboardList" /></OptIco>
-                    <OptText><b>Byggesøknad-hefte (PDF)</b><em>Plan, fasader &amp; snitt + byggeregler</em></OptText>
-                    {avslatt('soknad') ? (
-                      <OptNa>Kommer snart</OptNa>
-                    ) : (
-                      <>
-                        <OptPrice>{gratis || harNed('soknad') ? 'Låst opp' : har('soknad') ? 'Vis plan' : formatKr(vippsBelopFor(template.id, 'soknad'))}</OptPrice>
+                  {visByggested && (
+                    <Section id="byggested" title="Byggested" meta="Snø, frost og grunn" open={openSection === 'byggested'} onToggle={toggleSection}>
+                      <ByggestedPanel config={cfg} onChange={settByggested} disabled={frozenView} />
+                    </Section>
+                  )}
+
+                  {beregning && beregning.kontroller.length > 0 && (
+                    <Section
+                      id="statikk"
+                      title="Statikk"
+                      meta={statikk ? <StatikkMeta $u={statikk.maks}>maks {Math.round(statikk.maks * 100)} %</StatikkMeta> : undefined}
+                      open={openSection === 'statikk'}
+                      onToggle={toggleSection}
+                    >
+                      <StatikkPanel grunnlag={beregning} />
+                    </Section>
+                  )}
+
+                  <Section id="materialer" title="Materialer" open={openSection === 'materialer'} onToggle={toggleSection}>
+                    {template.materialer.map((m) => (
+                      <SubGroup key={m.key}>
+                        <SubLabel>{m.label}</SubLabel>
+                        {m.asSwatches ? (
+                          <>
+                            <Swatches>
+                              {m.choices.map((c) => {
+                                const active = cfg[m.key] === c.id
+                                const swatch = c.swatch ?? `#${c.hex.toString(16).padStart(6, '0')}`
+                                return (
+                                  <SwatchBtn
+                                    key={c.id}
+                                    $active={active}
+                                    $transparent={swatch === 'transparent'}
+                                    style={swatch === 'transparent' ? undefined : { background: swatch }}
+                                    onClick={() => patch({ [m.key]: c.id })}
+                                    title={c.label}
+                                    aria-label={c.label}
+                                  >
+                                    {active && <Icon name="faCheck" />}
+                                  </SwatchBtn>
+                                )
+                              })}
+                            </Swatches>
+                            {cfg[m.key] && <SwatchName>{FARGER[String(cfg[m.key])]?.label ?? ''}</SwatchName>}
+                          </>
+                        ) : (
+                          <Choices>
+                            {m.choices.map((c) => (
+                              <ChoiceBtn key={c.id} $active={cfg[m.key] === c.id} onClick={() => patch({ [m.key]: c.id })}>
+                                <Radio $on={cfg[m.key] === c.id} />
+                                <span>
+                                  <b>{c.label}</b>
+                                  {c.note && <em>{c.note}</em>}
+                                </span>
+                              </ChoiceBtn>
+                            ))}
+                          </Choices>
+                        )}
+                      </SubGroup>
+                    ))}
+                  </Section>
+
+                  {template.byggeregler && (() => {
+                    const b = template.byggeregler(cfg)
+                    return (
+                      <Section
+                        id="byggeregler"
+                        title="Byggeregler"
+                        meta={<RegelMeta $ok={b.sokfri}><Icon name={b.sokfri ? 'faCircleCheck' : 'faTriangleExclamation'} /></RegelMeta>}
+                        open={openSection === 'byggeregler'}
+                        onToggle={toggleSection}
+                      >
+                        <ByggStatus $ok={b.sokfri}>
+                          <Icon name={b.sokfri ? 'faCircleCheck' : 'faTriangleExclamation'} /> {b.tittel}
+                        </ByggStatus>
+                        <ByggList>
+                          {b.punkter.map((p, i) => (
+                            <li key={i}>{p}</li>
+                          ))}
+                        </ByggList>
+                        {template.soknadTegning && SOKNAD_SALG && (
+                          <SoknadNote>
+                            Trenger du å søke? Last ned <b>byggesøknad-heftet</b> (plan, fasader &amp; snitt + situasjonsplan-veiledning) under «Bestill». Veiledende – du er selv ansvarlig søker.
+                          </SoknadNote>
+                        )}
+                      </Section>
+                    )
+                  })()}
+
+                  <Section id="priser" title="Priser" meta="Juster selv" open={openSection === 'priser'} onToggle={toggleSection}>
+                    <PriceNote>Veiledende ca-priser (impregnert). Juster hvis butikken din har andre priser – alle mål og kostnader oppdateres.</PriceNote>
+                    {alleprisposter().map((p) => (
+                      <PriceRow key={p.id}>
+                        <span>{p.navn}</span>
+                        <PriceInput
+                          type="number"
+                          min={0}
+                          step={0.5}
+                          defaultValue={p.pris}
+                          onChange={(e) => endrePris(p.id, Number(e.target.value))}
+                        />
+                        <em>kr/{p.enhet}</em>
+                      </PriceRow>
+                    ))}
+                  </Section>
+                  <SumFoot><Icon name="faWandMagicSparkles" /> Design selv – helt gratis</SumFoot>
+                </ConfigBlock>
+              ) : (
+                <BestillBlock>
+                  <BestillIntro>Velg hvordan du vil gå videre med <b>{dinEgen(template.id, template.navn)}</b>.</BestillIntro>
+                  <OptList>
+                    {/* Kun små produkter bygges ferdig – store prosjekter er bygg selv / snekker. */}
+                    {kanLeveranse('ferdig') && (
+                      <OptRow onClick={() => setForesporsel('ferdig')}>
+                        <OptIco><Icon name="faHammer" /></OptIco>
+                        <OptText><b>Forespør om bygging</b><em>Vi bygger og leverer</em></OptText>
+                        <OptPrice><span>fra</span>{formatKr(prisFerdig)}</OptPrice>
                         <OptArrow><Icon name="faChevronRight" /></OptArrow>
-                      </>
+                      </OptRow>
                     )}
-                  </OptRow>
-                )}
-                <PreviewLink type="button" onClick={() => setVisPlan(true)}>
-                  <Icon name="faBookOpen" /> {unlocked ? 'Bla i byggeplanen' : 'Se hva byggeplanen inneholder'}
-                  <Icon name="faChevronRight" />
-                </PreviewLink>
-              </OptList>
-            </RailActions>
+                    {/* Vises kun for produkter som faktisk tilbyr kapping. */}
+                    {kanLeveranse('materialpakke') && (
+                      <OptRow onClick={() => setForesporsel('materialpakke')}>
+                        <OptIco><Icon name="faBoxOpen" /></OptIco>
+                        <OptText><b>Forespør materialpakke</b><em>Vi kapper, du bygger selv</em></OptText>
+                        <OptPrice><span>fra</span>{formatKr(prisPakke)}</OptPrice>
+                        <OptArrow><Icon name="faChevronRight" /></OptArrow>
+                      </OptRow>
+                    )}
+                    {gratis ? (
+                      <OptRow $highlight onClick={() => exportPlan('pdf')}>
+                        <OptBadge>Gratis</OptBadge>
+                        <OptIco $highlight><Icon name="faFilePdf" /></OptIco>
+                        <OptText><b>Byggeplan (PDF)</b><em>Materialliste + tegninger</em></OptText>
+                        <OptPrice>Gratis</OptPrice>
+                        <OptArrow><Icon name="faChevronRight" /></OptArrow>
+                      </OptRow>
+                    ) : har('plan') ? (
+                      <OptRow $highlight onClick={() => (paaPlan ? exportPlan('pdf') : enterFrozenView())}>
+                        <OptBadge>{paaPlan ? 'Kjøpt' : 'Endret'}</OptBadge>
+                        <OptIco $highlight><Icon name={paaPlan ? 'faFilePdf' : 'faTriangleExclamation'} /></OptIco>
+                        <OptText>
+                          <b>Byggeplan (PDF)</b>
+                          <em>{paaPlan ? 'Materialliste + tegninger' : 'Endret siden kjøp – vis kjøpt plan'}</em>
+                        </OptText>
+                        <OptPrice>{paaPlan ? 'Last ned' : 'Vis plan'}</OptPrice>
+                        <OptArrow><Icon name="faChevronRight" /></OptArrow>
+                      </OptRow>
+                    ) : (
+                      <OptRow $highlight onClick={() => setShowCode(true)}>
+                        <OptBadge>Mest valgt</OptBadge>
+                        <OptIco $highlight><Icon name="faFilePdf" /></OptIco>
+                        <OptText><b>Byggeplan (PDF)</b><em>Materialliste, kappliste + tegninger</em></OptText>
+                        <OptPrice>{formatKr(planPris)}</OptPrice>
+                        <OptArrow><Icon name="faChevronRight" /></OptArrow>
+                      </OptRow>
+                    )}
+                    {template.soknadTegning && (
+                      <OptRow
+                        $disabled={avslatt('soknad')}
+                        disabled={avslatt('soknad')}
+                        onClick={() => !avslatt('soknad') && exportSoknad('pdf')}
+                      >
+                        {!har('soknad') && !gratis && !avslatt('soknad') && <OptBadge $soft>Tillegg</OptBadge>}
+                        <OptIco><Icon name="faClipboardList" /></OptIco>
+                        <OptText><b>Byggesøknad-hefte (PDF)</b><em>Plan, fasader &amp; snitt + byggeregler</em></OptText>
+                        {avslatt('soknad') ? (
+                          <OptNa>Kommer snart</OptNa>
+                        ) : (
+                          <>
+                            <OptPrice>{gratis || harNed('soknad') ? 'Låst opp' : har('soknad') ? 'Vis plan' : formatKr(vippsBelopFor(template.id, 'soknad'))}</OptPrice>
+                            <OptArrow><Icon name="faChevronRight" /></OptArrow>
+                          </>
+                        )}
+                      </OptRow>
+                    )}
+                  </OptList>
+                  <PreviewLink type="button" onClick={() => setVisPlan(true)}>
+                    <PreviewIco><Icon name="faBookOpen" /></PreviewIco>
+                    <span>
+                      <b>{unlocked ? 'Bla i byggeplanen' : 'Se hva byggeplanen inneholder'}</b>
+                      <em>Forhåndsvis sidene før du bestemmer deg</em>
+                    </span>
+                    <Icon name="faChevronRight" />
+                  </PreviewLink>
+                  {isAdmin && !frozenView && (
+                    <AdminKort>
+                      <span>
+                        <b>Admin · butikken</b>
+                        <em>{ferdig && searchParams.get('ferdig') ? `Redigerer «${ferdig.navn}»` : 'Selg dette designet som ferdig byggeplan'}</em>
+                      </span>
+                      <AdminKnapp type="button" onClick={() => setVisPubliser(true)}>
+                        {ferdig && searchParams.get('ferdig') ? 'Oppdater' : 'Publiser'}
+                      </AdminKnapp>
+                    </AdminKort>
+                  )}
+                  <Trygghet>
+                    <span><Icon name="faCircleCheck" /> Norsk standard (Eurokode 5, SINTEF)</span>
+                    <span><Icon name="faCircleCheck" /> Mål, kappliste og materialliste</span>
+                    <span><Icon name="faCircleCheck" /> Lastes ned med én gang</span>
+                  </Trygghet>
+                </BestillBlock>
+              )}
+            </PanelScroll>
 
-            <RailFooter>
-              <RailExportBtn onClick={() => exportPlan('pdf')} title="Last ned byggeplan som PDF">
+            <PanelFooter>
+              <CtaBtn onClick={() => exportPlan('pdf')} title="Last ned byggeplan som PDF">
                 <Icon name={unlocked || gratis ? 'faFilePdf' : 'faLock'} />
-                Last ned byggeplan
-                <RailExportPrice>{gratis ? 'Gratis' : unlocked ? 'PDF' : formatKr(template.fraPris)}</RailExportPrice>
-              </RailExportBtn>
+                <span>Last ned byggeplan</span>
+                <CtaPris>{gratis ? 'Gratis' : unlocked ? 'PDF' : formatKr(planPris)}</CtaPris>
+              </CtaBtn>
               {frosset && !frozenView && (
                 <FrozenLink onClick={enterFrozenView} title="Vis den kjøpte, fryste byggeplanen">
                   <Icon name="faCubes" /> Vis kjøpt byggeplan
                 </FrozenLink>
               )}
-            </RailFooter>
-          </SummaryRail>
+            </PanelFooter>
+          </Panel>
         )}
 
         <Stage>
@@ -1496,208 +1785,157 @@ export default function DesignerPage() {
             onModellInfo={setModellInfo}
           />
 
-          {is3D && (
-            <ViewSettings ref={viewSettingsRef}>
-              <NavBtn
-                $active={viewSettingsOpen}
-                title="Visning"
-                aria-label="Visningsinnstillinger"
-                aria-expanded={viewSettingsOpen}
-                onClick={() => setViewSettingsOpen((o) => !o)}
-              >
-                <Icon name="faGears" />
-              </NavBtn>
-              {viewSettingsOpen && (
-                <ViewSettingsMenu>
-                  <Toggle $on={showHandles} onClick={() => setShowHandles((s) => !s)}>
-                    <span>Dra-håndtak<em>Pilene for å endre mål.</em></span>
-                    <Track $on={showHandles}><Knob $on={showHandles} /></Track>
-                  </Toggle>
-                  <Toggle $on={shadows} onClick={() => setShadows((s) => !s)}>
-                    <span>Skygge<em>Kontaktskygge under modellen.</em></span>
-                    <Track $on={shadows}><Knob $on={shadows} /></Track>
-                  </Toggle>
-                  <Toggle $on={fog} onClick={() => setFog((s) => !s)}>
-                    <span>Dis / tåke<em>Mykner bakgrunnen.</em></span>
-                    <Track $on={fog}><Knob $on={fog} /></Track>
-                  </Toggle>
-                  <Toggle $on={showGrid} onClick={() => setShowGrid((s) => !s)}>
-                    <span>Gulvrutenett<em>Diskré rutenett i bakken.</em></span>
-                    <Track $on={showGrid}><Knob $on={showGrid} /></Track>
-                  </Toggle>
-                  <Toggle $on={woodTexture} onClick={() => setWoodTexture((s) => !s)}>
-                    <span>Realistisk treverk<em>Viser trestruktur/årer.</em></span>
-                    <Track $on={woodTexture}><Knob $on={woodTexture} /></Track>
-                  </Toggle>
-                  <Slider>
-                    <SliderTop><span>Lysstyrke</span><b>{Math.round(lightIntensity * 100)} %</b></SliderTop>
-                    <input type="range" aria-label="Lysstyrke" min={0.4} max={1.8} step={0.05} value={lightIntensity}
-                      onChange={(e) => setLightIntensity(Number(e.target.value))} />
-                  </Slider>
-                  <Slider>
-                    <SliderTop><span>Sol – retning</span><b>{sunAzimuth}°</b></SliderTop>
-                    <input type="range" aria-label="Sol – retning" min={0} max={360} step={5} value={sunAzimuth}
-                      onChange={(e) => setSunAzimuth(Number(e.target.value))} />
-                  </Slider>
-                  <Slider>
-                    <SliderTop><span>Sol – høyde</span><b>{sunElevation}°</b></SliderTop>
-                    <input type="range" aria-label="Sol – høyde" min={8} max={85} step={1} value={sunElevation}
-                      onChange={(e) => setSunElevation(Number(e.target.value))} />
-                  </Slider>
-                </ViewSettingsMenu>
-              )}
-            </ViewSettings>
-          )}
-
-          <ModeBarWrap>
-            <ModeBar>
-              {([
-                ['assembled', 'Montert'],
-                ['explode', 'Splittvisning'],
-              ] as ['assembled' | 'explode', string][]).map(([m, label]) => (
-                <ModeBtn key={m} $active={viewMode === m} onClick={() => setViewMode(m)} title={label}>
-                  {label}
-                </ModeBtn>
-              ))}
-              {(() => {
-                const vg = template.alternativer?.find((a) => a.key === 'visning')
-                if (!vg || !is3D) return null
+          {(viewMode === 'parts' || viewMode === 'tegning') && (
+            <FlatView>
+              {viewMode === 'parts' && (() => {
+                const maxCm = Math.max(...alleDeler.map((x) => x.lengdeCm), 1)
+                const pxPerCm = Math.min(7, 720 / maxCm)
+                const profilHoyde = (p: string) => {
+                  const nums = (p.match(/\d+/g) ?? ['48']).map(Number)
+                  return Math.max(...nums) / 10 // mm → cm (største profilmål)
+                }
                 return (
-                  <>
-                    <ModeDivider />
-                    {vg.choices.map((ch) => (
-                      <ModeBtn key={ch.id} $active={cfg[vg.key] === ch.id} onClick={() => patch({ [vg.key]: ch.id })} title={ch.label}>
-                        {ch.label}
-                      </ModeBtn>
-                    ))}
-                  </>
+                  <PartsView>
+                    <PartsHead>
+                      <div>
+                        <h3>Kappliste</h3>
+                        <p>{alleDeler.length} unike deler · målestokk 1:{Math.round(100 / pxPerCm)}</p>
+                      </div>
+                      {!unlocked && <PartsLock onClick={() => setShowCode(true)}><Icon name="faLock" /> Lås opp mål</PartsLock>}
+                    </PartsHead>
+                    <PartsList>
+                      {alleDeler.map((d, i) => {
+                        const nums = (d.profil.match(/\d+/g) ?? ['48', '48']).map(Number)
+                        const tykkelse = Math.min(...nums)
+                        const bredde = Math.max(...nums)
+                        const hPx = Math.max(6, profilHoyde(d.profil) * pxPerCm)
+                        const miter = d.navn.toLowerCase().includes('topplist')
+                        return (
+                          <PartRow key={i}>
+                            <PartMeta>
+                              <PartMerke>{String.fromCharCode(65 + i)}</PartMerke>
+                              <strong>{d.navn}</strong>
+                              {miter && <PartTag>45° gjæret</PartTag>}
+                              <PartQty>{unlocked ? `× ${d.antall}` : <PartBlur>× ••</PartBlur>}</PartQty>
+                            </PartMeta>
+                            <PartDrawing>
+                              <PartBar
+                                style={{
+                                  width: `${d.lengdeCm * pxPerCm}px`,
+                                  height: `${hPx}px`,
+                                  clipPath: miter ? `polygon(0 0, 100% 0, calc(100% - ${hPx}px) 100%, ${hPx}px 100%)` : undefined,
+                                }}
+                              />
+                              <PartLen>{unlocked ? `${d.lengdeCm} cm` : <PartBlur>••• cm</PartBlur>}</PartLen>
+                            </PartDrawing>
+                            <PartDims>
+                              <span><b>Lengde</b> {unlocked ? `${d.lengdeCm} cm` : <PartBlur>••• cm</PartBlur>}</span>
+                              <span><b>Bredde</b> {unlocked ? `${bredde} mm` : <PartBlur>••• mm</PartBlur>}</span>
+                              <span><b>Tykkelse</b> {unlocked ? `${tykkelse} mm` : <PartBlur>••• mm</PartBlur>}</span>
+                            </PartDims>
+                          </PartRow>
+                        )
+                      })}
+                    </PartsList>
+                    <PartsExport>
+                      <PartsExportBtn onClick={() => exportPlan('pdf')}>
+                        <Icon name={unlocked ? 'faDownload' : 'faLock'} /> Last ned PDF
+                      </PartsExportBtn>
+                      <PartsExportBtn $ghost onClick={() => exportPlan('print')}>
+                        <Icon name={unlocked ? 'faPrint' : 'faLock'} /> Skriv ut
+                      </PartsExportBtn>
+                    </PartsExport>
+                  </PartsView>
                 )
               })()}
-            </ModeBar>
-            {is3D && harLag && byggetrinn === null && (
-              <ModeBar title="Vis eller skjul lag for å se konstruksjonen">
-                {lagKnapper.kledning && (
-                  <ModeBtn $active={!hideKledning} onClick={() => setHideKledning((v) => !v)} title="Vis/skjul kledning">
-                    <Icon name={hideKledning ? 'faEyeSlash' : 'faEye'} /> Kledning
-                  </ModeBtn>
-                )}
-                {lagKnapper.tak && (
-                  <ModeBtn $active={!hideTak} onClick={() => setHideTak((v) => !v)} title="Vis/skjul tak">
-                    <Icon name={hideTak ? 'faEyeSlash' : 'faEye'} /> Tak
-                  </ModeBtn>
-                )}
-                {lagKnapper.gulv && (
-                  <ModeBtn $active={!hideGulv} onClick={() => setHideGulv((v) => !v)} title="Vis/skjul gulv">
-                    <Icon name={hideGulv ? 'faEyeSlash' : 'faEye'} /> Gulv
-                  </ModeBtn>
-                )}
-              </ModeBar>
-            )}
-            <ModeBar>
-              <ModeBtn $active={viewMode === 'parts'} onClick={() => setViewMode('parts')} title="Delevisning">
-                Delevisning
-              </ModeBtn>
-              <ModeBtn $active={viewMode === 'tegning'} onClick={() => setViewMode('tegning')} title="2D-tegninger i målestokk">
-                2D-tegning
-              </ModeBtn>
+
+              {viewMode === 'tegning' && (
+                <Tegning2DView
+                  lagArgs={() => planArgs(false)}
+                  nokkel={planNokkel}
+                  unlocked={unlocked}
+                  onExportPdf={() => exportPlan('pdf')}
+                  onExportPrint={() => exportPlan('print')}
+                />
+              )}
+            </FlatView>
+          )}
+
+          {/* Visningsmodus: én segmentkontroll øverst, sentrert i det frie området. */}
+          <ModeBarWrap>
+            <ModeBar role="tablist" aria-label="Visning">
+              {([
+                ['assembled', 'Montert', 'faCube'],
+                ['explode', 'Splitt', 'faUpDownLeftRight'],
+                ['parts', 'Deler', 'faTableList'],
+                ['tegning', '2D', 'faPencilRuler'],
+              ] as ['assembled' | 'explode' | 'parts' | 'tegning', string, string][]).map(([m, label, ikon]) => (
+                <ModeBtn key={m} role="tab" aria-selected={viewMode === m} $active={viewMode === m} onClick={() => setViewMode(m)} title={label}>
+                  <Icon name={ikon} /> <span>{label}</span>
+                </ModeBtn>
+              ))}
             </ModeBar>
           </ModeBarWrap>
 
-          {viewMode === 'explode' && (
-            <SplitSlider>
-              <Icon name="faUpDownLeftRight" />
-              <input
-                type="range"
-                min={0}
-                max={1.5}
-                step={0.01}
-                value={explodeAmt}
-                onChange={(e) => setExplodeAmt(Number(e.target.value))}
-                aria-label="Splittavstand"
-              />
-              <span>{Math.round((explodeAmt / 1.5) * 100)}%</span>
-            </SplitSlider>
-          )}
-
-          {viewMode === 'parts' && (() => {
-            const maxCm = Math.max(...alleDeler.map((x) => x.lengdeCm), 1)
-            const pxPerCm = Math.min(7, 720 / maxCm)
-            const profilHoyde = (p: string) => {
-              const nums = (p.match(/\d+/g) ?? ['48']).map(Number)
-              return Math.max(...nums) / 10 // mm → cm (største profilmål)
-            }
-            return (
-              <PartsView>
-                <PartsHead>
-                  <h3><Icon name="faRulerCombined" /> Delevisning – kappliste (målestokk 1:{Math.round(100 / pxPerCm)})</h3>
-                  {!unlocked && <PartsLock onClick={() => setShowCode(true)}><Icon name="faLock" /> Lås opp mål</PartsLock>}
-                </PartsHead>
-                <PartsList>
-                  {alleDeler.map((d, i) => {
-                    const nums = (d.profil.match(/\d+/g) ?? ['48', '48']).map(Number)
-                    const tykkelse = Math.min(...nums)
-                    const bredde = Math.max(...nums)
-                    const hPx = Math.max(6, profilHoyde(d.profil) * pxPerCm)
-                    const miter = d.navn.toLowerCase().includes('topplist')
-                    return (
-                      <PartRow key={i}>
-                        <PartMeta>
-                          <PartMerke>{String.fromCharCode(65 + i)}</PartMerke>
-                          <strong>{d.navn}</strong>
-                          {miter && <PartTag>45° gjæret</PartTag>}
-                          <PartQty>{unlocked ? `× ${d.antall}` : <PartBlur>× ••</PartBlur>}</PartQty>
-                        </PartMeta>
-                        <PartDrawing>
-                          <PartBar
-                            style={{
-                              width: `${d.lengdeCm * pxPerCm}px`,
-                              height: `${hPx}px`,
-                              clipPath: miter ? `polygon(0 0, 100% 0, calc(100% - ${hPx}px) 100%, ${hPx}px 100%)` : undefined,
-                            }}
-                          />
-                          <PartLen>{unlocked ? `${d.lengdeCm} cm` : <PartBlur>••• cm</PartBlur>}</PartLen>
-                        </PartDrawing>
-                        <PartDims>
-                          <span><b>Lengde</b> {unlocked ? `${d.lengdeCm} cm` : <PartBlur>••• cm</PartBlur>}</span>
-                          <span><b>Bredde</b> {unlocked ? `${bredde} mm` : <PartBlur>••• mm</PartBlur>}</span>
-                          <span><b>Tykkelse</b> {unlocked ? `${tykkelse} mm` : <PartBlur>••• mm</PartBlur>}</span>
-                        </PartDims>
-                      </PartRow>
-                    )
-                  })}
-                </PartsList>
-                <PartsExport>
-                  <PartsExportBtn onClick={() => exportPlan('pdf')}>
-                    <Icon name={unlocked ? 'faDownload' : 'faLock'} /> Last ned PDF
-                  </PartsExportBtn>
-                  <PartsExportBtn onClick={() => exportPlan('print')}>
-                    <Icon name={unlocked ? 'faPrint' : 'faLock'} /> Skriv ut
-                  </PartsExportBtn>
-                </PartsExport>
-              </PartsView>
-            )
-          })()}
-
-          {viewMode === 'tegning' && (
-            <Tegning2DView
-              lagArgs={() => planArgs(false)}
-              nokkel={planNokkel}
-              unlocked={unlocked}
-              onExportPdf={() => exportPlan('pdf')}
-              onExportPrint={() => exportPlan('print')}
-            />
+          {visRad2 && (
+            <SubBarWrap>
+              {visningGruppe && (
+                <ChipBar>
+                  {visningGruppe.choices.map((ch) => (
+                    <Chip key={ch.id} $active={cfg[visningGruppe.key] === ch.id} onClick={() => patch({ [visningGruppe.key]: ch.id })} title={ch.label}>
+                      {ch.label}
+                    </Chip>
+                  ))}
+                </ChipBar>
+              )}
+              {harLag && byggetrinn === null && (
+                <ChipBar title="Vis eller skjul lag for å se konstruksjonen">
+                  {lagKnapper.kledning && (
+                    <Chip $active={!hideKledning} onClick={() => setHideKledning((v) => !v)} title="Vis/skjul kledning">
+                      <Icon name={hideKledning ? 'faEyeSlash' : 'faEye'} /> Kledning
+                    </Chip>
+                  )}
+                  {lagKnapper.tak && (
+                    <Chip $active={!hideTak} onClick={() => setHideTak((v) => !v)} title="Vis/skjul tak">
+                      <Icon name={hideTak ? 'faEyeSlash' : 'faEye'} /> Tak
+                    </Chip>
+                  )}
+                  {lagKnapper.gulv && (
+                    <Chip $active={!hideGulv} onClick={() => setHideGulv((v) => !v)} title="Vis/skjul gulv">
+                      <Icon name={hideGulv ? 'faEyeSlash' : 'faEye'} /> Gulv
+                    </Chip>
+                  )}
+                </ChipBar>
+              )}
+              {viewMode === 'explode' && (
+                <SplitSlider>
+                  <Icon name="faUpDownLeftRight" />
+                  <input
+                    type="range"
+                    min={0}
+                    max={1.5}
+                    step={0.01}
+                    value={explodeAmt}
+                    style={{ ['--p' as string]: `${(explodeAmt / 1.5) * 100}%` }}
+                    onChange={(e) => setExplodeAmt(Number(e.target.value))}
+                    aria-label="Splittavstand"
+                  />
+                  <span>{Math.round((explodeAmt / 1.5) * 100)}%</span>
+                </SplitSlider>
+              )}
+            </SubBarWrap>
           )}
 
           {dragLabel && is3D && (
-            <DragChip><Icon name="faUpDownLeftRight" /> {dragLabel}</DragChip>
+            <HudChip><Icon name="faUpDownLeftRight" /> {dragLabel}</HudChip>
           )}
 
           {!dragLabel && hoveredPart && !selectedPart && !paintMode && is3D && (
-            <PartChip>
+            <HudChip $quiet>
               {hoveredMerke && <b>{hoveredMerke}</b>}
               <span>{hoveredPart.navn}{hoveredPart.profil ? ` (${hoveredPart.profil})` : ''}</span>
               <em>{unlocked ? (hoveredPart.lengdeCm > 0 ? `${hoveredPart.lengdeCm} cm` : hoveredPart.profil) : 'mål låst'}</em>
-            </PartChip>
+            </HudChip>
           )}
 
           {selectedPart && is3D && (
@@ -1711,7 +1949,7 @@ export default function DesignerPage() {
             </SelectCard>
           )}
 
-          {/* Penselpalett – vises over verktøylinja når man maler */}
+          {/* Penselpalett – vises over docken når man maler */}
           {paintMode && is3D && (
             <BrushBar>
               <BrushTitle><Icon name="faPalette" /> Klikk på en del for å male</BrushTitle>
@@ -1746,51 +1984,15 @@ export default function DesignerPage() {
             </BrushBar>
           )}
 
-          {/* Kamera-navigasjon uten mus: roter, zoom og bytt synsvinkel med knapper */}
+          {/* Zoom – berøring bruker klyp, så kun med mus/styreflate. */}
           {is3D && (
-            <NavRail onPointerLeave={() => setViewMenuOpen(false)}>
-              <NavRelative>
-                <NavBtn
-                  $active={viewMenuOpen}
-                  title="Bytt synsvinkel"
-                  aria-label="Bytt synsvinkel"
-                  aria-expanded={viewMenuOpen}
-                  onClick={() => setViewMenuOpen((o) => !o)}
-                >
-                  <Icon name="faCube" />
-                </NavBtn>
-                {viewMenuOpen && (
-                  <ViewMenu>
-                    {VIEW_PRESETS.map((v) => (
-                      <ViewMenuItem
-                        key={v.id}
-                        onClick={() => { nav(() => viewApi.current?.setView(v.id)); setViewMenuOpen(false) }}
-                      >
-                        <Icon name={v.ikon} /> {v.navn}
-                      </ViewMenuItem>
-                    ))}
-                  </ViewMenu>
-                )}
-              </NavRelative>
-
-              <NavGroup>
-                <HoldBtn action={() => nav(() => viewApi.current?.orbit(0, -ORBIT_STEP))} title="Vipp opp" icon="faChevronUp" className="pil" />
-                <NavPadMid>
-                  <HoldBtn action={() => nav(() => viewApi.current?.orbit(ORBIT_STEP, 0))} title="Roter venstre" icon="faArrowLeft" className="pil" />
-                  <NavBtn onClick={() => nav(() => viewApi.current?.setView('iso'))} title="Nullstill vinkel" aria-label="Nullstill vinkel"><Icon name="faHome" /></NavBtn>
-                  <HoldBtn action={() => nav(() => viewApi.current?.orbit(-ORBIT_STEP, 0))} title="Roter høyre" icon="faArrowRight" className="pil" />
-                </NavPadMid>
-                <HoldBtn action={() => nav(() => viewApi.current?.orbit(0, ORBIT_STEP))} title="Vipp ned" icon="faChevronDown" className="pil" />
-              </NavGroup>
-
-              <NavGroup className="zoom">
-                <HoldBtn action={() => nav(() => viewApi.current?.zoom(ZOOM_IN))} title="Zoom inn" icon="faPlus" />
-                <HoldBtn action={() => nav(() => viewApi.current?.zoom(ZOOM_OUT))} title="Zoom ut" icon="faMinus" />
-              </NavGroup>
-            </NavRail>
+            <ZoomPill>
+              <HoldBtn action={() => nav(() => viewApi.current?.zoom(ZOOM_IN))} title="Zoom inn" icon="faPlus" />
+              <HoldBtn action={() => nav(() => viewApi.current?.zoom(ZOOM_OUT))} title="Zoom ut" icon="faMinus" />
+              <NavBtn onClick={() => nav(() => viewApi.current?.setView('iso'))} title="Nullstill vinkel" aria-label="Nullstill vinkel"><Icon name="faExpand" /></NavBtn>
+            </ZoomPill>
           )}
 
-          {/* Samlet verktøylinje under modellen */}
           {is3D && byggetrinn !== null && (
             <TrinnBar role="group" aria-label="Bygg steg for steg">
               <TrinnTopp>
@@ -1812,38 +2014,114 @@ export default function DesignerPage() {
             </TrinnBar>
           )}
 
-          {is3D && byggetrinn === null && (
-            <Toolbar>
-              <ToolIcon onClick={angre} disabled={!kanAngre} title="Angre (Ctrl/⌘+Z)" aria-label="Angre"><Icon name="faUndo" /></ToolIcon>
-              <ToolIcon onClick={gjorOm} disabled={!kanGjorOm} title="Gjør om (Shift+Ctrl/⌘+Z)" aria-label="Gjør om"><Icon name="faRedo" /></ToolIcon>
-              <ToolDivider />
+          {/* Docken: verktøy, kameravinkler og visning samlet ett sted. */}
+          {is3D && byggetrinn === null && !frozenView && (
+            <Dock>
               <ToolBtn $active={paintMode} onClick={() => setPaintMode((v) => !v)} title="Mal materiale på deler">
                 <Icon name={paintMode ? 'faCheck' : 'faPalette'} /> {paintMode ? 'Ferdig' : 'Mal'}
               </ToolBtn>
               {trinnListe.length > 1 && (
                 <ToolBtn onClick={startTrinn} title="Se hvordan det bygges, trinn for trinn">
-                  <Icon name="faLayerGroup" /> <span className="lang">Bygg steg for steg</span><span className="kort">Byggetrinn</span>
+                  <Icon name="faLayerGroup" /> <span className="lang">Bygg steg for steg</span><span className="kort">Trinn</span>
                 </ToolBtn>
               )}
               <ToolDivider />
+              <DockPop ref={viewMenuRef}>
+                <ToolIcon
+                  $active={viewMenuOpen}
+                  title="Kameravinkel"
+                  aria-label="Kameravinkel"
+                  aria-expanded={viewMenuOpen}
+                  onClick={() => { setViewMenuOpen((o) => !o); setViewSettingsOpen(false) }}
+                >
+                  <Icon name="orbit" />
+                </ToolIcon>
+                {viewMenuOpen && (
+                  <Popover>
+                    <PopTitle>Kameravinkel</PopTitle>
+                    <VinkelGrid>
+                      {VIEW_PRESETS.map((v) => (
+                        <VinkelBtn
+                          key={v.id}
+                          onClick={() => { nav(() => viewApi.current?.setView(v.id)); setViewMenuOpen(false) }}
+                        >
+                          <Icon name={v.ikon} /> {v.navn}
+                        </VinkelBtn>
+                      ))}
+                    </VinkelGrid>
+                    <PopTitle>Roter</PopTitle>
+                    <RoterRad>
+                      <HoldBtn action={() => nav(() => viewApi.current?.orbit(ORBIT_STEP, 0))} title="Roter venstre" icon="faArrowLeft" />
+                      <HoldBtn action={() => nav(() => viewApi.current?.orbit(0, -ORBIT_STEP))} title="Vipp opp" icon="faChevronUp" />
+                      <HoldBtn action={() => nav(() => viewApi.current?.orbit(0, ORBIT_STEP))} title="Vipp ned" icon="faChevronDown" />
+                      <HoldBtn action={() => nav(() => viewApi.current?.orbit(-ORBIT_STEP, 0))} title="Roter høyre" icon="faArrowRight" />
+                    </RoterRad>
+                  </Popover>
+                )}
+              </DockPop>
+              <DockPop ref={viewSettingsRef}>
+                <ToolIcon
+                  $active={viewSettingsOpen}
+                  title="Visning"
+                  aria-label="Visningsinnstillinger"
+                  aria-expanded={viewSettingsOpen}
+                  onClick={() => { setViewSettingsOpen((o) => !o); setViewMenuOpen(false) }}
+                >
+                  <Icon name="faGears" />
+                </ToolIcon>
+                {viewSettingsOpen && (
+                  <Popover $wide>
+                    <PopTitle>Visning</PopTitle>
+                    <Toggle $on={showHandles} onClick={() => setShowHandles((s) => !s)}>
+                      <span>Dra-håndtak<em>Pilene for å endre mål.</em></span>
+                      <Track $on={showHandles}><Knob $on={showHandles} /></Track>
+                    </Toggle>
+                    <Toggle $on={shadows} onClick={() => setShadows((s) => !s)}>
+                      <span>Skygge<em>Kontaktskygge under modellen.</em></span>
+                      <Track $on={shadows}><Knob $on={shadows} /></Track>
+                    </Toggle>
+                    <Toggle $on={fog} onClick={() => setFog((s) => !s)}>
+                      <span>Dis / tåke<em>Mykner bakgrunnen.</em></span>
+                      <Track $on={fog}><Knob $on={fog} /></Track>
+                    </Toggle>
+                    <Toggle $on={showGrid} onClick={() => setShowGrid((s) => !s)}>
+                      <span>Gulvrutenett<em>Diskré rutenett i bakken.</em></span>
+                      <Track $on={showGrid}><Knob $on={showGrid} /></Track>
+                    </Toggle>
+                    <Toggle $on={woodTexture} onClick={() => setWoodTexture((s) => !s)}>
+                      <span>Realistisk treverk<em>Viser trestruktur/årer.</em></span>
+                      <Track $on={woodTexture}><Knob $on={woodTexture} /></Track>
+                    </Toggle>
+                    <PopTitle>Lys</PopTitle>
+                    <Slider>
+                      <SliderTop><span>Lysstyrke</span><b>{Math.round(lightIntensity * 100)} %</b></SliderTop>
+                      <input type="range" aria-label="Lysstyrke" min={0.4} max={1.8} step={0.05} value={lightIntensity}
+                        style={{ ['--p' as string]: `${((lightIntensity - 0.4) / 1.4) * 100}%` }}
+                        onChange={(e) => setLightIntensity(Number(e.target.value))} />
+                    </Slider>
+                    <Slider>
+                      <SliderTop><span>Sol – retning</span><b>{sunAzimuth}°</b></SliderTop>
+                      <input type="range" aria-label="Sol – retning" min={0} max={360} step={5} value={sunAzimuth}
+                        style={{ ['--p' as string]: `${(sunAzimuth / 360) * 100}%` }}
+                        onChange={(e) => setSunAzimuth(Number(e.target.value))} />
+                    </Slider>
+                    <Slider>
+                      <SliderTop><span>Sol – høyde</span><b>{sunElevation}°</b></SliderTop>
+                      <input type="range" aria-label="Sol – høyde" min={8} max={85} step={1} value={sunElevation}
+                        style={{ ['--p' as string]: `${((sunElevation - 8) / 77) * 100}%` }}
+                        onChange={(e) => setSunElevation(Number(e.target.value))} />
+                    </Slider>
+                  </Popover>
+                )}
+              </DockPop>
+              <ToolDivider />
               <ToolIcon $active={showcase} onClick={() => setShowcase((v) => !v)} title={showcase ? 'Stopp visning' : 'Vis frem (roter)'} aria-label={showcase ? 'Stopp visning' : 'Vis frem'}><Icon name={showcase ? 'faPause' : 'faPlay'} /></ToolIcon>
-              <ToolIcon onClick={() => void delDesign()} title="Del designet (kopier lenke)" aria-label="Del designet"><Icon name="faShareNodes" /></ToolIcon>
-            </Toolbar>
+            </Dock>
           )}
-
-          <RailToggle
-            $open={configOpen}
-            onClick={() => setConfigOpen((o) => !o)}
-            title={configOpen ? 'Skjul panelet' : 'Vis panelet'}
-            aria-label={configOpen ? 'Skjul panelet' : 'Vis panelet'}
-          >
-            <Icon name={configOpen ? 'faChevronLeft' : 'faChevronRight'} />
-            <ToggleLabel>{configOpen ? 'Skjul' : 'Vis valg'}</ToggleLabel>
-          </RailToggle>
 
           {frozenView && (
             <FrozenBanner>
-              <FrozenBadge><Icon name="faCheckCircle" /> Kjøpt byggeplan</FrozenBadge>
+              <FrozenBadge><Icon name="faCircleCheck" /> Kjøpt byggeplan</FrozenBadge>
               <FrozenText>
                 Dette er den fryste planen du betalte for – roter og veksle mellom
                 montert og splittvisning. Nedlasting er åpen for denne versjonen.
@@ -1872,9 +2150,10 @@ export default function DesignerPage() {
           errorMsg={codeErrMsg}
           busy={codeBusy}
           manuell={LANSERINGSMODUS}
-          belop={template.fraPris}
+          belop={planPris}
           onSubmit={verifyCode}
           onVipps={() => startVipps()}
+          onStripe={stripeAktiv() ? () => void startStripe() : undefined}
           onClose={() => { setShowCode(false); setCodeErr(false); setCodeErrMsg(''); pendingRef.current = null }}
         />
       )}
@@ -1980,7 +2259,7 @@ export default function DesignerPage() {
           estimatKr={bom.estimatKr}
           prisEstimatKr={
             foresporsel === 'byggeplan'
-              ? template.fraPris
+              ? planPris
               : foresporsel === 'ferdig'
                 ? prisFerdig
                 : prisPakke
@@ -1999,10 +2278,46 @@ export default function DesignerPage() {
           lagArgs={() => planArgs(true)}
           nokkel={planNokkel}
           laast={!unlocked}
-          pris={formatKr(template.fraPris)}
+          pris={formatKr(planPris)}
           onKjop={() => { setVisPlan(false); exportPlan('pdf') }}
           onLastNed={() => { setVisPlan(false); exportPlan('pdf') }}
           onClose={() => setVisPlan(false)}
+        />
+      )}
+
+      {redigerPreset && isAdmin && (
+        <PresetModal
+          templateId={template.id}
+          preset={redigerPreset === 'ny' ? null : redigerPreset}
+          config={config as PresetConfig}
+          overrides={overrides}
+          sisteRekkefolge={presets.length ? Math.max(...presets.map((p) => p.rekkefolge)) : 0}
+          onClose={() => setRedigerPreset(null)}
+          onEndret={(melding) => {
+            setRedigerPreset(null)
+            setPresetVersjon((v) => v + 1)
+            flash(melding)
+          }}
+        />
+      )}
+
+      {visPubliser && bom && (
+        <FerdigDesignModal
+          template={template}
+          config={config as FerdigDesign['config']}
+          overrides={overrides}
+          maalTekst={maalTekst}
+          arealTekst={arealTekst}
+          estimatKr={bom.estimatKr}
+          lagBilde={() => viewApi.current?.snapshot(0, 'iso', { bredde: 1400, hoyde: 1050 }) ?? ''}
+          eksisterende={ferdig && searchParams.get('ferdig') ? ferdig : null}
+          forslag={lagFerdigTekst(template, cfg, overrides, bom)}
+          onClose={() => setVisPubliser(false)}
+          onLagret={(f) => {
+            setVisPubliser(false)
+            setFerdig(f)
+            flash(f.publisert ? `«${f.navn}» er publisert i butikken` : `«${f.navn}» lagret som utkast`)
+          }}
         />
       )}
 
@@ -2011,534 +2326,248 @@ export default function DesignerPage() {
   )
 }
 
-/* ---------- styling: mørkt skall, lys scene ---------- */
+/* ---------- styling ---------- */
 
 /*
- * ── Designverktøyets UI-palett ──────────────────────────────────────────────
- * Rolig nøytral grafitt + ÉN dempet indigo aksent. Erstattet den varme
- * brun/oliven-paletten (matchet ikke theme.ts) og de tre konkurrerende
- * aksentene den hadde: oliven grønn, blå på ferdige oppsett, gult merke.
+ * ── Designverktøyets UI ─────────────────────────────────────────────────────
+ * Lyst «studio»: lerretet fyller hele skjermen, og alt verktøy flyter over det
+ * på rolige glassflater. Samme palett som resten av minio.no (theme.ts):
+ * varmnøytrale flater og ÉN aksent – terrakotta – for det som er interaktivt
+ * eller valgt. Ingen andre kulører i kromen.
  *
- *   Mørke flater   #101216 (shell/topplinje) · #15171b · #1a1d21 (panel)
- *                  #212429 (hevet) · #262a30 (kort) · #2e2a26841 (kant)
- *   Lyse flater    #f7f8fa · #f2f4f7 · #eaedf1 · #e7eaef (kant) · #dce0e6
- *   Tekst          #1a1d21 · #626a74 (dempet) · #838b95 (svak)
- *   Aksent indigo  #4b53b0 (mørk/hover) · #5b63c4 (PRIMÆR fyll)
- *                  #6a72d0 (hover) · #7880dc (kant/ikon) · #b9bff0 (tekst
- *                  på mørk flate) · #eef0fb (lys tint)
- *   Semantisk      #e8756b (feil) · #9a6b12 (advarsel) · #ff5b24 (Vipps)
+ * Alle farger/skygger er tokens (CSS-variabler på <Shell>), så delpanelene
+ * (ByggestedPanel, StatikkPanel …) arver samme tema uten egne verdier.
  *
- * Kontrasten skal holdes lav: flatene er rolige, og aksenten bærer alene.
- * Ikke gjør primærknapper grå – en grå hovedhandling leses som deaktivert.
- * Grønt er bevisst ute av paletten.
+ * Layout:
+ *   Desktop / iPad liggende (> 900 px): flytende panel til venstre, topplinje
+ *     og dock flyter over lerretet. Modellen sentreres i det frie området
+ *     (se `innfelt` + --fri-venstre).
+ *   Mobil / iPad stående (≤ 900 px): topplinje, modellen festet øverst
+ *     (sticky) og panelet under – kjøpsknappen er alltid synlig nederst.
  *
  * Unntak som IKKE skal nøytraliseres: Vipps-oransje (merkevare), gizmo-aksene
  * i DesignerViewport (rød/grønn/blå = X/Y/Z) og PartBar-gradienten (trelast).
  */
-const PreviewLink = styled.button`
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: 100%;
-  margin-top: 0.1rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px dashed rgba(185, 191, 240, 0.35);
-  border-radius: 10px;
-  background: transparent;
-  color: #b9bff0;
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-  text-align: left;
-  svg:last-child { margin-left: auto; font-size: 0.7rem; }
-  &:hover { background: rgba(91, 99, 196, 0.12); border-style: solid; }
+
+const MOBIL = '@media (max-width: 900px)'
+const BEROERING = '@media (pointer: coarse)'
+
+const glass = `
+  background: var(--d-glass);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+  border: 1px solid var(--d-glass-line);
+  box-shadow: var(--d-shadow);
 `
-
-const RailHeadTop = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.35rem;
-`
-
-const FileBarBtn = styled.button`
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: #a8afb9;
-  font-size: 0.9rem;
-  cursor: pointer;
-  &:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
-`
-
-const RailNameRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-`
-
-const NameEdit = styled.input`
-  flex: 1;
-  min-width: 0;
-  height: 38px;
-  border: 1px solid #b9bff0;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
-  font-size: 0.95rem;
-  font-weight: 700;
-  padding: 0 0.6rem;
-  outline: none;
-`
-
-const FileNameBtn = styled.button`
-  flex: 1;
-  min-width: 0;
-  height: 38px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.04);
-  color: #fff;
-  font-size: 0.95rem;
-  font-weight: 700;
-  text-align: left;
-  cursor: pointer;
-  padding: 0 0.6rem;
-  border-radius: 8px;
-  &:hover { border-color: #b9bff0; background: rgba(255, 255, 255, 0.07); }
-`
-
-const SaveState = styled.button<{ $dirty: boolean }>`
-  flex-shrink: 0;
-  width: 38px;
-  height: 38px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid ${({ $dirty }) => ($dirty ? 'transparent' : 'rgba(255,255,255,0.14)')};
-  border-radius: 8px;
-  font-size: 0.9rem;
-  cursor: ${({ $dirty }) => ($dirty ? 'pointer' : 'default')};
-  background: ${({ $dirty }) => ($dirty ? '#6a72d0' : 'transparent')};
-  color: ${({ $dirty }) => ($dirty ? '#fff' : '#7880dc')};
-  &:hover { ${({ $dirty }) => ($dirty ? 'background:#6a72d0;' : '')} }
-`
-
-const SmallOverlay = styled.div`
-  position: fixed;
-  inset: 0;
-  z-index: 2200;
-  background: rgba(10, 11, 14, 0.6);
-  backdrop-filter: blur(4px);
-  display: grid;
-  place-items: center;
-  padding: 1.5rem;
-`
-
-const SmallBox = styled.div`
-  position: relative;
-  width: 100%;
-  max-width: 400px;
-  padding: 1.75rem;
-  background: #15171b;
-  color: #e7eaef;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
-
-  h3 { margin: 0 0 0.4rem; font-size: 1.1rem; font-weight: 700; color: #fff; }
-  p { margin: 0 0 1.1rem; font-size: 0.85rem; color: #979fa9; line-height: 1.5; }
-`
-
-const MineBox = styled(SmallBox)`
-  max-width: 440px;
-`
-
-const SmallClose = styled.button`
-  position: absolute;
-  top: 0.75rem;
-  right: 0.75rem;
-  width: 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-  background: rgba(255, 255, 255, 0.05);
-  border: none;
-  border-radius: 8px;
-  color: #ccd2d9;
-  cursor: pointer;
-  &:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
-`
-
-const NameInput = styled.input`
-  width: 100%;
-  padding: 0.7rem 0.85rem;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #fff;
-  font-size: 0.95rem;
-  outline: none;
-  &:focus { border-color: #b9bff0; }
-`
-
-
-const SmallActions = styled.div`
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.6rem;
-  margin-top: 1.25rem;
-`
-
-const GhostBtn = styled.button`
-  padding: 0.6rem 1rem;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: none;
-  color: #d9dde3;
-  font-size: 0.88rem;
-  font-weight: 600;
-  cursor: pointer;
-  &:hover { background: rgba(255, 255, 255, 0.06); }
-`
-
-const PrimaryBtn = styled.button`
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.6rem 1.1rem;
-  border-radius: 10px;
-  border: none;
-  background: #f7f8fa;
-  color: #101216;
-  font-size: 0.88rem;
-  font-weight: 700;
-  cursor: pointer;
-  &:hover { background: #fff; }
-  &:disabled { opacity: 0.6; cursor: default; }
-`
-
-const MineList = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  max-height: 46vh;
-  overflow-y: auto;
-`
-
-const Empty = styled.div`
-  padding: 1.5rem;
-  text-align: center;
-  font-size: 0.88rem;
-  color: #7c848e;
-`
-
-const MineRow = styled.div<{ $active: boolean }>`
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  border-radius: 10px;
-  border: 1px solid ${({ $active }) => ($active ? '#b9bff0' : 'rgba(255,255,255,0.1)')};
-  background: rgba(255, 255, 255, 0.03);
-  padding: 0.2rem 0.5rem 0.2rem 0.2rem;
-
-  .open {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.1rem;
-    background: none;
-    border: none;
-    color: #e7eaef;
-    text-align: left;
-    cursor: pointer;
-    padding: 0.6rem 0.7rem;
-    border-radius: 8px;
-    &:hover { background: rgba(255, 255, 255, 0.05); }
-    strong { font-size: 0.92rem; }
-    span { font-size: 0.75rem; color: #7c848e; }
-  }
-  .ren, .del {
-    flex-shrink: 0;
-    width: 34px;
-    height: 34px;
-    display: grid;
-    place-items: center;
-    border: none;
-    background: none;
-    color: #7c848e;
-    border-radius: 8px;
-    cursor: pointer;
-  }
-  .ren:hover { color: #fff; background: rgba(255, 255, 255, 0.05); }
-  .del:hover { color: #e8756b; background: rgba(255, 255, 255, 0.05); }
-`
-
-const PaidBadge = styled.span`
-  flex-shrink: 0;
-  font-size: 0.66rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #b9bff0;
-  background: rgba(120, 128, 220, 0.14);
-  border-radius: 999px;
-  padding: 0.15rem 0.5rem;
-`
-
-const Toast = styled.div`
-  position: fixed;
-  bottom: 24px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 2300;
-  background: #15171b;
-  color: #fff;
-  font-size: 0.88rem;
-  font-weight: 600;
-  padding: 0.7rem 1.2rem;
-  border-radius: 999px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-`
-
-const CodeDivider = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin: 1.25rem 0 0.9rem;
-  color: #626a74;
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  &::before, &::after { content: ''; flex: 1; height: 1px; background: rgba(255, 255, 255, 0.1); }
-`
-
-const VippsBtn = styled.button`
-  width: 100%;
-  padding: 0.8rem;
-  border: none;
-  border-radius: 12px;
-  background: #ff5b24;
-  color: #fff;
-  font-size: 0.92rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.15s;
-  &:hover { background: #ff6f3d; }
-`
-
-const CodeHint = styled.p`
-  margin: 0.7rem 0 0 !important;
-  font-size: 0.74rem;
-  color: #7c848e !important;
-`
-
-const AuthGate = styled.div`
-  position: fixed;
-  inset: 0;
-  z-index: 2000;
-  display: grid;
-  place-items: center;
-  padding: 1.5rem;
-  background:
-    radial-gradient(120% 90% at 50% 0%, rgba(91, 99, 196, 0.16), transparent 55%),
-    #101216;
-  color: #e7eaef;
-`
-
-const AuthClose = styled.button`
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  background: rgba(255, 255, 255, 0.05);
-  border: none;
-  border-radius: 10px;
-  color: #ccd2d9;
-  font-size: 1.1rem;
-  cursor: pointer;
-  &:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
-`
-
-const AuthCard = styled.div`
-  width: 100%;
-  max-width: 380px;
-  text-align: center;
-
-  img { height: 56px; margin-bottom: 1.5rem; }
-  h1, h2 { margin: 0 0 0.6rem; font-size: 1.5rem; font-weight: 800; }
-  p { margin: 0 0 1.75rem; font-size: 0.95rem; color: #979fa9; line-height: 1.6; }
-  svg { font-size: 1.4rem; color: #b9bff0; }
-`
-
-// Produktbildet på den uinnloggede produktsiden (større enn logoen, som
-// AuthCard styrer med `img { height: 56px }`).
-const AuthShot = styled.img`
-  && {
-    height: auto;
-    width: 100%;
-    max-width: 300px;
-    margin-bottom: 1.25rem;
-    border-radius: 14px;
-  }
-`
-
-const AuthFakta = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.5rem 1.25rem;
-  margin: 0 0 1.5rem;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: #ccd2d9;
-  span { display: inline-flex; align-items: center; gap: 0.45rem; }
-  svg { font-size: 0.9rem; color: #b9bff0; }
-`
-
-const AuthLenke = styled(Link)`
-  display: block;
-  margin-top: 1.25rem;
-  font-size: 0.85rem;
-  color: #979fa9;
-  text-decoration: none;
-  &:hover { color: #e7eaef; text-decoration: underline; }
-`
-
 
 const Shell = styled.div`
+  --d-bg: #f3f4f6;
+  --d-glass: rgba(255, 255, 255, 0.8);
+  --d-glass-line: rgba(255, 255, 255, 0.85);
+  --d-surface: #ffffff;
+  --d-sunken: #f1f2f5;
+  --d-sunken-2: #e7e9ee;
+  --d-hover: rgba(20, 24, 32, 0.045);
+  --d-press: rgba(20, 24, 32, 0.08);
+  --d-line: rgba(20, 24, 32, 0.07);
+  --d-line-strong: rgba(20, 24, 32, 0.13);
+  --d-ink: #1f2329;
+  --d-ink-2: #3a3f47;
+  --d-muted: #6b7280;
+  --d-faint: #9ca3af;
+  --d-accent: #bf4b1c;
+  --d-accent-hover: #a23f17;
+  --d-accent-soft: #fdeee6;
+  --d-accent-ink: #8a3410;
+  --d-ok: #2f7a52;
+  --d-ok-soft: #e5f3eb;
+  --d-warn: #9a6408;
+  --d-warn-soft: #fbf0d9;
+  --d-danger: #c0392b;
+  --d-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 12px 32px -8px rgba(16, 24, 40, 0.12);
+  --d-shadow-lg: 0 2px 6px rgba(16, 24, 40, 0.05), 0 32px 72px -16px rgba(16, 24, 40, 0.24);
+  --d-ring: 0 0 0 3px rgba(191, 75, 28, 0.2);
+  --d-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --d-chip: 0 1px 2px rgba(16, 24, 40, 0.08), 0 2px 8px rgba(16, 24, 40, 0.06);
+
   position: fixed;
   inset: 0;
   z-index: 2000;
   display: flex;
   flex-direction: column;
-  background: #101216;
-  color: #eaedf1;
+  background: var(--d-bg);
+  color: var(--d-ink);
   font-family: ${({ theme }) => theme.fonts?.body ?? 'system-ui, sans-serif'};
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+
+  button { font-family: inherit; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: none; box-shadow: var(--d-ring); }
 `
+
+/* ---- topplinje ---- */
 
 const TopBar = styled.header`
-  height: 56px;
-  flex-shrink: 0;
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0 0.75rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  background: rgba(24, 27, 32, 0.92);
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  z-index: 30;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  pointer-events: none;
+  & > * { pointer-events: auto; }
+
+  ${MOBIL} {
+    position: relative;
+    top: 0;
+    left: 0;
+    right: 0;
+    flex-shrink: 0;
+    padding: calc(8px + env(safe-area-inset-top)) 10px 8px;
+    background: var(--d-bg);
+  }
 `
 
-const AllBtn = styled.button`
-  justify-self: start;
-  display: inline-flex;
+const Cluster = styled.div`
+  ${glass}
+  display: flex;
   align-items: center;
-  gap: 0.5rem;
-  background: none;
-  border: none;
-  color: #a8afb9;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 0.5rem 0.75rem;
-  border-radius: 8px;
-  transition: color 0.15s, background 0.15s;
-  &:hover { color: #fff; background: rgba(255,255,255,0.06); }
+  gap: 2px;
+  height: 46px;
+  padding: 4px;
+  border-radius: 16px;
 
-  @media (max-width: 640px) { span { display: none; } }
+  .kunDesktop { ${MOBIL} { display: none; } }
+  ${MOBIL} {
+    height: 44px;
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    padding: 0;
+  }
+`
+
+const ClusterSkille = styled.span`
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--d-line-strong);
+  ${MOBIL} { display: none; }
+`
+
+const IconBtn = styled.button<{ $active?: boolean }>`
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 12px;
+  background: ${({ $active }) => ($active ? 'var(--d-sunken)' : 'transparent')};
+  color: ${({ $active }) => ($active ? 'var(--d-ink)' : 'var(--d-ink-2)')};
+  font-size: 1.15rem;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, transform 0.1s;
+  &:hover:not(:disabled) { background: var(--d-hover); color: var(--d-ink); }
+  &:active:not(:disabled) { transform: scale(0.94); background: var(--d-press); }
+  &:disabled { opacity: 0.3; cursor: default; }
+  ${MOBIL} { width: 40px; height: 40px; }
 `
 
 const Switcher = styled.nav`
   position: relative;
-  justify-self: start;
 `
 
 const CurrentBtn = styled.button<{ $active?: boolean }>`
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
-  height: 34px;
-  padding: 0 0.75rem;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 8px;
-  font-size: 0.85rem;
+  gap: 0.6rem;
+  height: 38px;
+  padding: 0 0.7rem 0 0.3rem;
+  border: none;
+  border-radius: 12px;
+  font-size: 0.92rem;
   font-weight: 600;
+  letter-spacing: -0.01em;
   white-space: nowrap;
   cursor: pointer;
-  color: #fff;
-  background: ${({ $active }) => ($active ? 'rgba(255,255,255,0.13)' : 'rgba(255,255,255,0.05)')};
+  color: var(--d-ink);
+  background: ${({ $active }) => ($active ? 'var(--d-hover)' : 'transparent')};
   transition: background 0.15s;
-  &:hover { background: rgba(255, 255, 255, 0.13); }
+  &:hover { background: var(--d-hover); }
+`
+
+const ProduktIkon = styled.span`
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #fff3ec 0%, var(--d-accent-soft) 100%);
+  box-shadow: inset 0 0 0 1px rgba(191, 75, 28, 0.16);
+  color: var(--d-accent);
+  font-size: 0.8rem;
 `
 
 const ProductMenu = styled.div`
   position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
+  top: calc(100% + 12px);
+  left: -44px;
   z-index: 40;
-  width: min(560px, 78vw);
-  max-height: 70vh;
+  width: min(600px, calc(100vw - 24px));
+  max-height: min(72vh, 640px);
   overflow-y: auto;
-  padding: 0.85rem;
-  background: rgba(26, 29, 34, 0.98);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 12px;
-  box-shadow: 0 16px 40px rgba(12, 14, 18, 0.45);
+  padding: 1rem;
+  background: var(--d-surface);
+  border: 1px solid var(--d-line);
+  border-radius: 22px;
+  box-shadow: var(--d-shadow-lg);
+  animation: dPop 0.18s var(--d-ease);
+  @keyframes dPop { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }
+  ${MOBIL} { position: fixed; top: calc(60px + env(safe-area-inset-top)); left: 12px; right: 12px; width: auto; }
 `
 
 const ProductMenuHead = styled.div`
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #7c848e;
-  padding: 0 0.15rem 0.6rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--d-muted);
+  padding: 0 0.2rem 0.75rem;
 `
 
 const ProductGrid = styled.div`
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
-  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 0.6rem;
+  ${MOBIL} { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
 `
 
 const ProductCard = styled.button<{ $active?: boolean; $soon?: boolean }>`
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  padding: 0.4rem;
-  border: 1px solid ${({ $active }) => ($active ? 'rgba(255,255,255,0.4)' : 'rgba(255,255,255,0.08)')};
-  border-radius: 10px;
-  background: ${({ $active }) => ($active ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.03)')};
+  gap: 0.45rem;
+  padding: 0.4rem 0.4rem 0.55rem;
+  border: 1.5px solid ${({ $active }) => ($active ? 'var(--d-accent)' : 'transparent')};
+  border-radius: 16px;
+  background: ${({ $active }) => ($active ? 'var(--d-accent-soft)' : 'transparent')};
   cursor: ${({ $soon }) => ($soon ? 'default' : 'pointer')};
-  opacity: ${({ $soon }) => ($soon ? 0.55 : 1)};
+  opacity: ${({ $soon }) => ($soon ? 0.5 : 1)};
   text-align: left;
-  transition: background 0.15s, border-color 0.15s;
-  &:hover { ${({ $soon }) => (!$soon ? 'background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.25);' : '')} }
+  transition: background 0.15s, transform 0.15s var(--d-ease);
+  &:hover { ${({ $soon, $active }) => (!$soon && !$active ? 'background: var(--d-sunken); transform: translateY(-2px);' : '')} }
 `
 
 const ProductThumb = styled.div`
   aspect-ratio: 4 / 3;
   display: grid;
   place-items: center;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+  background: var(--d-sunken);
   overflow: hidden;
-  color: #a8afb9;
+  color: var(--d-faint);
   font-size: 1.4rem;
   img { width: 100%; height: 100%; object-fit: cover; }
 `
@@ -2547,905 +2576,379 @@ const ProductName = styled.div`
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.78rem;
+  padding: 0 0.2rem;
+  font-size: 0.82rem;
   font-weight: 600;
-  color: #e7eaef;
+  color: var(--d-ink);
 `
 
 const Soon = styled.span`
-  font-size: 0.6rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #626a74;
-  border: 1px solid rgba(255,255,255,0.14);
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: var(--d-muted);
+  background: var(--d-sunken);
   border-radius: 999px;
-  padding: 0.05rem 0.35rem;
+  padding: 0.1rem 0.4rem;
 `
 
-const CloseBtn = styled.button`
-  justify-self: end;
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  background: rgba(255,255,255,0.05);
-  border: none;
-  border-radius: 8px;
-  color: #ccd2d9;
-  font-size: 1rem;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
-  &:hover { background: rgba(255,255,255,0.12); color: #fff; }
-`
+/* ---- hovedflate ---- */
 
 const Body = styled.div`
+  position: relative;
   flex: 1;
-  display: flex;
   min-height: 0;
   overflow: hidden;
 
-  /* Mobil: hele siden ruller, 3D-scenen står fast øverst (sticky) så man
-     ser modellen endre seg mens man justerer. */
-  @media (max-width: 820px) {
+  ${MOBIL} {
+    display: flex;
     flex-direction: column;
     overflow-x: hidden;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
   }
 `
 
 const Stage = styled.div`
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  /* Myk «studio»-bakgrunn: lys i midten, faller mot en rolig nøytral kant som
-     smelter inn i det mørke skallet – ingen hard, lysende rektangelkant. */
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
   background:
-    radial-gradient(118% 118% at 50% 30%, #edeff3 0%, #dce0e6 52%, #c7ced7 100%);
-  box-shadow:
-    inset 34px 0 60px -34px rgba(10, 12, 16, 0.42),
-    inset 0 28px 54px -34px rgba(10, 12, 16, 0.26),
-    inset 0 -28px 54px -34px rgba(10, 12, 16, 0.2);
+    radial-gradient(70% 60% at calc(var(--fri-venstre) / 2 + 50%) 40%, #ffffff 0%, rgba(255, 255, 255, 0) 72%),
+    linear-gradient(180deg, #f6f7f9 0%, #e6e9ee 100%);
 
-  @media (max-width: 820px) {
+  ${MOBIL} {
     order: 1;
     position: sticky;
     top: 0;
     z-index: 3;
     flex: 0 0 auto;
-    height: 46vh;
-    min-height: 300px;
-    box-shadow:
-      inset 0 26px 46px -34px rgba(10, 12, 16, 0.26),
-      inset 0 -26px 46px -34px rgba(10, 12, 16, 0.26);
+    height: 52svh;
+    min-height: 320px;
+    border-radius: 0 0 26px 26px;
+    box-shadow: 0 12px 30px -18px rgba(16, 24, 40, 0.35);
   }
 `
 
-const Toolbar = styled.div`
-  position: absolute;
-  z-index: 5;
-  bottom: 18px;
-  @media (max-width: 820px) {
-    bottom: 10px;
-    left: 58px !important;
-    right: 58px;
-    transform: none !important;
-    justify-content: center;
-    padding: 0.25rem;
-    gap: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-    &::-webkit-scrollbar { display: none; }
-  }
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.35rem 0.45rem;
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  border-radius: 12px;
-  box-shadow: 0 6px 22px rgba(60, 42, 28, 0.14);
-`
+/* ---- flytende panel ---- */
 
-// Vertikal glass-navigasjonsstripe på høyre kant: bytt vinkel, roter og zoom
-// med knapper – for berøring og andre enheter uten mus/dra.
-const NavRail = styled.div`
+const Panel = styled.aside<{ $open: boolean }>`
+  ${glass}
   position: absolute;
-  right: 16px;
-  bottom: 16px;
+  z-index: 20;
+  top: 70px;
+  left: 12px;
+  bottom: 12px;
+  width: var(--panel-b);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 0.2rem;
-  padding: 0.28rem;
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  border-radius: 12px;
-  box-shadow: 0 6px 22px rgba(60, 42, 28, 0.14);
-  z-index: 5;
+  border-radius: 24px;
+  overflow: hidden;
+  transform: ${({ $open }) => ($open ? 'none' : 'translateX(calc(-100% - 24px))')};
+  opacity: ${({ $open }) => ($open ? 1 : 0)};
+  pointer-events: ${({ $open }) => ($open ? 'auto' : 'none')};
+  transition: transform 0.35s var(--d-ease), opacity 0.25s ease;
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
-    right: 10px;
-    bottom: 10px;
-  }
-  /* Berøringsskjerm: dra/klyp roterer og zoomer – vis bare vinkelmeny og «hjem». */
-  @media (max-width: 820px) {
-    .pil, .zoom { display: none; }
-  }
-`
-
-const NavRelative = styled.div`
-  position: relative;
-  display: flex;
-`
-
-const NavGroup = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.1rem;
-  padding-top: 0.28rem;
-  border-top: 1px solid rgba(0, 0, 0, 0.1);
-
-  &:first-of-type { padding-top: 0; border-top: none; }
-`
-
-const NavPadMid = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 0.1rem;
-`
-
-const NavBtn = styled.button<{ $active?: boolean }>`
-  width: 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-  border: none;
-  border-radius: 8px;
-  background: ${({ $active }) => ($active ? '#5b63c4' : 'transparent')};
-  color: ${({ $active }) => ($active ? '#fff' : '#262a30')};
-  font-size: 0.8rem;
-  cursor: pointer;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-  transition: background 0.15s, color 0.15s;
-
-  &:hover { ${({ $active }) => (!$active ? 'background: rgba(0,0,0,0.06);' : '')} }
-  &:active { background: ${({ $active }) => ($active ? '#4b53b0' : 'rgba(0,0,0,0.12)')}; }
-`
-
-const ViewMenu = styled.div`
-  position: absolute;
-  right: calc(100% + 10px);
-  bottom: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  padding: 0.3rem;
-  min-width: 150px;
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  border-radius: 12px;
-  box-shadow: 0 10px 28px rgba(60, 42, 28, 0.18);
-`
-
-const ViewMenuItem = styled.button`
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.5rem 0.65rem;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: #262a30;
-  font-size: 0.86rem;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background 0.15s;
-
-  svg { width: 15px; color: #6b7280; }
-  &:hover { background: rgba(0, 0, 0, 0.06); }
-`
-
-const ToolIcon = styled.button<{ $active?: boolean }>`
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  border: none;
-  border-radius: 8px;
-  background: ${({ $active }) => ($active ? '#5b63c4' : 'transparent')};
-  color: ${({ $active }) => ($active ? '#fff' : '#262a30')};
-  font-size: 0.9rem;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
-  &:hover { ${({ $active }) => (!$active ? 'background: rgba(0,0,0,0.06);' : '')} }
-  &:disabled { opacity: 0.32; cursor: default; background: transparent; }
-`
-
-const ToolBtn = styled.button<{ $active?: boolean; $primary?: boolean }>`
-  .kort { display: none; }
-  @media (max-width: 820px) {
-    padding: 0 0.65rem;
-    .lang { display: none; }
-    .kort { display: inline; }
-  }
-  display: inline-flex;
-  white-space: nowrap;
-  align-items: center;
-  gap: 0.45rem;
-  height: 36px;
-  padding: 0 0.9rem;
-  border: none;
-  border-radius: 8px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
-  background: ${({ $active, $primary }) => ($primary ? '#5b63c4' : $active ? '#5b63c4' : 'transparent')};
-  color: ${({ $active, $primary }) => ($primary || $active ? '#fff' : '#262a30')};
-  &:hover { ${({ $primary, $active }) => ($primary ? 'background:#4b53b0;' : $active ? '' : 'background: rgba(0,0,0,0.06);')} }
-`
-
-const TrinnBar = styled.div`
-  position: absolute;
-  z-index: 6;
-  bottom: 18px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(460px, calc(100% - 140px));
-  padding: 0.6rem 0.7rem 0.5rem;
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  border-radius: 14px;
-  box-shadow: 0 10px 30px rgba(40, 30, 20, 0.18);
-  color: #1a1d21;
-  @media (max-width: 820px) {
-    bottom: 10px;
-    width: calc(100% - 20px);
-  }
-`
-const TrinnTopp = styled.div`
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  padding: 0 0.2rem;
-  span { font-size: 0.72rem; font-weight: 700; color: #5b63c4; text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap; }
-  b { font-size: 0.88rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-`
-const TrinnPrikker = styled.div`
-  display: flex;
-  gap: 4px;
-  margin: 0.5rem 0.2rem 0.35rem;
-  button {
-    flex: 1;
-    height: 5px;
+  ${MOBIL} {
+    order: 2;
+    position: relative;
+    z-index: 1;
+    inset: auto;
+    width: 100%;
+    flex-shrink: 0;
+    overflow: visible;
+    border-radius: 0;
     border: none;
-    border-radius: 999px;
-    background: #dfe2e8;
-    cursor: pointer;
-    padding: 0;
-    transition: background 0.25s;
-  }
-  button[data-aktiv='true'] { background: #5b63c4; }
-`
-const TrinnKnapper = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.15rem;
-`
-const ToolDivider = styled.span`
-  width: 1px;
-  height: 22px;
-  background: rgba(0, 0, 0, 0.12);
-  margin: 0 0.2rem;
-`
-
-const CodeOverlay = styled.div`
-  position: fixed;
-  inset: 0;
-  z-index: 2200;
-  background: rgba(10, 11, 14, 0.62);
-  backdrop-filter: blur(4px);
-  display: grid;
-  place-items: center;
-  padding: 1.5rem;
-`
-
-const CodeBox = styled.div`
-  position: relative;
-  width: 100%;
-  max-width: 380px;
-  padding: 2rem 1.75rem 1.75rem;
-  background: #15171b;
-  color: #e7eaef;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
-  text-align: center;
-
-  h3 { margin: 0 0 0.4rem; font-size: 1.15rem; font-weight: 700; color: #fff; }
-  p { margin: 0 0 1.25rem; font-size: 0.85rem; color: #979fa9; line-height: 1.5; }
-`
-
-const CodeClose = styled.button`
-  position: absolute;
-  top: 0.75rem;
-  right: 0.75rem;
-  width: 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-  background: rgba(255, 255, 255, 0.05);
-  border: none;
-  border-radius: 8px;
-  color: #ccd2d9;
-  cursor: pointer;
-  &:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
-`
-
-const CodeIcon = styled.div`
-  width: 48px;
-  height: 48px;
-  margin: 0 auto 1rem;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.06);
-  color: #b9bff0;
-  font-size: 1.2rem;
-`
-
-const CodeDigits = styled.div<{ $err: boolean }>`
-  display: flex;
-  justify-content: center;
-  gap: 0.5rem;
-
-  input {
-    width: 44px;
-    height: 54px;
-    text-align: center;
-    font-size: 1.4rem;
-    font-weight: 700;
-    color: #fff;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1.5px solid ${({ $err }) => ($err ? '#e8756b' : 'rgba(255,255,255,0.16)')};
-    border-radius: 10px;
-    outline: none;
-    transition: border-color 0.15s;
-    &:focus { border-color: #b9bff0; background: rgba(255,255,255,0.07); }
-  }
-
-  @media (max-width: 400px) { input { width: 38px; height: 48px; } }
-`
-
-const ModeBarWrap = styled.div`
-  position: absolute;
-  top: 14px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 5;
-  display: flex;
-  gap: 10px;
-
-  /* Mobil: én rad som kan sveipes sidelengs i stedet for å kuttes. */
-  @media (max-width: 820px) {
-    top: 8px;
-    left: 0;
-    right: 104px;
+    box-shadow: none;
+    background: transparent;
+    backdrop-filter: none;
     transform: none;
-    gap: 6px;
-    padding: 0 10px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    &::-webkit-scrollbar { display: none; }
-    & > * { flex-shrink: 0; }
+    opacity: 1;
+    pointer-events: auto;
   }
 `
 
-const ModeBar = styled.div`
-  display: inline-flex;
-  align-items: center;
-  height: 36px;
-  padding: 3px;
-  gap: 2px;
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  border-radius: 999px;
-  box-shadow: 0 2px 10px rgba(60, 42, 28, 0.08);
+const PanelHead = styled.div`
+  flex-shrink: 0;
+  padding: 0.9rem 1rem 0.75rem;
+  border-bottom: 1px solid var(--d-line);
+  ${MOBIL} { padding: 1rem 1rem 0.75rem; border-bottom: none; }
 `
 
-const ModeDivider = styled.div`
-  width: 1px;
-  align-self: stretch;
-  margin: 8px 2px;
-  background: rgba(0, 0, 0, 0.12);
-`
-
-const PresetGrid = styled.div`
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.6rem;
-`
-
-const PresetBtn = styled.button<{ $active: boolean }>`
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.22rem;
-  padding: 0.72rem 0.85rem;
-  border-radius: 12px;
-  border: 1px solid ${(p) => (p.$active ? 'rgba(120,128,220,0.9)' : 'rgba(255,255,255,0.09)')};
-  background: ${(p) =>
-    p.$active
-      ? 'linear-gradient(180deg, rgba(91,99,196,0.28), rgba(91,99,196,0.14))'
-      : 'rgba(255,255,255,0.045)'};
-  box-shadow: ${(p) => (p.$active ? '0 3px 14px rgba(91,99,196,0.28)' : 'none')};
-  cursor: pointer;
-  text-align: left;
-  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
-  strong {
-    font-size: 0.84rem;
-    font-weight: 600;
-    line-height: 1.15;
-    color: ${(p) => (p.$active ? '#e6e8fb' : 'rgba(255,255,255,0.92)')};
-  }
-  span {
-    font-size: 0.72rem;
-    line-height: 1.25;
-    color: ${(p) => (p.$active ? 'rgba(200,204,245,0.78)' : 'rgba(255,255,255,0.5)')};
-  }
-  &::after {
-    content: ${(p) => (p.$active ? "'✓'" : "''")};
-    position: absolute;
-    top: 8px;
-    right: 10px;
-    font-size: 11px;
-    font-weight: 800;
-    color: #7db0ff;
-  }
-  &:hover {
-    border-color: rgba(120,170,255,0.7);
-    background: ${(p) =>
-      p.$active
-        ? 'linear-gradient(180deg, rgba(91,99,196,0.32), rgba(91,99,196,0.18))'
-        : 'rgba(255,255,255,0.08)'};
-    transform: translateY(-1px);
-  }
-  &:active {
-    transform: translateY(0);
-  }
-`
-
-const SplitSlider = styled.div`
-  position: absolute;
-  top: 66px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 5;
+const NameRow = styled.div`
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 38px;
-  padding: 0 14px;
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  border-radius: 10px;
-  box-shadow: 0 2px 10px rgba(60, 42, 28, 0.08);
-  color: #2b2d31;
-  svg { font-size: 13px; opacity: 0.7; }
-  input[type='range'] { width: 190px; accent-color: #2f7bf6; cursor: pointer; }
-  span { font-size: 12px; font-variant-numeric: tabular-nums; min-width: 34px; text-align: right; opacity: 0.75; }
-`
-
-const ModeBtn = styled.button<{ $active: boolean }>`
-  display: inline-flex;
-  align-items: center;
-  height: 30px;
-  padding: 0 0.8rem;
-  border: none;
-  border-radius: 999px;
-  background: ${({ $active }) => ($active ? '#5b63c4' : 'transparent')};
-  color: ${({ $active }) => ($active ? '#fff' : '#2e2a26841')};
-  font-size: 0.78rem;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
-  &:hover { ${({ $active }) => (!$active ? 'background: rgba(0,0,0,0.06);' : '')} }
-`
-
-const BrushBar = styled.div`
-  position: absolute;
-  bottom: 74px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  max-width: calc(100% - 2rem);
-  flex-wrap: wrap;
-  justify-content: center;
-  background: rgba(26, 29, 34, 0.94);
-  color: #fff;
-  padding: 0.55rem 1rem;
-  border-radius: 12px;
-  backdrop-filter: blur(8px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
-`
-
-const BrushTitle = styled.div`
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.8rem;
-  font-weight: 700;
-  svg { color: #b9bff0; }
-`
-
-const BrushGroup = styled.div`
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  label { font-size: 0.72rem; color: #979fa9; text-transform: uppercase; letter-spacing: 0.04em; }
-`
-
-const BrushSwatches = styled.div`
-  display: inline-flex;
   gap: 0.35rem;
 `
 
-const BrushSwatch = styled.button<{ $active: boolean; $transparent: boolean }>`
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  cursor: pointer;
-  border: 2px solid ${({ $active }) => ($active ? '#fff' : 'rgba(255,255,255,0.25)')};
-  box-shadow: ${({ $active }) => ($active ? '0 0 0 2px #b9bff0' : 'none')};
-  ${({ $transparent }) =>
-    $transparent && 'background: repeating-conic-gradient(#ccd2d9 0% 25%, #7c848e 0% 50%) 50% / 8px 8px;'}
-  transition: transform 0.1s;
-  &:hover { transform: scale(1.12); }
-`
-
-const BrushSelect = styled.select`
-  padding: 0.35rem 0.5rem;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: #26292f;
-  color: #fff;
-  font-size: 0.8rem;
-  cursor: pointer;
+const NameEdit = styled.input`
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  border: 1px solid var(--d-accent);
+  box-shadow: var(--d-ring);
+  border-radius: 10px;
+  background: var(--d-surface);
+  color: var(--d-ink);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  padding: 0 0.6rem;
   outline: none;
 `
 
-
-/* ---- 2D delevisning ---- */
-
-const PartsView = styled.div`
-  position: absolute;
-  inset: 0;
-  background: #f7f8fa;
-  overflow-y: auto;
-  padding: 4.5rem 2rem 2rem;
-`
-
-const PartsHead = styled.div`
-  max-width: 900px;
-  margin: 0 auto 1.5rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-
-  h3 { margin: 0; display: inline-flex; align-items: center; gap: 0.5rem; font-size: 1.1rem; font-weight: 700; color: #1a1d21; }
-  h3 svg { color: #626a74; }
-`
-
-const PartsLock = styled.button`
+const FileNameBtn = styled.button`
+  flex: 1;
+  min-width: 0;
+  height: 36px;
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.5rem 0.9rem;
-  border-radius: 8px;
+  gap: 0.5rem;
   border: none;
-  background: #15171b;
-  color: #fff;
-  font-size: 0.82rem;
+  background: transparent;
+  color: var(--d-ink);
+  font-size: 0.95rem;
   font-weight: 600;
+  letter-spacing: -0.01em;
+  text-align: left;
   cursor: pointer;
-  &:hover { background: #262a30; }
-`
-
-const PartsList = styled.div`
-  max-width: 860px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 1.1rem;
-`
-
-const PartsExport = styled.div`
-  max-width: 860px;
-  margin: 1.5rem auto 0;
-  display: flex;
-  gap: 0.6rem;
-`
-
-const PartsExportBtn = styled.button`
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0.7rem 1.2rem;
-  border: none;
+  padding: 0 0.5rem;
+  margin-left: -0.5rem;
   border-radius: 10px;
-  background: #15171b;
-  color: #fff;
-  font-size: 0.88rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.15s;
-  &:hover { background: #262a30; }
-`
-
-const PartRow = styled.div`
-  border-bottom: 1px dashed #dce0e6;
-  padding-bottom: 1rem;
-`
-
-const PartMeta = styled.div`
-  display: flex;
-  align-items: baseline;
-  gap: 0.6rem;
-  margin-bottom: 0.5rem;
-  strong { font-size: 0.9rem; color: #1a1d21; }
-  em { font-style: normal; font-size: 0.8rem; color: #626a74; }
-`
-
-const PartTag = styled.span`
-  font-size: 0.68rem;
-  font-weight: 600;
-  color: #5b6472;
-  background: #eef1f5;
-  border: 1px solid #d7dde5;
-  border-radius: 999px;
-  padding: 0.1rem 0.5rem;
-`
-
-const PartQty = styled.span`
-  margin-left: auto;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: #1a1d21;
-`
-
-const PartDrawing = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-`
-
-const PartBar = styled.div`
-  background: linear-gradient(180deg, #c69a63, #a9834f);
-  border: 1px solid #8a6a3f;
-  border-radius: 8px;
-  flex-shrink: 0;
-`
-
-const PartLen = styled.div`
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: #1a1d21;
-  font-variant-numeric: tabular-nums;
+  overflow: hidden;
   white-space: nowrap;
+  text-overflow: ellipsis;
+  svg { flex-shrink: 0; font-size: 0.9rem; color: var(--d-faint); opacity: 0; transition: opacity 0.15s; }
+  &:hover { background: var(--d-hover); svg { opacity: 1; } }
+  ${BEROERING} { svg { opacity: 1; } }
 `
 
-const PartBlur = styled.span`
-  filter: blur(5px);
-  letter-spacing: 3px;
-  color: #7c848e;
+const SaveState = styled.button<{ $dirty: boolean }>`
+  flex-shrink: 0;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.7rem;
+  border: none;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: ${({ $dirty }) => ($dirty ? 'pointer' : 'default')};
+  background: ${({ $dirty }) => ($dirty ? 'var(--d-sunken)' : 'transparent')};
+  color: ${({ $dirty }) => ($dirty ? 'var(--d-ink)' : 'var(--d-faint)')};
+  transition: background 0.15s, color 0.15s;
+  &:hover { ${({ $dirty }) => ($dirty ? 'background: #e5e7eb;' : '')} }
+  svg { font-size: 0.95rem; }
 `
 
-const PartDims = styled.div`
+const FileBarBtn = styled(IconBtn)`
+  width: 34px;
+  height: 34px;
+  font-size: 1.05rem;
+  color: var(--d-muted);
+`
+
+const Hero = styled.div`
+  margin: 0.65rem 0 0.9rem;
+`
+
+const HeroLabel = styled.div`
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--d-muted);
+`
+
+const HeroPris = styled.div`
+  margin-top: 0.1rem;
+  font-family: ${({ theme }) => theme.fonts?.display ?? 'inherit'};
+  font-size: 2.1rem;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  color: var(--d-ink);
+`
+
+const HeroFakta = styled.div`
   display: flex;
   flex-wrap: wrap;
-  gap: 1.25rem;
+  gap: 0.35rem;
   margin-top: 0.6rem;
-  font-size: 0.82rem;
-  color: #2e2a26841;
-  font-variant-numeric: tabular-nums;
-
-  b { font-weight: 600; color: #838b95; margin-right: 0.3rem; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    height: 26px;
+    padding: 0 0.6rem;
+    border-radius: 999px;
+    background: var(--d-sunken);
+    font-size: 0.76rem;
+    font-weight: 500;
+    color: var(--d-ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  svg { font-size: 0.85rem; color: var(--d-faint); }
 `
 
-const DragChip = styled.div`
-  position: absolute;
-  top: 60px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  background: #15171b;
-  color: #fff;
-  font-size: 0.82rem;
-  font-weight: 700;
-  padding: 0.45rem 1rem;
-  border-radius: 999px;
-  box-shadow: 0 6px 18px rgba(0,0,0,0.25);
-  pointer-events: none;
-`
-
-const PartChip = styled.div`
-  position: absolute;
-  top: 60px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  background: rgba(28, 30, 34, 0.94);
-  color: #fff;
-  font-size: 0.82rem;
-  padding: 0.4rem 0.5rem 0.4rem 0.4rem;
-  border-radius: 999px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
-  backdrop-filter: blur(6px);
-  pointer-events: none;
-
-  b { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #f7f8fa; color: #101216; font-size: 0.75rem; }
-  span { font-weight: 700; }
-  em { font-style: normal; color: #979fa9; }
-`
-
-const SelectCard = styled.div`
-  position: absolute;
-  top: 60px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  background: #101216;
-  color: #fff;
-  padding: 0.45rem 0.5rem 0.45rem 0.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 12px;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3);
-
-  b { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #4b53b0; color: #fff; font-size: 0.8rem; }
-  div { display: flex; flex-direction: column; line-height: 1.25; }
-  strong { font-size: 0.85rem; }
-  em { font-style: normal; font-size: 0.76rem; color: #979fa9; }
-`
-
-const SelClose = styled.button`
-  width: 26px;
-  height: 26px;
+const Faner = styled.div`
   display: grid;
-  place-items: center;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 13px;
+  background: var(--d-sunken);
+`
+
+const Fane = styled.button<{ $active: boolean }>`
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
   border: none;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #ccd2d9;
+  border-radius: 10px;
+  background: ${({ $active }) => ($active ? 'var(--d-surface)' : 'transparent')};
+  box-shadow: ${({ $active }) => ($active ? '0 1px 2px rgba(40,28,16,0.08), 0 2px 8px rgba(40,28,16,0.06)' : 'none')};
+  color: ${({ $active }) => ($active ? 'var(--d-ink)' : 'var(--d-muted)')};
+  font-size: 0.85rem;
+  font-weight: 600;
   cursor: pointer;
-  &:hover { background: rgba(255, 255, 255, 0.18); color: #fff; }
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+  svg { font-size: 1rem; }
+  &:hover { color: var(--d-ink); }
+  ${MOBIL} { height: 40px; }
 `
 
-const PartMerke = styled.span`
-  display: grid;
+const FaneTall = styled.span`
+  min-width: 18px;
+  height: 18px;
+  display: inline-grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: #15171b;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--d-accent);
   color: #fff;
-  font-size: 0.75rem;
+  font-size: 0.66rem;
   font-weight: 700;
-  flex-shrink: 0;
 `
 
-// Kollaps-fane for venstre panel: sitter på scenens venstrekant, inntil raden.
-const RailToggle = styled.button<{ $open: boolean }>`
-  position: absolute;
-  top: 50%;
-  left: 0;
-  transform: translateY(-50%);
-  z-index: 6;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-  width: 30px;
-  padding: 0.85rem 0;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-left: none;
-  border-radius: 0 9px 9px 0;
-  background: #212429;
-  color: #ccd2d9;
-  font-size: 0.78rem;
-  cursor: pointer;
-  box-shadow: 3px 0 14px rgba(14, 16, 20, 0.28);
-  transition: color 0.15s, background 0.15s;
-  &:hover { background: #2e333b; color: #fff; }
-
-  @media (max-width: 820px) { display: none; }
+const PanelScroll = styled.div`
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(20, 24, 32, 0.16) transparent;
+  ${MOBIL} { overflow: visible; flex: 0 0 auto; }
 `
 
-const ToggleLabel = styled.span`
-  writing-mode: vertical-rl;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: #979fa9;
+const ConfigBlock = styled.div`
+  position: relative;
+  padding: 0.35rem 0.5rem 0.5rem;
+  min-height: 100%;
 `
 
-/* ---- accordion (kort) ---- */
+/* ---- seksjoner (trekkspill) ---- */
 
-const SectionWrap = styled.section`
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.025);
-  overflow: hidden;
-  & + & { margin-top: 0.6rem; }
+const SectionWrap = styled.section<{ $open: boolean }>`
+  border-radius: 16px;
+  background: ${({ $open }) => ($open ? 'var(--d-surface)' : 'transparent')};
+  box-shadow: ${({ $open }) => ($open ? '0 1px 2px rgba(40,28,16,0.05), 0 4px 16px rgba(40,28,16,0.05)' : 'none')};
+  transition: background 0.2s, box-shadow 0.2s;
+  & + & { margin-top: 2px; }
 `
 
 const SectionHead = styled.button`
   width: 100%;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0.85rem 1rem;
-  background: rgba(255, 255, 255, 0.04);
+  gap: 0.75rem;
+  min-height: 52px;
+  padding: 0.5rem 0.75rem 0.5rem 0.5rem;
+  background: none;
   border: none;
+  border-radius: 16px;
   cursor: pointer;
-  color: #f2f4f7;
-  font-size: 0.875rem;
-  font-weight: 600;
-  letter-spacing: -0.006em;
+  color: var(--d-ink);
+  text-align: left;
   transition: background 0.15s;
-  &:hover { background: rgba(255, 255, 255, 0.07); }
+  &:hover { background: var(--d-hover); }
+  &[aria-expanded='true']:hover { background: transparent; }
+`
+
+const SecIco = styled.span<{ $open: boolean }>`
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: ${({ $open }) => ($open ? 'var(--d-accent-soft)' : 'var(--d-sunken)')};
+  color: ${({ $open }) => ($open ? 'var(--d-accent)' : 'var(--d-ink-2)')};
+  font-size: 1.05rem;
+  transition: background 0.2s, color 0.2s;
+`
+
+const SecTitle = styled.span`
+  flex: 1;
+  min-width: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+`
+
+const SecMeta = styled.span`
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--d-faint);
+  font-variant-numeric: tabular-nums;
 `
 
 const Chevron = styled.span<{ $open: boolean }>`
   display: inline-flex;
-  font-size: 0.75rem;
-  color: #7c848e;
-  transition: transform 0.2s ease;
+  flex-shrink: 0;
+  font-size: 0.95rem;
+  color: var(--d-faint);
+  transition: transform 0.25s var(--d-ease);
   transform: rotate(${({ $open }) => ($open ? '180deg' : '0deg')});
 `
 
 const SectionBody = styled.div<{ $open: boolean }>`
   display: grid;
   grid-template-rows: ${({ $open }) => ($open ? '1fr' : '0fr')};
-  transition: grid-template-rows 0.25s ease;
-  border-top: ${({ $open }) => ($open ? '1px solid rgba(255,255,255,0.06)' : '1px solid transparent')};
+  transition: grid-template-rows 0.3s var(--d-ease);
 
   & > div {
     overflow: ${({ $open }) => ($open ? 'visible' : 'hidden')};
-    padding: ${({ $open }) => ($open ? '1rem' : '0 1rem')};
-    transition: padding 0.25s ease;
+    min-height: 0;
+    padding: ${({ $open }) => ($open ? '0.35rem 0.9rem 1.1rem' : '0 0.9rem')};
+    transition: padding 0.3s var(--d-ease);
   }
 `
+
+const StatikkMeta = styled.span<{ $u: number }>`
+  font-weight: 600;
+  color: ${({ $u }) => ($u > 1 ? 'var(--d-danger)' : $u > 0.85 ? 'var(--d-warn)' : 'var(--d-ok)')};
+`
+
+const RegelMeta = styled.span<{ $ok: boolean }>`
+  font-size: 0.85rem;
+  color: ${({ $ok }) => ($ok ? 'var(--d-ok)' : 'var(--d-warn)')};
+`
+
+/* ---- kontroller ---- */
 
 const ShapeGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 0.6rem;
+  gap: 0.5rem;
 `
 
 const ShapeBtn = styled.button<{ $active: boolean }>`
@@ -3453,170 +2956,114 @@ const ShapeBtn = styled.button<{ $active: boolean }>`
   flex-direction: column;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.85rem 0.5rem;
-  border-radius: 12px;
+  padding: 0.9rem 0.5rem;
+  border-radius: 14px;
   cursor: pointer;
-  border: 1px solid ${({ $active }) => ($active ? '#e7eaef' : 'rgba(255,255,255,0.1)')};
-  background: ${({ $active }) => ($active ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.03)')};
-  color: ${({ $active }) => ($active ? '#fff' : '#c1c8d1')};
-  transition: border-color 0.15s, background 0.15s, color 0.15s;
-  &:hover { border-color: #e7eaef; }
-
-  svg { width: 30px; height: 26px; color: ${({ $active }) => ($active ? '#f7f8fa' : '#979fa9')}; }
-  span { font-size: 0.78rem; font-weight: 600; text-align: center; line-height: 1.2; }
+  border: 1.5px solid ${({ $active }) => ($active ? 'var(--d-accent)' : 'var(--d-line)')};
+  background: ${({ $active }) => ($active ? 'var(--d-accent-soft)' : 'var(--d-surface)')};
+  color: ${({ $active }) => ($active ? 'var(--d-accent-ink)' : 'var(--d-ink-2)')};
+  transition: border-color 0.15s, background 0.15s;
+  &:hover { border-color: ${({ $active }) => ($active ? 'var(--d-accent)' : 'var(--d-line-strong)')}; }
+  svg { width: 30px; height: 26px; }
+  span { font-size: 0.8rem; font-weight: 600; text-align: center; line-height: 1.2; }
 `
 
-const SubGroup = styled.div`
-  & + & { margin-top: 1.15rem; }
-`
-
-const PriceNote = styled.p`
-  margin: 0 0 0.9rem;
-  font-size: 0.78rem;
-  line-height: 1.5;
-  color: #838b95;
-`
-
-const ByggStatus = styled.div<{ $ok: boolean }>`
-  display: flex;
-  align-items: center;
+const PresetGrid = styled.div`
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 0.5rem;
-  padding: 0.6rem 0.8rem;
-  border-radius: 10px;
-  font-weight: 650;
-  font-size: 0.9rem;
-  margin-bottom: 0.7rem;
-  color: ${(p) => (p.$ok ? '#4b53b0' : '#9a6b12')};
-  background: ${(p) => (p.$ok ? 'rgba(91,99,196,0.14)' : 'rgba(220,150,30,0.16)')};
-  border: 1px solid ${(p) => (p.$ok ? 'rgba(91,99,196,0.5)' : 'rgba(220,150,30,0.55)')};
 `
 
-const ByggList = styled.ul`
-  margin: 0;
-  padding-left: 1.05rem;
+const PresetBtn = styled.button<{ $active: boolean }>`
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  li {
-    font-size: 0.8rem;
-    line-height: 1.45;
-    color: #6b6f76;
-  }
-`
-
-const UnlockBadge = styled.div`
-  font-size: 2.4rem;
-  color: #5b63c4;
-  margin-bottom: 0.4rem;
-`
-
-const SoknadBtn = styled.button`
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  margin-top: 1rem;
-  padding: 0.7rem 1.1rem;
-  border: none;
-  border-radius: 10px;
-  background: #5b63c4;
-  color: #fff;
-  font-size: 0.86rem;
-  font-weight: 700;
+  align-items: flex-start;
+  gap: 0.25rem;
+  padding: 0.8rem 0.85rem;
+  border-radius: 14px;
+  border: 1.5px solid ${(p) => (p.$active ? 'var(--d-accent)' : 'var(--d-line)')};
+  background: ${(p) => (p.$active ? 'var(--d-accent-soft)' : 'var(--d-surface)')};
   cursor: pointer;
-  transition: background 0.15s;
-  &:hover { background: #4b53b0; }
+  text-align: left;
+  transition: transform 0.15s var(--d-ease), border-color 0.15s, background 0.15s;
+  strong { font-size: 0.85rem; font-weight: 600; line-height: 1.2; padding-right: 1.1rem; color: ${(p) => (p.$active ? 'var(--d-accent-ink)' : 'var(--d-ink)')}; }
+  span { font-size: 0.72rem; line-height: 1.3; color: var(--d-muted); }
+  &:hover { border-color: ${(p) => (p.$active ? 'var(--d-accent)' : 'var(--d-line-strong)')}; transform: translateY(-1px); }
+  &:active { transform: translateY(0) scale(0.99); }
 `
 
-const SoknadNote = styled.p`
-  margin: 0.6rem 0 0;
-  font-size: 0.72rem;
-  line-height: 1.5;
-  color: #7c848e;
-`
-
-const PriceRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.35rem 0;
-  font-size: 0.85rem;
-  color: #d9dde3;
-
-  span { flex: 1; min-width: 0; }
-  em { font-style: normal; font-size: 0.75rem; color: #7c848e; width: 3.2rem; }
-`
-
-const PriceInput = styled.input`
-  width: 4.5rem;
-  padding: 0.4rem 0.5rem;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.04);
+const PresetCheck = styled.i`
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--d-accent);
   color: #fff;
-  font-size: 0.85rem;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  outline: none;
-  &:focus { border-color: #e7eaef; }
-`
-
-const SubLabel = styled.div`
-  margin: 0 0 0.6rem;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: #a8afb9;
-`
-
-const SegRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-`
-
-const SegBtn = styled.button<{ $active: boolean }>`
-  padding: 0.5rem 0.75rem;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 0.82rem;
-  font-weight: 600;
-  border: 1px solid ${({ $active }) => ($active ? '#e7eaef' : 'rgba(255,255,255,0.12)')};
-  background: ${({ $active }) => ($active ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.03)')};
-  color: ${({ $active }) => ($active ? '#fff' : '#c1c8d1')};
-  transition: border-color 0.15s, background 0.15s;
-  &:hover { border-color: #e7eaef; }
+  font-size: 0.58rem;
 `
 
 const Slider = styled.div`
-  margin-bottom: 1.05rem;
+  margin-bottom: 1.15rem;
+  &:last-child { margin-bottom: 0.25rem; }
 
   input[type='range'] {
+    --p: 50%;
     width: 100%;
+    height: 28px;
+    margin: 0;
     -webkit-appearance: none;
     appearance: none;
-    height: 4px;
-    border-radius: 8px;
-    background: var(--ui-rail, rgba(255,255,255,0.12));
-    outline: none;
+    background: transparent;
     cursor: pointer;
+    touch-action: pan-y;
+  }
+  input[type='range']::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--d-accent) 0 var(--p), var(--d-sunken) var(--p) 100%);
+    box-shadow: inset 0 0 0 1px var(--d-line);
+  }
+  input[type='range']::-moz-range-track {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--d-sunken);
+  }
+  input[type='range']::-moz-range-progress {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--d-accent);
   }
   input[type='range']::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
-    width: 18px;
-    height: 18px;
+    width: 22px;
+    height: 22px;
+    margin-top: -8px;
     border-radius: 50%;
-    background: var(--ui-thumb, #e7eaef);
-    border: 3px solid var(--ui-thumb-border, #15171b);
-    box-shadow: 0 0 0 1px var(--ui-thumb, #e7eaef);
+    background: #fff;
+    border: none;
+    box-shadow: 0 0 0 1px rgba(20, 24, 32, 0.1), 0 2px 6px rgba(16, 24, 40, 0.25);
+    cursor: grab;
+    transition: transform 0.15s var(--d-ease);
+  }
+  input[type='range']:active::-webkit-slider-thumb { transform: scale(1.15); cursor: grabbing; }
+  input[type='range']::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    border: none;
+    box-shadow: 0 0 0 1px rgba(20, 24, 32, 0.1), 0 2px 6px rgba(16, 24, 40, 0.25);
     cursor: grab;
   }
-  input[type='range']::-moz-range-thumb {
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: var(--ui-thumb, #e7eaef);
-    border: 3px solid var(--ui-thumb-border, #15171b);
-    cursor: grab;
+  ${BEROERING} {
+    input[type='range'] { height: 36px; }
+    input[type='range']::-webkit-slider-thumb { width: 28px; height: 28px; margin-top: -11px; }
   }
 `
 
@@ -3624,86 +3071,139 @@ const SliderTop = styled.div`
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  margin-bottom: 0.5rem;
-  font-size: 0.9rem;
-  color: var(--ui-subtext, #d9dde3);
-  b { color: var(--ui-strong, #fff); font-variant-numeric: tabular-nums; }
+  margin-bottom: 0.2rem;
+  font-size: 0.85rem;
+  color: var(--d-ink-2);
+  b { color: var(--d-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  small { font-size: 0.75rem; font-weight: 500; color: var(--d-muted); }
 `
 
 const MarkerRow = styled.div`
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
-  margin-top: 0.5rem;
+  gap: 0.3rem;
+  margin-top: 0.35rem;
 `
 
 const MarkerChip = styled.button<{ $active: boolean }>`
-  padding: 0.2rem 0.5rem;
+  height: 26px;
+  padding: 0 0.6rem;
   font-size: 0.74rem;
-  line-height: 1;
+  font-weight: 500;
   border-radius: 999px;
-  border: 1px solid ${({ $active }) => ($active ? 'var(--ui-thumb, #e7eaef)' : 'rgba(255,255,255,0.14)')};
-  background: ${({ $active }) => ($active ? 'var(--ui-thumb, #e7eaef)' : 'transparent')};
-  color: ${({ $active }) => ($active ? 'var(--ui-thumb-border, #15171b)' : 'var(--ui-subtext, #d9dde3)')};
+  border: none;
+  background: ${({ $active }) => ($active ? 'var(--d-accent-soft)' : 'var(--d-sunken)')};
+  color: ${({ $active }) => ($active ? 'var(--d-accent-ink)' : 'var(--d-ink-2)')};
+  box-shadow: ${({ $active }) => ($active ? 'inset 0 0 0 1px rgba(191, 75, 28, 0.35)' : 'none')};
   cursor: pointer;
   font-variant-numeric: tabular-nums;
-  transition: border-color 0.15s ease;
-  &:hover { border-color: var(--ui-thumb, #e7eaef); }
+  transition: background 0.15s;
+  &:hover { ${({ $active }) => (!$active ? 'background: var(--d-sunken-2);' : '')} }
+  ${BEROERING} { height: 32px; padding: 0 0.75rem; }
+`
+
+const SubGroup = styled.div`
+  & + & { margin-top: 1.2rem; }
+`
+
+const SubLabel = styled.div`
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--d-muted);
+`
+
+const SegRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--d-sunken);
+`
+
+const SegBtn = styled.button<{ $active: boolean }>`
+  flex: 1 1 auto;
+  min-height: 34px;
+  padding: 0.35rem 0.7rem;
+  border-radius: 9px;
+  border: none;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: ${({ $active }) => ($active ? 'var(--d-surface)' : 'transparent')};
+  box-shadow: ${({ $active }) => ($active ? '0 1px 2px rgba(40,28,16,0.1), 0 2px 6px rgba(40,28,16,0.06)' : 'none')};
+  color: ${({ $active }) => ($active ? 'var(--d-ink)' : 'var(--d-muted)')};
+  transition: background 0.15s, color 0.15s;
+  &:hover { color: var(--d-ink); }
+  ${BEROERING} { min-height: 40px; }
 `
 
 const Choices = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.4rem;
 `
 
 const ChoiceBtn = styled.button<{ $active: boolean }>`
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
   text-align: left;
-  padding: 0.7rem 0.85rem;
-  border-radius: 10px;
-  border: 1px solid ${({ $active }) => ($active ? '#e7eaef' : 'rgba(255,255,255,0.1)')};
-  background: ${({ $active }) => ($active ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.03)')};
-  color: #e7eaef;
+  padding: 0.75rem 0.85rem;
+  border-radius: 14px;
+  border: 1.5px solid ${({ $active }) => ($active ? 'var(--d-accent)' : 'var(--d-line)')};
+  background: ${({ $active }) => ($active ? 'var(--d-accent-soft)' : 'var(--d-surface)')};
+  color: var(--d-ink);
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s;
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
+  span { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+  b { font-size: 0.87rem; font-weight: 600; }
+  em { font-style: normal; font-size: 0.75rem; color: var(--d-muted); line-height: 1.35; }
+  &:hover { border-color: ${({ $active }) => ($active ? 'var(--d-accent)' : 'var(--d-line-strong)')}; }
+`
 
-  span { font-size: 0.9rem; font-weight: 600; }
-  em { font-style: normal; font-size: 0.76rem; color: #838b95; line-height: 1.35; }
-  &:hover { border-color: #e7eaef; }
+const Radio = styled.i<{ $on: boolean }>`
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border-radius: 50%;
+  border: ${({ $on }) => ($on ? '5px solid var(--d-accent)' : '1.5px solid var(--d-line-strong)')};
+  background: #fff;
+  transition: border 0.15s;
 `
 
 const Swatches = styled.div`
   display: flex;
   flex-wrap: wrap;
-  gap: 0.55rem;
+  gap: 0.6rem;
 `
 
 const SwatchBtn = styled.button<{ $active: boolean; $transparent: boolean }>`
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   cursor: pointer;
   display: grid;
   place-items: center;
   color: #fff;
   font-size: 0.7rem;
-  border: 2px solid ${({ $active }) => ($active ? '#fff' : 'rgba(255,255,255,0.25)')};
-  box-shadow: ${({ $active }) => ($active ? '0 0 0 2px #e7eaef' : 'none')};
-  transition: transform 0.12s, box-shadow 0.15s;
+  border: none;
+  box-shadow: ${({ $active }) =>
+    $active ? '0 0 0 2px #fff, 0 0 0 4px var(--d-accent)' : 'inset 0 0 0 1px rgba(0,0,0,0.12)'};
+  transition: transform 0.15s var(--d-ease), box-shadow 0.15s;
   ${({ $transparent }) =>
-    $transparent &&
-    `background: repeating-conic-gradient(#ccd2d9 0% 25%, #7c848e 0% 50%) 50% / 12px 12px;`}
+    $transparent && `background: repeating-conic-gradient(#e5e7eb 0% 25%, #fff 0% 50%) 50% / 12px 12px;`}
   &:hover { transform: scale(1.08); }
-  svg { filter: drop-shadow(0 1px 2px rgba(0,0,0,0.6)); }
+  svg { filter: drop-shadow(0 1px 2px rgba(0,0,0,0.55)); }
+  ${BEROERING} { width: 42px; height: 42px; }
 `
 
 const SwatchName = styled.div`
   margin-top: 0.6rem;
-  font-size: 0.82rem;
-  color: #a8afb9;
+  font-size: 0.8rem;
+  color: var(--d-muted);
 `
 
 const Toggle = styled.button<{ $on: boolean }>`
@@ -3712,164 +3212,306 @@ const Toggle = styled.button<{ $on: boolean }>`
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.65rem 0;
+  min-height: 48px;
+  padding: 0.55rem 0;
   background: none;
   border: none;
   cursor: pointer;
-  color: var(--ui-text, #e7eaef);
+  color: var(--d-ink);
   text-align: left;
+  & + & { border-top: 1px solid var(--d-line); }
 
-  span { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.9rem; font-weight: 600; }
-  em { font-style: normal; font-size: 0.76rem; color: var(--ui-muted, #838b95); }
+  span { display: flex; flex-direction: column; gap: 0.12rem; font-size: 0.87rem; font-weight: 600; }
+  em { font-style: normal; font-size: 0.75rem; font-weight: 400; color: var(--d-muted); }
 `
 
 const Track = styled.span<{ $on: boolean }>`
   flex-shrink: 0;
-  width: 42px;
-  height: 24px;
+  width: 44px;
+  height: 26px;
   border-radius: 999px;
-  background: ${({ $on }) => ($on ? 'var(--ui-track-on, #e7eaef)' : 'var(--ui-track-off, rgba(255,255,255,0.14))')};
+  background: ${({ $on }) => ($on ? 'var(--d-accent)' : '#dcdfe5')};
   position: relative;
-  transition: background 0.18s;
+  transition: background 0.2s;
 `
 
 const Knob = styled.span<{ $on: boolean }>`
   position: absolute;
   top: 3px;
-  left: ${({ $on }) => ($on ? '21px' : '3px')};
-  width: 18px;
-  height: 18px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   background: #fff;
-  transition: left 0.18s;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transform: translateX(${({ $on }) => ($on ? '18px' : '0')});
+  transition: transform 0.25s var(--d-ease);
 `
 
-const CodeErr = styled.p`
-  margin: 0.5rem 0 0;
-  font-size: 0.76rem;
-  color: #e8756b;
+const ByggStatus = styled.div<{ $ok: boolean }>`
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 0.86rem;
+  margin-bottom: 0.8rem;
+  color: ${(p) => (p.$ok ? 'var(--d-ok)' : 'var(--d-warn)')};
+  background: ${(p) => (p.$ok ? 'var(--d-ok-soft)' : 'var(--d-warn-soft)')};
 `
 
-/* ---- oppsummering (venstre sidepanel, lyst – kun skillelinje) ---- */
-
-const SummaryRail = styled.aside<{ $open: boolean }>`
-  width: ${({ $open }) => ($open ? '360px' : '0')};
-  flex-shrink: 0;
-  min-height: 0;
+const ByggList = styled.ul`
+  margin: 0;
+  padding-left: 1.05rem;
   display: flex;
   flex-direction: column;
-  background: #1a1d21;
-  border-right: 1px solid rgba(255, 255, 255, 0.07);
-  color: #eaedf1;
-  overflow: hidden;
-  transition: width 0.28s ease;
-
-  @media (max-width: 820px) {
-    order: 3;
-    width: 100%;
-    max-height: none;
-    overflow: visible;
-    flex-shrink: 0;
-    border-right: none;
-    border-top: 1px solid rgba(0, 0, 0, 0.28);
-  }
+  gap: 0.4rem;
+  li { font-size: 0.8rem; line-height: 1.5; color: var(--d-ink-2); }
 `
 
-const RailHead = styled.div`
-  flex-shrink: 0;
-  min-width: 360px;
-  padding: 0.9rem 1rem 0.75rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-
-  @media (max-width: 820px) { min-width: 0; }
+const PriceNote = styled.p`
+  margin: 0 0 0.8rem;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--d-muted);
 `
 
-const RailScroll = styled.div`
-  flex: 1 1 auto;
-  min-width: 360px;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding: 0.85rem 0;
-
-  &::-webkit-scrollbar { width: 8px; }
-  &::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 8px; }
-
-  @media (max-width: 820px) { min-width: 0; overflow: visible; flex: 0 0 auto; }
+const PriceRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.3rem 0;
+  font-size: 0.84rem;
+  color: var(--d-ink-2);
+  span { flex: 1; min-width: 0; }
+  em { font-style: normal; font-size: 0.74rem; color: var(--d-muted); width: 3.2rem; }
 `
 
-/* «Hva vil du gjøre?» – festet nederst, over eksport-footeren (skroller ikke
-   med resten). Egen maks-høyde så mange valg aldri skyver footeren ut av bildet. */
-const RailActions = styled.div`
-  flex-shrink: 0;
-  min-width: 360px;
-  max-height: 46vh;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding-bottom: 0.5rem;
-  background: #1a1d21;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-
-  &::-webkit-scrollbar { width: 8px; }
-  &::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 8px; }
-
-  @media (max-width: 820px) { min-width: 0; max-height: none; overflow: visible; }
+const PriceInput = styled.input`
+  width: 4.75rem;
+  height: 34px;
+  padding: 0 0.55rem;
+  border-radius: 10px;
+  border: 1px solid var(--d-line-strong);
+  background: var(--d-surface);
+  color: var(--d-ink);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+  &:focus { border-color: var(--d-accent); box-shadow: var(--d-ring); }
 `
 
-const RailFooter = styled.div`
-  flex-shrink: 0;
-  min-width: 360px;
-  padding: 0.7rem 1rem 0.85rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
-  background: #1a1d21;
-
-  @media (max-width: 820px) {
-    min-width: 0;
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
-    box-shadow: 0 -10px 24px rgba(0, 0, 0, 0.35);
-  }
-`
-
-/* Konfigblokk i venstre rail – rammer inn trekkspillet og fryse-overlegget. */
-const ConfigBlock = styled.div`
-  position: relative;
-  padding: 0.25rem 0.75rem 0.35rem;
-`
-
-const ConfigTitle = styled.div`
-  margin-top: 0.35rem;
-  padding: 0.85rem 1rem 0.55rem;
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: #a8afb9;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-`
-
-const RailExportBtn = styled.button`
-  width: 100%;
-  display: inline-flex;
+const SumFoot = styled.div`
+  display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  padding: 0.8rem 1rem;
-  border: none;
-  border-radius: 12px;
-  background: #5b63c4;
-  color: #fff;
-  font-size: 0.92rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.15s;
-  &:hover { background: #4b53b0; }
+  gap: 0.45rem;
+  padding: 1rem 1rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--d-faint);
+  svg { color: var(--d-accent); }
 `
 
-const RailExportPrice = styled.span`
-  font-size: 0.78rem;
+/* ---- «Bestill»-fanen ---- */
+
+const BestillBlock = styled.div`
+  padding: 1rem;
+`
+
+const BestillIntro = styled.p`
+  margin: 0 0 0.9rem;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--d-muted);
+  b { color: var(--d-ink); font-weight: 600; }
+`
+
+const OptList = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+`
+
+const OptRow = styled.button<{ $disabled?: boolean; $highlight?: boolean }>`
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 64px;
+  padding: 0.7rem 0.75rem;
+  border: 1.5px solid ${({ $highlight }) => ($highlight ? 'var(--d-accent)' : 'var(--d-line)')};
+  border-radius: 16px;
+  background: ${({ $highlight }) => ($highlight ? 'linear-gradient(180deg, #fff 0%, var(--d-accent-soft) 160%)' : 'var(--d-surface)')};
+  box-shadow: ${({ $highlight }) => ($highlight ? '0 6px 18px -8px rgba(191, 75, 28, 0.45)' : '0 1px 2px rgba(40,28,16,0.04)')};
+  text-align: left;
+  cursor: ${({ $disabled }) => ($disabled ? 'not-allowed' : 'pointer')};
+  opacity: ${({ $disabled }) => ($disabled ? 0.5 : 1)};
+  transition: border-color 0.15s, transform 0.15s var(--d-ease), box-shadow 0.15s;
+  &:hover { ${({ $disabled, $highlight }) => ($disabled ? '' : $highlight ? 'transform: translateY(-1px);' : 'border-color: var(--d-line-strong); transform: translateY(-1px);')} }
+  &:active { ${({ $disabled }) => ($disabled ? '' : 'transform: scale(0.99);')} }
+`
+
+const OptBadge = styled.span<{ $soft?: boolean }>`
+  position: absolute;
+  top: -9px;
+  right: 12px;
+  padding: 0.12rem 0.55rem;
+  border-radius: 999px;
+  background: ${({ $soft }) => ($soft ? 'var(--d-ink)' : 'var(--d-accent)')};
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+`
+
+const OptNa = styled.span`
+  flex-shrink: 0;
+  font-size: 0.72rem;
   font-weight: 600;
-  opacity: 0.85;
-  &::before { content: '·'; margin: 0 0.4rem; opacity: 0.6; }
+  color: var(--d-faint);
+  white-space: nowrap;
+`
+
+const OptIco = styled.span<{ $highlight?: boolean }>`
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: ${({ $highlight }) => ($highlight ? 'var(--d-accent-soft)' : 'var(--d-sunken)')};
+  color: ${({ $highlight }) => ($highlight ? 'var(--d-accent)' : 'var(--d-ink-2)')};
+  font-size: 1.2rem;
+`
+
+const OptText = styled.span`
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  line-height: 1.25;
+  b { font-size: 0.88rem; font-weight: 600; color: var(--d-ink); }
+  em { font-style: normal; font-size: 0.74rem; color: var(--d-muted); }
+`
+
+const OptPrice = styled.span`
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  white-space: nowrap;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--d-ink);
+  font-variant-numeric: tabular-nums;
+  span { font-size: 0.66rem; font-weight: 500; color: var(--d-muted); }
+`
+
+const OptArrow = styled.span`
+  flex-shrink: 0;
+  color: var(--d-faint);
+  font-size: 0.95rem;
+`
+
+const PreviewLink = styled.button`
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  margin-top: 0.9rem;
+  padding: 0.75rem;
+  border: 1.5px dashed var(--d-line-strong);
+  border-radius: 16px;
+  background: transparent;
+  color: var(--d-ink);
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s, border-color 0.15s;
+  span { flex: 1; display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+  b { font-size: 0.86rem; font-weight: 600; }
+  em { font-style: normal; font-size: 0.74rem; color: var(--d-muted); }
+  & > svg:last-child { color: var(--d-faint); font-size: 0.95rem; }
+  &:hover { background: var(--d-surface); border-style: solid; }
+`
+
+const PreviewIco = styled.i`
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--d-accent-soft);
+  color: var(--d-accent);
+  font-size: 1.15rem;
+`
+
+const Trygghet = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 1.1rem;
+  padding: 0.9rem 0.2rem 0;
+  border-top: 1px solid var(--d-line);
+  span { display: flex; align-items: center; gap: 0.55rem; font-size: 0.78rem; color: var(--d-ink-2); }
+  svg { color: var(--d-ok); font-size: 1rem; }
+`
+
+/* ---- panelfot (kjøpsknapp) ---- */
+
+const PanelFooter = styled.div`
+  flex-shrink: 0;
+  padding: 0.75rem 0.85rem 0.85rem;
+  border-top: 1px solid var(--d-line);
+
+  ${MOBIL} {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    padding: 0.7rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+    background: var(--d-glass);
+    -webkit-backdrop-filter: blur(22px) saturate(1.5);
+    backdrop-filter: blur(22px) saturate(1.5);
+    border-top: 1px solid var(--d-line);
+  }
+`
+
+const CtaBtn = styled.button`
+  width: 100%;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 1.1rem;
+  border: none;
+  border-radius: 16px;
+  background: var(--d-accent);
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  cursor: pointer;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.2) inset, 0 8px 20px -8px rgba(191, 75, 28, 0.7);
+  transition: background 0.15s, transform 0.1s;
+  span { flex: 1; text-align: left; }
+  svg { font-size: 1.15rem; }
+  &:hover { background: var(--d-accent-hover); }
+  &:active { transform: scale(0.985); }
+`
+
+const CtaPris = styled.b`
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  font-size: 0.85rem;
 `
 
 const FrozenLink = styled.button`
@@ -3879,51 +3521,745 @@ const FrozenLink = styled.button`
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  padding: 0.55rem 1rem;
-  border: 1px solid rgba(120, 128, 220, 0.4);
-  border-radius: 10px;
-  background: transparent;
-  color: #b9bff0;
-  font-size: 0.82rem;
-  font-weight: 700;
+  height: 40px;
+  border: 1px solid var(--d-line-strong);
+  border-radius: 12px;
+  background: var(--d-surface);
+  color: var(--d-ink);
+  font-size: 0.84rem;
+  font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s;
-  &:hover { background: rgba(120, 128, 220, 0.12); }
+  &:hover { background: var(--d-sunken); }
 `
 
-// «Frys»-notis i kjøpsmodalen: gjør det tydelig at kjøpet binder planen til
-// målene slik de er ved betaling.
-const FreezeNote = styled.p`
-  display: flex;
-  gap: 0.5rem;
-  align-items: flex-start;
-  margin: 0.85rem 0 0;
-  padding: 0.6rem 0.75rem;
-  border-radius: 10px;
-  background: #eef0fb;
-  color: #4b53b0;
-  font-size: 0.76rem;
-  line-height: 1.4;
-  text-align: left;
-  svg { margin-top: 0.15rem; flex-shrink: 0; }
-`
-
-// Nedlastings-banner over 3D-scenen i lesevisning av kjøpt plan.
-const FrozenBanner = styled.div`
+const PanelLock = styled.div`
   position: absolute;
-  left: 50%;
-  bottom: 1.1rem;
-  transform: translateX(-50%);
-  z-index: 6;
-  width: min(560px, calc(100% - 2rem));
+  inset: 0;
+  z-index: 8;
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
-  padding: 0.9rem 1rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1.5rem;
+  text-align: center;
+  background: rgba(248, 249, 251, 0.92);
+  backdrop-filter: blur(4px);
+  color: var(--d-muted);
+  svg { font-size: 1.4rem; color: var(--d-accent); }
+  b { font-size: 0.95rem; color: var(--d-ink); }
+  span { font-size: 0.8rem; line-height: 1.45; max-width: 24ch; }
+`
+
+const PanelLockBtn = styled.button`
+  margin-top: 0.4rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 40px;
+  padding: 0 1.1rem;
+  border: none;
+  border-radius: 12px;
+  background: var(--d-accent);
+  color: #fff;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  &:hover { background: var(--d-accent-hover); }
+`
+
+/* ---- lerret: overlegg ---- */
+
+/* Midten av det frie området (høyre for panelet, venstre for topp-høyre-knappene). */
+const midtFri = `
+  left: calc(var(--fri-venstre) + (100% - var(--fri-venstre)) / 2);
+  transform: translateX(-50%);
+  ${MOBIL} { left: 50%; }
+`
+
+const ModeBarWrap = styled.div`
+  position: absolute;
+  top: 12px;
+  ${midtFri}
+  z-index: 25;
+  @media (min-width: 901px) and (max-width: 1100px) {
+    left: calc(var(--fri-venstre) + (100% - var(--fri-venstre) - 210px) / 2);
+  }
+  ${MOBIL} {
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    transform: none;
+    display: flex;
+    justify-content: center;
+  }
+`
+
+const ModeBar = styled.div`
+  ${glass}
+  background: rgba(241, 242, 245, 0.82);
+  display: inline-flex;
+  align-items: center;
+  height: 46px;
+  padding: 4px;
+  gap: 2px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 10px 30px rgba(60, 42, 28, 0.18);
-  backdrop-filter: blur(6px);
+  ${MOBIL} { height: 42px; border-radius: 14px; }
+`
+
+const ModeBtn = styled.button<{ $active: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 100%;
+  padding: 0 0.9rem;
+  border: none;
+  border-radius: 12px;
+  background: ${({ $active }) => ($active ? 'var(--d-surface)' : 'transparent')};
+  box-shadow: ${({ $active }) => ($active ? 'var(--d-chip)' : 'none')};
+  color: ${({ $active }) => ($active ? 'var(--d-accent)' : 'var(--d-muted)')};
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+  svg { font-size: 1rem; }
+  span { color: ${({ $active }) => ($active ? 'var(--d-ink)' : 'inherit')}; }
+  &:hover { ${({ $active }) => (!$active ? 'background: var(--d-hover); color: var(--d-ink);' : '')} }
+  ${MOBIL} {
+    padding: 0 0.85rem;
+    font-size: 0.82rem;
+    @media (max-width: 520px) { svg { display: none; } }
+  }
+`
+
+const SubBarWrap = styled.div`
+  position: absolute;
+  top: 66px;
+  ${midtFri}
+  z-index: 24;
+  display: flex;
+  gap: 8px;
+  @media (min-width: 901px) and (max-width: 1100px) {
+    left: calc(var(--fri-venstre) + (100% - var(--fri-venstre) - 210px) / 2);
+  }
+  ${MOBIL} {
+    top: 58px;
+    left: 10px;
+    right: 112px;
+    transform: none;
+    overflow-x: auto;
+    scrollbar-width: none;
+    &::-webkit-scrollbar { display: none; }
+    & > * { flex-shrink: 0; }
+  }
+`
+
+const ChipBar = styled.div`
+  ${glass}
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 12px;
+`
+
+const Chip = styled.button<{ $active: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 100%;
+  padding: 0 0.7rem;
+  border: none;
+  border-radius: 9px;
+  background: ${({ $active }) => ($active ? 'var(--d-surface)' : 'transparent')};
+  box-shadow: ${({ $active }) => ($active ? '0 1px 3px rgba(40,28,16,0.12)' : 'none')};
+  color: ${({ $active }) => ($active ? 'var(--d-ink)' : 'var(--d-faint)')};
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+  svg { font-size: 0.95rem; }
+  &:hover { color: var(--d-ink); }
+`
+
+const SplitSlider = styled.div`
+  ${glass}
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 12px;
+  color: var(--d-ink-2);
+  svg { font-size: 15px; opacity: 0.7; }
+  input[type='range'] {
+    --p: 66%;
+    width: 160px;
+    height: 20px;
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+  }
+  input[type='range']::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--d-accent) 0 var(--p), #dfe2e7 var(--p) 100%);
+  }
+  input[type='range']::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    margin-top: -6px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1), 0 1px 4px rgba(0, 0, 0, 0.25);
+  }
+  span { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 34px; text-align: right; }
+`
+
+const HudChip = styled.div<{ $quiet?: boolean }>`
+  position: absolute;
+  top: 112px;
+  ${midtFri}
+  z-index: 22;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  max-width: calc(100% - 24px);
+  padding: 0.45rem 0.85rem 0.45rem ${({ $quiet }) => ($quiet ? '0.45rem' : '0.85rem')};
+  border-radius: 999px;
+  background: rgba(43, 48, 56, 0.86);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(20, 24, 32, 0.25);
+  pointer-events: none;
+  animation: dFade 0.15s ease;
+  @keyframes dFade { from { opacity: 0; } }
+
+  b { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--d-accent); color: #fff; font-size: 0.72rem; }
+  span { overflow: hidden; text-overflow: ellipsis; }
+  em { font-style: normal; font-weight: 500; color: rgba(255, 255, 255, 0.6); }
+  ${MOBIL} { top: 106px; }
+`
+
+const SelectCard = styled.div`
+  position: absolute;
+  top: 112px;
+  ${midtFri}
+  z-index: 22;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  max-width: calc(100% - 24px);
+  padding: 0.5rem 0.5rem 0.5rem 0.55rem;
+  background: var(--d-surface);
+  color: var(--d-ink);
+  border-radius: 16px;
+  box-shadow: var(--d-shadow-lg);
+  animation: dFade 0.15s ease;
+
+  b { display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; border-radius: 10px; background: var(--d-accent); color: #fff; font-size: 0.8rem; }
+  div { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
+  strong { font-size: 0.86rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  em { font-style: normal; font-size: 0.76rem; color: var(--d-muted); }
+  ${MOBIL} { top: 106px; }
+`
+
+const SelClose = styled.button`
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 10px;
+  background: var(--d-sunken);
+  color: var(--d-ink-2);
+  cursor: pointer;
+  &:hover { background: #e5e7eb; }
+`
+
+const BrushBar = styled.div`
+  ${glass}
+  position: absolute;
+  z-index: 22;
+  bottom: 82px;
+  ${midtFri}
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  max-width: calc(100% - var(--fri-venstre) - 24px);
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 0.6rem 1rem;
+  border-radius: 18px;
+  ${MOBIL} { bottom: 66px; max-width: calc(100% - 20px); gap: 0.6rem; padding: 0.55rem 0.75rem; }
+`
+
+const BrushTitle = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  svg { color: var(--d-accent); }
+`
+
+const BrushGroup = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  label { font-size: 0.74rem; font-weight: 500; color: var(--d-muted); }
+`
+
+const BrushSwatches = styled.div`
+  display: inline-flex;
+  gap: 0.4rem;
+`
+
+const BrushSwatch = styled.button<{ $active: boolean; $transparent: boolean }>`
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  cursor: pointer;
+  border: none;
+  box-shadow: ${({ $active }) => ($active ? '0 0 0 2px #fff, 0 0 0 4px var(--d-accent)' : 'inset 0 0 0 1px rgba(0,0,0,0.14)')};
+  ${({ $transparent }) =>
+    $transparent && 'background: repeating-conic-gradient(#e5e7eb 0% 25%, #fff 0% 50%) 50% / 8px 8px;'}
+  transition: transform 0.12s;
+  &:hover { transform: scale(1.12); }
+  ${BEROERING} { width: 32px; height: 32px; }
+`
+
+const BrushSelect = styled.select`
+  height: 32px;
+  padding: 0 0.5rem;
+  border-radius: 10px;
+  border: 1px solid var(--d-line-strong);
+  background: var(--d-surface);
+  color: var(--d-ink);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  outline: none;
+`
+
+const ZoomPill = styled.div`
+  ${glass}
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 22;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 16px;
+  ${MOBIL} { display: none; }
+  ${BEROERING} { display: none; }
+`
+
+const NavBtn = styled.button<{ $active?: boolean }>`
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 12px;
+  background: ${({ $active }) => ($active ? 'var(--d-accent-soft)' : 'transparent')};
+  color: ${({ $active }) => ($active ? 'var(--d-accent)' : 'var(--d-ink-2)')};
+  font-size: 1.1rem;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.15s, color 0.15s;
+  &:hover { ${({ $active }) => (!$active ? 'background: var(--d-hover); color: var(--d-ink);' : '')} }
+  &:active { background: var(--d-press); }
+`
+
+/* ---- dock ---- */
+
+const Dock = styled.div`
+  ${glass}
+  position: absolute;
+  z-index: 25;
+  bottom: 12px;
+  ${midtFri}
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 54px;
+  padding: 5px;
+  border-radius: 20px;
+  ${MOBIL} {
+    bottom: 10px;
+    height: 50px;
+    max-width: calc(100% - 20px);
+    border-radius: 18px;
+  }
+`
+
+const DockPop = styled.div`
+  position: relative;
+  display: flex;
+  ${MOBIL} { position: static; }
+`
+
+const Popover = styled.div<{ $wide?: boolean }>`
+  position: absolute;
+  bottom: calc(100% + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: ${({ $wide }) => ($wide ? '290px' : '264px')};
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+  padding: 0.6rem 0.9rem 0.8rem;
+  background: var(--d-surface);
+  border: 1px solid var(--d-line);
+  border-radius: 20px;
+  box-shadow: var(--d-shadow-lg);
+  animation: dPopUp 0.2s var(--d-ease);
+  @keyframes dPopUp { from { opacity: 0; transform: translate(-50%, 6px) scale(0.98); } }
+
+  ${MOBIL} {
+    left: 0;
+    right: 0;
+    width: auto;
+    transform: none;
+    bottom: calc(100% + 8px);
+    max-height: calc(52svh - 90px);
+    animation: none;
+  }
+`
+
+const PopTitle = styled.div`
+  padding: 0.5rem 0 0.4rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--d-muted);
+  & ~ & { margin-top: 0.4rem; border-top: 1px solid var(--d-line); padding-top: 0.8rem; }
+`
+
+const VinkelGrid = styled.div`
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+`
+
+const VinkelBtn = styled.button`
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  height: 38px;
+  padding: 0 0.65rem;
+  border: none;
+  border-radius: 10px;
+  background: var(--d-sunken);
+  color: var(--d-ink);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s;
+  svg { width: 14px; color: var(--d-muted); }
+  &:hover { background: #e5e7eb; }
+`
+
+const RoterRad = styled.div`
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  button { width: 100%; background: var(--d-sunken); }
+`
+
+const ToolIcon = styled.button<{ $active?: boolean }>`
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 14px;
+  background: ${({ $active }) => ($active ? 'var(--d-accent-soft)' : 'transparent')};
+  color: ${({ $active }) => ($active ? 'var(--d-accent)' : 'var(--d-ink-2)')};
+  font-size: 1.2rem;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, transform 0.1s;
+  &:hover:not(:disabled) { ${({ $active }) => (!$active ? 'background: var(--d-hover); color: var(--d-ink);' : '')} }
+  &:active:not(:disabled) { transform: scale(0.94); }
+  &:disabled { opacity: 0.3; cursor: default; }
+  ${MOBIL} { width: 40px; height: 40px; }
+`
+
+const ToolBtn = styled.button<{ $active?: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 44px;
+  padding: 0 1rem;
+  border: none;
+  border-radius: 14px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, transform 0.1s;
+  background: ${({ $active }) => ($active ? 'var(--d-accent)' : 'transparent')};
+  color: ${({ $active }) => ($active ? '#fff' : 'var(--d-ink)')};
+  svg { font-size: 1.15rem; }
+  &:hover { ${({ $active }) => ($active ? 'background: var(--d-accent-hover);' : 'background: var(--d-hover);')} }
+  &:active { transform: scale(0.97); }
+  .kort { display: none; }
+  ${MOBIL} {
+    height: 40px;
+    padding: 0 0.75rem;
+    .lang { display: none; }
+    .kort { display: inline; }
+  }
+`
+
+const ToolDivider = styled.span`
+  flex-shrink: 0;
+  width: 1px;
+  height: 24px;
+  background: var(--d-line-strong);
+  margin: 0 4px;
+`
+
+const TrinnBar = styled.div`
+  ${glass}
+  position: absolute;
+  z-index: 25;
+  bottom: 12px;
+  ${midtFri}
+  width: min(480px, calc(100% - var(--fri-venstre) - 120px));
+  padding: 0.75rem 0.8rem 0.55rem;
+  border-radius: 22px;
+  color: var(--d-ink);
+  ${MOBIL} { bottom: 10px; width: calc(100% - 20px); }
+`
+
+const TrinnTopp = styled.div`
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0 0.25rem;
+  span { font-size: 0.72rem; font-weight: 600; color: var(--d-accent); white-space: nowrap; }
+  b { font-size: 0.9rem; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+`
+
+const TrinnPrikker = styled.div`
+  display: flex;
+  gap: 4px;
+  margin: 0.6rem 0.25rem 0.4rem;
+  button {
+    flex: 1;
+    height: 6px;
+    border: none;
+    border-radius: 999px;
+    background: #dfe2e7;
+    cursor: pointer;
+    padding: 0;
+    transition: background 0.3s;
+  }
+  button[data-aktiv='true'] { background: var(--d-accent); }
+`
+
+const TrinnKnapper = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+`
+
+/* ---- 2D-visninger (deler / tegning) ---- */
+
+const FlatView = styled.div`
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: var(--fri-venstre);
+  z-index: 15;
+  ${MOBIL} { left: 0; }
+`
+
+const PartsView = styled.div`
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  padding: 5.5rem 2rem 2.5rem;
+  background: linear-gradient(180deg, #f8f9fb 0%, #eef0f3 100%);
+  ${MOBIL} { padding: 4rem 1rem 1.5rem; }
+`
+
+const PartsHead = styled.div`
+  max-width: 900px;
+  margin: 0 auto 1.75rem;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+
+  h3 { margin: 0; font-size: 1.6rem; font-weight: 600; letter-spacing: -0.03em; color: var(--d-ink); }
+  p { margin: 0.2rem 0 0; font-size: 0.82rem; color: var(--d-muted); }
+`
+
+const PartsLock = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 40px;
+  padding: 0 1rem;
+  border-radius: 12px;
+  border: none;
+  background: var(--d-accent);
+  color: #fff;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  &:hover { background: var(--d-accent-hover); }
+`
+
+const PartsList = styled.div`
+  max-width: 900px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+`
+
+const PartsExport = styled.div`
+  max-width: 900px;
+  margin: 1.5rem auto 0;
+  display: flex;
+  gap: 0.6rem;
+`
+
+const PartsExportBtn = styled.button<{ $ghost?: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  height: 44px;
+  padding: 0 1.2rem;
+  border: ${({ $ghost }) => ($ghost ? '1px solid var(--d-line-strong)' : 'none')};
+  border-radius: 14px;
+  background: ${({ $ghost }) => ($ghost ? 'var(--d-surface)' : 'var(--d-accent)')};
+  color: ${({ $ghost }) => ($ghost ? 'var(--d-ink)' : '#fff')};
+  font-size: 0.87rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+  &:hover { background: ${({ $ghost }) => ($ghost ? 'var(--d-sunken)' : 'var(--d-accent-hover)')}; }
+`
+
+const PartRow = styled.div`
+  padding: 1rem 1.1rem;
+  border-radius: 18px;
+  background: var(--d-surface);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 4px 14px rgba(16, 24, 40, 0.04);
+  overflow-x: auto;
+`
+
+const PartMeta = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.7rem;
+  strong { font-size: 0.9rem; font-weight: 600; color: var(--d-ink); }
+`
+
+const PartTag = styled.span`
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--d-accent-ink);
+  background: var(--d-accent-soft);
+  border-radius: 999px;
+  padding: 0.12rem 0.5rem;
+`
+
+const PartQty = styled.span`
+  margin-left: auto;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--d-ink);
+  font-variant-numeric: tabular-nums;
+`
+
+const PartDrawing = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+`
+
+const PartBar = styled.div`
+  background: linear-gradient(180deg, #d0a670, #ad8550);
+  box-shadow: inset 0 0 0 1px rgba(110, 76, 38, 0.5), 0 2px 4px rgba(110, 76, 38, 0.15);
+  border-radius: 4px;
+  flex-shrink: 0;
+`
+
+const PartLen = styled.div`
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--d-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+`
+
+const PartBlur = styled.span`
+  filter: blur(5px);
+  letter-spacing: 3px;
+  color: var(--d-faint);
+`
+
+const PartDims = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  margin-top: 0.7rem;
+  font-size: 0.8rem;
+  color: var(--d-ink-2);
+  font-variant-numeric: tabular-nums;
+  b { font-weight: 500; color: var(--d-faint); margin-right: 0.3rem; }
+`
+
+const PartMerke = styled.span`
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--d-accent-soft);
+  color: var(--d-accent-ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+  flex-shrink: 0;
+`
+
+/* ---- kjøpt plan (lesevisning) ---- */
+
+const FrozenBanner = styled.div`
+  ${glass}
+  position: absolute;
+  z-index: 25;
+  bottom: 12px;
+  ${midtFri}
+  width: min(560px, calc(100% - var(--fri-venstre) - 24px));
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1rem 1.1rem;
+  border-radius: 22px;
+  ${MOBIL} { bottom: 10px; width: calc(100% - 20px); }
 `
 
 const FrozenBadge = styled.span`
@@ -3931,20 +4267,19 @@ const FrozenBadge = styled.span`
   align-items: center;
   gap: 0.4rem;
   align-self: flex-start;
-  padding: 0.2rem 0.6rem;
+  padding: 0.25rem 0.65rem;
   border-radius: 999px;
-  background: #5b63c4;
-  color: #fff;
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  background: var(--d-ok-soft);
+  color: var(--d-ok);
+  font-size: 0.74rem;
+  font-weight: 600;
 `
 
 const FrozenText = styled.p`
   margin: 0;
-  font-size: 0.8rem;
-  line-height: 1.45;
-  color: #3a4048;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--d-ink-2);
 `
 
 const FrozenActions = styled.div`
@@ -3957,16 +4292,17 @@ const FrozenDownload = styled.button<{ $ghost?: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.6rem 0.95rem;
-  border-radius: 12px;
-  border: 1px solid ${(p) => (p.$ghost ? 'rgba(91,99,196,0.4)' : 'transparent')};
-  background: ${(p) => (p.$ghost ? 'transparent' : '#5b63c4')};
-  color: ${(p) => (p.$ghost ? '#4b53b0' : '#fff')};
-  font-size: 0.84rem;
-  font-weight: 700;
+  height: 42px;
+  padding: 0 1rem;
+  border-radius: 13px;
+  border: ${(p) => (p.$ghost ? '1px solid var(--d-line-strong)' : 'none')};
+  background: ${(p) => (p.$ghost ? 'var(--d-surface)' : 'var(--d-accent)')};
+  color: ${(p) => (p.$ghost ? 'var(--d-ink)' : '#fff')};
+  font-size: 0.85rem;
+  font-weight: 600;
   cursor: pointer;
   transition: background 0.15s;
-  &:hover { background: ${(p) => (p.$ghost ? 'rgba(91,99,196,0.08)' : '#4b53b0')}; }
+  &:hover { background: ${(p) => (p.$ghost ? 'var(--d-sunken)' : 'var(--d-accent-hover)')}; }
 `
 
 const FrozenExit = styled.button`
@@ -3974,244 +4310,559 @@ const FrozenExit = styled.button`
   align-items: center;
   gap: 0.4rem;
   margin-left: auto;
-  padding: 0.6rem 0.9rem;
-  border-radius: 12px;
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  background: #fff;
-  color: #4a515a;
-  font-size: 0.82rem;
-  font-weight: 700;
-  cursor: pointer;
-  &:hover { background: #f7f8fa; }
-`
-
-// Lås-overlegg over redigeringspanelet mens kjøpt plan vises.
-const PanelLock = styled.div`
-  position: absolute;
-  inset: 0;
-  z-index: 8;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 1.5rem;
-  text-align: center;
-  border-radius: 12px;
-  background: rgba(27, 30, 36, 0.94);
-  backdrop-filter: blur(3px);
-  color: #a8afb9;
-  svg { font-size: 1.4rem; color: #7880dc; }
-  b { font-size: 0.95rem; color: #fff; }
-  span { font-size: 0.8rem; line-height: 1.45; max-width: 22ch; }
-`
-
-const PanelLockBtn = styled.button`
-  margin-top: 0.4rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.55rem 1rem;
+  height: 42px;
+  padding: 0 0.95rem;
+  border-radius: 13px;
   border: none;
-  border-radius: 10px;
-  background: #5b63c4;
-  color: #fff;
-  font-size: 0.82rem;
-  font-weight: 700;
+  background: transparent;
+  color: var(--d-ink-2);
+  font-size: 0.84rem;
+  font-weight: 600;
   cursor: pointer;
-  &:hover { background: #4b53b0; }
+  &:hover { background: var(--d-hover); }
 `
 
-const SumTitle = styled.div`
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: #838b95;
+/* ---- dialoger ---- */
+
+const overlay = `
+  position: fixed;
+  inset: 0;
+  z-index: 2200;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: rgba(20, 24, 32, 0.38);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  animation: dFade 0.2s ease;
+  @keyframes dFade { from { opacity: 0; } }
 `
 
-const FactRow = styled.div`
-  display: flex;
-  gap: 0.5rem;
-  padding: 0 1rem 0.75rem;
-`
-
-const Fact = styled.div`
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.18rem;
-  em { font-style: normal; font-size: 0.68rem; color: #838b95; }
-  b { font-size: 0.9rem; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
-`
-
-const MatCost = styled.div`
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin: 0 1rem 0.85rem;
-  padding: 0.6rem 0.75rem;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  span { font-size: 0.76rem; font-weight: 600; color: #a8afb9; }
-  b { flex-shrink: 0; white-space: nowrap; font-size: 1.15rem; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
-`
-
-const OptTitle = styled.div`
-  padding: 0.85rem 1rem 0.5rem;
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: #a8afb9;
-`
-
-const OptList = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  padding: 0 0.75rem;
-`
-
-const OptRow = styled.button<{ $disabled?: boolean; $highlight?: boolean }>`
+const dialog = `
   position: relative;
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
   width: 100%;
-  padding: 0.6rem 0.55rem;
-  border: ${({ $highlight }) => ($highlight ? '1.5px solid #6a72d0' : '1px solid rgba(255, 255, 255, 0.1)')};
-  border-radius: 10px;
-  background: ${({ $highlight }) => ($highlight ? 'rgba(91, 99, 196, 0.16)' : 'rgba(255, 255, 255, 0.03)')};
-  box-shadow: ${({ $highlight }) => ($highlight ? '0 2px 12px rgba(91, 99, 196, 0.22)' : 'none')};
-  text-align: left;
-  cursor: ${({ $disabled }) => ($disabled ? 'not-allowed' : 'pointer')};
-  opacity: ${({ $disabled }) => ($disabled ? 0.5 : 1)};
-  transition: border-color 0.15s, background 0.15s, transform 0.1s;
-  &:hover {
-    ${({ $disabled, $highlight }) =>
-      $disabled ? '' : $highlight ? 'background: rgba(91, 99, 196, 0.24); border-color: #7880dc;' : 'border-color: rgba(120, 128, 220, 0.6); background: rgba(255, 255, 255, 0.06);'}
-  }
-  &:active { ${({ $disabled }) => ($disabled ? '' : 'transform: translateY(1px);')} }
+  background: #fff;
+  color: #1f2329;
+  border-radius: 26px;
+  box-shadow: 0 2px 6px rgba(16, 24, 40, 0.06), 0 40px 90px -20px rgba(16, 24, 40, 0.4);
+  animation: dRise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  @keyframes dRise { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
+  h3 { margin: 0 0 0.4rem; font-size: 1.2rem; font-weight: 600; letter-spacing: -0.02em; }
+  p { margin: 0 0 1.1rem; font-size: 0.87rem; color: #6b7280; line-height: 1.55; }
 `
 
-const OptBadge = styled.span`
+const closeBtn = `
   position: absolute;
-  top: -8px;
-  right: 10px;
-  padding: 0.1rem 0.5rem;
-  border-radius: 999px;
-  background: #6a72d0;
-  color: #fff;
-  font-size: 0.6rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-`
-
-const OptNa = styled.span`
-  flex-shrink: 0;
-  font-size: 0.68rem;
-  font-weight: 700;
-  color: #838b95;
-  white-space: nowrap;
-`
-
-const OptIco = styled.span<{ $highlight?: boolean }>`
-  flex-shrink: 0;
+  top: 0.9rem;
+  right: 0.9rem;
   width: 34px;
   height: 34px;
   display: grid;
   place-items: center;
-  border-radius: 8px;
-  background: ${({ $highlight }) => ($highlight ? '#6a72d0' : 'rgba(255, 255, 255, 0.08)')};
-  color: ${({ $highlight }) => ($highlight ? '#fff' : '#e7eaef')};
-  font-size: 0.9rem;
+  background: #f1f2f5;
+  border: none;
+  border-radius: 50%;
+  color: #3a3f47;
+  font-size: 1.05rem;
+  cursor: pointer;
+  transition: background 0.15s;
+  &:hover { background: #e5e7eb; }
 `
 
-const OptText = styled.span`
-  flex: 1;
-  min-width: 0;
+const SmallOverlay = styled.div`${overlay}`
+
+const SmallBox = styled.div`
+  ${dialog}
+  max-width: 420px;
+  padding: 1.75rem;
+`
+
+const MineBox = styled(SmallBox)`
+  max-width: 460px;
+`
+
+const SmallClose = styled.button`${closeBtn}`
+
+const NameInput = styled.input`
+  width: 100%;
+  height: 46px;
+  padding: 0 0.9rem;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid rgba(20, 24, 32, 0.15);
+  color: #1f2329;
+  font: inherit;
+  font-size: 0.95rem;
+  outline: none;
+  &:focus { border-color: #bf4b1c; box-shadow: 0 0 0 3px rgba(191, 75, 28, 0.22); }
+`
+
+const SmallActions = styled.div`
   display: flex;
-  flex-direction: column;
-  line-height: 1.25;
-  b { font-size: 0.86rem; font-weight: 700; color: #fff; }
-  em { font-style: normal; font-size: 0.72rem; color: #838b95; }
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
 `
 
-const OptPrice = styled.span`
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  white-space: nowrap;
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: #fff;
-  font-variant-numeric: tabular-nums;
-  span { font-size: 0.64rem; font-weight: 600; color: #838b95; }
+const GhostBtn = styled.button`
+  height: 42px;
+  padding: 0 1.1rem;
+  border-radius: 13px;
+  border: none;
+  background: #f1f2f5;
+  color: #1f2329;
+  font-size: 0.87rem;
+  font-weight: 600;
+  cursor: pointer;
+  &:hover { background: #e5e7eb; }
 `
 
-const OptArrow = styled.span`
-  flex-shrink: 0;
-  color: rgba(255, 255, 255, 0.32);
-  font-size: 0.75rem;
-`
-
-const SumFoot = styled.div`
-  display: flex;
+const PrimaryBtn = styled.button`
+  display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.9rem 1rem 0.4rem;
-  font-size: 0.76rem;
+  height: 42px;
+  padding: 0 1.15rem;
+  border-radius: 13px;
+  border: none;
+  background: #bf4b1c;
+  color: #fff;
+  font-size: 0.87rem;
   font-weight: 600;
-  color: #838b95;
-  svg { color: #7880dc; }
+  cursor: pointer;
+  &:hover { background: #a23f17; }
+  &:disabled { opacity: 0.6; cursor: default; }
 `
 
-/* Innstillinger nederst i venstre rail – lys tematisering av delte kontroller. */
-const ViewSettings = styled.div`
-  position: absolute;
-  bottom: 16px;
-  left: 16px;
-  z-index: 6;
-  padding: 0.28rem;
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  border-radius: 12px;
-  box-shadow: 0 6px 22px rgba(60, 42, 28, 0.14);
+const MineList = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-height: 46vh;
+  overflow-y: auto;
+`
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
-    bottom: 10px;
-    left: 10px;
+const Empty = styled.div`
+  padding: 1.75rem;
+  text-align: center;
+  font-size: 0.87rem;
+  color: #9ca3af;
+  border-radius: 16px;
+  background: #f5f6f8;
+`
+
+const MineRow = styled.div<{ $active: boolean }>`
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 16px;
+  border: 1.5px solid ${({ $active }) => ($active ? '#bf4b1c' : 'rgba(28,26,24,0.08)')};
+  background: ${({ $active }) => ($active ? '#fff5f0' : '#fff')};
+  padding: 0.2rem 0.4rem 0.2rem 0.2rem;
+
+  .open {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.1rem;
+    background: none;
+    border: none;
+    color: #1f2329;
+    text-align: left;
+    cursor: pointer;
+    padding: 0.6rem 0.7rem;
+    border-radius: 12px;
+    &:hover { background: rgba(20, 24, 32, 0.04); }
+    strong { font-size: 0.92rem; font-weight: 600; }
+    span { font-size: 0.76rem; color: #6b7280; }
+  }
+  .ren, .del {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border: none;
+    background: none;
+    color: #9ca3af;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .ren:hover { color: #1f2329; background: #f1f2f5; }
+  .del:hover { color: #b23b2e; background: #fbecea; }
+`
+
+const PaidBadge = styled.span`
+  flex-shrink: 0;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #3f7d52;
+  background: #e6f0e8;
+  border-radius: 999px;
+  padding: 0.18rem 0.55rem;
+`
+
+const Toast = styled.div`
+  position: fixed;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2300;
+  max-width: calc(100vw - 32px);
+  background: rgba(43, 48, 56, 0.9);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: #fff;
+  font-size: 0.87rem;
+  font-weight: 600;
+  padding: 0.75rem 1.25rem;
+  border-radius: 999px;
+  box-shadow: 0 12px 32px rgba(20, 24, 32, 0.3);
+  animation: dToast 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  @keyframes dToast { from { opacity: 0; transform: translate(-50%, 10px); } }
+  ${MOBIL} { bottom: calc(92px + env(safe-area-inset-bottom)); }
+`
+
+const UnlockBadge = styled.div`
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 0.9rem;
+  border-radius: 50%;
+  background: #e6f0e8;
+  color: #3f7d52;
+  font-size: 1.6rem;
+`
+
+const SoknadBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  width: 100%;
+  height: 48px;
+  margin-top: 0.4rem;
+  padding: 0 1.1rem;
+  border: none;
+  border-radius: 14px;
+  background: #bf4b1c;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+  &:hover { background: #a23f17; }
+`
+
+const SoknadNote = styled.p`
+  margin: 0.7rem 0 0 !important;
+  font-size: 0.75rem !important;
+  line-height: 1.5;
+  color: var(--d-muted, #6b7280) !important;
+`
+
+const CodeOverlay = styled.div`${overlay}`
+
+const CodeBox = styled.div`
+  ${dialog}
+  max-width: 400px;
+  padding: 2rem 1.75rem 1.75rem;
+  text-align: center;
+`
+
+const CodeClose = styled.button`${closeBtn}`
+
+const CodeIcon = styled.div`
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 1rem;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: #fdeee6;
+  color: #bf4b1c;
+  font-size: 1.2rem;
+`
+
+const CodeDigits = styled.div<{ $err: boolean }>`
+  display: flex;
+  justify-content: center;
+  gap: 0.45rem;
+
+  input {
+    width: 46px;
+    height: 56px;
+    text-align: center;
+    font: inherit;
+    font-size: 1.45rem;
+    font-weight: 600;
+    color: #1f2329;
+    background: #f5f6f8;
+    border: 1.5px solid ${({ $err }) => ($err ? '#b23b2e' : 'transparent')};
+    border-radius: 14px;
+    outline: none;
+    transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+    &:focus { border-color: #bf4b1c; background: #fff; box-shadow: 0 0 0 3px rgba(191, 75, 28, 0.2); }
+  }
+
+  @media (max-width: 400px) { input { width: 40px; height: 50px; } }
+`
+
+const CodeErr = styled.p`
+  margin: 0.6rem 0 0 !important;
+  font-size: 0.78rem !important;
+  color: #b23b2e !important;
+`
+
+const CodeDivider = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 1.4rem 0 1rem;
+  color: #9ca3af;
+  font-size: 0.75rem;
+  &::before, &::after { content: ''; flex: 1; height: 1px; background: rgba(20, 24, 32, 0.1); }
+`
+
+const VippsBtn = styled.button`
+  width: 100%;
+  height: 50px;
+  border: none;
+  border-radius: 14px;
+  background: #ff5b24;
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+  &:hover { background: #ff6f3d; }
+  &:active { transform: scale(0.985); }
+`
+
+// «Frys»-notis i kjøpsmodalen: gjør det tydelig at kjøpet binder planen til
+// målene slik de er ved betaling.
+const FreezeNote = styled.p`
+  display: flex;
+  gap: 0.55rem;
+  align-items: flex-start;
+  margin: 0.9rem 0 0 !important;
+  padding: 0.7rem 0.8rem;
+  border-radius: 14px;
+  background: #f5f6f8;
+  color: #3a3f47 !important;
+  font-size: 0.76rem !important;
+  line-height: 1.45 !important;
+  text-align: left;
+  svg { margin-top: 0.15rem; flex-shrink: 0; color: #bf4b1c; }
+`
+
+const CodeHint = styled.p`
+  margin: 0.75rem 0 0 !important;
+  font-size: 0.75rem !important;
+  color: #9ca3af !important;
+`
+
+/* ---- innloggingsvegg ---- */
+
+const AuthGate = styled.div`
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  overflow-y: auto;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(224, 137, 95, 0.16), transparent 55%),
+    #1f2329;
+  color: #f8f9fb;
+`
+
+const AuthClose = styled.button`
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.06);
+  border: none;
+  border-radius: 50%;
+  color: #e5e7eb;
+  font-size: 1.05rem;
+  cursor: pointer;
+  &:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+`
+
+const AuthCard = styled.div`
+  width: 100%;
+  max-width: 380px;
+  text-align: center;
+
+  img { height: 56px; margin-bottom: 1.5rem; }
+  h1, h2 { margin: 0 0 0.6rem; font-size: 1.6rem; font-weight: 600; letter-spacing: -0.025em; }
+  p { margin: 0 0 1.75rem; font-size: 0.95rem; color: rgba(248, 249, 251, 0.7); line-height: 1.6; }
+  svg { font-size: 1.4rem; color: #e0895f; }
+`
+
+// Produktbildet på den uinnloggede produktsiden (større enn logoen, som
+// AuthCard styrer med `img { height: 56px }`).
+const AuthShot = styled.img`
+  && {
+    height: auto;
+    width: 100%;
+    max-width: 300px;
+    margin-bottom: 1.25rem;
+    border-radius: 18px;
   }
 `
 
-const ViewSettingsMenu = styled.div`
+const AuthFakta = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.25rem;
+  margin: 0 0 1.5rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #e5e7eb;
+  span { display: inline-flex; align-items: center; gap: 0.45rem; }
+  svg { font-size: 0.9rem; color: #e0895f; }
+`
+
+const AuthLenke = styled(Link)`
+  display: block;
+  margin-top: 1.25rem;
+  font-size: 0.85rem;
+  color: rgba(248, 249, 251, 0.7);
+  text-decoration: none;
+  &:hover { color: #fff; text-decoration: underline; }
+`
+
+/* ---- admin: publiser i butikken ---- */
+
+const AdminKort = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+  padding: 0.8rem 0.85rem;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #2b3038 0%, #3a414c 100%);
+  color: #fff;
+  span { flex: 1; display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+  b { font-size: 0.82rem; font-weight: 600; }
+  em { font-style: normal; font-size: 0.74rem; color: rgba(255, 255, 255, 0.65); }
+`
+
+const AdminKnapp = styled.button`
+  flex-shrink: 0;
+  height: 36px;
+  padding: 0 0.95rem;
+  border: none;
+  border-radius: 11px;
+  background: #fff;
+  color: var(--d-ink);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  &:hover { background: var(--d-sunken); }
+`
+
+const KortBtn = styled.button`
+  width: 100%;
+  height: 50px;
+  margin-top: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid rgba(20, 24, 32, 0.14);
+  border-radius: 14px;
+  background: #fff;
+  color: #1f2329;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+  &:hover { background: #f5f6f8; }
+`
+
+/* ---- presets: admin-redigering ---- */
+
+const PresetCelle = styled.div`
+  position: relative;
+  display: flex;
+  & > button:first-child { flex: 1; }
+`
+
+const PresetRediger = styled.button`
   position: absolute;
-  bottom: calc(100% + 8px);
-  left: 0;
-  width: 250px;
-  max-height: 68vh;
-  overflow-y: auto;
+  right: 7px;
+  bottom: 7px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 9px;
+  background: var(--d-sunken);
+  color: var(--d-muted);
+  font-size: 0.85rem;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s, background 0.15s, color 0.15s;
+  ${PresetCelle}:hover &, &:focus-visible { opacity: 1; }
+  &:hover { background: var(--d-accent-soft); color: var(--d-accent); }
+  @media (pointer: coarse) { opacity: 1; }
+`
+
+const NyPreset = styled.button`
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
-  padding: 0.7rem 0.85rem;
-  background: rgba(255, 255, 255, 0.97);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  border-radius: 12px;
-  box-shadow: 0 10px 28px rgba(60, 42, 28, 0.18);
-  --ui-text: #262a30;
-  --ui-muted: #7c848e;
-  --ui-track-on: #262a30;
-  --ui-track-off: rgba(0, 0, 0, 0.18);
-  --ui-rail: rgba(0, 0, 0, 0.14);
-  --ui-thumb: #262a30;
-  --ui-thumb-border: #f7f8fa;
-  --ui-subtext: #626a74;
-  --ui-strong: #1a1d21;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 74px;
+  padding: 0.75rem;
+  border: 1.5px dashed var(--d-line-strong);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--d-muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+  svg { font-size: 1.05rem; }
+  &:hover { border-color: var(--d-accent); color: var(--d-accent); background: var(--d-accent-soft); }
+`
+
+const SkjulteRad = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.75rem;
+  font-size: 0.75rem;
+  color: var(--d-faint);
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    height: 26px;
+    padding: 0 0.6rem;
+    border: none;
+    border-radius: 999px;
+    background: var(--d-sunken);
+    color: var(--d-ink-2);
+    font-size: 0.74rem;
+    font-weight: 500;
+    cursor: pointer;
+    &:hover { background: var(--d-accent-soft); color: var(--d-accent); }
+  }
 `

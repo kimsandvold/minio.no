@@ -86,7 +86,7 @@ function sylinderGeo(g: Sylinder): { geo: THREE.BufferGeometry; pos: THREE.Vecto
   return { geo, pos, quat }
 }
 
-const MORK: Record<string, number> = { konstruksjon: 0.86, gulv: 1, kledning: 0.93, dor: 0.97, tak: 0.72, benk: 0.95 }
+const MORK: Record<string, number> = { konstruksjon: 0.86, gulv: 1, kledning: 0.93, dor: 0.97, tak: 0.72, benk: 0.95, vegg: 0.97 }
 
 export function byggMesh(m: Modell, c: { treslag: string; farge: string }, opts?: BuildOptions): THREE.Group {
   const group = new THREE.Group()
@@ -109,7 +109,9 @@ export function byggMesh(m: Modell, c: { treslag: string; farge: string }, opts?
     const key = `${farge}|${opasitet ?? 1}|${metall}`
     let mat = fastMat.get(key)
     if (!mat) {
-      mat = new THREE.MeshStandardMaterial({ color: farge, roughness: metall ? 0.45 : 0.9, metalness: metall ? 0.6 : 0.02, transparent: opasitet !== undefined, opacity: opasitet ?? 1, side: opasitet !== undefined ? THREE.DoubleSide : THREE.FrontSide, depthWrite: opasitet === undefined })
+      // Glass (lav opasitet) blankt; halvtett (insektnett, kanalplate) matt.
+      const glass = opasitet !== undefined && opasitet < 0.45
+      mat = new THREE.MeshStandardMaterial({ color: farge, roughness: glass ? 0.06 : metall ? 0.45 : 0.9, metalness: glass ? 0 : metall ? 0.6 : 0.02, transparent: opasitet !== undefined, opacity: opasitet ?? 1, side: opasitet !== undefined ? THREE.DoubleSide : THREE.FrontSide, depthWrite: opasitet === undefined })
       fastMat.set(key, mat)
     }
     return mat

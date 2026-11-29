@@ -874,14 +874,6 @@ export const utekjokken: ProductTemplate<UtekjokkenConfig> & {
     treslag: 'impregnert',
     farge: 'ubehandlet',
   },
-  presets: [
-    { id: 'enkel', navn: 'Enkel benk', beskrivelse: 'Spilebenk med to hyller', config: { form: 'rett', bredde: 200, benkedybde: 60, taktype: 'ingen', harVask: false, harSkap: false, harBakvegg: false, hyller: 2, benkeplate: 'tre' } },
-    { id: 'vask', navn: 'Benk med vask', beskrivelse: 'Vask og sprutvegg', config: { form: 'rett', bredde: 240, benkedybde: 65, taktype: 'ingen', harVask: true, harSkap: false, harBakvegg: true, hyller: 1 } },
-    { id: 'grill', navn: 'Grillstasjon', beskrivelse: 'Rustfri plate + skap', config: { form: 'rett', bredde: 300, benkedybde: 70, taktype: 'ingen', harVask: false, harSkap: true, harBakvegg: true, hyller: 1, benkeplate: 'rustfritt', virke: '21x98' } },
-    { id: 'l-form', navn: 'L-kjøkken', beskrivelse: 'Hjørne med retur', config: { form: 'l-hoyre', bredde: 320, benkedybde: 65, sidelengde: 160, taktype: 'ingen', harVask: true, harSkap: true, harBakvegg: true, hyller: 1 } },
-    { id: 'overbygd', navn: 'Overbygd', beskrivelse: 'Pulttak, platting og sidevegger', config: { form: 'rett', bredde: 320, benkedybde: 65, dybde: 220, hoyde: 220, taktype: 'pulttak', takvinkel: 8, taktekke: 'stålplater', plattformHoyde: 20, harVask: true, harSkap: true, harBakvegg: true, harSidevegger: true, harBenk: true, hyller: 2 } },
-    { id: 'xl', navn: 'Selskapskjøkken XL', beskrivelse: 'L-form under tak, rustfritt', config: { form: 'l-hoyre', bredde: 420, benkedybde: 70, dybde: 300, sidelengde: 200, hoyde: 230, taktype: 'pulttak', takvinkel: 10, taktekke: 'shingel', plattformHoyde: 20, harVask: true, harSkap: true, harBakvegg: true, harSidevegger: false, hyller: 2, benkeplate: 'rustfritt', virke: '21x98' } },
-  ],
   dimensjoner: [
     { key: 'bredde', label: 'Bredde', min: 150, max: 600, step: 10, axis: 'x' },
     { key: 'benkehoyde', label: 'Benkehøyde', min: 80, max: 100, step: 1, axis: 'y', markers: [85, 90, 95] },

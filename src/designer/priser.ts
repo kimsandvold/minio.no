@@ -18,18 +18,37 @@ export interface PrisPost {
   pris: number // NOK per enhet (impregnert som basis)
 }
 
+// Kontrollert mot norske byggevarehus 29.11.2026 (Obs Bygg produktsider,
+// Byggmax/Maxbo/Byggmakker via prisjakt/plankepriser/trepriser), impregnert kl. 1:
+//   11×36 lekt 7,90–13,20 kr/m → 12 · 19×98/22×98 imp. 30–33 → 21×98: 31
+//   28×120 terrassebord 18,50–20,90 → 21 · 28×145 39,90–43,90 → 42
+//   48×48 lekt 19,90–27,85 → 25 · 98×98 91–129 → 99
+//   48×98 imp. 29,50–38,90 → 32 · 48×148 44,55–54,90 → 50 · 48×198 62,44–76,90 → 65
+//   23×48 lekt 11,90–16,90 → 15 · 19×98 imp. 29,95–30,85 → 30 · 19×73 imp. 25,94 → 26
+//   Kryssfiner 18 mm 433–570 kr/m² → 450 · 2-lags takpapp (materialer) ~200–250 → 220
+//   Skruer: A4 4,2×55 229–299 kr/250, 5×90 forzinket 129–189 kr/100 → snitt 1,5 kr/stk
+// Garasje-gjennomgang 29.11.2026 (FINN-butikkannonser, prisjakt, Byggmakker/Obs/Hornbach):
+//   Kryssfiner 18 mm 433–480 kr/m² → plate 1200×2400 1290 · K131 2×5 m 400–630 → 520
+//   XPS 50 mm 115–175 kr/m² → 140 · 19×148 imp. kledning 1. sort 35–46 → 40
+//   Vindsperre (Tyvek Soft) 25–26 kr/m² → 26 · Stål takstein 200–299 (liste 449) → 230
+//   48×98 stender = verifisert 48×98 imp. → 32 · Limtre 90×225 ≈ 358 (Hornbach) – beholdt 330
+//   Leddport 2700 m/motor 13 950–25 000 – beholdt 19 900 · Ferdigbetong levert: ikke verifisert
+// Terrasse-gjennomgang 29.11.2026: 36×48 imp. 15–20,45 kr/m (Obs Bygg-oppskrift-PDF, butikkpris sitert på FINN) → 18.
 export const PRISER: Record<string, PrisPost> = {
-  'bord-21x98': { id: 'bord-21x98', navn: 'Kledningsbord 21×98 mm', enhet: 'lm', pris: 15 },
+  'bord-21x98': { id: 'bord-21x98', navn: 'Kledningsbord 21×98 mm', enhet: 'lm', pris: 31 },
   'bord-28x120': { id: 'bord-28x120', navn: 'Kledningsbord 28×120 mm', enhet: 'lm', pris: 20 },
-  'bord-19x98': { id: 'bord-19x98', navn: 'Kledning 19×98 mm', enhet: 'lm', pris: 17 },
-  'bord-19x148': { id: 'bord-19x148', navn: 'Kledning 19×148 mm', enhet: 'lm', pris: 25 },
+  'bord-19x98': { id: 'bord-19x98', navn: 'Kledning 19×98 mm', enhet: 'lm', pris: 30 },
+  // Slankt vannbord (takfotkasse, søppelbod). Veiledende – ikke kontrollert mot butikk.
+  'bord-19x73': { id: 'bord-19x73', navn: 'Bord 19×73 mm (impregnert/grunnet)', enhet: 'lm', pris: 26 },
+  'bord-19x148': { id: 'bord-19x148', navn: 'Kledning 19×148 mm', enhet: 'lm', pris: 40 },
   'stolpe-23x48': { id: 'stolpe-23x48', navn: 'Lekt 23×48 mm', enhet: 'lm', pris: 9 },
   'lekt-11x36': { id: 'lekt-11x36', navn: 'Lekt 11×36 mm', enhet: 'lm', pris: 5 },
-  'lekt-23x48': { id: 'lekt-23x48', navn: 'Lekt 23×48 mm', enhet: 'lm', pris: 9 },
+  'lekt-23x48': { id: 'lekt-23x48', navn: 'Lekt 23×48 mm', enhet: 'lm', pris: 15 },
   'lekt-36x63': { id: 'lekt-36x63', navn: 'Lekt 36×63 mm', enhet: 'lm', pris: 16 },
-  'stolpe-36x48': { id: 'stolpe-36x48', navn: 'Stolpe 36×48 mm', enhet: 'lm', pris: 12 },
-  'stolpe-48x48': { id: 'stolpe-48x48', navn: 'Stolpe 48×48 mm', enhet: 'lm', pris: 15 },
-  'stolpe-48x98': { id: 'stolpe-48x98', navn: 'Stolpe 48×98 mm', enhet: 'lm', pris: 22 },
+  'stolpe-36x48': { id: 'stolpe-36x48', navn: 'Stolpe 36×48 mm', enhet: 'lm', pris: 18 },
+  'stolpe-48x48': { id: 'stolpe-48x48', navn: 'Stolpe 48×48 mm', enhet: 'lm', pris: 25 },
+  'stolpe-48x98': { id: 'stolpe-48x98', navn: 'Stolpe 48×98 mm', enhet: 'lm', pris: 32 },
+  'espalier-11x36': { id: 'espalier-11x36', navn: 'Espalierlist 11×36 mm', enhet: 'lm', pris: 12 },
   'espalier-28x48': { id: 'espalier-28x48', navn: 'Espalierspile 28×48 mm', enhet: 'lm', pris: 12 },
   'spile-28x48': { id: 'spile-28x48', navn: 'Spile 28×48 mm', enhet: 'lm', pris: 12 },
   'spile-34x48': { id: 'spile-34x48', navn: 'Spile 34×48 mm (forsterket)', enhet: 'lm', pris: 15 },
@@ -39,20 +58,20 @@ export const PRISER: Record<string, PrisPost> = {
   fiberduk: { id: 'fiberduk', navn: 'Fiberduk', enhet: 'rull', pris: 149 },
   takpapp: { id: 'takpapp', navn: 'Takpapp', enhet: 'm²', pris: 79 },
   // Carport: stolper, dragere/spær (48-serien), taktekke pr. m², sutak og stolpesko.
-  'stolpe-98x98': { id: 'stolpe-98x98', navn: 'Stolpe 98×98 mm', enhet: 'lm', pris: 75 },
+  'stolpe-98x98': { id: 'stolpe-98x98', navn: 'Stolpe 98×98 mm', enhet: 'lm', pris: 99 },
   'stolpe-148x148': { id: 'stolpe-148x148', navn: 'Stolpe 148×148 mm', enhet: 'lm', pris: 135 },
-  'bjelke-48x98': { id: 'bjelke-48x98', navn: 'Bjelke 48×98 mm', enhet: 'lm', pris: 40 },
-  'bjelke-48x148': { id: 'bjelke-48x148', navn: 'Bjelke 48×148 mm', enhet: 'lm', pris: 55 },
-  'terrassebord-28x120': { id: 'terrassebord-28x120', navn: 'Terrassebord 28×120 mm', enhet: 'lm', pris: 30 },
+  'bjelke-48x98': { id: 'bjelke-48x98', navn: 'Bjelke 48×98 mm', enhet: 'lm', pris: 32 },
+  'bjelke-48x148': { id: 'bjelke-48x148', navn: 'Bjelke 48×148 mm', enhet: 'lm', pris: 50 },
+  'terrassebord-28x120': { id: 'terrassebord-28x120', navn: 'Terrassebord 28×120 mm', enhet: 'lm', pris: 21 },
   trappevange: { id: 'trappevange', navn: 'Trappevange (ferdig utfrest)', enhet: 'stk', pris: 349 },
   'bjelke-48x198': { id: 'bjelke-48x198', navn: 'Bjelke 48×198 mm', enhet: 'lm', pris: 65 },
   'bjelke-48x223': { id: 'bjelke-48x223', navn: 'Bjelke 48×223 mm', enhet: 'lm', pris: 78 },
-  'taktekke-stalplater': { id: 'taktekke-stalplater', navn: 'Taktekke stålplater', enhet: 'm²', pris: 180 },
+  'taktekke-stalplater': { id: 'taktekke-stalplater', navn: 'Taktekke stålplater', enhet: 'm²', pris: 230 },
   'taktekke-polykarbonat': { id: 'taktekke-polykarbonat', navn: 'Taktekke polykarbonat', enhet: 'm²', pris: 320 },
-  'taktekke-takpapp': { id: 'taktekke-takpapp', navn: 'Taktekke takpapp', enhet: 'm²', pris: 150 },
+  'taktekke-takpapp': { id: 'taktekke-takpapp', navn: 'Taktekke takpapp', enhet: 'm²', pris: 220 },
   'taktekke-shingel': { id: 'taktekke-shingel', navn: 'Taktekke shingel', enhet: 'm²', pris: 230 },
   sutak: { id: 'sutak', navn: 'Sutak / undertak', enhet: 'm²', pris: 95 },
-  'kryssfiner-18': { id: 'kryssfiner-18', navn: 'Takplate 18 mm kryssfiner', enhet: 'm²', pris: 189 },
+  'kryssfiner-18': { id: 'kryssfiner-18', navn: 'Takplate 18 mm kryssfiner', enhet: 'm²', pris: 450 },
   stolpesko: { id: 'stolpesko', navn: 'Stolpesko (justerbar)', enhet: 'stk', pris: 149 },
   vinkelbeslag: { id: 'vinkelbeslag', navn: 'Sperrebeslag / vinkelbeslag (forsinket)', enhet: 'stk', pris: 19 },
   veggpanel: { id: 'veggpanel', navn: 'Veggpanel / kledning', enhet: 'm²', pris: 230 },
@@ -93,7 +112,7 @@ export const PRISER: Record<string, PrisPost> = {
   'taklekt-48x48': { id: 'taklekt-48x48', navn: 'Taklekt 48×48 mm', enhet: 'lm', pris: 18 },
   'vindskibord-22x148': { id: 'vindskibord-22x148', navn: 'Vindski-/raftebord 22×148 mm (grunnet)', enhet: 'lm', pris: 34 },
   'vindskibord-22x198': { id: 'vindskibord-22x198', navn: 'Vindski-/raftebord 22×198 mm (grunnet)', enhet: 'lm', pris: 44 },
-  'kryssfiner-18-plate': { id: 'kryssfiner-18-plate', navn: 'Takplate kryssfiner 18 mm 1200×2400 (not og fjær)', enhet: 'stk', pris: 545 },
+  'kryssfiner-18-plate': { id: 'kryssfiner-18-plate', navn: 'Takplate kryssfiner 18 mm 1200×2400 (not og fjær)', enhet: 'stk', pris: 1290 },
   'undertaksbelegg': { id: 'undertaksbelegg', navn: 'Underlagsbelegg for shingel (rull 1×15 m)', enhet: 'rull', pris: 1190 },
   'monebeslag': { id: 'monebeslag', navn: 'Mønebeslag/mønekappe (stål)', enhet: 'lm', pris: 160 },
   'vindskibeslag': { id: 'vindskibeslag', navn: 'Vindskibeslag (stål, 2 m)', enhet: 'lm', pris: 95 },
@@ -119,15 +138,15 @@ export const PRISER: Record<string, PrisPost> = {
   'pilarror-300': { id: 'pilarror-300', navn: 'Pilarrør (forskalingsrør) Ø300 mm, 1,2 m', enhet: 'stk', pris: 249 },
   'betong-sekk': { id: 'betong-sekk', navn: 'Ferdigbetong B30, sekk 25 kg', enhet: 'stk', pris: 109 },
   'betong-m3': { id: 'betong-m3', navn: 'Ferdigbetong B30 levert (bil), per m³', enhet: 'stk', pris: 2650 },
-  armeringsnett: { id: 'armeringsnett', navn: 'Armeringsnett K131 (5×2 m)', enhet: 'stk', pris: 349 },
-  'markisolasjon-xps': { id: 'markisolasjon-xps', navn: 'Markisolasjon XPS 50 mm', enhet: 'm²', pris: 155 },
+  armeringsnett: { id: 'armeringsnett', navn: 'Armeringsnett K131 (5×2 m)', enhet: 'stk', pris: 520 },
+  'markisolasjon-xps': { id: 'markisolasjon-xps', navn: 'Markisolasjon XPS 50 mm', enhet: 'm²', pris: 140 },
   'grus-pukk': { id: 'grus-pukk', navn: 'Pukk/kult 16–32 mm (drenerende), per m³ levert', enhet: 'stk', pris: 590 },
   svillmembran: { id: 'svillmembran', navn: 'Svillmembran (fuktsperre) 150 mm', enhet: 'lm', pris: 14 },
   radonsperre: { id: 'radonsperre', navn: 'Radon-/fuktsperre 0,2 mm PE', enhet: 'm²', pris: 22 },
 
   // ── Terrasse/pergola (veiledende 2026, byggevarehus): impregnert terrassebord ca. 260 kr/m² ved
   // 28 mm, 48×248 trappevangeemne ca. 115 kr/lm. Alias-nøkler beholdes for templater med egne navn.
-  'terrassebord-28x145': { id: 'terrassebord-28x145', navn: 'Terrassebord 28×145 mm', enhet: 'lm', pris: 38 },
+  'terrassebord-28x145': { id: 'terrassebord-28x145', navn: 'Terrassebord 28×145 mm', enhet: 'lm', pris: 42 },
   'terrassebord-21x95': { id: 'terrassebord-21x95', navn: 'Terrassebord 21×95 mm', enhet: 'lm', pris: 19 },
   pilarror: { id: 'pilarror', navn: 'Pilarrør (forskalingsrør) Ø200 mm, 1,2 m', enhet: 'stk', pris: 140 },
   'betong-25kg': { id: 'betong-25kg', navn: 'Ferdigbetong B30, sekk 25 kg', enhet: 'stk', pris: 95 },
@@ -150,10 +169,25 @@ export const PRISER: Record<string, PrisPost> = {
   toalettsete: { id: 'toalettsete', navn: 'Toalettsete med lokk', enhet: 'stk', pris: 449 },
   lufteror: { id: 'lufteror', navn: 'Lufterør Ø110 m/ hatt og takmansjett', enhet: 'stk', pris: 690 },
   dorullholder: { id: 'dorullholder', navn: 'Dorullholder', enhet: 'stk', pris: 129 },
+  // Anslag (ikke verifisert i norsk nettbutikk): 40×2 hullbånd 10 m i SE/BE ≈ 350–450 kr.
+  // Avledet fra verifisert 18 mm (433–480 kr/m²): 12 mm ≈ 2/3 → ca. 300 kr/m² (ikke egen butikksjekk).
+  'kryssfiner-12': { id: 'kryssfiner-12', navn: 'Konstruksjonskryssfiner 12 mm (utvendig)', enhet: 'm²', pris: 300 },
+  'hullband-40': { id: 'hullband-40', navn: 'Hullbånd 40×2 mm varmforsinket, rull 10 m', enhet: 'rull', pris: 400 },
   pukk: { id: 'pukk', navn: 'Pukk 0–32 (sekk 40 kg)', enhet: 'stk', pris: 89 },
 
+  // ── Drivhus – veiledende 2026 ─────────────────────────────────────
+  'lekt-36x48': { id: 'lekt-36x48', navn: 'Lekt 36×48 mm (vindusrammer)', enhet: 'lm', pris: 14 },
+  'vindu-brukt': { id: 'vindu-brukt', navn: 'Brukt vindu (skaffes selv) – kitt, maling og festemidler', enhet: 'stk', pris: 120 },
+  'vindu-brukt-koblet': { id: 'vindu-brukt-koblet', navn: 'Brukt koblet vindu (skaffes selv) – kitt, maling og festemidler', enhet: 'stk', pris: 180 },
+  'drivhusglass-herdet': { id: 'drivhusglass-herdet', navn: 'Herdet glass 4 mm, kappet på mål (inkl. glasslister/pakning)', enhet: 'm²', pris: 650 },
+  'polykarbonat-10': { id: 'polykarbonat-10', navn: 'Kanalplate polykarbonat 10 mm, klar (UV-beskyttet)', enhet: 'm²', pris: 290 },
+  'polykarbonat-16': { id: 'polykarbonat-16', navn: 'Kanalplate polykarbonat 16 mm, klar (UV-beskyttet)', enhet: 'm²', pris: 390 },
+  lukebeslag: { id: 'lukebeslag', navn: 'Hengsler (2 stk) + stormkrok for lufteluke', enhet: 'stk', pris: 89 },
+  'betong-levering': { id: 'betong-levering', navn: 'Levering betongbil, småmengde (veiledende)', enhet: 'stk', pris: 1490 },
+  'alu-profil-pc': { id: 'alu-profil-pc', navn: 'Alu H-profil for kanalplater (inkl. skruer m/ tetningsskive)', enhet: 'stk', pris: 249 },
+
   // ── Vegg og garasje ───────────────────────────────────────────────
-  vindsperre: { id: 'vindsperre', navn: 'Vindsperre (diffusjonsåpen duk)', enhet: 'm²', pris: 22 },
+  vindsperre: { id: 'vindsperre', navn: 'Vindsperre (diffusjonsåpen duk)', enhet: 'm²', pris: 26 },
   'garasjeport-2500': { id: 'garasjeport-2500', navn: 'Leddport/seksjonsport 2500 mm bred inkl. motor', enhet: 'stk', pris: 18900 },
   'garasjeport-3000': { id: 'garasjeport-3000', navn: 'Leddport/seksjonsport 3000 mm bred inkl. motor', enhet: 'stk', pris: 22900 },
   'garasjeport-2400': { id: 'garasjeport-2400', navn: 'Leddport/seksjonsport 2400 mm bred inkl. motor', enhet: 'stk', pris: 17900 },

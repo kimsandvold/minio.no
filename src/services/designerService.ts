@@ -29,6 +29,8 @@ interface NyttProsjekt {
   navn: string
   config: DesignerProsjekt['config']
   overrides?: DesignerProsjekt['overrides']
+  /** Kopi av et ferdigdesign fra butikken (se ferdigDesignService). */
+  ferdigDesignId?: string
 }
 
 /** Oppretter et nytt lagret design. Håndhever maks antall per type. */
@@ -42,6 +44,7 @@ export async function opprettProsjekt(p: NyttProsjekt): Promise<DesignerProsjekt
     navn: p.navn,
     config: p.config,
     overrides: p.overrides ?? {},
+    ...(p.ferdigDesignId ? { ferdigDesignId: p.ferdigDesignId } : {}),
     betalt: false,
     kjopt: {},
     createdAt: serverTimestamp(),
@@ -54,6 +57,7 @@ export async function opprettProsjekt(p: NyttProsjekt): Promise<DesignerProsjekt
     navn: p.navn,
     config: p.config,
     overrides: p.overrides ?? {},
+    ...(p.ferdigDesignId ? { ferdigDesignId: p.ferdigDesignId } : {}),
     betalt: false,
     kjopt: {},
   }

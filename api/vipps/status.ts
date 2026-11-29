@@ -2,25 +2,24 @@
  * POST /api/vipps/status
  *
  * Sjekker Vipps-status for et design. Ved AUTHORIZED kaprer den beløpet, låser
- * opp leveransene server-side (betalt + kjopt + frosset), lager tilgangskoden
- * og sender den på e-post. Kalles fra retur-siden (polling).
+ * opp leveransene server-side (betalt + kjopt + frosset), lager tilgangskoden,
+ * registrerer salget (salg-reskontroen) og sender koden på e-post. Kalles fra
+ * retur-siden (polling).
  *
  * Body: { prosjektId: string }
  * Auth: Authorization: Bearer <Firebase ID-token>
  */
 import type { VercelRequest } from '@vercel/node'
 import { FieldValue } from 'firebase-admin/firestore'
-import { adminAuth, db } from '../_lib/firebaseAdmin'
+import { db } from '../_lib/firebaseAdmin'
 import { HttpError, postHandler } from '../_lib/http'
 import { creds } from '../_lib/creds'
-import { normaliserVare, prisFor, VARER_FOR_KJOP } from '../_lib/pricing'
-import { alleredeKjopt, eideKjopt, laasOppLeveranse, type ProsjektDoc } from '../_lib/entitlements'
-import { nyTilgangskode } from '../_lib/kode'
-import { sendTilgangskode } from '../_lib/email'
+import { normaliserVare, prisFor } from '../_lib/pricing'
+import { alleredeKjopt, eideKjopt, type ProsjektDoc } from '../_lib/entitlements'
+import { fullforKjop } from '../_lib/salg'
 import { capturePayment, getAccessToken, getPayment } from '../_lib/vipps'
 
 const COLLECTION = 'designerProsjekter'
-const SITE_URL = (process.env.SITE_URL ?? 'https://minio.no').replace(/\/$/, '')
 
 export default postHandler(async (req: VercelRequest, uid: string) => {
   const prosjektId = String(req.body?.prosjektId ?? '')
@@ -50,28 +49,9 @@ export default postHandler(async (req: VercelRequest, uid: string) => {
     // Kapre beløpet (trekk pengene). Idempotent på Vipps-siden.
     await capturePayment(c, token, reference, belopKr)
 
-    // Koden lages her, aldri på klienten, og settes bare ved første kjøp.
-    const tilgangskode = p.tilgangskode || nyTilgangskode()
-    await laasOppLeveranse(ref, p, vare, tilgangskode)
-
-    // E-posten skal ikke kunne velte et gjennomført kjøp: feil logges i
-    // sendEpost og ignoreres her.
-    const epost = await adminAuth
-      .getUser(uid)
-      .then((u) => u.email)
-      .catch(() => undefined)
-    if (epost) {
-      await sendTilgangskode({
-        til: epost,
-        designNavn: p.navn,
-        tilgangskode,
-        leveranser: VARER_FOR_KJOP[vare],
-        belopKr,
-        designUrl: `${SITE_URL}/designverktoy/${p.templateId}?design=${prosjektId}`,
-      })
-    } else {
-      console.warn(`[vipps] Ingen e-postadresse på bruker ${uid} – tilgangskode ikke sendt.`)
-    }
+    // Felles fullføring (samme som Stripe): kode ved første kjøp, opplåsing +
+    // frysing, salgsreskontro og e-post med koden.
+    const { tilgangskode } = await fullforKjop({ ref, p, prosjektId, uid, vare, belopKr, leverandor: 'vipps', referanse: reference })
 
     return { betalt: true, state: payment.state, tilgangskode, vare }
   }

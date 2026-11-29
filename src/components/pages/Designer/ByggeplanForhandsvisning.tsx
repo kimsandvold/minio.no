@@ -110,7 +110,7 @@ const Overlay = styled.div`
   align-items: center;
   justify-content: center;
   padding: 2vh 2vw;
-  background: rgba(10, 12, 16, 0.72);
+  background: rgba(20, 18, 16, 0.72);
   backdrop-filter: blur(4px);
 `
 const Box = styled.div`
@@ -118,13 +118,13 @@ const Box = styled.div`
   height: min(860px, 100%);
   display: flex;
   flex-direction: column;
-  background: #15171b;
+  background: #1c1a18;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 16px;
   overflow: hidden;
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
   animation: ${inn} 0.22s ease;
-  color: #eaedf1;
+  color: #faf7f2;
 `
 const Head = styled.div`
   display: flex;
@@ -134,7 +134,7 @@ const Head = styled.div`
   padding: 0.9rem 1.1rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   h3 { margin: 0; font-size: 1.05rem; }
-  p { margin: 0.15rem 0 0; font-size: 0.8rem; color: #979fa9; }
+  p { margin: 0.15rem 0 0; font-size: 0.8rem; color: #b3a797; }
   @media (max-width: 640px) {
     flex-direction: column;
     align-items: stretch;
@@ -155,13 +155,13 @@ const Primary = styled.button`
   padding: 0.6rem 1rem;
   border: none;
   border-radius: 10px;
-  background: #5b63c4;
+  background: #a8512c;
   color: #fff;
   font-size: 0.86rem;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
-  &:hover { background: #4b53b0; }
+  &:hover { background: #8e4223; }
 `
 const Close = styled.button`
   width: 38px;
@@ -171,7 +171,7 @@ const Close = styled.button`
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 10px;
   background: transparent;
-  color: #c1c8d1;
+  color: #d6ccbe;
   cursor: pointer;
   &:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
 `
@@ -204,7 +204,7 @@ const Thumb = styled.button<{ $aktiv: boolean; $liggende: boolean }>`
   position: relative;
   flex-shrink: 0;
   padding: 0;
-  border: 2px solid ${({ $aktiv }) => ($aktiv ? '#7880dc' : 'transparent')};
+  border: 2px solid ${({ $aktiv }) => ($aktiv ? '#e0895f' : 'transparent')};
   border-radius: 6px;
   background: #fff;
   cursor: pointer;
@@ -219,7 +219,7 @@ const Thumb = styled.button<{ $aktiv: boolean; $liggende: boolean }>`
     bottom: 4px;
     padding: 0 0.3rem;
     border-radius: 4px;
-    background: rgba(16, 18, 22, 0.75);
+    background: rgba(28, 26, 24, 0.75);
     color: #fff;
     font-size: 0.62rem;
     font-weight: 700;
@@ -233,7 +233,7 @@ const ThumbSkel = styled.div`
   flex-shrink: 0;
   height: 150px;
   border-radius: 6px;
-  background: #2a2e35;
+  background: #2e2a26;
   animation: ${puls} 1.2s ease-in-out infinite;
   @media (max-width: 760px) { width: 60px; height: 84px; }
 `
@@ -246,7 +246,7 @@ const ThumbLock = styled.i`
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: rgba(16, 18, 22, 0.75);
+  background: rgba(28, 26, 24, 0.75);
   color: #fff;
   font-size: 0.55rem;
 `
@@ -261,7 +261,7 @@ const Viewer = styled.div`
   justify-content: center;
   gap: 0.7rem;
   padding: 1rem;
-  background: #6b6f76;
+  background: #4a433c;
 `
 const Page = styled.div<{ $liggende: boolean }>`
   position: relative;
@@ -287,13 +287,13 @@ const LockCard = styled.div`
   gap: 0.5rem;
   padding: 1.1rem 1.2rem;
   border-radius: 14px;
-  background: rgba(21, 23, 27, 0.92);
+  background: rgba(28, 26, 24, 0.92);
   color: #fff;
   text-align: center;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
-  svg { font-size: 1.2rem; color: #b9bff0; }
+  svg { font-size: 1.2rem; color: #e0895f; }
   b { font-size: 0.95rem; }
-  span { font-size: 0.8rem; color: #c1c8d1; line-height: 1.45; }
+  span { font-size: 0.8rem; color: #d6ccbe; line-height: 1.45; }
 `
 const PageNav = styled.div`
   display: flex;

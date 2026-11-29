@@ -136,7 +136,10 @@ export function useAuth() {
   }, [])
 
   const isAuthenticated = firebaseUser !== null
-  const isAdmin = firebaseUser?.email === ADMIN_EMAIL
+  // Speiler erAdmin() i firestore.rules: riktig adresse ER IKKE nok – den må
+  // også være bekreftet. Ellers kunne noen registrert admin-adressen med eget
+  // passord og fått admin-verktøyene (presets, butikk) vist i UI-et.
+  const isAdmin = !!ADMIN_EMAIL && firebaseUser?.email === ADMIN_EMAIL && firebaseUser?.emailVerified === true
   /**
    * Google-kontoer er verifisert av Google. Nye e-postkontoer er det først
    * når bekreftelseslenka er klikket.

@@ -181,7 +181,21 @@ function sperreopplegg(sperre: [number, number], drager: [number, number], vinke
 
 // ── D: Takfot ───────────────────────────────────────────────────────────
 
-function takfot(sperre: [number, number], vinkel: number, kvalitet: string): Tegning {
+/** Hva takfoten faktisk består av – lest fra modellen (ikke en fast antakelse). */
+export interface TakfotOppbygg {
+  /** Navn på det bærende elementet («Sperre», «Overgurt (takstol)»). */
+  baererNavn: string
+  /** Tett takplate (kryssfiner/sutak) – ellers lekter under tekkingen. */
+  plate: boolean
+  /** Lekteprofil når taket ligger på lekter (t × b). */
+  lekt?: [number, number]
+  /** Tekkingens navn fra materiallisten («Stålplater (trapes)», «Takpapp» …). */
+  tekke?: string
+  /** Vindski/vannbord (t × h). */
+  fascia: [number, number]
+}
+
+function takfot(sperre: [number, number], vinkel: number, kvalitet: string, o: TakfotOppbygg): Tegning {
   const el: TElement[] = []
   const a = (Math.max(vinkel, 0) * Math.PI) / 180
   const t = Math.tan(a)
@@ -194,19 +208,33 @@ function takfot(sperre: [number, number], vinkel: number, kvalitet: string): Teg
   // Loddrett kapp i enden (x = L).
   el.push({ t: 'poly', pts: sperrePts, lukket: true, linje: 'synlig', fyll: 'tone' })
   el.push(bruddV(0, uk(0) - hv - 20, uk(0) + 20))
-  // Takplate 18 mm + tekking 6 mm på oversiden.
+  // Lag oppå bæreren: tett plate + tekking, eller lekter (snitt) + tekking.
   const lag = (tykk: number, off: number): P[] => [[0, uk(0) - hv - off - tykk / Math.cos(a)], [L + 30, uk(L + 30) - hv - off - tykk / Math.cos(a)], [L + 30, uk(L + 30) - hv - off], [0, uk(0) - hv - off]]
-  el.push({ t: 'poly', pts: lag(18, 0), lukket: true, linje: 'synlig', fyll: 'tre' })
-  el.push({ t: 'poly', pts: lag(5, 18 / Math.cos(a)), lukket: true, linje: 'synlig', fyll: 'tett' })
-  // Vindski/fascia 21×148 loddrett i enden.
+  let over = 0 // lagtykkelse over bæreren (loddrett mål, mm)
+  if (o.plate) {
+    el.push({ t: 'poly', pts: lag(18, 0), lukket: true, linje: 'synlig', fyll: 'tre' })
+    over = 18 / Math.cos(a)
+  } else if (o.lekt) {
+    // Lekter på tvers i snitt (c/c ca. 300 langs fallet), tegnet som små rektangler.
+    const [lt, lb] = o.lekt
+    for (let x = 60; x < L; x += 300) {
+      const y0 = uk(x) - hv
+      el.push({ t: 'poly', pts: [[x - lb / 2, y0 - lt], [x + lb / 2, y0 - lt], [x + lb / 2, y0], [x - lb / 2, y0]], lukket: true, linje: 'snitt', fyll: 'tre' })
+    }
+    over = lt
+  }
+  el.push({ t: 'poly', pts: lag(5, over), lukket: true, linje: 'synlig', fyll: 'tett' })
+  // Vindski/fascia loddrett i enden, overkant i flukt med tekkingen.
+  const [ft, fh] = o.fascia
   const fx = L
-  const fTop = uk(L) - hv - 30
-  el.push({ t: 'poly', pts: rekt(fx, fTop, 21, 148), lukket: true, linje: 'snitt', fyll: 'tre' })
-  el.push({ t: 'paaskrift', x: L * 0.45, y: uk(L * 0.45) - hv / 2, tekst: `Sperre ${fmt(sperre)} ${kvalitet}`, dx: -26, dy: 22 })
-  el.push({ t: 'paaskrift', x: L * 0.3, y: uk(L * 0.3) - hv - 9, tekst: 'Takplate 18 mm kryssfiner/rupanel', dx: -20, dy: -16 })
-  el.push({ t: 'paaskrift', x: L * 0.6, y: uk(L * 0.6) - hv - 18 / Math.cos(a) - 3, tekst: 'Taktekking iht. leverandørens\nleggeanvisning (min. takfall)', dx: 10, dy: -22 })
-  el.push({ t: 'paaskrift', x: fx + 21, y: fTop + 74, tekst: 'Vindski/fascia 21×148\nskrudd til sperreendene', dx: 18, dy: 6 })
-  el.push({ t: 'maal', retning: 'v', punkter: [fTop, fTop + 148], fra: fx + 21, side: 1, niva: 0 })
+  const fTop = uk(L) - hv - over - 5
+  el.push({ t: 'poly', pts: rekt(fx, fTop, ft, fh), lukket: true, linje: 'snitt', fyll: 'tre' })
+  el.push({ t: 'paaskrift', x: L * 0.45, y: uk(L * 0.45) - hv / 2, tekst: `${o.baererNavn} ${fmt(sperre)} ${kvalitet}`, dx: -26, dy: 22 })
+  if (o.plate) el.push({ t: 'paaskrift', x: L * 0.22, y: uk(L * 0.22) - hv - 9, tekst: 'Takplate 18 mm kryssfiner', dx: -10, dy: -34 })
+  else if (o.lekt) el.push({ t: 'paaskrift', x: 360, y: uk(360) - hv - o.lekt[0] / 2, tekst: `Taklekt ${fmt(o.lekt)} på tvers, c/c etter tekkingen`, dx: -40, dy: -40 })
+  el.push({ t: 'paaskrift', x: L * 0.62, y: uk(L * 0.62) - hv - over - 3, tekst: `${o.tekke ?? 'Taktekking'} – legges iht.\nleverandørens leggeanvisning`, dx: 10, dy: -26 })
+  el.push({ t: 'paaskrift', x: fx + ft, y: fTop + fh / 2, tekst: `Vindski/fascia ${fmt(o.fascia)}\nskrudd til endene`, dx: 18, dy: 6 })
+  el.push({ t: 'maal', retning: 'v', punkter: [fTop, fTop + fh], fra: fx + ft, side: 1, niva: 0 })
   if (vinkel > 0.5) el.push({ t: 'tekst', x: L * 0.75, y: uk(L * 0.75) + 40, tekst: `${String(vinkel.toFixed(1)).replace('.', ',')}°`, kursiv: true })
   return { id: 'd-takfot', navn: 'Detalj 3 – Takfot', type: 'detalj', el, geo: geo(el), undertittel: 'Typisk detalj, snitt' }
 }
@@ -263,7 +291,19 @@ export function velgDetaljer(k: DetaljKontekst): Tegning[] {
     })
     ut.push(sperreopplegg(sperre.profil, drager.profil, k.takvinkel ?? 0, kvalitet, dobbel))
   }
-  if (sperre && tekking) ut.push(takfot(sperre.profil, k.takvinkel ?? 0, kvalitet))
+  if (sperre && tekking) {
+    const roof = deler.filter((d) => d.trinn === 4)
+    const lekt = finnProfil(deler, (d) => d.trinn === 4 && /lekt|sløyfe/i.test(d.navn))
+    const fascia = finnProfil(deler, (d) => /vindski|vannbord|raftebord|fascia/i.test(d.navn))
+    const tekke = roof.find((d) => !d.tre && !/beslag|renne|nedløp|krok|spiker|skrue|nett|mansjett|plate \(/i.test(d.navn) && /plate|papp|tekk|shingel|takstein|polykarbonat|glass/i.test(d.navn))
+    ut.push(takfot(sperre.profil, k.takvinkel ?? 0, kvalitet, {
+      baererNavn: /overgurt/i.test(sperre.navn) ? 'Overgurt (takstol)' : 'Sperre',
+      plate: roof.some((d) => /kryssfiner|sutak|takplate/i.test(d.navn) && !/polykarbonat/i.test(d.navn)),
+      lekt: lekt?.profil,
+      tekke: tekke?.navn.replace(/\s*\(.*\)\s*$/, ''),
+      fascia: fascia?.profil ?? [21, 148],
+    }))
+  }
   if (dekke && bjelke) ut.push(terrassedekke(dekke.profil, bjelke.profil, kvalitet, deler.some((d) => d.trinn === 4) ? 'Detalj 4 – Gulv på bjelkelag' : 'Detalj 4 – Terrassedekke'))
   ut.forEach((t, i) => { t.navn = t.navn.replace(/Detalj \d/, `Detalj ${i + 1}`) })
   return ut

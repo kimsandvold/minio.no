@@ -6,9 +6,9 @@
  */
 import type * as THREE from 'three'
 import type { Bom, BuildOptions, Bounds, Byggeregler, DesignConfig, DimensionSpec, KapplisteDel, OptionGroup, Tegning2D } from '../../types'
-import type { Beregningsgrunnlag, MonteringSteg } from '../../plan-typer'
+import type { Beregningsgrunnlag, BomLinePlan, MonteringSteg } from '../../plan-typer'
 import { byggMesh } from './mesh'
-import { beregningsgrunnlag, byggeregler, felleRaad, grenser, kappliste, materialliste, modellFor, monteringPlan, monteringTekst, tegninger } from './plan'
+import { beregningsgrunnlag, byggeregler, felleRaad, grenser, kappliste, materialliste, modellFor, monteringPlan, monteringTekst, tegninger, type BeregningTillegg } from './plan'
 import type { Modell, SmahusInput } from './modell'
 
 export interface SmahusConfig {
@@ -34,6 +34,10 @@ export interface SmahusSpec<C extends SmahusConfig> {
   raad: (m: Modell, c: C) => string[]
   ekstraSteg?: (m: Modell, c: C) => MonteringSteg[]
   arbeidstimer?: (c: C) => number | undefined
+  /** Ekstra materiallinjer (allerede priset) – legges til materiallista. */
+  ekstraLinjer?: (m: Modell, c: C) => BomLinePlan[]
+  /** Produktspesifikke kontroller/forutsetninger i beregningsvedlegget. */
+  beregning?: (m: Modell, c: C) => BeregningTillegg
 }
 
 /** Grunnleggende innstillinger felles for alle tre (mm). */
@@ -62,7 +66,14 @@ export function smahusMetoder<C extends SmahusConfig>(spec: SmahusSpec<C>) {
     return monteringPlan(m, spec.produktNavn, spec.ekstraSteg?.(m, c) ?? [])
   }
   return {
-    beregn: (c: C): Bom => materialliste(M(c), c, spec.arbeidstimer?.(c)),
+    beregn: (c: C): Bom => {
+      const m = M(c)
+      const bom = materialliste(m, c, spec.arbeidstimer?.(c))
+      const ekstra = spec.ekstraLinjer?.(m, c) ?? []
+      if (!ekstra.length) return bom
+      const sum = ekstra.reduce((a, l) => a + (l.prisKr ?? 0), 0)
+      return { ...bom, linjer: [...bom.linjer, ...ekstra], estimatKr: Math.round((bom.estimatKr + sum) / 10) * 10 }
+    },
     kappliste: (c: C): KapplisteDel[] => kappliste(M(c)),
     tegning2D: (c: C): Tegning2D => tegninger(M(c)),
     soknadTegning: (c: C): Tegning2D => tegninger(M(c)),
@@ -73,7 +84,10 @@ export function smahusMetoder<C extends SmahusConfig>(spec: SmahusSpec<C>) {
       return [...spec.raad(m, c), ...felleRaad(m)]
     },
     byggeregler: (c: C): Byggeregler => byggeregler(M(c)),
-    beregningsgrunnlag: (c: C): Beregningsgrunnlag => beregningsgrunnlag(M(c), `${spec.produktNavn} ${c.bredde} × ${c.dybde} cm`),
+    beregningsgrunnlag: (c: C): Beregningsgrunnlag => {
+      const m = M(c)
+      return beregningsgrunnlag(m, `${spec.produktNavn} ${c.bredde} × ${c.dybde} cm`, spec.beregning?.(m, c))
+    },
     buildMesh: (c: C, opts?: BuildOptions): THREE.Group => byggMesh(M(c), c, opts),
     bounds: (c: C): Bounds => grenser(M(c)),
   }

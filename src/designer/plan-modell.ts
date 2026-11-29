@@ -434,9 +434,22 @@ export function ccAvstand(deler: Del3D[]): Map<string, number> {
       l.push(sentre[i])
       rader.set(r, l)
     })
+    // Lag som ligger tett inntil hverandre (dobbel gurt, dobbel drager 2 × 48)
+    // er ÉN bærer: slå sammen sentre nærmere enn profiltykkelsen (+ 5 mm),
+    // ellers måles c/c mellom lagene i stedet for mellom bærerne.
+    const tykk = Math.min(...(g[0].profil.match(/\d+(?:[.,]\d+)?/g) ?? ['0']).map((x) => Number(x.replace(',', '.'))).filter((x) => x > 0), 1e9)
+    const samle = (u: number[]) => {
+      const ut: number[][] = []
+      for (const x of u) {
+        const siste = ut[ut.length - 1]
+        if (siste && x - siste[siste.length - 1] <= tykk + 5) siste.push(x)
+        else ut.push([x])
+      }
+      return ut.map((k) => k.reduce((a, b) => a + b, 0) / k.length)
+    }
     let maks = 0
     for (const l of rader.values()) {
-      const u = unike(l, 5)
+      const u = samle(unike(l, 5))
       for (let i = 1; i < u.length; i++) maks = Math.max(maks, u[i] - u[i - 1])
     }
     // Bare reelle c/c-rader (sperrer, bjelker, stendere, lekter) – ikke tilfeldige avstander.

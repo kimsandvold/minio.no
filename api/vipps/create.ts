@@ -12,7 +12,8 @@ import { FieldValue } from 'firebase-admin/firestore'
 import { db } from '../_lib/firebaseAdmin'
 import { HttpError, postHandler } from '../_lib/http'
 import { creds } from '../_lib/creds'
-import { kanKjopes, normaliserVare, prisFor, type Vare } from '../_lib/pricing'
+import { kanKjopes, normaliserVare, prisForProsjekt, type Vare } from '../_lib/pricing'
+import { hentFerdigDesign } from '../_lib/ferdigDesign'
 import { alleredeKjopt, eideKjopt, type ProsjektDoc } from '../_lib/entitlements'
 import { createPayment, getAccessToken } from '../_lib/vipps'
 
@@ -23,6 +24,8 @@ export default postHandler(async (req: VercelRequest, uid: string) => {
   const returnOrigin = String(req.body?.returnOrigin ?? 'https://minio.no').replace(/\/$/, '')
   const vare = normaliserVare(req.body?.vare)
   if (!prosjektId) throw new HttpError(400, 'Mangler prosjektId.')
+  // Vipps er av inntil videre (faktura brukes). Slås på igjen med VIPPS_ENABLED=1.
+  if (process.env.VIPPS_ENABLED !== '1') throw new HttpError(503, 'Vipps er ikke tilgjengelig for øyeblikket – bestill byggeplanen mot faktura.')
   // Byggesøknad-heftet er tatt av salg (se SOKNAD_SALG i _lib/pricing.ts).
   if (!kanKjopes(vare)) throw new HttpError(400, 'Byggesøknad-heftet er ikke til salgs for øyeblikket.')
 
@@ -34,7 +37,7 @@ export default postHandler(async (req: VercelRequest, uid: string) => {
 
   if (alleredeKjopt(eideKjopt(p), vare)) return { redirectUrl: null, alleredeBetalt: true }
 
-  const belopKr = prisFor(p.templateId, vare)
+  const belopKr = await prisForProsjekt(p, vare, hentFerdigDesign)
   // Unik referanse pr. forsøk (Vipps krever unik reference pr. betaling).
   const reference = `minio-${prosjektId}-${Date.now().toString(36)}`
   const returnUrl = `${returnOrigin}/designverktoy/${p.templateId}?vipps=${prosjektId}`

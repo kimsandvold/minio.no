@@ -16,6 +16,7 @@ interface Punkt {
 
 const NAV: Punkt[] = [
   { to: '/admin', label: 'Dashbord', icon: 'faGaugeHigh', end: true },
+  { to: '/admin/salg', label: 'Salg', icon: 'faChartBar' },
   { to: '/admin/bestillinger', label: 'Bestillinger', icon: 'faBoxOpen' },
   { to: '/admin/foresporsler', label: 'Forespørsler', icon: 'faHammer' },
   { to: '/admin/graveringer', label: 'Graveringer', icon: 'faPenNib' },

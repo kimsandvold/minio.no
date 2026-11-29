@@ -1,18 +1,20 @@
 /**
  * POST /api/plan/bestill
  *
- * Manuell salgsvei for byggeplan, brukt i lanseringsmodus (før Vipps har
- * godkjent salgsavtalen og sluppet produksjonsnøkler).
+ * Salgsvei for byggeplan mot faktura (brukes så lenge Vipps/Stripe er av).
  *
  * Flyten:
- *  1. Kunden ber om byggeplanen herfra.
+ *  1. Kunden bestiller byggeplanen herfra (med fakturaopplysninger).
  *  2. Serveren lager en 6-sifret tilgangskode og lagrer den på en forespørsel
  *     i `designForesporsler`. Koden ligger BARE der – aldri på designet, som
- *     kunden selv kan lese – slik at den ikke kan plukkes ut av Firestore uten
- *     å betale.
- *  3. Admin ser forespørselen med koden på /admin/foresporsler, tar imot Vipps
- *     manuelt og sender koden til kunden.
- *  4. Kunden løser inn koden via POST /api/vipps/redeem.
+ *     kunden selv kan lese.
+ *  3. Kunden får koden på e-post med én gang (digital vare, leveres straks),
+ *     og admin får et varsel om å sende faktura.
+ *  4. Kunden løser inn koden via POST /api/vipps/redeem (navnet er historisk).
+ *
+ * Dette er en BESTILLING, ikke et salg: salget føres i `salg`-reskontroen
+ * først når koden løses inn (api/vipps/redeem.ts), med beløpet som står her
+ * (prisEstimatKr).
  *
  * Body: { prosjektId, produktNavn?, melding?, maal?, sammendrag?, arealM2?, estimatKr? }
  * Auth: Authorization: Bearer <Firebase ID-token>
@@ -21,10 +23,11 @@ import type { VercelRequest } from '@vercel/node'
 import { FieldValue } from 'firebase-admin/firestore'
 import { adminAuth, db } from '../_lib/firebaseAdmin'
 import { HttpError, postHandler } from '../_lib/http'
-import { prisFor } from '../_lib/pricing'
+import { prisForProsjekt } from '../_lib/pricing'
+import { hentFerdigDesign } from '../_lib/ferdigDesign'
 import { alleredeKjopt, eideKjopt, type ProsjektDoc } from '../_lib/entitlements'
 import { nyTilgangskode } from '../_lib/kode'
-import { varsleAdmin as sendAdminVarsel } from '../_lib/email'
+import { sendBestillingMedKode, varsleAdmin as sendAdminVarsel } from '../_lib/email'
 
 const PROSJEKTER = 'designerProsjekter'
 const FORESPORSLER = 'designForesporsler'
@@ -47,7 +50,7 @@ export default postHandler(async (req: VercelRequest, uid: string) => {
     return { ok: true, alleredeKjopt: true }
   }
 
-  const belopKr = prisFor(p.templateId, 'plan')
+  const belopKr = await prisForProsjekt(p, 'plan', hentFerdigDesign)
   const epost = await adminAuth
     .getUser(uid)
     .then((u) => u.email ?? '')
@@ -97,15 +100,30 @@ export default postHandler(async (req: VercelRequest, uid: string) => {
     tilgangskode,
   }
 
+  // Kunden får koden med én gang. Feiler utsendingen (f.eks. manglende
+  // RESEND_API_KEY), sier admin-varselet fra slik at koden sendes manuelt.
+  const designUrl = `${SITE_URL}/designverktoy/${p.templateId}?design=${prosjektId}`
+  const kundeVarslet = await sendBestillingMedKode({
+    til: felt.kunde.epost,
+    navn: felt.kunde.fulltNavn,
+    designNavn: felt.designNavn,
+    produktNavn: felt.produktNavn,
+    tilgangskode,
+    belopKr,
+    designUrl,
+    kodeUrl: `${designUrl}&kode=${tilgangskode}`,
+  }).catch(() => false)
+
   // Varsle admin FØR svaret sendes, slik at `adminVarslet` kan lagres sammen med
   // forespørselen. Feiler e-posten, står forespørselen igjen med adminVarslet:
   // false og /admin/foresporsler viser det som en advarsel på kortet.
-  const adminVarslet = await varsleAdmin({ ...felt, belopKr })
+  const adminVarslet = await varsleAdmin({ ...felt, belopKr, kundeVarslet })
 
   if (eksisterende) {
     await eksisterende.ref.update({
       ...felt,
       adminVarslet,
+      kundeVarslet,
       status: 'ny',
       updatedAt: FieldValue.serverTimestamp(),
     })
@@ -113,12 +131,13 @@ export default postHandler(async (req: VercelRequest, uid: string) => {
     await db.collection(FORESPORSLER).add({
       ...felt,
       adminVarslet,
+      kundeVarslet,
       status: 'ny',
       createdAt: FieldValue.serverTimestamp(),
     })
   }
 
-  return { ok: true, alleredeKjopt: false, belopKr }
+  return { ok: true, alleredeKjopt: false, belopKr, kundeVarslet }
 })
 
 /**
@@ -139,6 +158,7 @@ async function varsleAdmin(f: {
   melding: string
   tilgangskode: string
   belopKr: number
+  kundeVarslet: boolean
 }): Promise<boolean> {
   // VITE_ADMIN_EMAIL er admin-adressen frontend allerede kjenner; bruk den som
   // fallback slik at Resend-veien virker selv om ADMIN_EPOST ikke er satt.
@@ -154,7 +174,9 @@ async function varsleAdmin(f: {
     `Mål:      ${f.maal || '–'}`,
     `Å betale: ${f.belopKr.toLocaleString('nb-NO')} kr`,
     ``,
-    `Tilgangskode å sende kunden når Vipps er mottatt: ${f.tilgangskode}`,
+    f.kundeVarslet
+      ? `Kunden har fått tilgangskoden (${f.tilgangskode}) på e-post. Send faktura på ${f.belopKr.toLocaleString('nb-NO')} kr.`
+      : `OBS: e-posten til kunden feilet – send tilgangskoden ${f.tilgangskode} manuelt, og faktura på ${f.belopKr.toLocaleString('nb-NO')} kr.`,
     ``,
     `Melding fra kunden: ${f.melding || '(ingen)'}`,
     ``,
@@ -164,7 +186,7 @@ async function varsleAdmin(f: {
   return sendAdminVarsel({
     til,
     svarTil: f.userEmail || undefined,
-    emne: `Byggeplan-forespørsel: ${f.produktNavn} «${f.designNavn}» (${f.belopKr.toLocaleString('nb-NO')} kr)`,
+    emne: `${f.kundeVarslet ? 'Send faktura' : 'SEND KODE + faktura'}: byggeplan ${f.produktNavn} «${f.designNavn}» (${f.belopKr.toLocaleString('nb-NO')} kr)`,
     tekst: linjer.join('\n'),
     html: `<pre style="font-family:ui-monospace,monospace;font-size:14px">${linjer
       .join('\n')

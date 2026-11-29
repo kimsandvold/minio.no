@@ -264,6 +264,13 @@ export interface ProductTemplate<C extends DesignConfig = DesignConfig> {
    * er alltid åpne – ingen betaling/kode kreves. Utelatt = betalt byggeplan.
    */
   gratis?: boolean
+  /**
+   * Gratis bare for enkle varianter: true for config-er som er gratis (f.eks.
+   * en enkel rektangulær plantekasse), ellers betales `fraPris`. Overstyrer
+   * `gratis` når den er satt. Serveren tar betalt etter pricing.ts uansett –
+   * gratis-varianter trenger aldri kjøp, de låses opp i klienten.
+   */
+  gratisNar?: (c: C) => boolean
   /** Fra-pris for betalt materialliste + tegninger (NOK). */
   fraPris: number
   /**

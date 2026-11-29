@@ -9,7 +9,7 @@ import { statikkOppsummering, type Beregningsgrunnlag, type BeregningKontroll } 
  * Viser den styrende kontrollen per komponent; klikk for alle kontroller.
  */
 
-const farge = (u: number) => (u > 1 ? '#e8756b' : u > 0.85 ? '#e0a845' : '#6fc28f')
+const farge = (u: number) => (u > 1 ? '#b23b2e' : u > 0.85 ? '#96650f' : '#3f7d52')
 const pst = (u: number) => `${Math.round(u * 100)} %`
 
 export default function StatikkPanel({ grunnlag }: { grunnlag: Beregningsgrunnlag }) {
@@ -72,11 +72,11 @@ const Topp = styled.div<{ $u: number }>`
   align-items: flex-start;
   padding: 0.65rem 0.8rem;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--d-sunken);
   border-left: 3px solid ${({ $u }) => farge($u)};
   svg { margin-top: 0.15rem; color: ${({ $u }) => farge($u)}; }
-  b { display: block; font-size: 0.86rem; color: #fff; }
-  span { font-size: 0.75rem; color: #a8afb9; }
+  b { display: block; font-size: 0.86rem; color: var(--d-ink); }
+  span { font-size: 0.75rem; color: var(--d-muted); }
 `
 const Liste = styled.div`
   display: flex;
@@ -89,9 +89,9 @@ const RadTopp = styled.div`
   justify-content: space-between;
   gap: 0.5rem;
   font-size: 0.8rem;
-  color: #e7eaef;
+  color: var(--d-ink);
   span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  em { font-style: normal; color: #838b95; font-size: 0.74rem; }
+  em { font-style: normal; color: var(--d-muted); font-size: 0.74rem; }
   b { font-variant-numeric: tabular-nums; font-size: 0.8rem; }
 `
 const Pos = styled.i`
@@ -102,8 +102,8 @@ const Pos = styled.i`
   height: 1.15rem;
   margin-right: 0.35rem;
   border-radius: 50%;
-  border: 1px solid #7880dc;
-  color: #b9bff0;
+  border: 1px solid var(--d-accent);
+  color: var(--d-accent);
   font-style: normal;
   font-size: 0.62rem;
   font-weight: 700;
@@ -112,14 +112,14 @@ const Bar = styled.div`
   margin-top: 0.3rem;
   height: 5px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--d-sunken);
   overflow: hidden;
   i { display: block; height: 100%; border-radius: 999px; transition: width 0.3s ease; }
 `
 const Under = styled.div`
   margin-top: 0.2rem;
   font-size: 0.7rem;
-  color: #838b95;
+  color: var(--d-muted);
 `
 const Lenke = styled.button`
   align-self: flex-start;
@@ -129,15 +129,15 @@ const Lenke = styled.button`
   padding: 0;
   border: none;
   background: none;
-  color: #9aa2ac;
+  color: var(--d-muted);
   font-size: 0.74rem;
   font-weight: 600;
   cursor: pointer;
-  &:hover { color: #fff; }
+  &:hover { color: var(--d-ink); }
 `
 const Note = styled.p`
   margin: 0;
   font-size: 0.72rem;
   line-height: 1.45;
-  color: #7c848e;
+  color: var(--d-faint);
 `

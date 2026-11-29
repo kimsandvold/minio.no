@@ -17,8 +17,9 @@ import type { VercelRequest } from '@vercel/node'
 import { FieldValue } from 'firebase-admin/firestore'
 import { db } from '../_lib/firebaseAdmin'
 import { HttpError, postHandler } from '../_lib/http'
-import { normaliserVare, VARER_FOR_KJOP } from '../_lib/pricing'
-import { eideKjopt, laasOppLeveranse, type ProsjektDoc } from '../_lib/entitlements'
+import { normaliserVare, prisFor, VARER_FOR_KJOP } from '../_lib/pricing'
+import { alleredeKjopt, eideKjopt, laasOppLeveranse, type ProsjektDoc } from '../_lib/entitlements'
+import { epostFor, registrerSalg } from '../_lib/salg'
 import { kodeMatcher } from '../_lib/kode'
 
 const COLLECTION = 'designerProsjekter'
@@ -53,6 +54,8 @@ export default postHandler(async (req: VercelRequest, uid: string) => {
   //  2. På en 'byggeplan'-forespørsel – den manuelle salgsveien, der koden
   //     bevisst holdes utenfor dokumentet kunden selv kan lese.
   let gyldig = !!p.tilgangskode && kodeMatcher(kode, p.tilgangskode)
+  // Den manuelle forespørselen koden kom fra (lanseringsmodus) – blir salget.
+  let manuellForesporsel: { id: string; belop: number } | null = null
   if (!gyldig) {
     const fores = await db
       .collection(FORESPORSLER)
@@ -60,10 +63,12 @@ export default postHandler(async (req: VercelRequest, uid: string) => {
       .where('type', '==', 'byggeplan')
       .limit(5)
       .get()
-    gyldig = fores.docs.some((d) => {
+    const treff = fores.docs.find((d) => {
       const lagret = d.get('tilgangskode')
       return typeof lagret === 'string' && lagret.length === 6 && kodeMatcher(kode, lagret)
     })
+    gyldig = !!treff
+    if (treff) manuellForesporsel = { id: treff.id, belop: Number(treff.get('prisEstimatKr')) || 0 }
     // Marker forespørselen som gjort opp, så admin ser at koden er brukt.
     if (gyldig) {
       await Promise.all(
@@ -82,8 +87,25 @@ export default postHandler(async (req: VercelRequest, uid: string) => {
   }
 
   const vare = normaliserVare(p.vipps?.vare)
+  const varFraFor = alleredeKjopt(eideKjopt(p), vare)
   const kjopt = await laasOppLeveranse(ref, p, vare)
   if (forsok > 0) await ref.update({ kodeForsok: 0 })
+
+  // Salgsreskontro. Manuelt salg (lanseringsmodus) registreres FØRST her – en
+  // byggeplan-forespørsel er bare en bestilling til koden er innløst. Gjelder
+  // koden et allerede kapret Vipps-kjøp, er salget registrert fra før
+  // (idempotent på referansen). En kode admin har satt rett på designet uten
+  // betaling i systemet, føres som manuelt salg til modellens pris.
+  if (!varFraFor) {
+    const epost = await epostFor(uid)
+    if (manuellForesporsel) {
+      await registrerSalg({ leverandor: 'manuell', referanse: manuellForesporsel.id, belopKr: manuellForesporsel.belop, vare, prosjektId, p, uid, epost })
+    } else if (p.vipps?.reference && p.vipps.status === 'paid') {
+      await registrerSalg({ leverandor: 'vipps', referanse: p.vipps.reference, belopKr: p.vipps.belop ?? prisFor(p.templateId, vare), vare, prosjektId, p, uid, epost })
+    } else {
+      await registrerSalg({ leverandor: 'manuell', referanse: `kode-${prosjektId}-${vare}`, belopKr: p.vipps?.belop ?? prisFor(p.templateId, vare), vare, prosjektId, p, uid, epost })
+    }
+  }
 
   return { ok: true, kjopt, leveranser: VARER_FOR_KJOP[vare], vare, eide: eideKjopt(p) }
 })

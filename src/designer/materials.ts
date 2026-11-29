@@ -29,21 +29,21 @@ export const TRESLAG: Record<string, MaterialChoice & { prisFaktor: number }> = 
     label: 'Royalimpregnert brun',
     hex: 0x6e4a2c,
     note: 'Oljeimpregnert, mørk og vedlikeholdsvennlig.',
-    prisFaktor: 1.35,
+    prisFaktor: 1.8, // 28×120 royal ≈ 38 kr/m mot impregnert ≈ 21 (godpris/FINN, nov. 2026)
   },
   lerk: {
     id: 'lerk',
     label: 'Sibirsk lerk',
     hex: 0xc99a67,
     note: 'Hardt, tett tre. Gråner vakkert uten behandling.',
-    prisFaktor: 1.7,
+    prisFaktor: 2.3, // anslag: lerketrall ligger godt over royal (SE ≈ 85 kr/lpm) – ikke verifisert i NO
   },
   kebony: {
     id: 'kebony',
     label: 'Kebony',
     hex: 0x5a3d29,
     note: 'Premium, formstabilt og vedlikeholdsfritt.',
-    prisFaktor: 2.6,
+    prisFaktor: 3.8, // Kebony 28×120 ≈ 75–89 kr/m (godpris/FINN, nov. 2026)
   },
 }
 

@@ -17,7 +17,7 @@ export const TRINN_NAVN: Record<TrinnId, string> = {
   fundament: 'Fundament og stolpefester',
   bjelkelag: 'Bjelkelag og rammer',
   dekke: 'Gulv og dekke',
-  reisverk: 'Reisverk – stolper, stendere og dragere',
+  reisverk: 'Reisverk – bærende konstruksjon',
   tak: 'Takkonstruksjon og taktekking',
   kledning: 'Kledning, dører og detaljer',
 }

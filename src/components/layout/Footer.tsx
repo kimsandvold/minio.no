@@ -244,6 +244,7 @@ export default function Footer() {
           <h4>Bygg selv</h4>
           <FooterNav>
             <FooterLink to="/designverktoy">Designverktøy i 3D</FooterLink>
+            <FooterLink to="/ferdige-design">Ferdige byggeplaner</FooterLink>
             <FooterLink to="/planleggere">Planleggere</FooterLink>
             <FooterLink to="/byggeguider">Byggeguider</FooterLink>
             <FooterLink to="/produkter">Produkter</FooterLink>

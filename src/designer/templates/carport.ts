@@ -63,6 +63,16 @@ const OH_RAFT = 300 // takutstikk ved raft (horisontalt fra drager-ytterliv)
 const OH_GAVL = 300 // takutstikk ved gavl (fra stolpe-ytterliv til ytterliv endesperre)
 const CC_MAKS = 600
 const T = 48 // tykkelse sperre/lag
+/**
+ * «Solid» minimumsdimensjoner (mm): stolpe b×b, limtredrager bredde, sperrer h.
+ * Takstolene er vanlige C24-takstoler, 48 mm tykke c/c ≤ 600 (norsk standard),
+ * men med høyere gurter på lange spenn – se gurtMin.
+ */
+const SOLID = { stolpe: 148, limtreB: 115, sperre: 148 } as const
+/** Minste gurthøyde i takstolene etter spenn: ≤ 4,5 m 48×148, ≤ 5,5 m 48×198, lengre 223. */
+const gurtMin = (spennMm: number) => (spennMm > 5500 ? 223 : spennMm > 4500 ? 198 : 148)
+/** Lange spenn (> 5,5 m): gurtene dobles – 2 × 48 (≈ 98 mm tykke) – for et solid tak. */
+const gurtLag = (spennMm: number) => (spennMm > 5500 ? 2 : 1)
 const FT = 50 // overkant fundament over terreng
 const PB = 90 // underkant stolpe (stolpesko-klaring 40 mm)
 const VEGGBJELKE_H = 198 // veggbjelke mot hus
@@ -250,7 +260,13 @@ function lagModell(c: CarportConfig): CarportModell {
   const gTak = flater.filter((f) => f.type === 'egen').reduce((s, f) => s + f.qk, 0)
 
   // ── Stolpelinjer langs lengden (z) ──
-  const minStolpe = c.stolpeDim === '148x148' ? 148 : c.stolpeDim === '98x98' ? 98 : 0
+  // «Solid» (standard): praktiske minimumsdimensjoner for en DIY-carport etter
+  // norsk byggeskikk (jf. SINTEF Byggforsk 517.751 – stolper, dragere og
+  // takstoler som tåler snø, vind og slitasje med god margin, og som ser
+  // proporsjonert ut). Eurokode-beregningen går opp herfra der lasten krever
+  // det. «Beregnet minimum» (98x98) gir slankeste dimensjon som holder.
+  const solid = c.stolpeDim !== '98x98'
+  const minStolpe = solid ? SOLID.stolpe : 98
 
   // ── Takbærere og rader ──
   let rader: Rad[] = []
@@ -280,7 +296,7 @@ function lagModell(c: CarportConfig): CarportModell {
       const S = W - sb + bd
       // Takstoler: prøv c/c 600 → 450 → 400 til fagverket holder.
       for (const cc of [0.6, 0.45, 0.4]) {
-        takstol = dimensjonerTakstol({ type: 'fink', spennMm: S, vinkelGrader: vinkel, utstikkMm: OH_RAFT, ccM: cc, flatelaster: flater, tjenesteklasse: tk, opplegglengdeMm: bd })
+        takstol = dimensjonerTakstol({ type: 'fink', spennMm: S, vinkelGrader: vinkel, utstikkMm: OH_RAFT, ccM: cc, flatelaster: flater, tjenesteklasse: tk, opplegglengdeMm: bd, minOvergurtH: solid ? gurtMin(S) : 0, minUndergurtH: solid ? gurtMin(S) : 0 })
         ccFaktisk = cc
         if (takstol.ok) break
       }
@@ -307,7 +323,7 @@ function lagModell(c: CarportConfig): CarportModell {
         }
         const lengsteSpenn = n.vegg ? (xVegg - T / 2 - xs[0]) / nr : (xs[1] - xs[0])
         sperreGeo = sperreGeometri({ vinkelGrader: vinkel, sperreHoydeMm: 198, svillBreddeMm: bd, utstikkMm: OH_RAFT, topp: { type: 'vegg', lopMm: lengsteSpenn + bd, svillBreddeMm: bd, utstikkMm: 0 } })
-        sperre = dimensjonerSperre({ spennHorisontalM: lengsteSpenn / 1000, vinkelGrader: vinkel, ccM: CC_MAKS / 1000, tekke: n.tekke, sk: skEff, tjenesteklasse: tk, opplegglengdeMm: Math.min(bd, sperreGeo.fuglemunn.seteMm) })
+        sperre = dimensjonerSperre({ spennHorisontalM: lengsteSpenn / 1000, vinkelGrader: vinkel, ccM: CC_MAKS / 1000, tekke: n.tekke, sk: skEff, tjenesteklasse: tk, opplegglengdeMm: Math.min(bd, sperreGeo.fuglemunn.seteMm), kandidater: solid ? BJELKER_C24.filter((t) => t.h >= SOLID.sperre) : undefined })
         rader = xs.map((x, i) => ({ x, topp: 0, navn: i === 0 ? 'Stolpe lav side' : !n.vegg && i === xs.length - 1 ? 'Stolpe høy side' : 'Midtstolpe', rolle: i === 0 ? 'lav' : !n.vegg && i === xs.length - 1 ? 'hoy' : 'midt' }))
         if (sperre.ok || nr === forsok[forsok.length - 1] || nr >= maksRader) break
       }
@@ -339,7 +355,11 @@ function lagModell(c: CarportConfig): CarportModell {
       const stolpeKand = STOLPER.filter((t) => t.b >= Math.max(98, minStolpe)).sort((a, b) => a.b * a.h - b.b * b.h)
       for (const sp of stolpeKand) {
         const dIn = { spennM: Pm / 1000, lastbreddeM: lastbredde, flatelaster: flater, sidestottet: true, tjenesteklasse: tk, opplegglengdeMm: sp.b }
-        let d = dimensjonerDrager({ ...dIn, kandidater: dragerKandC24.filter((t) => t.b * t.antall <= sp.b + 2) })
+        // Solid: limtredrager (GL30c, minst 115 mm bred) – ett helt stykke uten
+        // lagskjøter, beregnet etter NS-EN 1995. Ellers C24 først, limtre ved behov.
+        let d = solid
+          ? dimensjonerDrager({ ...dIn, kandidater: LIMTRE_GL30C.filter((t) => t.b >= SOLID.limtreB && t.b <= sp.b + 2) })
+          : dimensjonerDrager({ ...dIn, kandidater: dragerKandC24.filter((t) => t.b * t.antall <= sp.b + 2) })
         if (!d.ok) d = dimensjonerDrager({ ...dIn, kandidater: LIMTRE_GL30C.filter((t) => t.b <= sp.b + 2) })
         if (!d.ok) continue
         const hoydeMaks = (h + (n.type === 'saltak' ? 0 : (W - sb) * tan)) / 1000
@@ -366,8 +386,10 @@ function lagModell(c: CarportConfig): CarportModell {
     if (!valgt) {
       const np = ns0 + 2
       const Pm = (L - 148) / np
-      const d = dimensjonerDrager({ spennM: Pm / 1000, lastbreddeM: lastbredde, flatelaster: flater, sidestottet: true, tjenesteklasse: tk, opplegglengdeMm: 148, kandidater: [...dragerKandC24, ...LIMTRE_GL30C].filter((t) => t.b * t.antall <= 150) })
-      const s = dimensjonerStolpe({ lengdeM: h / 1000, belastningsarealM2: (Pm / 1000) * lastbredde, flatelaster: flater, tjenesteklasse: 3, kandidater: STOLPER.filter((t) => t.b >= 140) })
+      // Ingen kombinasjon holder for vind/snø: behold den solide utførelsen (ikke
+      // fall tilbake til slankere virke) og be om RIB-kontroll.
+      const d = dimensjonerDrager({ spennM: Pm / 1000, lastbreddeM: lastbredde, flatelaster: flater, sidestottet: true, tjenesteklasse: tk, opplegglengdeMm: 148, kandidater: (solid ? LIMTRE_GL30C.filter((t) => t.b >= SOLID.limtreB) : [...dragerKandC24, ...LIMTRE_GL30C]).filter((t) => t.b * t.antall <= 150) })
+      const s = dimensjonerStolpe({ lengdeM: h / 1000, belastningsarealM2: (Pm / 1000) * lastbredde, flatelaster: flater, tjenesteklasse: 3, kandidater: STOLPER.filter((t) => t.b >= Math.max(140, minStolpe)) })
       valgt = { d, s, np, v: vindStolpeKontroll(s.valgt, h, 0, 0, 0, 600, '') }
       meldinger.push('Stolpe/drager holder ikke med standarddimensjoner (snø- og vindlast) – øk antall stolper, kle en vegg som vindavstivning eller få konstruksjonen prosjektert av RIB.')
     }
@@ -654,23 +676,33 @@ function lagModell(c: CarportConfig): CarportModell {
     mk('Takstol – stav ytre', Q2, T2, [{ a: -1, b: 0, c: -T2[0] }])
     const ugPoly = rekt(xO, yLavTopp, xO + S, yU)
     const ugLengde = R(S)
-    const kvT = `C24 (takstol)`
+    // Gurtene kan være doble (2 × 48 spikret sammen) på lange spenn; stavene er
+    // enkle 48 mm, sentrert, med plater på begge sider.
+    const lagG = solid ? gurtLag(S) : 1
+    const TG = T * lagG
+    const lagTekst = lagG > 1 ? ` ${lagG} lag 48 mm spikres/limes sammen (c/c 300, forskjøvet).` : ''
+    // Doble gurter vises tydelig i tegningsforklaring og kappliste.
+    const kvT = lagG > 1 ? `C24 (${lagG} lag)` : 'C24 (takstol)'
     sperreZ.forEach((z, i) => {
       const z0 = z - T / 2
       const ex: V3 = [0, 0.35, 0]
-      leggTil({ pid: `ts-${i}-ov`, part: 'spaer', navn: 'Takstol – overgurt', profil: pr(48, ho), ...iXY(venstre, z0, T), flate: 'tre', explode: ex, kapp: { kvalitet: kvT, lengdeMm: lenO, prisId: `bjelke-48x${ho}`, kategori: 'konstruksjon', endeA: { vinkel: Math.round(vinkel * 10) / 10, type: 'gjaering', merknad: 'loddkutt raft' }, endeB: { vinkel: Math.round(vinkel * 10) / 10, type: 'gjaering', merknad: 'loddkutt møne' }, merknad: `Sete på undergurt ${Math.round(s)} mm, hæl ${Math.round(geo.fuglemunn.haelMm)} mm loddrett` } })
-      leggTil({ pid: `ts-${i}-oh`, part: 'spaer', navn: 'Takstol – overgurt', profil: pr(48, ho), ...iXY(hoyre, z0, T), flate: 'tre', explode: ex, kapp: { kvalitet: kvT, lengdeMm: lenO, prisId: `bjelke-48x${ho}`, kategori: 'konstruksjon', endeA: { vinkel: Math.round(vinkel * 10) / 10, type: 'gjaering', merknad: 'loddkutt raft' }, endeB: { vinkel: Math.round(vinkel * 10) / 10, type: 'gjaering', merknad: 'loddkutt møne' }, merknad: `Sete på undergurt ${Math.round(s)} mm, hæl ${Math.round(geo.fuglemunn.haelMm)} mm loddrett` } })
-      leggTil({ pid: `ts-${i}-ug`, part: 'spaer', navn: 'Takstol – undergurt', profil: pr(48, hu), ...iXY(ugPoly, z0, T), flate: 'tre', darken: 0.95, explode: ex, kapp: { kvalitet: kvT, lengdeMm: ugLengde, prisId: `bjelke-48x${hu}`, kategori: 'konstruksjon', merknad: 'Rett kapp' } })
+      for (let l = 0; l < lagG; l++) {
+        const zl = z - TG / 2 + l * T
+        const sfx = lagG > 1 ? `-${l}` : ''
+        leggTil({ pid: `ts-${i}-ov${sfx}`, part: 'spaer', navn: 'Takstol – overgurt', profil: pr(48, ho), ...iXY(venstre, zl, T), flate: 'tre', explode: ex, kapp: { kvalitet: kvT, lengdeMm: lenO, prisId: `bjelke-48x${ho}`, kategori: 'konstruksjon', endeA: { vinkel: Math.round(vinkel * 10) / 10, type: 'gjaering', merknad: 'loddkutt raft' }, endeB: { vinkel: Math.round(vinkel * 10) / 10, type: 'gjaering', merknad: 'loddkutt møne' }, merknad: `Sete på undergurt ${Math.round(s)} mm, hæl ${Math.round(geo.fuglemunn.haelMm)} mm loddrett.${lagTekst}` } })
+        leggTil({ pid: `ts-${i}-oh${sfx}`, part: 'spaer', navn: 'Takstol – overgurt', profil: pr(48, ho), ...iXY(hoyre, zl, T), flate: 'tre', explode: ex, kapp: { kvalitet: kvT, lengdeMm: lenO, prisId: `bjelke-48x${ho}`, kategori: 'konstruksjon', endeA: { vinkel: Math.round(vinkel * 10) / 10, type: 'gjaering', merknad: 'loddkutt raft' }, endeB: { vinkel: Math.round(vinkel * 10) / 10, type: 'gjaering', merknad: 'loddkutt møne' }, merknad: `Sete på undergurt ${Math.round(s)} mm, hæl ${Math.round(geo.fuglemunn.haelMm)} mm loddrett.${lagTekst}` } })
+        leggTil({ pid: `ts-${i}-ug${sfx}`, part: 'spaer', navn: 'Takstol – undergurt', profil: pr(48, hu), ...iXY(ugPoly, zl, T), flate: 'tre', darken: 0.95, explode: ex, kapp: { kvalitet: kvT, lengdeMm: ugLengde, prisId: `bjelke-48x${hu}`, kategori: 'konstruksjon', merknad: `Rett kapp.${lagTekst}` } })
+      }
       stavDef.forEach((sd, k) => {
         if (sd.poly.length < 3) return
         const [va, vb] = kappVinkler(sd.poly, sd.dir)
-        leggTil({ pid: `ts-${i}-s${k}`, part: 'spaer', navn: sd.navn, profil: pr(48, hs), ...iXY(sd.poly, z0, T), flate: 'tre', darken: 0.92, explode: ex, kapp: { kvalitet: kvT, lengdeMm: kappLengde(sd.poly, sd.dir), prisId: `bjelke-48x${hs}`, kategori: 'konstruksjon', endeA: { vinkel: va, type: 'gjaering' }, endeB: { vinkel: vb, type: 'gjaering' }, merknad: 'Kapp etter mal fra første takstol' } })
+        leggTil({ pid: `ts-${i}-s${k}`, part: 'spaer', navn: sd.navn, profil: pr(48, hs), ...iXY(sd.poly, z0, T), flate: 'tre', darken: 0.92, explode: ex, kapp: { kvalitet: 'C24 (takstol)', lengdeMm: kappLengde(sd.poly, sd.dir), prisId: `bjelke-48x${hs}`, kategori: 'konstruksjon', endeA: { vinkel: va, type: 'gjaering' }, endeB: { vinkel: vb, type: 'gjaering' }, merknad: 'Kapp etter mal fra første takstol' } })
       })
       // Spikerplater (begge sider) i knutepunktene.
       const plater: P2[] = [[xO + 60, yU - hu / 2 + 20], [xO + S - 60, yU - hu / 2 + 20], [A[0], A[1] + 40], Q1, Q2, T1, T2]
       plater.forEach(([px, py], k) => {
         for (const side of [-1, 1]) {
-          const zz = side < 0 ? z0 - 1 : z0 + T
+          const zz = side < 0 ? z - TG / 2 - 1 : z + TG / 2
           leggTil({ pid: `ts-${i}-pl${k}${side}`, part: 'beslag', navn: 'Spikerplate', profil: '100 × 200 mm', ...iXY(rekt(px - 60, py - 60, px + 60, py + 60), zz, 1), flate: 'metall', explode: [0, 0.35, side * 0.05] })
         }
       })
@@ -1243,7 +1275,7 @@ function fasade(c: CarportConfig, vis: 'front' | 'venstre' | 'hoyre' | 'bak', id
     const r = vis === 'venstre' ? m.rader[0] : m.rader[m.rader.length - 1]
     maal.push({ x1: 0, y1: cmY(r.topp - m.tvDrager.h), x2: 0, y2: H, label: `${Math.round((r.topp - m.tvDrager.h) / 10)} cm`, offset: -26 })
   }
-  return { id, navn, type: 'fasade', bredde: B, hoyde: H, former, maal, tekster: n.type !== 'flatt' && (vis === 'front' || vis === 'bak') ? [{ x: B / 2, y: cmY(m.hoyder.mone) - 4, tekst: `${n.vinkel}°` }] : undefined }
+  return { id, navn, type: 'fasade', bredde: B, hoyde: H, former, maal, tekster: n.type !== 'flatt' && (vis === 'front' || vis === 'bak') ? [{ x: B / 2, y: cmY(m.hoyder.mone) - 22, tekst: `${n.vinkel}°` }] : undefined }
 }
 
 function tilFormerCm(deler: Prisme[], vis: 'front' | 'bak' | 'venstre' | 'hoyre' | 'plan', origo: P2, topp: number, tynn?: (p: Prisme) => boolean, stiplet?: (p: Prisme) => boolean): Form2D[] {
@@ -1286,7 +1318,7 @@ function plan(c: CarportConfig): Riss2D {
     hoyde: H,
     former,
     maal,
-    tekster: [{ x: B / 2, y: 8, tekst: `${n.type === 'saltak' ? 'Takstoler' : 'Sperrer'} c/c ≤ ${Math.round(m.ccFaktisk * 1000)} mm` }],
+    tekster: [{ x: B / 2, y: -28, tekst: `${n.type === 'saltak' ? 'Takstoler' : 'Sperrer'} c/c ≤ ${Math.round(m.ccFaktisk * 1000)} mm` }],
   }
 }
 
@@ -1316,7 +1348,7 @@ function snitt(c: CarportConfig): Riss2D {
     const xs = [...m.rader.map((r) => r.x), ...(n.vegg ? [n.W / 2] : [])]
     for (let i = 0; i < xs.length - 1; i++) maal.push({ x1: cmX(xs[i]), y1: H, x2: cmX(xs[i + 1]), y2: H, label: `${Math.round((xs[i + 1] - xs[i]) / 10)}`, offset: 50 })
   }
-  return { id: 'snitt', navn: 'Snitt A–A (ved stolpelinje)', type: 'snitt', bredde: B, hoyde: H, former, maal, tekster: n.type !== 'flatt' ? [{ x: B / 2, y: cmY(m.hoyder.mone) + 8, tekst: `${n.vinkel}°` }] : undefined }
+  return { id: 'snitt', navn: 'Snitt A–A (ved stolpelinje)', type: 'snitt', bredde: B, hoyde: H, former, maal, tekster: n.type !== 'flatt' ? [{ x: B / 2, y: cmY(m.hoyder.mone) - 22, tekst: `${n.vinkel}°` }] : undefined }
 }
 
 function tegning2D(c: CarportConfig): Tegning2D {
@@ -1510,12 +1542,6 @@ export const carport: ProductTemplate<CarportConfig> & {
     treslag: 'impregnert',
     farge: 'ubehandlet',
   },
-  presets: [
-    { id: 'enkel', navn: 'Enkel carport', beskrivelse: 'Én bil · pulttak 8° · stål', config: { montering: 'frittstående', bredde: 330, lengde: 540, hoyde: 220, taktype: 'pulttak', takvinkel: 8, taktekke: 'stålplater', stolpeDim: 'auto', veggtype: 'ingen' } },
-    { id: 'dobbel', navn: 'Dobbel carport', beskrivelse: 'To biler · saltak 22° · takstoler', config: { montering: 'frittstående', bredde: 600, lengde: 600, hoyde: 230, taktype: 'saltak', takvinkel: 22, taktekke: 'stålplater', stolpeDim: 'auto', veggtype: 'ingen' } },
-    { id: 'veggmontert', navn: 'Veggmontert', beskrivelse: 'Inntil huset · pulttak 6° · papp', config: { montering: 'veggmontert', bredde: 330, lengde: 540, hoyde: 225, taktype: 'pulttak', takvinkel: 6, taktekke: 'takpapp', stolpeDim: 'auto', veggtype: 'ingen' } },
-    { id: 'stor-saltak', navn: 'Carport med bod-vegg', beskrivelse: 'Saltak 27° · shingel · kledd bakvegg', config: { montering: 'frittstående', bredde: 620, lengde: 720, hoyde: 230, taktype: 'saltak', takvinkel: 27, taktekke: 'shingel', stolpeDim: '148x148', veggtype: 'panel', veggSider: 'bak' } },
-  ],
   dimensjoner: [
     { key: 'bredde', label: 'Bredde (utvendig stolper)', min: 240, max: 800, step: 10, axis: 'x' },
     { key: 'hoyde', label: 'Fri høyde (u.k. drager)', min: 200, max: 300, step: 5, axis: 'y' },
@@ -1558,9 +1584,8 @@ export const carport: ProductTemplate<CarportConfig> & {
       key: 'stolpeDim',
       label: 'Stolper',
       choices: [
-        { id: 'auto', label: 'Beregnet', note: 'Minste dimensjon som holder.' },
-        { id: '98x98', label: 'Minst 98 × 98' },
-        { id: '148x148', label: '148 × 148', note: 'Kraftigere uttrykk.' },
+        { id: 'auto', label: 'Solid (anbefalt)', note: 'Stolper ≥ 148 × 148, limtredrager GL30c, takstolgurter 48 × 148/198 – større der lasten krever (NS-EN 1995).' },
+        { id: '98x98', label: 'Beregnet minimum', note: 'Slankeste dimensjoner som holder etter Eurokode 5.' },
       ],
     },
     {

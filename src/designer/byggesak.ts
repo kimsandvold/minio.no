@@ -22,7 +22,7 @@
  *   tilbygg ≤ 50 m² og frittliggende uthus/garasje ≤ 70 m² (ikke beboelse).
  * - TEK17 § 11-6: avstand < 8 m til annen bygning → krav om brannskille
  *   (forenklinger finnes for små bygg – sjekk veiledningen).
- * - TEK17 § 12-17 rekkverk: kreves ved nivåforskjell > 0,5 m. Høyde min.
+ * - TEK17 § 12-15 rekkverk: kreves ved nivåforskjell > 0,5 m. Høyde min.
  *   1,0 m (terrasse/balkong), åpninger maks 100 mm, ikke klatrevennlig.
  * - TEK17 § 12-16 trapp: veiledende stigning ≤ 180 mm, inntrinn ≥ 250 mm.
  */
@@ -91,12 +91,12 @@ export const SJEKK_MED_KOMMUNEN =
 const m = (v: number) => `${fmt(v, 1)} m`
 const m2 = (v: number) => `${fmt(v, 1)} m²`
 
-/** Rekkverkskrav etter TEK17 § 12-17 (veiledende). */
+/** Rekkverkskrav etter TEK17 § 12-15 (veiledende). */
 export function rekkverkKrav(fallhoydeM: number, rekkverkHoydeM = 0): RekkverkKrav {
   const paakrevd = fallhoydeM > 0.5
   const tekst: string[] = []
   if (paakrevd) {
-    tekst.push(`Fallhøyde ${m(fallhoydeM)} > 0,5 m: rekkverk kreves (TEK17 § 12-17).`)
+    tekst.push(`Fallhøyde ${m(fallhoydeM)} > 0,5 m: rekkverk kreves (TEK17 § 12-15).`)
     tekst.push('Rekkverk min. 1,0 m høyt målt fra gangflaten, åpninger maks 100 mm, og uten horisontale deler som gjør det lett å klatre (barnesikkert).')
     tekst.push(`Rekkverket skal tåle horisontal last ${fmt(REKKVERK_LAST_KAT_A, 1)} kN/m i håndlisthøyde (NS-EN 1991-1-1, kat. A – øvre verdi) – fest stolpene i bjelkelaget med bolter, ikke bare skruer i endeved.`)
     if (rekkverkHoydeM > 0 && rekkverkHoydeM < 1.0) tekst.push(`Valgt rekkverkshøyde ${m(rekkverkHoydeM)} er LAVERE enn 1,0 m – øk høyden.`)

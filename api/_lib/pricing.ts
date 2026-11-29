@@ -24,7 +24,8 @@ const DEFAULT_PRIS: Record<Vare, number> = { plan: 299, soknad: 990, cnc: 399, b
 // kunden ser i designverktøyet. Nye templater uten oppføring her arver
 // DEFAULT_PRIS.plan (299 kr).
 const PRISER: Record<string, Partial<Record<Vare, number>>> = {
-  plantekasse: { plan: 199 },
+  // Enkel kasse er gratis (låses opp i klienten); avanserte varianter koster.
+  plantekasse: { plan: 149 },
   pergola: { plan: 249 },
   terrasse: { plan: 349 },
   utekjokken: { plan: 349 },
@@ -35,6 +36,7 @@ const PRISER: Record<string, Partial<Record<Vare, number>>> = {
   vedskjul: { plan: 349 },
   postkassestativer: { plan: 249 },
   utedo: { plan: 349 },
+  drivhus: { plan: 349 },
 }
 
 /**
@@ -56,4 +58,43 @@ export function normaliserVare(v: unknown): Vare {
 
 export function prisFor(templateId: string, vare: Vare): number {
   return PRISER[templateId]?.[vare] ?? DEFAULT_PRIS[vare]
+}
+
+/** Stabil, nøkkelsortert serialisering – for å sammenligne config-objekter. */
+function stabil(v: unknown): string {
+  if (v === null || typeof v !== 'object') return JSON.stringify(v ?? null)
+  if (Array.isArray(v)) return `[${v.map(stabil).join(',')}]`
+  const o = v as Record<string, unknown>
+  return `{${Object.keys(o).sort().filter((k) => o[k] !== undefined).map((k) => `${JSON.stringify(k)}:${stabil(o[k])}`).join(',')}}`
+}
+
+/** Felter fra et design som avgjør prisen (delmengde av ProsjektDoc). */
+export interface PrisGrunnlag {
+  templateId: string
+  ferdigDesignId?: string
+  config?: Record<string, unknown>
+  overrides?: Record<string, unknown>
+}
+
+/**
+ * Autoritativ pris for et lagret design. Er designet kjøpt fra butikken
+ * (ferdigDesignId) og fortsatt IDENTISK med det publiserte ferdigdesignet,
+ * gjelder ferdigdesignets egen pris for byggeplanen. Har kunden tilpasset det,
+ * er det et vanlig design og prises etter modellen – ellers kunne man kjøpt et
+ * billig ferdigdesign og endret det til et dyrt.
+ *
+ * Brukes av alle betalingsveier (Vipps, Stripe, manuell bestilling).
+ */
+export async function prisForProsjekt(
+  p: PrisGrunnlag,
+  vare: Vare,
+  hentFerdig: (id: string) => Promise<{ pris?: number; publisert?: boolean; templateId?: string; config?: Record<string, unknown>; overrides?: Record<string, unknown> } | null>,
+): Promise<number> {
+  const standard = prisFor(p.templateId, vare)
+  if (vare !== 'plan' || !p.ferdigDesignId) return standard
+  const f = await hentFerdig(p.ferdigDesignId).catch(() => null)
+  if (!f || !f.publisert || f.templateId !== p.templateId || typeof f.pris !== 'number' || f.pris < 1) return standard
+  const likConfig = stabil(f.config ?? {}) === stabil(p.config ?? {})
+  const likeOverrides = stabil(f.overrides ?? {}) === stabil(p.overrides ?? {})
+  return likConfig && likeOverrides ? Math.round(f.pris) : standard
 }

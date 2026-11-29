@@ -1,0 +1,93 @@
+import styled from 'styled-components'
+import { Link } from 'react-router-dom'
+import Icon from '../../shared/Icon'
+import type { FerdigDesign } from '../../../types/ferdigDesign'
+import { MODELLNAVN, kr } from './ferdigDesignTekst'
+
+/** Kort for ett ferdigdesign – brukt i butikken og på /designverktoy. */
+export default function FerdigDesignKort({ f }: { f: FerdigDesign }) {
+  return (
+    <Kort to={`/ferdige-design/${f.id}`}>
+      <Bilde>
+        {f.bilde ? <img src={f.bilde} alt={`${f.navn} – ferdig design`} loading="lazy" /> : <Icon name="faCube" />}
+        <Modell>{MODELLNAVN[f.templateId] ?? f.templateId}</Modell>
+      </Bilde>
+      <Tekst>
+        <Navn>{f.navn}</Navn>
+        {f.kortBeskrivelse && <p>{f.kortBeskrivelse}</p>}
+        <Bunn>
+          {f.maalTekst && <span>{f.maalTekst}</span>}
+          <b><small>Byggeplan (PDF)</small>{kr(f.pris)}</b>
+        </Bunn>
+      </Tekst>
+    </Kort>
+  )
+}
+
+const Kort = styled(Link)`
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border-radius: 24px;
+  background: ${({ theme }) => theme.colors.surface};
+  color: ${({ theme }) => theme.colors.ink};
+  text-decoration: none;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 28px -10px rgba(16, 24, 40, 0.14);
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.35s;
+  &:hover { transform: translateY(-4px); box-shadow: 0 2px 6px rgba(16, 24, 40, 0.05), 0 24px 50px -16px rgba(16, 24, 40, 0.24); }
+  &:hover img { transform: scale(1.04); }
+`
+
+const Bilde = styled.div`
+  position: relative;
+  aspect-ratio: 4 / 3;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(80% 75% at 50% 42%, #ffffff 0%, #eef0f3 100%);
+  color: #9ca3af;
+  font-size: 2rem;
+  overflow: hidden;
+  img { width: 100%; height: 100%; object-fit: contain; transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+`
+
+const Modell = styled.span`
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(10px);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #3a3f47;
+`
+
+const Tekst = styled.div`
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1.1rem 1.25rem 1.25rem;
+  p { margin: 0; font-size: 0.9rem; line-height: 1.5; color: ${({ theme }) => theme.colors.inkMuted}; }
+`
+
+const Navn = styled.h3`
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+`
+
+const Bunn = styled.div`
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: auto;
+  padding-top: 0.75rem;
+  span { font-size: 0.82rem; color: ${({ theme }) => theme.colors.inkSubtle}; font-variant-numeric: tabular-nums; }
+  b { display: flex; flex-direction: column; align-items: flex-end; font-size: 1.05rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  small { font-size: 0.72rem; font-weight: 500; color: ${({ theme }) => theme.colors.inkSubtle}; }
+`

@@ -57,6 +57,8 @@ export interface DesignerProsjekt {
   config: Record<string, number | string | boolean>
   /** Per-del materialoverstyringer (paint bucket). */
   overrides?: Record<string, { treslag: string; farge: string }>
+  /** Kopi av et ferdigdesign fra butikken (ferdigeDesign/{id}). */
+  ferdigDesignId?: string
   /**
    * Bakoverkompatibelt totalflagg: sant når kunden har betalt for noe.
    * Ny, granulær tilgang ligger i `kjopt`. Beholdes for eldre design og

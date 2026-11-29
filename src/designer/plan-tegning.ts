@@ -9,7 +9,7 @@
  * Linjevekter (mm på arket) følger vanlig norsk tegnepraksis:
  *   snitt 0,50 · synlig kontur 0,30 · tynn/detalj 0,15 · målsetting 0,13
  */
-import type { Flate, Stil } from './plan-flate'
+import { PT_MM, type Flate, type Stil } from './plan-flate'
 import type { Fyll, Riss2DPlan } from './plan-typer'
 import type { Form2D, Riss2D } from './types'
 
@@ -86,7 +86,7 @@ export const FARGE = {
   hjelp: '#8a96a3',
   tone: '#f4efe4',
   betong: '#e4e4e2',
-  aksent: '#3d4ba8',
+  aksent: '#b5481c',
   gra: '#6b6f76',
 }
 
@@ -427,6 +427,12 @@ export function tegnTegning(f: Flate, tg: Tegning, ramme: { x: number; y: number
   // 8) Frie tekster.
   for (const e of tg.el) {
     if (e.t !== 'tekst') continue
+    // Hvit utsparing bak teksten, så den er lesbar oppå streker og skravur.
+    const str = e.str ?? 7
+    const tw = f.maal(e.tekst, str, e.vekt)
+    const th = str * PT_MM
+    const jx = e.juster === 'left' ? 0 : e.juster === 'right' ? -tw : -tw / 2
+    f.rekt(X(e.x) + jx - 0.6, Y(e.y) - th * 0.6, tw + 1.2, th * 1.2, { strek: null, fyll: '#ffffff' })
     f.tekst(e.tekst, X(e.x), Y(e.y), { str: e.str ?? 7, juster: e.juster ?? 'center', kursiv: e.kursiv, vekt: e.vekt, farge: e.farge ?? FARGE.maal, grunnlinje: 'middle' })
   }
 

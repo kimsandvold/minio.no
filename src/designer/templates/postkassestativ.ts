@@ -1149,13 +1149,6 @@ export const postkassestativ: ProductTemplate<PostkassestativConfig> & {
     treslag: 'impregnert',
     farge: 'morkegra',
   },
-  presets: [
-    { id: 'enkel', navn: 'Enkelt, 2 kasser', beskrivelse: 'Pulttak, uten bunnskap', config: { bredde: 100, dybde: 55, hoyde: 190, kasser: 2, innkast: 110, taktype: 'pulttak', takvinkel: 12, takutstikk: 12, takretning: 'bak', bunnskap: false, kledningsbord: '19x98', farge: 'morkegra' } },
-    { id: 'pulttak-160', navn: 'Pulttak 160 cm', beskrivelse: 'Moderne, 3 kasser + bunnskap', config: { bredde: 160, dybde: 60, hoyde: 200, kasser: 3, innkast: 110, taktype: 'pulttak', takvinkel: 15, takutstikk: 15, takretning: 'bak', bunnskap: true, kledningsbord: 'lekt', farge: 'sort' } },
-    { id: 'saltak-180', navn: 'Saltak 180 cm', beskrivelse: 'Gavl mot veien, 4 kasser', config: { bredde: 180, dybde: 70, hoyde: 200, kasser: 4, innkast: 105, taktype: 'saltak', moneretning: 'dybde', takvinkel: 30, takutstikk: 15, bunnskap: true, kledningsbord: '19x98', treslag: 'gran', farge: 'hvit' } },
-    { id: 'valmtak-220', navn: 'Valmtak 220 cm', beskrivelse: 'Fellesstativ, 5 kasser', config: { bredde: 220, dybde: 80, hoyde: 205, kasser: 5, innkast: 110, taktype: 'valmtak', takvinkel: 22.5, takutstikk: 20, bunnskap: true, kledningsbord: '19x148', treslag: 'impregnert', farge: 'lysgra' } },
-    { id: 'sameie', navn: 'Sameie, 10 kasser', beskrivelse: 'To rader, saltak', config: { bredde: 260, dybde: 70, hoyde: 215, kasser: 10, innkast: 95, taktype: 'saltak', moneretning: 'bredde', takvinkel: 22.5, takutstikk: 15, bunnskap: false, kledningsbord: '19x148', farge: 'morkegra' } },
-  ],
   dimensjoner: [
     { key: 'bredde', label: 'Bredde', min: 70, max: 330, step: 5, axis: 'x' },
     { key: 'dybde', label: 'Dybde', min: 45, max: 100, step: 5, axis: 'z' },

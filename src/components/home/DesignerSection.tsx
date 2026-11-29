@@ -19,6 +19,7 @@ const MODELLER = [
   { id: 'varmepumpehus', navn: 'Varmepumpehus' },
   { id: 'postkassestativer', navn: 'Postkassestativ' },
   { id: 'utedo', navn: 'Utedo' },
+  { id: 'drivhus', navn: 'Drivhus' },
 ]
 
 // Samsvarer med carport-templatets standardoppsett, som er det bildet viser.
@@ -51,6 +52,9 @@ export default function DesignerSection() {
             <Knapper>
               <Knapp to="/designverktoy" $variant="hvit">
                 <Icon name="faCube" /> Åpne designverktøyet
+              </Knapp>
+              <Knapp to="/ferdige-design" $variant="glass">
+                <Icon name="faFilePdf" /> Ferdige byggeplaner
               </Knapp>
             </Knapper>
           </Reveal>
@@ -111,6 +115,9 @@ const Grid = styled.div`
 
 const Knapper = styled.div`
   margin-top: 2.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
 `
 
 const Vindu = styled.div`

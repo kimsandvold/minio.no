@@ -57,6 +57,12 @@ const designerBlocks = [
     <priority>0.9</priority>
     <changefreq>weekly</changefreq>
   </url>`,
+  `  <url>
+    <loc>${SITE_URL}/ferdige-design</loc>
+    <lastmod>${fallbackDate}</lastmod>
+    <priority>0.8</priority>
+    <changefreq>weekly</changefreq>
+  </url>`,
   ...templateIds.map(
     (id) => `  <url>
     <loc>${SITE_URL}/designverktoy/${id}</loc>
@@ -76,7 +82,7 @@ sitemap = sitemap.replace(
   ''
 )
 sitemap = sitemap.replace(
-  /[ \t]*<url>\s*<loc>https:\/\/minio\.no\/designverktoy(?:\/[^<]*)?<\/loc>[\s\S]*?<\/url>\n/g,
+  /[ \t]*<url>\s*<loc>https:\/\/minio\.no\/(?:designverktoy|ferdige-design)(?:\/[^<]*)?<\/loc>[\s\S]*?<\/url>\n/g,
   ''
 )
 

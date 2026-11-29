@@ -30,7 +30,7 @@ const DEFAULT_PRIS: Record<Vare | 'bundle', number> = { plan: 299, soknad: 990, 
 // PRISER i api/_lib/pricing.ts. Byggeplan-raden viser `template.fraPris`
 // direkte; dette kartet holder klient-estimatet i tråd med serverprisen.
 const VIPPS_BELOP: Record<string, Partial<Record<Vare, number>>> = {
-  plantekasse: { plan: 199 },
+  plantekasse: { plan: 149 },
   pergola: { plan: 249 },
   terrasse: { plan: 349 },
   utekjokken: { plan: 349 },
@@ -41,6 +41,7 @@ const VIPPS_BELOP: Record<string, Partial<Record<Vare, number>>> = {
   vedskjul: { plan: 349 },
   postkassestativer: { plan: 249 },
   utedo: { plan: 349 },
+  drivhus: { plan: 349 },
 }
 
 export function vippsBelopFor(templateId: string, vare: Vare | 'bundle' = 'plan'): number {
@@ -146,9 +147,11 @@ export interface BestillResultat {
   ok: boolean
   /** Planen var allerede kjøpt – ingen ny forespørsel er laget. */
   alleredeKjopt?: boolean
-  /** Beløpet kunden skal Vippse manuelt. */
+  /** Beløpet som faktureres. */
   belopKr?: number
   message?: string
+  /** Fikk kunden tilgangskoden på e-post (false = admin sender den manuelt). */
+  kundeVarslet?: boolean
 }
 
 /**
@@ -170,12 +173,12 @@ export async function bestillByggeplan(
   },
 ): Promise<BestillResultat> {
   try {
-    const data = await kallApi<{ ok: boolean; alleredeKjopt: boolean; belopKr?: number }>(
+    const data = await kallApi<{ ok: boolean; alleredeKjopt: boolean; belopKr?: number; kundeVarslet?: boolean }>(
       'bestill',
       { prosjektId, ...detaljer },
       '/api/plan',
     )
-    return { ok: true, alleredeKjopt: data.alleredeKjopt, belopKr: data.belopKr }
+    return { ok: true, alleredeKjopt: data.alleredeKjopt, belopKr: data.belopKr, kundeVarslet: data.kundeVarslet }
   } catch (e) {
     return { ok: false, message: e instanceof Error ? e.message : 'Ukjent feil' }
   }

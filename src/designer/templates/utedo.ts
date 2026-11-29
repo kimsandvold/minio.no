@@ -80,26 +80,6 @@ export const utedo: ProductTemplate<UtedoConfig> & PlanUtvidelser<UtedoConfig> =
     treslag: 'impregnert',
     farge: 'morkegra',
   },
-  presets: [
-    {
-      id: 'pulttak-120',
-      navn: 'Pulttak 120 cm',
-      beskrivelse: 'Moderne, tett tømmermannskledning',
-      config: { bredde: 120, dybde: 130, hoyde: 210, taktype: 'pulttak', takretning: 'bak', takvinkel: 12, takutstikk: 20, takpapp: true, kledningsbord: '19x148', dorbredde: 70, treslag: 'impregnert', farge: 'morkegra' },
-    },
-    {
-      id: 'saltak-130',
-      navn: 'Saltak 130 cm',
-      beskrivelse: 'Tradisjonelt, rødt og med gavl mot front',
-      config: { bredde: 130, dybde: 140, hoyde: 200, taktype: 'saltak', moneretning: 'dybde', takvinkel: 35, takutstikk: 20, takpapp: true, kledningsbord: '19x148', dorbredde: 70, treslag: 'gran', farge: 'brun' },
-    },
-    {
-      id: 'valmtak-140',
-      navn: 'Valmtak 140 cm',
-      beskrivelse: 'Lerk med spaltekledning',
-      config: { bredde: 140, dybde: 140, hoyde: 210, taktype: 'valmtak', takvinkel: 27, takutstikk: 20, takpapp: true, kledningsbord: '19x98', dorbredde: 80, treslag: 'lerk', farge: 'ubehandlet' },
-    },
-  ],
   dimensjoner: [
     { key: 'bredde', label: 'Bredde', min: 100, max: 180, step: 5, axis: 'x' },
     { key: 'dybde', label: 'Dybde', min: 110, max: 180, step: 5, axis: 'z' },

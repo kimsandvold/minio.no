@@ -49,6 +49,16 @@ export function tilInn(c: VedskjulConfig) {
     utstyr: { ved: c.visVed !== false },
     config: c,
     lufting: true,
+    // Solid utførelse (vanlig norsk byggeskikk for uthus, NS-EN 1995 som
+    // kontroll): sperrer minst 48×148, overliggere over dørene minst 2×48×148.
+    // Spiler gir nesten ingen skivestivhet, så veggene avstives med vindkryss
+    // av stålbånd. Fundamentet prises presist (betong med bil, riktige rør).
+    minSperreH: 148,
+    minOverliggerH: 148,
+    vindkryss: true,
+    vindkryssBand: true,
+    presisFundament: true,
+    pukkM3: true,
   }
 }
 
@@ -100,32 +110,6 @@ export const vedskjul: ProductTemplate<VedskjulConfig> & PlanUtvidelser<Vedskjul
     farge: 'morkegra',
     visVed: true,
   },
-  presets: [
-    {
-      id: 'pulttak-360',
-      navn: 'Pulttak 360 cm',
-      beskrivelse: 'To vedrom, moderne spiler',
-      config: { bredde: 360, dybde: 150, hoyde: 200, taktype: 'pulttak', takretning: 'bak', takvinkel: 10, takutstikk: 25, takpapp: true, kledningsbord: 'lekt', dorer: '2', treslag: 'impregnert', farge: 'morkegra' },
-    },
-    {
-      id: 'apen-300',
-      navn: 'Åpent vedskjul 300 cm',
-      beskrivelse: 'Åpen front, pulttak bakover',
-      config: { bredde: 300, dybde: 120, hoyde: 190, taktype: 'pulttak', takretning: 'bak', takvinkel: 12, takutstikk: 30, takpapp: true, kledningsbord: '19x98', dorer: '0', treslag: 'impregnert', farge: 'brun' },
-    },
-    {
-      id: 'saltak-300',
-      navn: 'Saltak 300 cm',
-      beskrivelse: 'Klassisk, gavl mot front',
-      config: { bredde: 300, dybde: 200, hoyde: 190, taktype: 'saltak', moneretning: 'dybde', takvinkel: 30, takutstikk: 25, takpapp: true, kledningsbord: '19x98', dorer: '2', treslag: 'gran', farge: 'sort' },
-    },
-    {
-      id: 'valmtak-420',
-      navn: 'Valmtak 420 cm',
-      beskrivelse: 'Tre vedrom i lerk',
-      config: { bredde: 420, dybde: 200, hoyde: 200, taktype: 'valmtak', takvinkel: 22.5, takutstikk: 25, takpapp: true, kledningsbord: 'lekt', dorer: '3', treslag: 'lerk', farge: 'ubehandlet' },
-    },
-  ],
   dimensjoner: [
     { key: 'bredde', label: 'Bredde', min: 120, max: 500, step: 5, axis: 'x' },
     { key: 'dybde', label: 'Dybde', min: 80, max: 300, step: 5, axis: 'z' },

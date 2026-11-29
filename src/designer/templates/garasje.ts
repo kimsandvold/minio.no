@@ -24,7 +24,7 @@ import type { Halvplan, KappInfo, P2, Prisme, V3 } from './felles-3d'
  * Garasje – byggeplan etter norsk praksis (SINTEF Byggforsk 523.xxx/525.xxx,
  * NS-EN 1990/1991/1995 + NA). Uisolert garasje på støpt plate.
  *
- *  - Plate på mark (100 mm, armert) med kantforsterkning og markisolasjon/
+ *  - Plate på mark (120 mm «solid» / 100 mm minimum, armert) med kantforsterkning og markisolasjon/
  *    frostsikring. Impregnert bunnsvill på svillmembran, forankret med
  *    betongskruer.
  *  - Stenderverk c/c ≤ 600 (dimensjon beregnet for aksiallast + vind), dobbel
@@ -54,6 +54,7 @@ export interface GarasjeConfig {
   moneretning: string // saltak
   taktekke: string // 'takpapp' | 'shingel' | 'stålplater'
   takpapp: boolean // utgått (erstattet av taktekke)
+  utforelse: string // 'solid' (standard) | 'minimum' – se SOLID
   treslag: string
   farge: string
   [key: string]: DesignConfig[string]
@@ -68,6 +69,20 @@ const VS_T = 22
 const VS_H = 148
 const STOKK = 5400
 const PORT_BREDDER = [3000, 2700, 2500, 2400]
+/**
+ * «Solid» (standard): minimumsdimensjoner etter vanlig norsk byggeskikk for en
+ * frittstående, uisolert garasje – samme filosofi som carporten. Eurokode 5-
+ * beregningen går opp herfra der snø/vind/spenn krever det. «Beregnet minimum»
+ * gir slankeste dimensjoner som holder etter NS-EN 1995.
+ *  - Plate 120 mm armert (K131) i stedet for 100 mm – tåler punktlast fra bil/jekk.
+ *  - Portbjelke i limtre GL30c, minst 90 × 225, på dobbel oppleggsstender.
+ *  - Stendere 48 × 148 når vegghøyden er over 2,7 m.
+ *  - Takstolgurter etter spenn: ≤ 4,5 m 48×148, ≤ 5,5 m 48×198, lengre 48×223.
+ */
+const SOLID = { plateMm: 120, portbjelkeH: 225, hoyVeggMm: 2700 } as const
+const gurtMin = (spennMm: number) => (spennMm > 5500 ? 223 : spennMm > 4500 ? 198 : 148)
+const erSolid = (c: { utforelse?: unknown }) => c.utforelse !== 'minimum'
+const plateMm = (c: { utforelse?: unknown }) => (erSolid(c) ? SOLID.plateMm : 100)
 const R = rundOppKapp
 const pr = (b: number, h: number) => `${b} × ${h} mm`
 
@@ -264,8 +279,10 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
   let cc = 0.6
   let minVinkel: number | undefined
   const tsType = n.type === 'pulttak' ? 'pult' : 'fink'
+  const solid = erSolid(c)
+  const gMin = solid ? gurtMin(S) : 0
   const ts = (ccM: number, opp = 98, v = vinkel) =>
-    dimensjonerTakstol({ type: tsType, spennMm: S, vinkelGrader: v, utstikkMm: oh, hoyUtstikkMm: n.type === 'pulttak' ? oh : undefined, ccM, flatelaster: v === vinkel ? flater : taklaster({ sk: sk.sk, vinkelGrader: v, tekke: n.tekke }), opplegglengdeMm: opp })
+    dimensjonerTakstol({ type: tsType, spennMm: S, vinkelGrader: v, utstikkMm: oh, hoyUtstikkMm: n.type === 'pulttak' ? oh : undefined, ccM, flatelaster: v === vinkel ? flater : taklaster({ sk: sk.sk, vinkelGrader: v, tekke: n.tekke }), opplegglengdeMm: opp, minOvergurtH: gMin, minUndergurtH: gMin })
   for (const ccM of [0.6, 0.45, 0.4]) {
     takstol = ts(ccM)
     cc = ccM
@@ -320,8 +337,8 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
     if (!funnet) meldinger.push('Bæretakstolen ved valmen må prosjekteres av takstolfabrikk (for stor last for 3 lag 48 mm).')
   }
   // Alle takstoler (og valmens sperrer) får samme gurthøyder, så takflatene ligger i ett plan.
-  let hU = Math.max(takstol!.undergurt.valgt.h, bæretakstol?.undergurt.valgt.h ?? 0)
-  let hO = Math.max(takstol!.overgurt.valgt.h, bæretakstol?.overgurt.valgt.h ?? 0, skifte?.valgt.h ?? 0)
+  let hU = Math.max(takstol!.undergurt.valgt.h, bæretakstol?.undergurt.valgt.h ?? 0, gMin)
+  let hO = Math.max(takstol!.overgurt.valgt.h, bæretakstol?.overgurt.valgt.h ?? 0, skifte?.valgt.h ?? 0, gMin)
   const ensrett = () => {
     const minG = { minOvergurtH: hO, minUndergurtH: hU }
     takstol = dimensjonerTakstol({ type: tsType, spennMm: S, vinkelGrader: vinkel, utstikkMm: oh, hoyUtstikkMm: n.type === 'pulttak' ? oh : undefined, ccM: cc, flatelaster: flater, opplegglengdeMm: 98, ...minG })
@@ -348,7 +365,8 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
   if (portB < 2400) meldinger.push(`Bredden gir bare ${portB} mm portåpning – øk bredden (min. ${n.porter === 2 ? 540 : 300} cm) for standard garasjeport 2400 mm.`)
   let portHEff = n.portH
   let jackAnt = 1
-  for (const tv of STENDERE.filter((t) => t.h >= minDS)) {
+  const minStender = Math.max(minDS, solid && H > SOLID.hoyVeggMm ? 148 : 98)
+  for (const tv of STENDERE.filter((t) => t.h >= minStender)) {
     const st = dimensjonerStender({ hoydeM: lStender / 1000, ccM: cc, lastbreddeM: lastbredde, flatelaster: flater, tjenesteklasse: 2, losholtM: 0.6, kandidater: [tv] })
     const NGk = st.kontroll.laster.find((l) => l.type === 'egen')?.verdi ?? 0
     const NSk = st.kontroll.laster.filter((l) => l.type === 'sno').reduce((s, l) => s + l.verdi, 0)
@@ -364,13 +382,17 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
       sidestottet: true,
       tjenesteklasse: 2 as const,
     }
-    const kand = [...DOBLE_C24.filter((t) => t.b * t.antall <= tv.h + 2), ...LIMTRE_GL30C.filter((t) => t.b <= tv.h + 2)]
+    // Solid: limtre GL30c (≥ 90 × 225) over porten – ett stykke, formstabilt, og
+    // vanlig norsk praksis for garasjeporter. Minimum: dobbel C24 først.
+    const kand = solid
+      ? LIMTRE_GL30C.filter((t) => t.b <= tv.h + 2 && t.h >= SOLID.portbjelkeH)
+      : [...DOBLE_C24.filter((t) => t.b * t.antall <= tv.h + 2), ...LIMTRE_GL30C.filter((t) => t.b <= tv.h + 2)]
     // Helst en portbjelke som får plass under toppsvilla; ellers den som holder (porthøyden reduseres da).
     let pb: Dimensjonering | undefined
     const passer = kand.filter((t) => t.h <= rom)
     sok: for (const liste of [passer, kand]) {
       if (!liste.length) continue
-      for (const opp of [48, 96]) {
+      for (const opp of solid ? [96] : [48, 96]) {
         pb = dimensjonerDrager({ ...dIn, opplegglengdeMm: opp, kandidater: liste })
         if (pb.ok) {
           jackAnt = opp === 96 ? 2 : 1
@@ -410,7 +432,7 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
   const svillKv = 'C24 · NTR AB (impregnert)'
 
   // Betongplate.
-  leggTil({ pid: 'plate', part: 'plate', navn: 'Betongplate (støpt gulv)', profil: '100 mm armert', ...boks([-B / 2 - 50, -300, -D / 2 - 50], [B / 2 + 50, SLAB, D / 2 + 50]), flate: 'betong', explode: [0, -0.5, 0] })
+  leggTil({ pid: 'plate', part: 'plate', navn: 'Betongplate (støpt gulv)', profil: `${plateMm(c)} mm armert`, ...boks([-B / 2 - 50, -300, -D / 2 - 50], [B / 2 + 50, SLAB, D / 2 + 50]), flate: 'betong', explode: [0, -0.5, 0] })
 
   // Vegglinjer (front/bak hele bredden, sider mellom).
   const vegger: Vegglinje[] = [
@@ -1248,8 +1270,9 @@ function beregn(c: GarasjeConfig): Bom {
   const A = ((n.B + 100) * (n.D + 100)) / 1e6
   const omkrets = (2 * (n.B + n.D)) / 1000
   const kantB = Math.max(0.3, m.saale)
-  const betong = A * 0.1 + omkrets * kantB * 0.2
-  legg({ navn: 'Ferdigbetong B30 (plate + kantforsterkning)', spesifikasjon: `100 mm plate + kant ${Math.round(kantB * 1000)}×300 mm`, antall: Math.round(betong * 1.08 * 10) / 10, enhet: 'm³', kategori: 'fundament', prisId: 'betong-m3', kommentar: 'inkl. 8 % svinn' }, prisFor('betong-m3'))
+  const tP = plateMm(c) / 1000
+  const betong = A * tP + omkrets * kantB * (0.3 - tP)
+  legg({ navn: 'Ferdigbetong B30 (plate + kantforsterkning)', spesifikasjon: `${plateMm(c)} mm plate + kant ${Math.round(kantB * 1000)}×300 mm`, antall: Math.round(betong * 1.08 * 10) / 10, enhet: 'm³', kategori: 'fundament', prisId: 'betong-m3', kommentar: 'inkl. 8 % svinn' }, prisFor('betong-m3'))
   legg({ navn: PRISER['armeringsnett'].navn, spesifikasjon: 'K131, 2 lag i kantforsterkningen', antall: Math.ceil((A * 1.15) / 10) + Math.ceil(omkrets / 5), enhet: 'stk', kategori: 'fundament', prisId: 'armeringsnett' }, prisFor('armeringsnett'))
   legg({ navn: PRISER['markisolasjon-xps'].navn, spesifikasjon: 'Under plata + 1,2 m vinger ut fra kanten (frostsikring uoppvarmet bygg, Byggforsk 521.111)', antall: Math.round((A + omkrets * 1.2) * 10) / 10, enhet: 'm²', kategori: 'fundament', prisId: 'markisolasjon-xps' }, prisFor('markisolasjon-xps'))
   legg({ navn: PRISER['radonsperre'].navn, antall: Math.round(A * 1.15 * 10) / 10, enhet: 'm²', kategori: 'fundament', prisId: 'radonsperre' }, prisFor('radonsperre'))
@@ -1495,7 +1518,7 @@ function monteringPlan(c: GarasjeConfig): MonteringSteg[] {
   const p = (navn: string) => kl.find((r) => r.navn === navn)?.pos ?? ''
   const diag = Math.round(Math.hypot(n.B, n.D) / 10)
   const steg: MonteringSteg[] = [
-    { trinn: 'fundament', tittel: 'Grunnarbeid og plate', tekst: `Grav ut matjord, legg fiberduk og 200 mm komprimert pukk. Legg markisolasjon (XPS) under hele plata og 1,2 m vinger ut fra kanten. Forskal ${c.bredde + 10} × ${c.dybde + 10} cm, kantforsterkning min. ${Math.round(Math.max(0.3, m.saale) * 1000)} mm bred × 300 mm, armering K131. Støp 100 mm plate med fall 1:100 mot porten. Diagonal ≈ ${diag} cm.`, verktoy: ['Minigraver', 'Laser', 'Vibratorplate', 'Betongpusser'], tidTimer: 16, advarsel: 'Plata må herde min. 7 døgn før veggene reises. Sjekk grunnforhold og frost (Byggforsk 521.111).' },
+    { trinn: 'fundament', tittel: 'Grunnarbeid og plate', tekst: `Grav ut matjord, legg fiberduk og 200 mm komprimert pukk. Legg markisolasjon (XPS) under hele plata og 1,2 m vinger ut fra kanten. Forskal ${c.bredde + 10} × ${c.dybde + 10} cm, kantforsterkning min. ${Math.round(Math.max(0.3, m.saale) * 1000)} mm bred × 300 mm, armering K131 (overdekning 30 mm, på avstandsholdere). Støp ${plateMm(c)} mm plate med fall 1:100 mot porten. Diagonal ≈ ${diag} cm.`, verktoy: ['Minigraver', 'Laser', 'Vibratorplate', 'Betongpusser'], tidTimer: 16, advarsel: 'Plata må herde min. 7 døgn før veggene reises. Sjekk grunnforhold og frost (Byggforsk 521.111).' },
     { trinn: 'reisverk', tittel: `Bunnsvill (pos. ${p('Bunnsvill')})`, tekst: `Legg svillmembran og impregnert bunnsvill ${pr(48, m.dS)} langs ytterkanten (avbrutt i portåpningen${n.porter > 1 ? 'e' : ''}). Forankre med betongskruer c/c ≤ 1000 mm og 200 mm fra hver ende. Kontroller rett vinkel med diagonalmål.`, verktoy: ['Slagdrill', 'Krittsnor'], tidTimer: 3 },
     { trinn: 'reisverk', tittel: `Stenderverk (pos. ${p('Stender')}/${p('Hjørnestender')})`, tekst: `Bygg veggene liggende på plata og reis dem: stendere ${pr(48, m.dS)} c/c ≤ ${Math.round(m.cc * 1000)} – én rett under hver takstol – doble hjørnestendere, losholter c/c 600 i flukt med utsiden for stående kledning. Lodd og avstiv midlertidig.`, verktoy: ['Spikerpistol', 'Kappsag', 'Vater 2 m'], tidTimer: 10 },
     { trinn: 'reisverk', tittel: `Portåpning (pos. ${p('Portbjelke')})`, tekst: `Byggåpning ${m.portB} × ${m.portHEff} mm per port. ${m.portbjelke.valgt.profil} ${m.portbjelke.valgt.materiale} som portbjelke på ${m.apninger.length > 0 ? `${m.portbjelke.kontroll.spennMm ? '' : ''}` : ''}oppleggsstendere (${m.portbjelke.valgt.materiale.startsWith('GL') ? 'limtre' : 'lagene spikret sammen c/c 300'}) med hel stender utenfor i hver side. Krybbestendere c/c ≤ 600 fra portbjelken opp til toppsvillen.`, tidTimer: 3, advarsel: 'Sjekk portleverandørens krav til overhøyde (typisk 250 mm) og sidemål før du låser høyden.' },
@@ -1572,7 +1595,7 @@ export const garasje: ProductTemplate<GarasjeConfig> & {
   defaultConfig: {
     bredde: 360,
     dybde: 600,
-    hoyde: 240,
+    hoyde: 250,
     garasjetype: 'enkel',
     porthoyde: 210,
     kledningsbord: '19x148',
@@ -1585,13 +1608,8 @@ export const garasje: ProductTemplate<GarasjeConfig> & {
     takpapp: true,
     treslag: 'impregnert',
     farge: 'morkegra',
+    utforelse: 'solid',
   },
-  presets: [
-    { id: 'enkel-saltak', navn: 'Enkel garasje', beskrivelse: 'Saltak 27° · port 2500 · 21,6 m²', config: { bredde: 360, dybde: 600, hoyde: 240, garasjetype: 'enkel', porthoyde: 210, taktype: 'saltak', moneretning: 'dybde', takvinkel: 27, takutstikk: 30, taktekke: 'takpapp', kledningsbord: '19x148', treslag: 'impregnert', farge: 'morkegra' } },
-    { id: 'enkel-pulttak', navn: 'Enkel m/ pulttak', beskrivelse: 'Moderne pulttak 10° · stål · lektekledning', config: { bredde: 380, dybde: 600, hoyde: 250, garasjetype: 'enkel', porthoyde: 215, taktype: 'pulttak', takretning: 'venstre', takvinkel: 10, takutstikk: 30, taktekke: 'stålplater', kledningsbord: 'lekt', treslag: 'royal', farge: 'sort' } },
-    { id: 'dobbel-saltak', navn: 'Dobbel garasje', beskrivelse: 'To porter · saltak 27° · 39 m²', config: { bredde: 650, dybde: 600, hoyde: 240, garasjetype: 'dobbel', porthoyde: 210, taktype: 'saltak', moneretning: 'bredde', takvinkel: 27, takutstikk: 40, taktekke: 'shingel', kledningsbord: '19x148', treslag: 'gran', farge: 'hvit' } },
-    { id: 'dobbel-valmtak', navn: 'Dobbel m/ valmtak', beskrivelse: 'Valmtak 25° · shingel · 42 m²', config: { bredde: 700, dybde: 600, hoyde: 250, garasjetype: 'dobbel', porthoyde: 215, taktype: 'valmtak', takvinkel: 25, takutstikk: 40, taktekke: 'shingel', kledningsbord: '19x148', treslag: 'impregnert', farge: 'brun' } },
-  ],
   dimensjoner: [
     { key: 'bredde', label: 'Bredde', min: 300, max: 800, step: 10, axis: 'x' },
     { key: 'dybde', label: 'Dybde', min: 500, max: 900, step: 10, axis: 'z' },
@@ -1614,6 +1632,14 @@ export const garasje: ProductTemplate<GarasjeConfig> & {
     { key: 'takretning', label: 'Fallretning', visibleWhen: (c) => c.taktype === 'pulttak', choices: [{ id: 'venstre', label: 'Mot venstre' }, { id: 'hoyre', label: 'Mot høyre' }, { id: 'bak', label: 'Bakover' }, { id: 'front', label: 'Framover', note: 'Lav side over porten.' }] },
     { key: 'moneretning', label: 'Møneretning', visibleWhen: (c) => c.taktype === 'saltak', choices: [{ id: 'dybde', label: 'Gavl mot port' }, { id: 'bredde', label: 'Møne langs port' }] },
     { key: 'taktekke', label: 'Taktekke', choices: [{ id: 'takpapp', label: 'Takpapp', note: 'På 18 mm kryssfiner' }, { id: 'shingel', label: 'Shingel', note: 'Min. 15°' }, { id: 'stålplater', label: 'Stålplater', note: 'På lekter, min. 6°' }] },
+    {
+      key: 'utforelse',
+      label: 'Dimensjonering',
+      choices: [
+        { id: 'solid', label: 'Solid (anbefalt)', note: 'Plate 120 mm, limtre portbjelke ≥ 90 × 225, takstolgurter 48 × 148/198/223 etter spenn – større der lasten krever (NS-EN 1995).' },
+        { id: 'minimum', label: 'Beregnet minimum', note: 'Slankeste dimensjoner som holder etter Eurokode 5.' },
+      ],
+    },
     { key: 'kledningsbord', label: 'Kledning', choices: [{ id: '19x148', label: 'Stående 19×148' }, { id: '19x98', label: 'Stående 19×98' }, { id: 'lekt', label: 'Lekt 23×48', note: 'Lektekledning på sort duk' }] },
   ],
   materialer: [

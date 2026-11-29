@@ -56,7 +56,7 @@ service cloud.firestore {
                     && request.resource.data.userId == request.auth.uid
                     && request.resource.data.betalt == false
                     && !request.resource.data.keys()
-                         .hasAny(['frosset', 'tilgangskode', 'kodeForsok', 'vipps'])
+                         .hasAny(['frosset', 'tilgangskode', 'kodeForsok', 'vipps', 'stripe'])
                     && (!('kjopt' in request.resource.data)
                         || request.resource.data.kjopt.keys().size() == 0);
 
@@ -71,9 +71,34 @@ service cloud.firestore {
                     && !request.resource.data.diff(resource.data)
                          .affectedKeys()
                          .hasAny(['betalt', 'kjopt', 'frosset', 'tilgangskode',
-                                  'kodeForsok', 'vipps']);
+                                  'kodeForsok', 'vipps', 'stripe']);
 
       allow read: if erAdmin();
+    }
+
+    // «Ferdige oppsett» i designverktøyet: admin-endringer på innebygde presets
+    // og egne presets (se src/services/presetService.ts). Alle kan lese – de
+    // vises for alle kunder – men bare admin kan skrive.
+    match /designerPresets/{id} {
+      allow read: if true;
+      allow write: if erAdmin();
+    }
+
+    // Ferdigdesign (butikken /ferdige-design): forhåndsdesignede modeller som
+    // selges som byggeplan. Publiserte er åpne for alle (også uinnloggede –
+    // butikk og produktsider skal kunne indekseres); utkast og all skriving er
+    // kun for admin. Prisen her er autoritativ på serveren (api/_lib/pricing.ts).
+    match /ferdigeDesign/{id} {
+      allow read: if resource.data.publisert == true || erAdmin();
+      allow write: if erAdmin();
+    }
+
+    // Salgsreskontro: ett dokument per gjennomført salg (Vipps, Stripe,
+    // manuell kode). Skrives KUN av serveren (api/_lib/salg.ts, Admin SDK går
+    // forbi reglene) – kunden skal verken se andres kjøp eller kunne føre egne.
+    match /salg/{id} {
+      allow read: if erAdmin();
+      allow write: if false;
     }
 
     // Forespørsler fra designverktøyet (bygging / materialpakke / byggeplan).

@@ -67,8 +67,9 @@ const C = {
   svak: '#8b929b',
   linje: '#d9dce1',
   lys: '#f3f4f6',
-  aksent: '#3d4ba8',
-  aksentLys: '#eceefb',
+  // Minio-terrakotta (samme aksent som designverktøyet og nettsiden).
+  aksent: '#b5481c',
+  aksentLys: '#fbeee6',
   tre: '#b48a58',
   ok: '#2f7d4f',
   adv: '#a8670f',
@@ -222,7 +223,11 @@ export function kategoriFor(navn: string, spes = ''): Materialkategori {
   return 'annet'
 }
 
+/** Linjer som ikke er trevirke (festemidler, beslag, betong, glass, plater …) får ingen trekvalitet. */
+const IKKE_TRE = /skrue|spiker|beslag|bjelkesko|stolpesko|pilarrør|betong|pukk|grus|glass|vindu|nett|kryssfiner|plate|profil|hengsel|vrider|hasp|duk|papp|membran|stål|alu|polykarbonat|bolt|mutter|skive|maling|beis|olje|\blim\b|fugemasse|tape/i
+
 function kvalitetFor(kat: Materialkategori, treslag: string, profil = ''): string {
+  if (IKKE_TRE.test(profil)) return ''
   const tre = /\d\s*[×xX]\s*\d/.test(profil) || ['konstruksjon', 'bjelkelag', 'kledning', 'dekke'].includes(kat)
   if (!tre) return ''
   const impr = treslag === 'impregnert' || treslag === 'royal'
@@ -711,20 +716,35 @@ function prosjektinfo(s: Skriver, inn: PlanInn, ark: Ark[], seksjoner: Array<[st
   ], seksjoner.map(([nr, t], i) => [{ tekst: String(i + 1), vekt: 'bold' }, t, nr]))
 
   s.under('Valgt utførelse')
+  // To spalter; lange verdier brytes (aldri utenfor margen), og radene
+  // følger den høyeste cellen.
   const halv = Math.ceil(inn.konfig.length / 2)
-  const startY = s.y
-  s.plass(halv * 4.6 + 4)
-  const y0 = s.y === TOPP ? TOPP : startY
-  inn.konfig.forEach((l, i) => {
-    const kol = i < halv ? 0 : 1
-    const rad = kol === 0 ? i : i - halv
+  const kolB = BREDDE / 2
+  const etikettB = 38
+  const celle = (l: string) => {
     const [k, ...v] = l.split(':')
-    const x = SL + kol * (BREDDE / 2)
-    const y = y0 + rad * 4.6 + 3.4
-    s.f.tekst(k, x, y, { str: 8, farge: C.dempet })
-    s.f.tekst(v.join(':').trim(), x + 38, y, { str: 8, vekt: 'bold' })
-  })
-  s.y = y0 + halv * 4.6 + 4
+    return { k: brytTekst(s.f, k.trim(), etikettB - 2, 8), v: brytTekst(s.f, v.join(':').trim(), kolB - etikettB - 3, 8, 'bold') }
+  }
+  const radH: number[] = []
+  for (let r = 0; r < halv; r++) {
+    const a = celle(inn.konfig[r])
+    const b = inn.konfig[r + halv] ? celle(inn.konfig[r + halv]) : null
+    radH.push(Math.max(a.v.length, a.k.length, b?.v.length ?? 1, b?.k.length ?? 1, 1) * 3.6 + 1)
+  }
+  s.plass(radH.reduce((x, y) => x + y, 0) + 4)
+  let ry = s.y
+  for (let r = 0; r < halv; r++) {
+    for (const [kol, idx] of [[0, r], [1, r + halv]] as const) {
+      const l = inn.konfig[idx]
+      if (!l) continue
+      const c = celle(l)
+      const x = SL + kol * kolB
+      c.k.forEach((linje, j) => s.f.tekst(linje, x, ry + 3.4 + j * 3.6, { str: 8, farge: C.dempet }))
+      c.v.forEach((linje, j) => s.f.tekst(linje, x + etikettB, ry + 3.4 + j * 3.6, { str: 8, vekt: 'bold' }))
+    }
+    ry += radH[r]
+  }
+  s.y = ry + 4
 
   if (inn.byggeregler) {
     s.under('Byggeregler (veiledende)')
@@ -1090,16 +1110,18 @@ function montering(s: Skriver, inn: PlanInn) {
       const w = full ? BREDDE : tw
       const tLinjer = st.tittel ? brytTekst(s.f, st.tittel, w - 9, 8.8, 'bold') : []
       const linjer = brytTekst(s.f, st.tekst, w - 9, 8.4)
-      const h = tLinjer.length * 3.8 + linjer.length * 3.6 + (st.advarsel ? 6 : 0) + 3
+      const advLinjer = st.advarsel ? brytTekst(s.f, `! ${st.advarsel}`, w - 9, 8, 'bold') : []
+      const h = tLinjer.length * 3.8 + linjer.length * 3.6 + (advLinjer.length ? advLinjer.length * 3.6 + 2.4 : 0) + 3
       if (y + h > BUNN) { s.ny(); y = s.y; brutt = true }
       s.f.sirkel(x + 3, y + 2.6, 2.8, { strek: null, fyll: C.tekst })
       s.f.tekst(String(nr++), x + 3, y + 2.7, { str: 7.4, vekt: 'bold', farge: '#ffffff', juster: 'center', grunnlinje: 'middle' })
       let ly = y + 3.6
       for (const l of tLinjer) { s.f.tekst(l, x + 8, ly, { str: 8.8, vekt: 'bold' }); ly += 3.8 }
       for (const l of linjer) { s.f.tekst(l, x + 8, ly, { str: 8.4 }); ly += 3.6 }
-      if (st.advarsel) {
-        s.f.tekst(`! ${st.advarsel}`, x + 8, ly + 1, { str: 8, vekt: 'bold', farge: C.adv })
-        ly += 5
+      if (advLinjer.length) {
+        ly += 1
+        for (const l of advLinjer) { s.f.tekst(l, x + 8, ly, { str: 8, vekt: 'bold', farge: C.adv }); ly += 3.6 }
+        ly += 1.4
       }
       y = ly + 2
     }

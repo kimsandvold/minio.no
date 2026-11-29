@@ -27,7 +27,7 @@ import { boks, byggGruppe, cross, flytt, kapplisteFra, lopemeter, norm, projiser
 
 /**
  * Terrasse – parametrisk byggeplan etter norsk praksis (SINTEF Byggforsk
- * 517.xxx/522.xxx, Treindustriens monteringsanvisninger, TEK17 § 12-16/12-17).
+ * 517.xxx/522.xxx, Treindustriens monteringsanvisninger, TEK17 § 12-15 rekkverk / § 12-16 trapp).
  *
  * Oppbygging nedenfra:
  *  - Betongpilar (pilarrør) til frostfri dybde (`frostdybde`) + justerbar stolpesko.
@@ -41,7 +41,7 @@ import { boks, byggGruppe, cross, flytt, kapplisteFra, lopemeter, norm, projiser
  *  - Terrassebord parallelt med huset, 4–5 mm fuge, forskjøvne skjøter over
  *    dobbel bjelke, hele bord ytterst og siste bord rippet inn mot vegg/skjøt.
  *  - Kantbord (dekkbord) med 45° gjæring i hjørnene.
- *  - Rekkverk automatisk der fallhøyden > 0,5 m (TEK17 § 12-17: ≥ 1,0 m,
+ *  - Rekkverk automatisk der fallhøyden > 0,5 m (TEK17 § 12-15: ≥ 1,0 m,
  *    åpninger ≤ 100 mm, loddrette spiler – ikke klatrevennlig).
  *  - Trapp etter `trappGeometri` (stigning ≤ 180 mm, 2s + i ≈ 620 mm).
  *
@@ -103,6 +103,12 @@ const TRINN_NESE = 0.02
 const VANGE_H = 0.248
 const ANLEGG_H = 0.223
 const SKRAA_MIN_STOLPE = 0.6 // stolper lengre enn dette får skråstag
+/**
+ * Solide minimumsdimensjoner (vanlig norsk praksis – Eurokode-kontrollen går
+ * høyere der lasten krever): drager alltid dobbel (2 × 48), og på høye dekker
+ * (> 1,2 m) minst 2 × 48 × 198 og stolper 148 × 148. «Jo høyere, jo kraftigere.»
+ */
+const HOYT_DEKKE = 1.2
 const RAD = Math.PI / 180
 
 interface BordType {
@@ -192,7 +198,8 @@ function les(c: TerrasseConfig): T {
     kantbord: c.kantbord !== 'nei',
     rekkverk,
     gjerde,
-    Hr: cmv('gjerdeHoyde', 100, 90, 120),
+    // TEK17 § 12-15 (3): rekkverk på terrasse min. 1,0 m (0,9 m gjelder bare trapp).
+    Hr: cmv('gjerdeHoyde', 100, 100, 120),
     trapp: c.trapp === 'front',
     trappB: cmv('trappBredde', 120, 80, 200),
     grunn,
@@ -432,7 +439,8 @@ function beregnSystem(t: T, ks: Kant[]): System | null {
         const sp = m === 1 ? W : (W - 2 * ax) / (m - 1)
         if (m > 2 && sp < 0.6) break
         const stolpeX = jevnt(xl + ax, xr - ax, m)
-        for (const dragerKand of [[...BJELKER_C24.filter((b) => b.h >= 148), ...DOBLE_C24.filter((b) => b.antall === 2)]]) {
+        const dragerMinH = t.H > HOYT_DEKKE ? 198 : 148
+        for (const dragerKand of [DOBLE_C24.filter((b) => b.antall === 2 && b.h >= dragerMinH)]) {
           const kand = modus === 'innfelt' ? dragerKand.filter((b) => b.h >= bj.h) : dragerKand
           // Rader: avhenger av dragerbredden i innfelt modus – bruk 96 mm konservativt.
           let rader: number[]
@@ -533,7 +541,9 @@ function beregnSystem(t: T, ks: Kant[]): System | null {
         tjenesteklasse: 3,
         knekklengdefaktor: avstivet ? 1.0 : 2.0,
         kombinerVariable: false,
-        kandidater: [tverrsnitt(98, 98, 1, 'C24', 'stolpe-98x98'), tverrsnitt(148, 148, 1, 'C24', 'stolpe-148x148')],
+        kandidater: maksL > HOYT_DEKKE
+          ? [tverrsnitt(148, 148, 1, 'C24', 'stolpe-148x148')]
+          : [tverrsnitt(98, 98, 1, 'C24', 'stolpe-98x98'), tverrsnitt(148, 148, 1, 'C24', 'stolpe-148x148')],
       })
     : null
   if (stolpe && !stolpe.ok) meldinger.push(`Stolpe: ${stolpe.melding}`)
@@ -1185,7 +1195,7 @@ function byggRekkverk(
     const yNese = (u: number) => trapp.Hf - (u * s) / i
     const yVangeBunn = (u: number) => trapp.Hf - s - TRINN_T - (u * s) / i - VANGE_H / cosT
     const zU = (u: number) => trapp.z0 + u
-    const Htr = 0.9 // håndlist 0,9 m over trinnforkant (TEK17 § 12-16)
+    const Htr = 0.9 // håndlist 0,9 m over trinnforkant (TEK17 § 12-15 annet ledd)
     const yTopp = (u: number) => yNese(u) + Htr - HL_T
     const vink = th / RAD
     const ua = RP_N - 0.048 // toppstolpens forkant (relativt z0)
@@ -1324,7 +1334,15 @@ interface Telling {
   pilarer: number
   stolpesko: number
   betongSekker: number
+  /** Betongvolum totalt (m³). */
+  betongM3: number
+  /** Pilarrør per diameter (1,2 m lengder): prisId → antall. */
+  ror: Map<string, number>
 }
+
+/** Pilarrør selges i 1,2 m lengder; dypere pilarer trenger flere rør skjøtt. */
+const ROR_L = 1.2
+const rorPrisId = (diaMm: number) => (diaMm >= 290 ? 'pilarror-300' : diaMm >= 240 ? 'pilarror-250' : 'pilarror')
 
 function telling(m: Modell): Telling {
   const { deler, sys } = m
@@ -1353,8 +1371,21 @@ function telling(m: Modell): Telling {
   const rader = sys.rekter.reduce((s, o) => s + o.rader.length, 0)
   const kryssBjelkeDrager = sys.modus === 'stolper' ? sys.rekter.reduce((s, o) => s + o.rader.length * o.bjelkeX.length, 0) : 0
   const stolper = deler.filter((d) => grunnNavn(d.navn) === 'Stolpe').length
-  // Betong: pilarrør fylt fra fundamentdybde til topp.
-  const vol = deler.reduce((v, d) => (d.type === 'sylinder' ? v + betongvekt(sys.fund.valgt, sys.fundDybde) / 24 + Math.PI * d.r * d.r * d.h : v), 0)
+  // Betong: pilarrør fylt fra fundamentdybde til topp. Trappepilarene (Ø200,
+  // modellert som korte staver over terreng) går også til frostfri dybde.
+  const trappPilarer = deler.filter((d) => d.type !== 'sylinder' && grunnNavn(d.navn) === 'Betongpilar').length
+  const vol =
+    deler.reduce((v, d) => (d.type === 'sylinder' ? v + betongvekt(sys.fund.valgt, sys.fundDybde) / 24 + Math.PI * d.r * d.r * d.h : v), 0) +
+    trappPilarer * Math.PI * 0.1 * 0.1 * (sys.fundDybde + PILAR_OVER)
+  // Pilarrør: diameter fra valgt fundament, antall 1,2 m-lengder per pilar.
+  const ror = new Map<string, number>()
+  const valgt = sys.fund.valgt
+  const dia = Number(valgt.navn.match(/Ø(\d+)/)?.[1] ?? 200)
+  const saaleT = valgt.type === 'betongsoyle-saale' ? valgt.saaleTykkelseM ?? 0.15 : 0
+  const hovedPilarer = deler.filter((d) => d.type === 'sylinder' && grunnNavn(d.navn) === 'Betongpilar').length
+  const leggRor = (id: string, n: number) => { if (n > 0) ror.set(id, (ror.get(id) ?? 0) + n) }
+  leggRor(rorPrisId(dia), hovedPilarer * Math.ceil((sys.fundDybde - saaleT + PILAR_OVER) / ROR_L - 1e-9))
+  leggRor('pilarror', trappPilarer * Math.ceil((sys.fundDybde + PILAR_OVER) / ROR_L - 1e-9))
   void rader
   return {
     skruerDekke: Math.ceil(skruerDekke / 50) * 50,
@@ -1365,6 +1396,8 @@ function telling(m: Modell): Telling {
     pilarer,
     stolpesko,
     betongSekker: Math.ceil(vol / 0.0125), // 25 kg tørrbetong ≈ 12,5 liter
+    betongM3: vol,
+    ror,
   }
 }
 
@@ -1407,8 +1440,15 @@ function beregn(c: TerrasseConfig): Bom {
     sum += kr
     linjer.push({ navn: 'Trinnklosser', spesifikasjon: '48 × 198 mm', antall: r1(lm), enhet: 'lm', kategori: 'konstruksjon', kvalitet: 'C24 NTR AB', prisId: 'bjelke-48x198', prisKr: Math.round(kr), kommentar: `${klosser} trekantklosser, to per emne` })
   }
-  hw('Punktfundament', `${sys.fund.valgt.navn} · ${fmt(sys.fundDybde + PILAR_OVER, 2)} m`, tl.pilarer, 'stk', 'pilarror', 140, 'fundament', `fundamentdybde ${fmt(sys.fundDybde, 1)} m (frostfritt)`)
-  hw('Tørrbetong B30', '25 kg sekk', tl.betongSekker, 'stk', 'betong-25kg', 95, 'fundament')
+  // Pilarrør i 1,2 m-lengder per diameter (dype pilarer = flere rør skjøtt).
+  for (const [id, n] of tl.ror) hw(PRISER[id]?.navn ?? 'Pilarrør', `${tl.pilarer} pilarer · ${sys.fund.valgt.navn} · ${fmt(sys.fundDybde + PILAR_OVER, 2)} m`, n, 'stk', id, 140, 'fundament', `fundamentdybde ${fmt(sys.fundDybde, 1)} m (frostfritt) – rørene skjøtes med tape`)
+  // Over ~0,5 m³ er ferdigbetong fra bil billigere og realistisk (≈ 40 sekker
+  // à 25 kg per m³ å blande for hånd); under det: sekkebetong.
+  if (tl.betongM3 > 0.5) {
+    const m3 = Math.ceil(tl.betongM3 * 1.1 * 10) / 10
+    hw('Ferdigbetong B30 (bil)', `≈ ${fmt(tl.betongM3, 2)} m³ + 10 % svinn`, m3, 'm³', 'betong-m3', 2650, 'fundament', 'Bestilles levert; fylles direkte i pilarrørene')
+    hw('Levering betongbil (småmengde)', '', 1, 'stk', 'betong-levering', 1490, 'fundament')
+  } else hw('Tørrbetong B30', '25 kg sekk', tl.betongSekker, 'stk', 'betong-25kg', 95, 'fundament')
   hw(PRISER['stolpesko']?.navn ?? 'Stolpesko (justerbar)', 'varmforsinket', tl.stolpesko, 'stk', 'stolpesko', 149, 'beslag')
   hw(PRISER['vinkelbeslag']?.navn ?? 'Vinkelbeslag', 'varmforsinket', tl.vinkelbeslag, 'stk', 'vinkelbeslag', 19, 'beslag', 'bjelke–drager, drager–stolpe')
   hw('Bjelkesko', `${sys.bjelke.boardProfil}, varmforsinket`, tl.bjelkesko, 'stk', 'bjelkesko', 29, 'beslag', 'innfelt bjelkelag')
@@ -1640,7 +1680,7 @@ function monteringPlan(c: TerrasseConfig): MonteringSteg[] {
   const rip = m.deler.filter((d) => grunnNavn(d.navn) === 'Terrassebord' && d.merknad).map((d) => d.merknad as string)
   steg.push({ tittel: 'Terrassebord', trinn: 'kledning', tekst: `Start med et helt bord ytterst (synlig kant) og legg ${t.bord.profil} parallelt med huset med ${mm(TRESLAG_GAP(t))} mm fuge (bruk avstandsklosser). Margsiden (kuven) ned. To skruer i hvert bjelkekryss, ca. 20 mm fra kanten; forbor i bordendene. ${m.skjoter ? 'Skjøtene forskyves rad for rad og ligger alltid over dobbel bjelke, med 2–3 mm endeluft.' : 'Bordene går i hele lengder uten skjøt.'}${rip.length ? ` Siste bord inn mot ${t.vegg ? 'veggen' : 'kanten'}: ${[...new Set(rip)].join(', ').toLowerCase()}.` : ''}`, verktoy: ['skrumaskin', 'avstandsklosser', 'kappsag'], tidTimer: Math.round(m.arealM2 * 0.5) })
   if (t.kantbord) steg.push({ tittel: 'Kantbord', trinn: 'kledning', tekst: 'Skru kantbord 21 × 145 mm på kantbjelkene, overkant tett under terrassebordene. Hjørnene gjæres 45,0° og limes/skrus i gjæringen.' })
-  if (m.rekkverkHoyde) steg.push({ tittel: 'Rekkverk', trinn: 'kledning', tekst: `Bolt rekkverksstolpene 98 × 98 (c/c ≤ ${mm(m.rekkverkCC)} mm) til kantbjelken med 2 × M12. Monter rekker 48 × 98 mellom stolpene og ${t.gjerde === 'spiler' ? 'spiler 36 × 48' : 'bord 21 × 95'} på innsiden med maks ${Math.round(MAKS_AAPNING * 1000)} mm åpning og 50 mm klaring over dekket. Håndlist 28 × 120 oppå, gjæret 45,0° i hjørnene. Overkant håndlist ${Math.round(m.rekkverkHoyde * 100)} cm over dekket.`, advarsel: 'TEK17 § 12-17: ingen vannrette deler som gjør rekkverket lett å klatre i.' })
+  if (m.rekkverkHoyde) steg.push({ tittel: 'Rekkverk', trinn: 'kledning', tekst: `Bolt rekkverksstolpene 98 × 98 (c/c ≤ ${mm(m.rekkverkCC)} mm) til kantbjelken med 2 × M12. Monter rekker 48 × 98 mellom stolpene og ${t.gjerde === 'spiler' ? 'spiler 36 × 48' : 'bord 21 × 95'} på innsiden med maks ${Math.round(MAKS_AAPNING * 1000)} mm åpning og 50 mm klaring over dekket. Håndlist 28 × 120 oppå, gjæret 45,0° i hjørnene. Overkant håndlist ${Math.round(m.rekkverkHoyde * 100)} cm over dekket.`, advarsel: 'TEK17 § 12-15: ingen vannrette deler som gjør rekkverket lett å klatre i.' })
   if (m.trapp) {
     const tg = m.trapp
     steg.push({ tittel: 'Trapp', trinn: 'kledning', tekst: `${tg.antallOpptrinn} opptrinn à ${Math.round(tg.stigningMm)} mm og ${tg.antallInntrinn} inntrinn à ${Math.round(tg.inntrinnMm)} mm (2s + i = ${Math.round(tg.trinnformelMm)} mm, helning ${fmtGrader(tg.vinkelGrader)}). Skru trappeanlegget til kantbjelken, kapp ${tg.vanger} hele vanger 48 × 248 (loddkutt ${fmtGrader(tg.vangeToppkutt.gjaeringGrader)}, fotkutt ${fmtGrader(tg.vangeFotkutt.gjaeringGrader)}) med påskrudde trinnklosser, og heng dem i vinkelbeslag. Vangefoten står på heller/betong – ikke på jord. Trinnbord 28 × 145 med ${Math.round(TRINN_NESE * 1000)} mm nese.${tg.Hf > 0.5 ? ' Rekkverk på begge sider av trappa, håndlist 0,9 m over trinnforkant.' : ''}`, tidTimer: 6 })
@@ -1693,15 +1733,6 @@ export const terrasse: ProductTemplate<TerrasseConfig> & {
     treslag: 'impregnert',
     farge: 'ubehandlet',
   },
-  presets: [
-    { id: 'platting', navn: 'Lav platting', beskrivelse: '30 cm over terreng – søknadsfri, uten rekkverk', config: { form: 'rektangel', lengde: 400, bredde: 300, hoyde: 30, plassering: 'vegg', rekkverk: 'auto', trapp: 'ingen', bord: '28x120' } },
-    { id: 'klassisk', navn: 'Klassisk terrasse', beskrivelse: '60 cm høy med spilerekkverk og trapp', config: { form: 'rektangel', lengde: 500, bredde: 350, hoyde: 60, plassering: 'vegg', rekkverk: 'auto', gjerdeType: 'spiler', gjerdeHoyde: 100, trapp: 'front', trappBredde: 120 } },
-    { id: 'hjorne', navn: 'Rundt hjørnet', beskrivelse: 'L-form langs to husvegger', config: { form: 'lForm', hovedLengde: 600, hovedBredde: 300, floyLengde: 300, floyBredde: 350, hoyde: 45, plassering: 'vegg', rekkverk: 'auto', trapp: 'front', trappBredde: 120 } },
-    { id: 'hevet', navn: 'Hevet terrasse', beskrivelse: '1,5 m høy – skråstag, rekkverk og trapp', config: { form: 'rektangel', lengde: 400, bredde: 300, hoyde: 150, plassering: 'vegg', rekkverk: 'auto', gjerdeType: 'spiler', gjerdeHoyde: 100, trapp: 'front', trappBredde: 100 } },
-    { id: 'familie', navn: 'Stor familieterrasse', beskrivelse: '8 × 4 m med bred trapp', config: { form: 'rektangel', lengde: 800, bredde: 400, hoyde: 70, plassering: 'vegg', bord: '28x145', rekkverk: 'auto', gjerdeType: 'spiler', trapp: 'front', trappBredde: 160 } },
-    { id: 'hestesko', navn: 'U-terrasse', beskrivelse: 'Rundt tre sider av et tilbygg', config: { form: 'uForm', ytreLengde: 600, ytreBredde: 800, armBredde: 250, hoyde: 50, plassering: 'vegg', rekkverk: 'auto', trapp: 'front', trappBredde: 120 } },
-    { id: 'hage', navn: 'Frittstående hageplatting', beskrivelse: 'Kebony 21 × 95 – i hagen', config: { form: 'rektangel', lengde: 360, bredde: 360, hoyde: 30, plassering: 'frittstaende', fall: '0', bord: '21x95', treslag: 'kebony', rekkverk: 'auto', trapp: 'ingen' } },
-  ],
   dimensjoner: [
     { key: 'lengde', label: 'Lengde (langs huset)', min: 150, max: 1200, step: 10, axis: 'x', visibleWhen: (c) => c.form === 'rektangel' },
     { key: 'bredde', label: 'Dybde (ut fra huset)', min: 150, max: 800, step: 10, axis: 'z', visibleWhen: (c) => c.form === 'rektangel' },
@@ -1713,7 +1744,7 @@ export const terrasse: ProductTemplate<TerrasseConfig> & {
     { key: 'ytreLengde', label: 'Ytre dybde', min: 300, max: 1000, step: 10, axis: 'z', visibleWhen: (c) => c.form === 'uForm' },
     { key: 'armBredde', label: 'Armbredde', min: 100, max: 400, step: 10, axis: 'x', handle: false, visibleWhen: (c) => c.form === 'uForm' },
     { key: 'hoyde', label: 'Høyde over terreng', min: 25, max: 250, step: 5, axis: 'y', markers: [30, 50, 100, 150] },
-    { key: 'gjerdeHoyde', label: 'Rekkverkshøyde', min: 90, max: 120, step: 5, axis: 'y', handle: false, visibleWhen: harRekkverk, markers: [100] },
+    { key: 'gjerdeHoyde', label: 'Rekkverkshøyde', min: 100, max: 120, step: 5, axis: 'y', handle: false, visibleWhen: harRekkverk, markers: [100] },
     { key: 'trappBredde', label: 'Trappebredde', min: 80, max: 200, step: 10, axis: 'x', handle: false, visibleWhen: (c) => c.trapp === 'front' },
   ],
   materialer: [
@@ -1762,7 +1793,7 @@ export const terrasse: ProductTemplate<TerrasseConfig> & {
       key: 'rekkverk',
       label: 'Rekkverk',
       choices: [
-        { id: 'auto', label: 'Der det kreves', note: 'Automatisk når fallhøyden > 0,5 m (TEK17).' },
+        { id: 'auto', label: 'Der det kreves', note: 'Automatisk når fallhøyden > 0,5 m (TEK17 § 12-15).' },
         { id: 'alle', label: 'Alle frie kanter' },
         { id: 'ingen', label: 'Uten', note: 'Bare mulig når terrassen er ≤ 0,5 m høy.' },
       ],

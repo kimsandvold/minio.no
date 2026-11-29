@@ -874,13 +874,6 @@ export const pergola: ProductTemplate<PergolaConfig> & {
     treslag: 'impregnert',
     farge: 'ubehandlet',
   },
-  presets: [
-    { id: 'klassisk', navn: 'Klassisk pergola', beskrivelse: 'Frittstående 3 × 3 m med lekter', config: { montering: 'frittstående', bredde: 300, dybde: 300, hoyde: 240, taktype: 'lekter', lektAvstand: 30, skjermtype: 'ingen' } },
-    { id: 'solskjerm-vegg', navn: 'Solskjerm mot veggen', beskrivelse: 'Veggmontert med tette lekter', config: { montering: 'veggmontert', bredde: 450, dybde: 300, hoyde: 250, taktype: 'lekter', lektAvstand: 15, skjermtype: 'ingen' } },
-    { id: 'lukket-tak', navn: 'Overbygd uteplass', beskrivelse: 'Tett tak i polykarbonat mot veggen', config: { montering: 'veggmontert', bredde: 400, dybde: 300, hoyde: 240, taktype: 'tett', takvinkel: 7, skjermtype: 'ingen' } },
-    { id: 'lameller', navn: 'Lamelltak med le', beskrivelse: 'Skråstilte lameller og spalér', config: { montering: 'frittstående', bredde: 360, dybde: 300, hoyde: 240, taktype: 'spjeld', lektAvstand: 15, skjermtype: 'spalér', skjermSider: 'bak' } },
-    { id: 'stor', navn: 'Stor uteplass-pergola', beskrivelse: '6 × 4 m – plass til langbord', config: { montering: 'frittstående', bredde: 600, dybde: 400, hoyde: 250, taktype: 'lekter', lektAvstand: 30, skjermtype: 'ingen' } },
-  ],
   dimensjoner: [
     { key: 'bredde', label: 'Bredde', min: 150, max: 1000, step: 10, axis: 'x' },
     { key: 'dybde', label: 'Dybde', min: 150, max: 800, step: 10, axis: 'z' },

@@ -274,18 +274,18 @@ const Lbl = styled.label`
   margin-bottom: 0.4rem;
   font-size: 0.75rem;
   font-weight: 600;
-  color: #a8afb9;
+  color: var(--d-muted);
 `
 const inputCss = `
   width: 100%;
   min-width: 0;
   border: none;
   background: transparent;
-  color: #fff;
+  color: var(--d-ink);
   font-size: 0.88rem;
   outline: none;
   padding: 0.55rem 0;
-  &::placeholder { color: #7c848e; }
+  &::placeholder { color: var(--d-faint); }
 `
 const Combo = styled.div<{ $open: boolean }>`
   display: flex;
@@ -293,9 +293,9 @@ const Combo = styled.div<{ $open: boolean }>`
   gap: 0.45rem;
   padding: 0 0.6rem;
   border-radius: 9px;
-  border: 1px solid ${({ $open }) => ($open ? '#e7eaef' : 'rgba(255,255,255,0.14)')};
-  background: rgba(255, 255, 255, 0.04);
-  color: #979fa9;
+  border: 1px solid ${({ $open }) => ($open ? 'var(--d-ink)' : 'var(--d-line-strong)')};
+  background: var(--d-sunken);
+  color: var(--d-muted);
   font-size: 0.8rem;
   input { ${inputCss} }
 `
@@ -305,12 +305,12 @@ const Tall = styled.div`
   gap: 0.35rem;
   padding: 0 0.6rem;
   border-radius: 9px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.04);
-  &:focus-within { border-color: #e7eaef; }
+  border: 1px solid var(--d-line-strong);
+  background: var(--d-sunken);
+  &:focus-within { border-color: var(--d-ink); }
   input { ${inputCss} font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
   input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-  span { font-size: 0.75rem; color: #838b95; }
+  span { font-size: 0.75rem; color: var(--d-muted); }
 `
 const Nullstill = styled.button`
   flex-shrink: 0;
@@ -318,9 +318,9 @@ const Nullstill = styled.button`
   padding: 0.25rem;
   border: none;
   background: none;
-  color: #838b95;
+  color: var(--d-muted);
   cursor: pointer;
-  &:hover { color: #fff; }
+  &:hover { color: var(--d-ink); }
 `
 const Liste = styled.ul`
   position: absolute;
@@ -334,8 +334,8 @@ const Liste = styled.ul`
   padding: 0.3rem;
   list-style: none;
   border-radius: 10px;
-  background: #212429;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: var(--d-surface);
+  border: 1px solid var(--d-line-strong);
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
   button {
     width: 100%;
@@ -346,40 +346,40 @@ const Liste = styled.ul`
     border: none;
     border-radius: 7px;
     background: none;
-    color: #e7eaef;
+    color: var(--d-ink);
     font-size: 0.84rem;
     cursor: pointer;
     text-align: left;
-    &:hover { background: rgba(255, 255, 255, 0.08); }
+    &:hover { background: var(--d-sunken); }
   }
-  li[aria-selected='true'] button { background: rgba(91, 99, 196, 0.22); }
-  em { font-style: normal; font-size: 0.74rem; color: #838b95; font-variant-numeric: tabular-nums; }
+  li[aria-selected='true'] button { background: var(--d-accent-soft); }
+  em { font-style: normal; font-size: 0.74rem; color: var(--d-muted); font-variant-numeric: tabular-nums; }
 `
-const tone = (t: 'ok' | 'adv' | 'noy') => (t === 'ok' ? '#6fc28f' : t === 'adv' ? '#e0a845' : '#b9bff0')
+const tone = (t: 'ok' | 'adv' | 'noy') => (t === 'ok' ? '#3f7d52' : t === 'adv' ? '#96650f' : '#6b7280')
 const Resultat = styled.div<{ $tone: 'ok' | 'adv' | 'noy' }>`
   padding: 0.75rem 0.85rem;
   border-radius: 11px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: var(--d-sunken);
+  border: 1px solid var(--d-sunken);
   border-left: 3px solid ${({ $tone }) => tone($tone)};
 `
 const ResTopp = styled.div`
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  color: #d9dde3;
+  color: var(--d-ink-2);
   font-size: 0.85rem;
-  svg { color: #b9bff0; }
-  b { margin-left: auto; color: #fff; font-size: 1.05rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  svg { color: var(--d-accent); }
+  b { margin-left: auto; color: var(--d-ink); font-size: 1.05rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 `
 const InfoBtn = styled.button`
   display: inline-flex;
   padding: 0.15rem;
   border: none;
   background: none;
-  color: #838b95;
+  color: var(--d-muted);
   cursor: pointer;
-  &:hover, &[aria-expanded='true'] { color: #fff; }
+  &:hover, &[aria-expanded='true'] { color: var(--d-ink); }
 `
 const ResSub = styled.div`
   display: flex;
@@ -387,7 +387,7 @@ const ResSub = styled.div`
   gap: 0.5rem;
   margin-top: 0.45rem;
   font-size: 0.76rem;
-  color: #a8afb9;
+  color: var(--d-muted);
 `
 const Chip = styled.span<{ $tone: 'ok' | 'adv' | 'noy' }>`
   white-space: nowrap;
@@ -397,13 +397,13 @@ const Chip = styled.span<{ $tone: 'ok' | 'adv' | 'noy' }>`
   font-size: 0.7rem;
   font-weight: 700;
   color: ${({ $tone }) => tone($tone)};
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--d-sunken);
 `
 const Forklaring = styled.p`
   margin: 0.6rem 0 0;
   font-size: 0.78rem;
   line-height: 1.5;
-  color: #c1c8d1;
+  color: var(--d-ink-2);
 `
 const MerkBtn = styled.button`
   display: inline-flex;
@@ -413,11 +413,11 @@ const MerkBtn = styled.button`
   padding: 0;
   border: none;
   background: none;
-  color: #9aa2ac;
+  color: var(--d-muted);
   font-size: 0.74rem;
   font-weight: 600;
   cursor: pointer;
-  &:hover { color: #fff; }
+  &:hover { color: var(--d-ink); }
 `
 const Merknader = styled.ul`
   margin: 0.45rem 0 0;
@@ -425,7 +425,7 @@ const Merknader = styled.ul`
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
-  li { font-size: 0.74rem; line-height: 1.45; color: #a8afb9; }
+  li { font-size: 0.74rem; line-height: 1.45; color: var(--d-muted); }
 `
 const Avansert = styled.div``
 const Velg = styled.select`
@@ -433,18 +433,18 @@ const Velg = styled.select`
   min-width: 0;
   padding: 0.55rem 0.5rem;
   border-radius: 9px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.04);
-  color: #fff;
+  border: 1px solid var(--d-line-strong);
+  background: var(--d-sunken);
+  color: var(--d-ink);
   font-size: 0.84rem;
   outline: none;
-  &:focus { border-color: #e7eaef; }
-  option { background: #212429; color: #e7eaef; }
+  &:focus { border-color: var(--d-ink); }
+  option { background: var(--d-surface); color: var(--d-ink); }
 `
 const AvansertBtn = styled(MerkBtn)`
   margin-top: 0;
 `
 const AvansertBody = styled.div`
   margin-top: 0.55rem;
-  p { margin: 0 0 0.5rem; font-size: 0.75rem; line-height: 1.45; color: #9aa2ac; }
+  p { margin: 0 0 0.5rem; font-size: 0.75rem; line-height: 1.45; color: var(--d-muted); }
 `

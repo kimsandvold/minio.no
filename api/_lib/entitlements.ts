@@ -14,6 +14,8 @@ export interface ProsjektDoc {
   userId: string
   templateId: string
   navn: string
+  /** Kjøpt fra butikken (ferdigeDesign/{id}) – se prisForProsjekt. */
+  ferdigDesignId?: string
   betalt?: boolean
   kjopt?: Record<string, boolean>
   frosset?: { kjopt?: Record<string, boolean> }
@@ -21,6 +23,7 @@ export interface ProsjektDoc {
   config?: Record<string, unknown>
   overrides?: Record<string, unknown>
   vipps?: { status: string; reference?: string; belop?: number; vare?: Vare }
+  stripe?: { status: string; sessionId?: string; belop?: number; vare?: Vare }
 }
 
 /**
@@ -51,6 +54,8 @@ export async function laasOppLeveranse(
   p: ProsjektDoc,
   vare: Vare,
   tilgangskode?: string,
+  /** Betalingsfeltet som merkes betalt ('vipps.status' / 'stripe.status'); null = ingen. */
+  statusFelt: string | null = 'vipps.status',
 ): Promise<Record<string, boolean>> {
   const kjopt = { ...eideKjopt(p) }
   for (const flag of VARER_FOR_KJOP[vare]) kjopt[flag] = true
@@ -58,9 +63,9 @@ export async function laasOppLeveranse(
   const patch: Record<string, unknown> = {
     betalt: true,
     kjopt,
-    'vipps.status': 'paid',
     updatedAt: FieldValue.serverTimestamp(),
   }
+  if (statusFelt) patch[statusFelt] = 'paid'
 
   if (p.frosset) {
     // Designet er alt fryst: utvid bare hvilke leveranser frysningen dekker.
