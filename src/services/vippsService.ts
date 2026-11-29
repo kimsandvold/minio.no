@@ -1,11 +1,12 @@
 import { auth } from '../lib/firebase'
+import { API_BASE } from '../lib/api'
 import type { DesignerProsjekt, Vare } from '../types/designerProsjekt'
 
 /**
  * Vipps-betaling – klientdel.
  *
  * All Vipps-kommunikasjon skjer på serveren (nøklene er hemmelige). Her kaller
- * vi de to serverless-endepunktene på Vercel:
+ * API-et i Firebase Cloud Functions (functions/src/api):
  *  - POST /api/vipps/create → oppretter betaling, returnerer redirectUrl
  *  - POST /api/vipps/status → sjekker status etter retur fra Vipps
  *
@@ -15,7 +16,6 @@ import type { DesignerProsjekt, Vare } from '../types/designerProsjekt'
 
 // Tom base = samme origin (API og nettside på samme domene). Sett
 // VITE_VIPPS_API_URL hvis API-et kjøres på et eget domene.
-const API_BASE = (import.meta.env.VITE_VIPPS_API_URL ?? '').replace(/\/$/, '')
 
 export interface VippsResultat {
   ok: boolean

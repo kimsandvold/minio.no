@@ -9,7 +9,7 @@
  * Body: { prosjektId: string, sessionId?: string }
  * Auth: Authorization: Bearer <Firebase ID-token>
  */
-import type { VercelRequest } from '@vercel/node'
+import type { ApiRequest } from '../_lib/typer'
 import { db } from '../_lib/firebaseAdmin'
 import { HttpError, postHandler } from '../_lib/http'
 import { alleredeKjopt, eideKjopt, type ProsjektDoc } from '../_lib/entitlements'
@@ -17,7 +17,7 @@ import { normaliserVare } from '../_lib/pricing'
 import { hentCheckout, stripeAktiv } from '../_lib/stripe'
 import { behandleStripeSession } from '../_lib/stripeKjop'
 
-export default postHandler(async (req: VercelRequest, uid: string) => {
+export default postHandler(async (req: ApiRequest, uid: string) => {
   if (!stripeAktiv()) throw new HttpError(503, 'Kortbetaling er ikke tilgjengelig ennå.')
   const prosjektId = String(req.body?.prosjektId ?? '')
   if (!prosjektId) throw new HttpError(400, 'Mangler prosjektId.')

@@ -2,12 +2,15 @@
  * Felles HTTP-hjelpere for Vipps-endepunktene: CORS, metode-sjekk og
  * verifisering av Firebase-innlogging (ID-token i Authorization-headeren).
  */
-import type { VercelRequest, VercelResponse } from '@vercel/node'
+import type { ApiRequest, ApiResponse } from './typer'
 import { adminAuth } from './firebaseAdmin'
 
-// Tillatt opphav for CORS. Samme-origin-deploy trenger det ikke, men det gjør
-// det trygt å kjøre API-et på et eget subdomene om ønskelig.
-const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN ?? 'https://minio.no'
+// Tillatte opphav for CORS: nettsiden (webhotellet) og lokal utvikling. API-et
+// kjører på cloudfunctions.net, så nettleseren krever CORS for alle kall.
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS ?? 'https://minio.no,https://www.minio.no,http://localhost:5173')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean)
 
 export class HttpError extends Error {
   constructor(public status: number, message: string) {
@@ -15,14 +18,16 @@ export class HttpError extends Error {
   }
 }
 
-export function applyCors(res: VercelResponse): void {
-  res.setHeader('Access-Control-Allow-Origin', ALLOWED_ORIGIN)
+export function applyCors(res: ApiResponse, req?: ApiRequest): void {
+  const origin = String(req?.headers.origin ?? '')
+  res.setHeader('Access-Control-Allow-Origin', ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0])
+  res.setHeader('Vary', 'Origin')
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
 }
 
 /** Verifiserer ID-tokenet og returnerer uid. Kaster HttpError(401) ellers. */
-export async function requireUid(req: VercelRequest): Promise<string> {
+export async function requireUid(req: ApiRequest): Promise<string> {
   const header = String(req.headers.authorization ?? '')
   const match = header.match(/^Bearer (.+)$/)
   if (!match) throw new HttpError(401, 'Du må være innlogget.')
@@ -39,10 +44,10 @@ export async function requireUid(req: VercelRequest): Promise<string> {
  * feilhåndtering. Handleren returnerer et objekt som sendes som JSON.
  */
 export function postHandler(
-  fn: (req: VercelRequest, uid: string) => Promise<unknown>,
+  fn: (req: ApiRequest, uid: string) => Promise<unknown>,
 ) {
-  return async (req: VercelRequest, res: VercelResponse) => {
-    applyCors(res)
+  return async (req: ApiRequest, res: ApiResponse) => {
+    applyCors(res, req)
     if (req.method === 'OPTIONS') return res.status(204).end()
     if (req.method !== 'POST') return res.status(405).json({ error: 'Kun POST er støttet.' })
     try {

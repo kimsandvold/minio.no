@@ -1,7 +1,7 @@
 # Vipps-betaling – oppsett og veien til produksjon
 
 Byggeplan og søknadshefte selges digitalt fra designverktøyet. All
-Vipps-kommunikasjon skjer server-side i Vercel-funksjonene under `/api`;
+Vipps-kommunikasjon skjer server-side i Firebase Cloud Functions (`functions/src/api`);
 nøklene finnes aldri i klient-bundelen.
 
 ## Hvor ting ligger
@@ -33,7 +33,7 @@ et nytt produkt uten å oppdatere de to siste, faller det tilbake til
 
 `betalt`, `kjopt`, `frosset`, `tilgangskode`, `kodeForsok` og `vipps` er
 **server-only**: `firestore.rules` avviser klientskriving av dem, og bare
-Vercel-funksjonene (Firebase Admin SDK) kan sette dem.
+Firebase-funksjonene (Firebase Admin SDK) kan sette dem.
 
 Tilgangskoden lages av `randomInt` på serveren – aldri utledet av
 `templateId`/`userId`/`designId`, som klienten kjenner. Firestore kan ikke
@@ -61,14 +61,21 @@ Se `.env.example` for hele lista med kommentarer. Kort:
 Sett **aldri** `VITE_`-prefiks på en Vipps-nøkkel – Vite baker `VITE_*` inn i
 klient-bundelen i klartekst.
 
-Lokal `.env` er gitignorert og leses **ikke** av Vercel i produksjon.
-Produksjonsverdier settes i Vercel:
+Lokal `.env` er gitignorert og brukes bare av `npm run dev`. I produksjon:
+
+- Vanlige innstillinger (`EPOST_FRA`, `ADMIN_EPOST`, `SITE_URL`,
+  `ALLOWED_ORIGINS`, `VIPPS_ENV` …) står i `functions/.env` og følger med
+  ved deploy.
+- Hemmeligheter settes i Secret Manager og må legges til i `secrets` i
+  `functions/src/index.ts`:
 
 ```bash
-vercel login
-vercel link
-vercel env add VIPPS_CLIENT_SECRET production   # gjenta pr. variabel
+npx firebase-tools functions:secrets:set VIPPS_CLIENT_SECRET --project minio-7738e   # gjenta pr. nøkkel
+npx firebase-tools@14 deploy --only functions --project minio-7738e
 ```
+
+`FIREBASE_SERVICE_ACCOUNT` trengs ikke i Firebase – funksjonene har tilgang
+til Firestore automatisk.
 
 ## Fase 1 – lansering uten Vipps-API (der vi er nå)
 
@@ -101,12 +108,13 @@ Sett `VITE_VIPPS_NUMMER` så Vipps-nummeret kommer med i svarteksten.
 2. **Hent nøklene.** Portalen → **For developers** → velg miljø
    **Production** → finn salgsenheten → **Show keys**. Der ligger
    `client_id`, `client_secret`, `Ocp-Apim-Subscription-Key` og MSN.
-3. **Sett dem i Vercel** (se kommandoen over), inkludert
-   `VIPPS_ENV=production`.
+3. **Sett dem som hemmeligheter** (se kommandoen over), og
+   `VIPPS_ENV=production` og `VIPPS_ENABLED=1` i `functions/.env`.
 4. **Verifiser mot testmiljøet først** med `VIPPS_ENV=test` og testnøkler:
    opprett betaling, betal i test-appen, sjekk at `kjopt` og `frosset` blir
    satt og at e-posten kommer.
-5. **Fjern `VITE_LANSERINGSMODUS`** i Vercel og redeploy. Da er
+5. **Fjern `VITE_LANSERINGSMODUS`** fra `.env`, sett `VITE_VIPPS_ENABLED=1`,
+   bygg og last opp `dist/` på nytt. Da er
    Vipps-knappen aktiv og søknadsheftet salgbart igjen.
 6. **Fjern `VITE_DESIGNER_DEMO_CODE`** i produksjon – den låser opp alt gratis.
 

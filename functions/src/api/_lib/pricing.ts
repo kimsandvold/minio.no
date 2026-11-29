@@ -42,8 +42,8 @@ const PRISER: Record<string, Partial<Record<Vare, number>>> = {
 /**
  * Byggesøknad-heftet er tatt av salg inntil videre. Speiler VITE_SOKNAD_SALG i
  * klienten (src/components/pages/Designer/DesignerPage.tsx); sett SOKNAD_SALG=1
- * i Vercel når heftet skal selges igjen. Så lenge det står av, avvises både
- * 'soknad' og 'bundle' (som inneholder heftet) i api/vipps/create.ts.
+ * i functions/.env når heftet skal selges igjen. Så lenge det står av, avvises både
+ * 'soknad' og 'bundle' (som inneholder heftet) i vipps/create.ts.
  */
 const SOKNAD_SALG = process.env.SOKNAD_SALG === '1'
 

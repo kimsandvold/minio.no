@@ -12,7 +12,7 @@ import {
 } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import type { DesignerProsjekt } from '../types/designerProsjekt'
-import { MAKS_DESIGN_PER_TYPE } from '../types/designerProsjekt'
+import { MAKS_DESIGN_PER_TYPE, tellerMotGrense } from '../types/designerProsjekt'
 
 const COLLECTION = 'designerProsjekter'
 
@@ -33,10 +33,13 @@ interface NyttProsjekt {
   ferdigDesignId?: string
 }
 
-/** Oppretter et nytt lagret design. Håndhever maks antall per type. */
+/** Oppretter et nytt lagret design. Håndhever maks antall utkast per type. */
 export async function opprettProsjekt(p: NyttProsjekt): Promise<DesignerProsjekt> {
-  const eksisterende = await getBrukerProsjekter(p.userId, p.templateId)
-  if (eksisterende.length >= MAKS_DESIGN_PER_TYPE) throw new MaksDesignError()
+  // Kopier fra butikken er kjøp på vei – de stoppes aldri av utkast-grensen.
+  if (!p.ferdigDesignId) {
+    const utkast = (await getBrukerProsjekter(p.userId, p.templateId)).filter(tellerMotGrense)
+    if (utkast.length >= MAKS_DESIGN_PER_TYPE) throw new MaksDesignError()
+  }
 
   const ref = await addDoc(collection(db, COLLECTION), {
     userId: p.userId,
@@ -90,8 +93,8 @@ export async function slettProsjekt(id: string): Promise<void> {
 
 /*
  * Opplåsing (`betalt`, `kjopt`, `frosset`, `tilgangskode`) skrives IKKE herfra.
- * Feltene er server-only i firestore.rules, og settes av Vercel-funksjonene:
- *  - api/vipps/status.ts – etter kapret Vipps-betaling
- *  - api/vipps/redeem.ts – ved innløsing av tilgangskode
+ * Feltene er server-only i firestore.rules, og settes av Firebase-funksjonene:
+ *  - functions/src/api/vipps/status.ts – etter kapret Vipps-betaling
+ *  - functions/src/api/vipps/redeem.ts – ved innløsing av tilgangskode
  * Se losInnTilgangskode() i src/services/vippsService.ts.
  */

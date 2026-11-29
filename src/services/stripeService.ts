@@ -1,4 +1,5 @@
 import { auth } from '../lib/firebase'
+import { API_BASE } from '../lib/api'
 import type { DesignerProsjekt, Vare } from '../types/designerProsjekt'
 
 /**
@@ -8,7 +9,6 @@ import type { DesignerProsjekt, Vare } from '../types/designerProsjekt'
  * ved retur (?stripe=<prosjektId>&session=…) sjekkes status.
  */
 
-const API_BASE = (import.meta.env.VITE_VIPPS_API_URL ?? '').replace(/\/$/, '')
 
 export type Betalingsleverandor = 'vipps' | 'stripe'
 

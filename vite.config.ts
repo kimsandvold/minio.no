@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 import apiDev from './scripts/vite-api-dev'
 
 export default defineConfig({
-  // apiDev() kjører Vercel-funksjonene under /api lokalt (kun i dev).
+  // apiDev() kjører API-et i functions/src/api lokalt (kun i dev).
   plugins: [react(), tailwindcss(), apiDev()],
   base: '/',
   resolve: {

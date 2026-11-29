@@ -19,7 +19,7 @@ import {
 import { startVippsBetaling, sjekkVippsStatus, losInnTilgangskode, vippsBelopFor } from '../../../services/vippsService'
 import { stripeAktiv, startStripeBetaling, sjekkStripeStatus } from '../../../services/stripeService'
 import type { DesignerProsjekt, Vare } from '../../../types/designerProsjekt'
-import { MAKS_DESIGN_PER_TYPE, entitlements, paaFrossenPlan } from '../../../types/designerProsjekt'
+import { MAKS_DESIGN_PER_TYPE, entitlements, paaFrossenPlan, tellerMotGrense } from '../../../types/designerProsjekt'
 import type { DesignConfig } from '../../../designer/types'
 import DesignerViewport, { type ViewApi, type PartInfo, type ViewPreset, type Innfelt } from './DesignerViewport'
 import { TRINN, TRINN_NAVN } from '../../../designer/byggetrinn'
@@ -147,7 +147,7 @@ const DEMO_CODE = import.meta.env.VITE_DESIGNER_DEMO_CODE ?? ''
  *    Admin sender koden fra /admin/foresporsler og fakturerer manuelt i
  *    etterkant. Kunden får altså planen FØR betaling, så bestillingen krever
  *    et uttrykkelig leveringssamtykke (se ForesporselModal).
- * Fjern variabelen i Vercel når produksjonsnøklene virker.
+ * Fjern variabelen fra .env og bygg på nytt når produksjonsnøklene virker.
  */
 const LANSERINGSMODUS = import.meta.env.VITE_LANSERINGSMODUS === '1'
 
@@ -2221,7 +2221,7 @@ export default function DesignerPage() {
           <MineBox onClick={(e) => e.stopPropagation()}>
             <SmallClose onClick={() => setShowMine(false)} aria-label="Lukk"><Icon name="faXmark" /></SmallClose>
             <h3>Mine {template.navn.toLowerCase()}-design</h3>
-            <p>{savedList.length} av {MAKS_DESIGN_PER_TYPE} lagret</p>
+            <p>{savedList.filter(tellerMotGrense).length} av {MAKS_DESIGN_PER_TYPE} utkast lagret · kjøpte planer teller ikke</p>
             <MineList>
               {listLoading && <Empty><Icon name="faSpinner" spin /> Laster …</Empty>}
               {!listLoading && savedList.length === 0 && <Empty>Ingen lagrede design ennå.</Empty>}

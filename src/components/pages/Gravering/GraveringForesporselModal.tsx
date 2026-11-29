@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { API_BASE } from '../../../lib/api'
 import styled from 'styled-components'
 import {
   fraktFor,
@@ -239,7 +240,7 @@ export default function GraveringForesporselModal({ ordre, onClose }: Props) {
     let varslet = false
     try {
       const token = await auth.currentUser?.getIdToken()
-      const res = await fetch('/api/gravering/bestill', {
+      const res = await fetch(`${API_BASE}/api/gravering/bestill`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

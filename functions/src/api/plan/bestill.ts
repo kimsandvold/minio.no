@@ -19,7 +19,7 @@
  * Body: { prosjektId, produktNavn?, melding?, maal?, sammendrag?, arealM2?, estimatKr? }
  * Auth: Authorization: Bearer <Firebase ID-token>
  */
-import type { VercelRequest } from '@vercel/node'
+import type { ApiRequest } from '../_lib/typer'
 import { FieldValue } from 'firebase-admin/firestore'
 import { adminAuth, db } from '../_lib/firebaseAdmin'
 import { HttpError, postHandler } from '../_lib/http'
@@ -36,7 +36,7 @@ const SITE_URL = (process.env.SITE_URL ?? 'https://minio.no').replace(/\/$/, '')
 /** Kutter kundetekst så et enormt felt ikke havner i basen eller e-posten. */
 const kort = (v: unknown, maks: number): string => String(v ?? '').slice(0, maks)
 
-export default postHandler(async (req: VercelRequest, uid: string) => {
+export default postHandler(async (req: ApiRequest, uid: string) => {
   const prosjektId = String(req.body?.prosjektId ?? '')
   if (!prosjektId) throw new HttpError(400, 'Mangler prosjektId.')
 

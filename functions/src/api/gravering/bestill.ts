@@ -26,7 +26,7 @@
  *         sammendrag, sumKr, fraktKr, varer, antallLagret, antallVarer }
  * Auth: Authorization: Bearer <Firebase ID-token>
  */
-import type { VercelRequest } from '@vercel/node'
+import type { ApiRequest } from '../_lib/typer'
 import { HttpError, postHandler } from '../_lib/http'
 import { sendGraveringKvittering, varsleAdmin } from '../_lib/email'
 
@@ -50,7 +50,7 @@ const tall = (v: unknown): number => {
  */
 const serUtSomEpost = (s: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s)
 
-export default postHandler(async (req: VercelRequest) => {
+export default postHandler(async (req: ApiRequest) => {
   const navn = kort(req.body?.navn, 120)
   const epost = kort(req.body?.epost, 200)
   const ordreId = kort(req.body?.ordreId, 40)

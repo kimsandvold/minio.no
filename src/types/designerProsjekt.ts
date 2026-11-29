@@ -123,5 +123,13 @@ export function paaFrossenPlan(
   return konfigNokkel(config, overrides) === konfigNokkel(frosset.config, frosset.overrides)
 }
 
-/** Maks antall lagrede design per produkttype per bruker. */
+/**
+ * Maks antall egne, ubetalte utkast per produkttype per bruker. Kjøpte
+ * design og kopier fra butikken (ferdigDesignId) teller ikke – grensen skal
+ * hindre gratis-hamstring, aldri stoppe et kjøp.
+ */
 export const MAKS_DESIGN_PER_TYPE = 2
+
+/** Teller designet mot MAKS_DESIGN_PER_TYPE? */
+export const tellerMotGrense = (d: Pick<DesignerProsjekt, 'ferdigDesignId' | 'betalt' | 'kjopt'>) =>
+  !d.ferdigDesignId && !d.betalt && Object.keys(d.kjopt ?? {}).length === 0

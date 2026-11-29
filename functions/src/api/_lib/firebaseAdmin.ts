@@ -1,7 +1,7 @@
 /**
  * Firebase Admin – server-side tilgang til Firestore + verifisering av
- * innlogging. Kjører fra Vercel-funksjonene (ikke Cloud Functions), så
- * tjenestekontoen leses fra miljøvariabelen FIREBASE_SERVICE_ACCOUNT.
+ * innlogging. Kjører i Firebase Cloud Functions med prosjektets standard-
+ * legitimasjon; FIREBASE_SERVICE_ACCOUNT brukes bare ved lokal kjøring.
  *
  * FIREBASE_SERVICE_ACCOUNT = hele service-account-JSON-en som én streng
  * (Firebase Console → Prosjektinnstillinger → Tjenestekontoer → Generer ny
@@ -25,7 +25,9 @@ function serviceAccount(): ServiceAccount {
   }
 }
 
-const app: App = getApps()[0] ?? initializeApp({ credential: cert(serviceAccount()) })
+// I Firebase Functions finnes standard-legitimasjonen for prosjektet automatisk.
+// FIREBASE_SERVICE_ACCOUNT trengs bare når koden kjøres utenfor Google (lokalt).
+const app: App = getApps()[0] ?? (process.env.FIREBASE_SERVICE_ACCOUNT ? initializeApp({ credential: cert(serviceAccount()) }) : initializeApp())
 
 export const db = getFirestore(app)
 export const adminAuth = getAuth(app)

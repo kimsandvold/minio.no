@@ -3,14 +3,12 @@ import path from 'node:path'
 import { loadEnv, type Plugin } from 'vite'
 
 /**
- * Kjører Vercel-funksjonene under /api i Vite-dev-serveren.
+ * Kjører API-handlerne i functions/src/api i Vite-dev-serveren, så
+ * `npm run dev` kan prøve hele bestillings- og kodeflyten uten å deploye.
+ * /api/plan/bestill → functions/src/api/plan/bestill.ts.
  *
- * Vite kan ingenting om /api – der ligger Vercel sine serverless-funksjoner,
- * som normalt bare finnes i `vercel dev` eller i et deploy. Uten dette svarer
- * `npm run dev` med 404 på POST /api/plan/bestill, og hele betalings- og
- * kodeflyten er umulig å prøve lokalt.
- *
- * Bare i dev (`apply: 'serve'`). I produksjon er det Vercel som kjører dem.
+ * Bare i dev (`apply: 'serve'`). I produksjon kjører de som Firebase
+ * Cloud Functions (functions/src/index.ts).
  */
 export default function apiDev(): Plugin {
   return {
@@ -34,23 +32,25 @@ export default function apiDev(): Plugin {
         if (!req.url?.startsWith('/api/')) return next()
 
         const pathname = req.url.split('?')[0]
-        // /api/plan/bestill → <rot>/api/plan/bestill.ts
-        const fil = path.resolve(server.config.root, `${pathname.replace(/^\//, '')}.ts`)
-        if (!fil.startsWith(path.resolve(server.config.root, 'api')) || !fs.existsSync(fil)) {
+        const apiRot = path.resolve(server.config.root, 'functions/src/api')
+        const fil = path.resolve(apiRot, `${pathname.replace(/^\/api\//, '')}.ts`)
+        if (!fil.startsWith(apiRot) || !fs.existsSync(fil)) {
           return next()
         }
 
         try {
-          // Vercel parser JSON-kroppen selv; Connect gjør det ikke.
+          // Firebase parser JSON-kroppen og gir rawBody; Connect gjør ingen av delene.
           const biter: Buffer[] = []
           for await (const bit of req) biter.push(bit as Buffer)
-          const raw = Buffer.concat(biter).toString('utf8')
+          const rawBody = Buffer.concat(biter)
+          const raw = rawBody.toString('utf8')
 
-          const vreq = req as typeof req & { body?: unknown; query?: Record<string, string> }
+          const vreq = req as typeof req & { body?: unknown; path?: string; rawBody?: Buffer }
           vreq.body = raw ? JSON.parse(raw) : {}
-          vreq.query = Object.fromEntries(new URL(req.url, 'http://localhost').searchParams)
+          vreq.path = pathname
+          vreq.rawBody = rawBody
 
-          // Vercel sin res har .status()/.json()/.send(); Node sin har ikke.
+          // Firebase (Express) sin res har .status()/.json()/.send(); Node sin har ikke.
           const vres = res as typeof res & {
             status: (kode: number) => typeof vres
             json: (data: unknown) => typeof vres

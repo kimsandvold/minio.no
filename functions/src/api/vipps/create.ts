@@ -7,7 +7,7 @@
  * Body: { prosjektId: string, returnOrigin: string, vare: 'plan'|'soknad'|'cnc'|'bundle' }
  * Auth: Authorization: Bearer <Firebase ID-token>
  */
-import type { VercelRequest } from '@vercel/node'
+import type { ApiRequest } from '../_lib/typer'
 import { FieldValue } from 'firebase-admin/firestore'
 import { db } from '../_lib/firebaseAdmin'
 import { HttpError, postHandler } from '../_lib/http'
@@ -19,7 +19,7 @@ import { createPayment, getAccessToken } from '../_lib/vipps'
 
 const COLLECTION = 'designerProsjekter'
 
-export default postHandler(async (req: VercelRequest, uid: string) => {
+export default postHandler(async (req: ApiRequest, uid: string) => {
   const prosjektId = String(req.body?.prosjektId ?? '')
   const returnOrigin = String(req.body?.returnOrigin ?? 'https://minio.no').replace(/\/$/, '')
   const vare = normaliserVare(req.body?.vare)

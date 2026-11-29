@@ -1,6 +1,6 @@
 /**
- * Leser Vipps-nøklene fra miljøet. På Vercel settes disse som Environment
- * Variables (dashboardet) – lokalt i en .env-fil. De er hemmelige og skal
+ * Leser Vipps-nøklene fra miljøet. I Firebase Functions settes de som
+ * hemmeligheter (`firebase functions:secrets:set`) – lokalt i .env. De er hemmelige og skal
  * ALDRI eksponeres i frontend-bundelen.
  */
 import type { VippsCreds } from './vipps'
