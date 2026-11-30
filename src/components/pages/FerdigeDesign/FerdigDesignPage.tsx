@@ -13,11 +13,13 @@ import { getTemplate } from '../../../designer/registry'
 import { konfigTekst } from '../../../designer/konfigTekst'
 import type { DesignConfig } from '../../../designer/types'
 import DesignerViewport from '../Designer/DesignerViewport'
+import ForesporselModal from '../Designer/ForesporselModal'
 import { erUendret, hentFerdigDesign, kopierTilMineDesign } from '../../../services/ferdigDesignService'
 import { getBrukerProsjekter, MaksDesignError } from '../../../services/designerService'
 import { trackEvent } from '../../../utils/analytics'
 import { stripeAktiv } from '../../../services/stripeService'
 import type { FerdigDesign } from '../../../types/ferdigDesign'
+import type { DesignerProsjekt } from '../../../types/designerProsjekt'
 import { MODELLNAVN, kr } from './ferdigDesignTekst'
 
 // Speiler innholdet i byggeplanen (src/designer/plan-ark.ts).
@@ -29,6 +31,62 @@ const INNHOLD = [
   { ikon: 'faSnowflake', tekst: 'Dimensjonert etter norsk standard' },
 ]
 
+const SITE_URL = 'https://minio.no'
+
+/** Meta-beskrivelse (≤ ~155 tegn) som alltid sier at det er en PDF, ikke et ferdig bygg. */
+function lagSeoBeskrivelse(f: FerdigDesign): string {
+  const hale = 'Målsatte tegninger, kappliste og materialliste som PDF – du bygger selv.'
+  const kort = f.kortBeskrivelse?.trim().replace(/\.?$/, '.')
+  const tekst = kort && kort.length + hale.length < 156 ? `${kort} ${hale}` : `Digital byggeplan for ${f.navn.toLowerCase()}. ${hale}`
+  return tekst.length <= 160 ? tekst : `${tekst.slice(0, 157).replace(/\s+\S*$/, '')} …`
+}
+
+/** Product + Offer for den digitale byggeplanen, og brødsmuler. */
+function lagJsonLd(f: FerdigDesign, bilde: string | undefined, beskrivelse: string) {
+  const url = `${SITE_URL}/ferdige-design/${f.id}`
+  const modell = MODELLNAVN[f.templateId] ?? f.templateId
+  return [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      '@id': `${url}#produkt`,
+      name: `Byggeplan: ${f.navn} (PDF)`,
+      description: `${beskrivelse} Digital byggeplan som lastes ned – materialer, frakt og montering er ikke inkludert.`,
+      sku: f.id,
+      category: 'Digital byggeplan (PDF)',
+      ...(bilde ? { image: `${SITE_URL}${bilde}` } : {}),
+      url,
+      brand: { '@type': 'Brand', name: 'Minio' },
+      additionalProperty: [
+        { '@type': 'PropertyValue', name: 'Format', value: 'PDF (digital nedlasting)' },
+        { '@type': 'PropertyValue', name: 'Modell', value: modell },
+        ...(f.maalTekst ? [{ '@type': 'PropertyValue', name: 'Mål', value: f.maalTekst }] : []),
+        ...(typeof f.estimatKr === 'number'
+          ? [{ '@type': 'PropertyValue', name: 'Veiledende materialkostnad (ikke inkludert)', value: `ca. ${kr(f.estimatKr)}` }]
+          : []),
+      ],
+      offers: {
+        '@type': 'Offer',
+        url,
+        price: String(f.pris),
+        priceCurrency: 'NOK',
+        availability: 'https://schema.org/InStock',
+        itemCondition: 'https://schema.org/NewCondition',
+        seller: { '@id': `${SITE_URL}/#business` },
+      },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Hjem', item: `${SITE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: 'Ferdige byggeplaner', item: `${SITE_URL}/ferdige-design` },
+        { '@type': 'ListItem', position: 3, name: f.navn, item: url },
+      ],
+    },
+  ]
+}
+
 /** Produktside for ett ferdigdesign: 3D, spesifikasjon og kjøp. */
 export default function FerdigDesignPage() {
   const { slug = '' } = useParams()
@@ -39,6 +97,8 @@ export default function FerdigDesignPage() {
   const [visLogin, setVisLogin] = useState(false)
   const [busy, setBusy] = useState(false)
   const [feil, setFeil] = useState('')
+  /** Kundens kopi som bestillingen gjelder – åpner bestillingsskjemaet her på siden. */
+  const [bestilling, setBestilling] = useState<DesignerProsjekt | null>(null)
 
   useEffect(() => {
     let avbrutt = false
@@ -48,16 +108,25 @@ export default function FerdigDesignPage() {
 
   const template = f ? getTemplate(f.templateId) : undefined
   const cfg = useMemo(() => (template && f ? ({ ...template.defaultConfig, ...f.config } as DesignConfig) : null), [template, f])
+  const bom = useMemo(() => (template && cfg ? template.beregn(cfg) : null), [template, cfg])
   const spesifikasjon = useMemo(
     () => (template && cfg && f ? konfigTekst(template, cfg, f.overrides ?? {}).split('\n').filter(Boolean) : []),
     [template, cfg, f],
   )
 
+  const seoBeskrivelse = f ? lagSeoBeskrivelse(f) : 'Digital byggeplan (PDF) med målsatte tegninger, kappliste og materialliste.'
   useSEO({
     title: f ? `Byggeplan: ${f.navn} (PDF) | Minio` : 'Byggeplan | Minio',
-    description: f ? `Digital byggeplan (PDF) for ${f.navn.toLowerCase()} – målsatte tegninger, kappliste og materialliste. Materialer og bygging er ikke inkludert.` : 'Digital byggeplan (PDF) med målsatte tegninger, kappliste og materialliste.',
+    description: seoBeskrivelse,
+    keywords: f
+      ? `byggeplan ${(MODELLNAVN[f.templateId] ?? '').toLowerCase()}, tegning ${(MODELLNAVN[f.templateId] ?? '').toLowerCase()}, materialliste, kappliste, byggeplan pdf, bygge selv`
+      : undefined,
     ogImage: template?.bilde,
+    ogImageAlt: f ? `${f.navn} – 3D-illustrasjon fra byggeplanen` : undefined,
     noindex: f === null || (f ? !f.publisert : false),
+    // Produktet er selve PDF-en. Settes først når designet er hentet – prerender
+    // venter på JSON-LD-en, så statisk HTML får navn, pris og beskrivelse med.
+    jsonLd: f?.publisert && template ? lagJsonLd(f, template.bilde, seoBeskrivelse) : undefined,
   })
 
   const kjop = async () => {
@@ -68,13 +137,17 @@ export default function FerdigDesignPage() {
     setFeil('')
     trackEvent('ferdigdesign_kjop_start', 'butikk', f.id, f.pris)
     try {
-      // Har kunden allerede en uendret kopi, gjenbrukes den (ingen duplikater –
-      // og er den betalt, lander kunden rett på nedlastingen).
+      // Har kunden allerede en uendret kopi, gjenbrukes den (ingen duplikater).
       const mine = await getBrukerProsjekter(uid, f.templateId)
       const finnes = mine.find((d) => d.ferdigDesignId === f.id && erUendret(f, d.config, d.overrides))
-      const p = finnes ?? (await kopierTilMineDesign(uid, f))
-      const betalt = !!(finnes?.kjopt?.plan || finnes?.betalt)
-      navigate(`/designverktoy/${f.templateId}?design=${p.id}${betalt ? '' : '&kjop=1'}`)
+      // Allerede kjøpt: rett til nedlastingen (PDF-en lages fra 3D-modellen der).
+      if (finnes?.kjopt?.plan || finnes?.betalt) {
+        navigate(`/designverktoy/${f.templateId}?design=${finnes.id}&lastned=1`)
+        return
+      }
+      // Ellers bestilles planen her på siden – designverktøyet er valgfritt.
+      setBestilling(finnes ?? (await kopierTilMineDesign(uid, f)))
+      setBusy(false)
     } catch (e) {
       setFeil(e instanceof MaksDesignError ? `${e.message} Slett et gammelt design under «Mine design» og prøv igjen.` : 'Kunne ikke starte kjøpet. Prøv igjen.')
       setBusy(false)
@@ -182,10 +255,10 @@ export default function FerdigDesignPage() {
 
                   <Cta type="button" onClick={() => void kjop()} disabled={busy}>
                     {busy ? <Icon name="faSpinner" spin /> : <Icon name="faLock" />}
-                    {busy ? 'Gjør klar …' : `Kjøp byggeplan (PDF) – ${kr(f.pris)}`}
+                    {busy ? 'Gjør klar …' : `Bestill byggeplan (PDF) – ${kr(f.pris)}`}
                   </Cta>
                   <Sekundar to={`/designverktoy/${f.templateId}?ferdig=${f.id}`}>
-                    <Icon name="faPencilRuler" /> Tilpass mål og materialer i 3D
+                    <Icon name="faPencilRuler" /> Vil du endre noe? Tilpass i 3D først
                   </Sekundar>
                   {feil && <Feil>{feil}</Feil>}
 
@@ -194,7 +267,7 @@ export default function FerdigDesignPage() {
                     <span><b>Dette er en byggeplan, ikke et ferdig produkt.</b> Du får tegninger og lister som PDF og bygger selv – materialer, frakt og montering er ikke inkludert. Planen leveres digitalt med én gang, og angreretten faller da bort (angrerettloven § 22 bokstav n).</span>
                   </Merk>
                   <Trygt>
-                    <span><Icon name="faCheckCircle" /> PDF lastes ned med én gang etter betaling</span>
+                    <span><Icon name="faCheckCircle" /> Tilgangskoden kommer på e-post med én gang – PDF-en er din straks</span>
                     <span><Icon name="faCheckCircle" /> Lagres under «Mine design» – kan tilpasses senere</span>
                     <span><Icon name="faCheckCircle" /> {stripeAktiv() ? 'Betal med kort, eller' : 'Betal med'} faktura på e-post – koden får du med én gang</span>
                   </Trygt>
@@ -235,6 +308,29 @@ export default function FerdigDesignPage() {
         </main>
       </PageTransition>
       <Footer />
+
+      {bestilling && bom && firebaseUser && (
+        <ForesporselModal
+          type="byggeplan"
+          produktId={template.id}
+          produktNavn={MODELLNAVN[f.templateId] ?? template.navn}
+          designNavn={f.navn}
+          sammendrag={bom.sammendrag}
+          konfigurasjon={spesifikasjon.join('\n')}
+          config={bestilling.config}
+          overrides={bestilling.overrides ?? {}}
+          maal={f.maalTekst ?? bom.maal ?? ''}
+          arealTekst={f.arealTekst ?? ''}
+          estimatKr={f.estimatKr ?? bom.estimatKr}
+          prisEstimatKr={f.pris}
+          userId={firebaseUser.uid}
+          userEmail={firebaseUser.email ?? ''}
+          designId={bestilling.id}
+          onClose={() => setBestilling(null)}
+          // Planen er låst opp; PDF-en lages fra 3D-modellen i designverktøyet.
+          onKlar={() => navigate(`/designverktoy/${f.templateId}?design=${bestilling.id}&lastned=1`)}
+        />
+      )}
 
       {visLogin && (
         <LoginOverlay onClick={() => setVisLogin(false)}>

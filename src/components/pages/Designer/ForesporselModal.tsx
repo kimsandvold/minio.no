@@ -28,8 +28,8 @@ interface Props {
   /** Designets Firestore-id. Påkrevd for type 'byggeplan'. */
   designId?: string
   onClose: () => void
-  /** Åpner kode-feltet (byggeplan bestilt mot faktura – koden er sendt på e-post). */
-  onSkrivKode?: () => void
+  /** Byggeplanen er bestilt og låst opp – gå til nedlastingen. */
+  onKlar?: () => void
 }
 
 const TITLER: Record<ForesporselType, { tittel: string; ingress: string; ikon: string }> = {
@@ -45,14 +45,13 @@ const TITLER: Record<ForesporselType, { tittel: string; ingress: string; ikon: s
   },
   byggeplan: {
     tittel: 'Be om byggeplan',
-    ingress: 'Du får en 6-sifret tilgangskode på e-post med én gang, og faktura i egen e-post etterpå. Koden låser opp materialliste, mål og PDF for dette designet.',
+    ingress: 'Fyll inn navn og adresse til fakturaen. Du kan laste ned byggeplanen med én gang – fakturaen kommer på e-post.',
     ikon: 'faFilePdf',
   },
 }
 
 export default function ForesporselModal(props: Props) {
   const t = TITLER[props.type]
-  const [kundeVarslet, setKundeVarslet] = useState(true)
   const [melding, setMelding] = useState('')
   /*
    * Byggeplanen faktureres, og da holder det ikke med e-posten Google gir oss:
@@ -98,7 +97,6 @@ export default function ForesporselModal(props: Props) {
           arealM2: props.arealTekst ? parseFloat(props.arealTekst.replace(',', '.')) || null : null,
           estimatKr: props.estimatKr,
         })
-        setKundeVarslet(res.kundeVarslet !== false)
         setStatus(res.ok ? 'ok' : 'feil')
         return
       }
@@ -136,25 +134,17 @@ export default function ForesporselModal(props: Props) {
         {status === 'ok' ? (
           <Sent>
             <SentIcon><Icon name="faCircleCheck" /></SentIcon>
-            <h3>{props.type === 'byggeplan' ? 'Bestilling mottatt' : 'Forespørsel sendt'}</h3>
+            <h3>{props.type === 'byggeplan' ? 'Byggeplanen er klar' : 'Forespørsel sendt'}</h3>
             {props.type === 'byggeplan' ? (
-              kundeVarslet ? (
-                <p>
-                  Takk! Tilgangskoden for «{props.designNavn}» er sendt til{' '}
-                  <strong>{props.userEmail}</strong>. Klikk lenken i e-posten, eller skriv inn koden her.
-                  Faktura kommer i en egen e-post.
-                </p>
-              ) : (
-                <p>
-                  Takk! Vi har mottatt bestillingen og sender tilgangskoden for «{props.designNavn}» til{' '}
-                  <strong>{props.userEmail}</strong> så snart som mulig, og faktura i en egen e-post.
-                </p>
-              )
+              <p>
+                Takk for bestillingen! Last ned «{props.designNavn}» nå. Du finner den også alltid under
+                «Mine design», og fakturaen kommer på e-post til <strong>{props.userEmail}</strong>.
+              </p>
             ) : (
               <p>Takk! Vi har fått «{props.designNavn}» med alle mål og materialer, og tar kontakt på <strong>{props.userEmail}</strong> med et uforpliktende tilbud.</p>
             )}
-            {props.type === 'byggeplan' && kundeVarslet && props.onSkrivKode ? (
-              <Primary onClick={props.onSkrivKode}>Skriv inn koden</Primary>
+            {props.type === 'byggeplan' && props.onKlar ? (
+              <Primary onClick={props.onKlar}><Icon name="faDownload" /> Last ned byggeplan (PDF)</Primary>
             ) : (
               <Primary onClick={props.onClose}>Lukk</Primary>
             )}
@@ -210,14 +200,18 @@ export default function ForesporselModal(props: Props) {
               </>
             )}
 
-            <Label htmlFor="melding">Din melding <span>(valgfritt)</span></Label>
-            <Textarea
-              id="melding"
-              value={melding}
-              onChange={(e) => setMelding(e.target.value)}
-              rows={4}
-              placeholder="F.eks. ønsket tidsrom, leveringssted, spørsmål om materialer …"
-            />
+            {!krevSamtykke && (
+              <>
+                <Label htmlFor="melding">Din melding <span>(valgfritt)</span></Label>
+                <Textarea
+                  id="melding"
+                  value={melding}
+                  onChange={(e) => setMelding(e.target.value)}
+                  rows={4}
+                  placeholder="F.eks. ønsket tidsrom, leveringssted, spørsmål om materialer …"
+                />
+              </>
+            )}
 
             {krevSamtykke && (
               <Samtykke>
@@ -228,10 +222,9 @@ export default function ForesporselModal(props: Props) {
                   onChange={(e) => setSamtykke(e.target.checked)}
                 />
                 <label htmlFor="samtykke-levering">
-                  Jeg bestiller byggeplanen til {formatKr(props.prisEstimatKr)} og samtykker til at
-                  leveringen starter straks. Jeg er klar over at{' '}
-                  <strong>angreretten da bortfaller</strong> når planen er gjort tilgjengelig, og at
-                  fakturaen skal betales selv om jeg ikke laster den ned.
+                  Jeg bestiller byggeplanen til {formatKr(props.prisEstimatKr)} og vil ha den med én
+                  gang. Jeg vet at <strong>angreretten da bortfaller</strong>, og at fakturaen skal
+                  betales selv om jeg ikke laster den ned.
                 </label>
               </Samtykke>
             )}
@@ -239,11 +232,11 @@ export default function ForesporselModal(props: Props) {
             {status === 'feil' && <Feil><Icon name="faTriangleExclamation" /> Kunne ikke sende. Prøv igjen.</Feil>}
 
             <Primary onClick={send} disabled={status === 'sender' || (krevSamtykke && (!samtykke || !kundeOk))}>
-              {status === 'sender' ? (<><Icon name="faSpinner" spin /> Sender …</>) : (<><Icon name="faPaperPlane" /> {krevSamtykke ? 'Bestill byggeplan' : 'Send forespørsel'}</>)}
+              {status === 'sender' ? (<><Icon name="faSpinner" spin /> Sender …</>) : (<><Icon name={krevSamtykke ? 'faLock' : 'faPaperPlane'} /> {krevSamtykke ? `Bestill – ${formatKr(props.prisEstimatKr)}` : 'Send forespørsel'}</>)}
             </Primary>
             <Hint>
               {krevSamtykke
-                ? <>Se <a href="/salgsbetingelser" target="_blank" rel="noopener noreferrer">salgsbetingelsene</a>. Designet fryses slik det er nå.</>
+                ? <>Betal med faktura på e-post. Se <a href="/salgsbetingelser" target="_blank" rel="noopener noreferrer">salgsbetingelsene</a>.</>
                 : 'Vi lagrer designet ditt og svarer på e-post. Uforpliktende.'}
             </Hint>
           </>

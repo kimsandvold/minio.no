@@ -8,13 +8,12 @@
  *  2. Serveren lager en 6-sifret tilgangskode og lagrer den på en forespørsel
  *     i `designForesporsler`. Koden ligger BARE der – aldri på designet, som
  *     kunden selv kan lese.
- *  3. Kunden får koden på e-post med én gang (digital vare, leveres straks),
- *     og admin får et varsel om å sende faktura.
- *  4. Kunden løser inn koden via POST /api/vipps/redeem (navnet er historisk).
- *
- * Dette er en BESTILLING, ikke et salg: salget føres i `salg`-reskontroen
- * først når koden løses inn (api/vipps/redeem.ts), med beløpet som står her
- * (prisEstimatKr).
+ *  3. Planen låses opp med én gang (digital vare, leveres straks – kunden har
+ *     samtykket til at angreretten bortfaller), og salget føres i `salg`.
+ *     Kunden kan laste ned PDF-en rett fra bekreftelsen, uten å skrive kode.
+ *  4. Kunden får en kvittering med koden og en lenke til planen på e-post, og
+ *     admin får et varsel om å sende faktura. Koden virker fortsatt via
+ *     POST /api/vipps/redeem (navnet er historisk), f.eks. på en annen enhet.
  *
  * Body: { prosjektId, produktNavn?, melding?, maal?, sammendrag?, arealM2?, estimatKr? }
  * Auth: Authorization: Bearer <Firebase ID-token>
@@ -25,7 +24,8 @@ import { adminAuth, db } from '../_lib/firebaseAdmin'
 import { HttpError, postHandler } from '../_lib/http'
 import { prisForProsjekt } from '../_lib/pricing'
 import { hentFerdigDesign } from '../_lib/ferdigDesign'
-import { alleredeKjopt, eideKjopt, type ProsjektDoc } from '../_lib/entitlements'
+import { alleredeKjopt, eideKjopt, laasOppLeveranse, type ProsjektDoc } from '../_lib/entitlements'
+import { registrerSalg } from '../_lib/salg'
 import { nyTilgangskode } from '../_lib/kode'
 import { sendBestillingMedKode, varsleAdmin as sendAdminVarsel } from '../_lib/email'
 
@@ -119,25 +119,35 @@ export default postHandler(async (req: ApiRequest, uid: string) => {
   // false og /admin/foresporsler viser det som en advarsel på kortet.
   const adminVarslet = await varsleAdmin({ ...felt, belopKr, kundeVarslet })
 
+  // status 'ny' = admin skal sende faktura. innlostAt = planen er levert.
+  let foresporselId: string
   if (eksisterende) {
+    foresporselId = eksisterende.id
     await eksisterende.ref.update({
       ...felt,
       adminVarslet,
       kundeVarslet,
       status: 'ny',
+      innlostAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     })
   } else {
-    await db.collection(FORESPORSLER).add({
+    const ny = await db.collection(FORESPORSLER).add({
       ...felt,
       adminVarslet,
       kundeVarslet,
       status: 'ny',
+      innlostAt: FieldValue.serverTimestamp(),
       createdAt: FieldValue.serverTimestamp(),
     })
+    foresporselId = ny.id
   }
 
-  return { ok: true, alleredeKjopt: false, belopKr, kundeVarslet }
+  // Lever med én gang: lås opp og frys planen, og før salget (faktura).
+  await laasOppLeveranse(ref, p, 'plan', undefined, null)
+  await registrerSalg({ leverandor: 'manuell', referanse: foresporselId, belopKr, vare: 'plan', prosjektId, p, uid, epost })
+
+  return { ok: true, alleredeKjopt: false, belopKr, kundeVarslet, laastOpp: true }
 })
 
 /**
@@ -175,8 +185,8 @@ async function varsleAdmin(f: {
     `Å betale: ${f.belopKr.toLocaleString('nb-NO')} kr`,
     ``,
     f.kundeVarslet
-      ? `Kunden har fått tilgangskoden (${f.tilgangskode}) på e-post. Send faktura på ${f.belopKr.toLocaleString('nb-NO')} kr.`
-      : `OBS: e-posten til kunden feilet – send tilgangskoden ${f.tilgangskode} manuelt, og faktura på ${f.belopKr.toLocaleString('nb-NO')} kr.`,
+      ? `Planen er levert (låst opp), og kunden har fått kvittering på e-post. Send faktura på ${f.belopKr.toLocaleString('nb-NO')} kr.`
+      : `Planen er levert (låst opp), men kvitteringen til kunden feilet. Send faktura på ${f.belopKr.toLocaleString('nb-NO')} kr (kode ved behov: ${f.tilgangskode}).`,
     ``,
     `Melding fra kunden: ${f.melding || '(ingen)'}`,
     ``,
@@ -186,7 +196,7 @@ async function varsleAdmin(f: {
   return sendAdminVarsel({
     til,
     svarTil: f.userEmail || undefined,
-    emne: `${f.kundeVarslet ? 'Send faktura' : 'SEND KODE + faktura'}: byggeplan ${f.produktNavn} «${f.designNavn}» (${f.belopKr.toLocaleString('nb-NO')} kr)`,
+    emne: `Send faktura: byggeplan ${f.produktNavn} «${f.designNavn}» (${f.belopKr.toLocaleString('nb-NO')} kr)`,
     tekst: linjer.join('\n'),
     html: `<pre style="font-family:ui-monospace,monospace;font-size:14px">${linjer
       .join('\n')

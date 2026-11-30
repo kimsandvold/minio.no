@@ -175,6 +175,19 @@ async function snapshot(page, route) {
       route,
     )
     .catch(() => {})
+  // Butikksidene henter innholdet fra Firestore etter første render, og
+  // canonical er satt før dataene er der. Vent til JSON-LD-en for selve
+  // byggeplanen(e) er på plass (settes først når dataene er lastet).
+  if (route.startsWith('/ferdige-design')) {
+    const typ = route === '/ferdige-design' ? 'CollectionPage' : 'Product'
+    await page
+      .waitForFunction(
+        (t) => [...document.querySelectorAll('script[type="application/ld+json"]')].some((el) => el.textContent.includes(`"@type":"${t}"`)),
+        { timeout: 15000 },
+        typ,
+      )
+      .catch(() => console.warn(`[prerender] ${route}: fant ikke ${typ}-data – snapshot uten`))
+  }
   // Liten margin så resten av JSON-LD/meta rekker å settes.
   await new Promise((r) => setTimeout(r, 300))
 

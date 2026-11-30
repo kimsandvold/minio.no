@@ -20,15 +20,21 @@ export default function FerdigeDesignPage() {
   const [feil, setFeil] = useState(false)
   const [filter, setFilter] = useState('alle')
 
-  useSEO({
-    title: 'Ferdige byggeplaner – tegninger og materialliste som PDF | Minio',
-    description: 'Digitale byggeplaner (PDF) for carport, bod, drivhus og mer: målsatte tegninger, kappliste, materialliste og montering. Du bygger selv – materialer og bygging er ikke inkludert.',
-    keywords: 'ferdig byggeplan, tegning carport, tegning bod, drivhus tegning, materialliste, kappliste',
-  })
-
   useEffect(() => {
     hentPubliserteFerdigDesign().then(setListe).catch(() => { setFeil(true); setListe([]) })
   }, [])
+
+  // Strukturerte data settes først når lista er hentet – prerender venter på
+  // JSON-LD-en, så den statiske HTML-en får med selve byggeplanene.
+  const jsonLd = useMemo(() => (liste === null ? undefined : lagJsonLd(liste)), [liste])
+
+  useSEO({
+    title: 'Ferdige byggeplaner – tegninger og materialliste som PDF | Minio',
+    description: 'Digitale byggeplaner (PDF) for carport, garasje, drivhus og mer: målsatte tegninger, kappliste og materialliste. Du bygger selv – materialer er ikke med.',
+    keywords: 'ferdig byggeplan, byggetegning carport, tegning garasje, drivhus tegning, byggeplan pdf, materialliste, kappliste',
+    ogImageAlt: 'Ferdige byggeplaner fra Minio – tegninger og materialliste som PDF',
+    jsonLd,
+  })
 
   const modeller = useMemo(() => [...new Set((liste ?? []).map((f) => f.templateId))], [liste])
   const synlige = (liste ?? []).filter((f) => filter === 'alle' || f.templateId === filter)
@@ -99,6 +105,49 @@ export default function FerdigeDesignPage() {
       <Footer />
     </>
   )
+}
+
+const SITE_URL = 'https://minio.no'
+
+/** CollectionPage + ItemList over byggeplanene, hver som et digitalt produkt (PDF). */
+function lagJsonLd(liste: FerdigDesign[]) {
+  return [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      '@id': `${SITE_URL}/ferdige-design#page`,
+      name: 'Ferdige byggeplaner',
+      url: `${SITE_URL}/ferdige-design`,
+      inLanguage: 'nb-NO',
+      description:
+        'Digitale byggeplaner (PDF) med målsatte tegninger, kappliste, materialliste og montering trinn for trinn. Kjøperen bygger selv eller med egen snekker – materialer, frakt og montering er ikke inkludert.',
+      isPartOf: { '@id': `${SITE_URL}/#website` },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Hjem', item: `${SITE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: 'Ferdige byggeplaner', item: `${SITE_URL}/ferdige-design` },
+      ],
+    },
+    ...(liste.length
+      ? [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'ItemList',
+            name: 'Ferdige byggeplaner (PDF)',
+            numberOfItems: liste.length,
+            itemListElement: liste.map((f, i) => ({
+              '@type': 'ListItem',
+              position: i + 1,
+              url: `${SITE_URL}/ferdige-design/${f.id}`,
+              name: `Byggeplan: ${f.navn} (PDF)`,
+            })),
+          },
+        ]
+      : []),
+  ]
 }
 
 const Fakta = styled.ul`

@@ -277,6 +277,24 @@
     <changefreq>weekly</changefreq>
   </url>
   <url>
+    <loc>https://minio.no/ferdige-design/drivhus-med-saltak-3-3-m</loc>
+    <lastmod>2026-11-29</lastmod>
+    <priority>0.7</priority>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://minio.no/ferdige-design/garasje-med-saltak-7-7-m</loc>
+    <lastmod>2026-11-29</lastmod>
+    <priority>0.7</priority>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://minio.no/ferdige-design/varmepumpehus-med-faspanel-tak-0-9-0-5-m</loc>
+    <lastmod>2026-11-29</lastmod>
+    <priority>0.7</priority>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
     <loc>https://minio.no/designverktoy/plantekasse</loc>
     <lastmod>2026-11-29</lastmod>
     <priority>0.8</priority>

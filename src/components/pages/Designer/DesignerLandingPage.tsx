@@ -31,6 +31,7 @@ const KORT: Record<string, string> = {
   postkassestativer: 'Pulttak, saltak eller valmtak, med rom under postkassene.',
   utedo: 'Pulttak, saltak eller valmtak – bygget opp steg for steg.',
   garasje: 'Enkel eller dobbel, på betongplate, med seksjonsport og takstoler.',
+  drivhus: 'Bygd rundt brukte vinduer – med glasstak og lufting gavl til gavl.',
 }
 
 type Filter = 'alle' | 'store' | 'sma'
@@ -106,6 +107,8 @@ const VEIER = [
   },
 ]
 
+const MODELLISTE = listeNavn(TEMPLATES.map((t) => t.navn.toLowerCase()))
+
 const JSONLD = [
   {
     '@context': 'https://schema.org',
@@ -114,13 +117,38 @@ const JSONLD = [
     name: 'Designverktøy – tegn uteprosjektet i 3D',
     url: 'https://minio.no/designverktoy',
     inLanguage: 'nb-NO',
-    description: 'Minios gratis 3D-designverktøy. Tegn carport, terrasse, pergola, plantekasse, utekjøkken eller varmepumpekasse i 3D og få komplett byggeplan.',
+    description: `Minios gratis 3D-designverktøy for ${MODELLISTE}. Tegn med egne mål, og få materialliste, prisestimat og byggeplan som PDF.`,
     isPartOf: { '@id': 'https://minio.no/#website' },
+    mainEntity: { '@id': 'https://minio.no/designverktoy#app' },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    '@id': 'https://minio.no/designverktoy#app',
+    name: 'Minio designverktøy',
+    url: 'https://minio.no/designverktoy',
+    applicationCategory: 'DesignApplication',
+    operatingSystem: 'Web',
+    browserRequirements: 'Nettleser med WebGL',
+    inLanguage: 'nb-NO',
+    isAccessibleForFree: true,
+    description:
+      'Gratis 3D-designverktøy i nettleseren for uteprosjekter i tre. Materialliste og prisestimat regnes ut mens du tegner, og bærende deler dimensjoneres for snølasten der du bor (Eurokode 5). Byggeplan med målsatte tegninger, kappliste og montering kan lastes ned som PDF.',
+    featureList: [
+      'Tegn i 3D med egne mål',
+      'Materialliste med prisestimat',
+      'Kappliste med lengder og vinkler',
+      'Dimensjonering for snølast etter Eurokode',
+      'Byggeplan som PDF',
+    ],
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'NOK', description: 'Gratis å designe og se pris. Byggeplanen (PDF) kjøpes separat.' },
+    publisher: { '@id': 'https://minio.no/#business' },
   },
   {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: 'Produkter i Minios designverktøy',
+    name: 'Modeller i Minios designverktøy',
+    numberOfItems: TEMPLATES.length,
     itemListElement: TEMPLATES.map((t, i) => ({ '@type': 'ListItem', position: i + 1, name: t.navn, url: `https://minio.no/designverktoy/${t.id}` })),
   },
 ]
@@ -135,8 +163,8 @@ export default function DesignerLandingPage() {
 
   useSEO({
     title: 'Designverktøy – tegn uteprosjektet ditt i 3D | Minio',
-    description: 'Gratis 3D-designverktøy. Tegn carport, terrasse, pergola, plantekasse eller utekjøkken, og få byggeplan med materialliste og arbeidstegning.',
-    keywords: '3d designverktøy, tegne selv, carport, terrasse, pergola, plantekasse, utekjøkken, byggeplan, materialliste',
+    description: 'Gratis 3D-designverktøy for carport, terrasse, pergola, garasje, drivhus, utekjøkken og mer. Få materialliste, prisestimat og byggeplan som PDF.',
+    keywords: '3d designverktøy, tegne selv, carport, terrasse, pergola, garasje, drivhus, utekjøkken, vedskjul, plantekasse, byggeplan, materialliste',
     ogImage: '/images/designer/plantekasse-3d.webp',
     ogImageAlt: 'Minios 3D-designverktøy for uteprosjekter i tre',
     jsonLd: JSONLD,

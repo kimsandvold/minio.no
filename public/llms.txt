@@ -1,11 +1,24 @@
 # Minio
 
-> Verksted på Lillehammer som lager hage- og utendørsprodukter i tre etter mål,
-> og graverer med laser i tre, stål og skinn. Enkeltpersonforetak, ikke
+> Norsk nettsted for uteprosjekter i tre: gratis 3D-designverktøy med
+> materialliste og prisestimat, digitale byggeplaner (PDF) og byggeguider.
+> Verkstedet på Lillehammer lager også mindre treprodukter etter mål, og
+> graverer med laser i tre, stål og skinn. Enkeltpersonforetak, ikke
 > mva-registrert – oppgitte priser er endelige. Nettstedet er på norsk (nb-NO).
 
 Alt innhold under er skrevet av verkstedet selv. Prisene står i kroner og er
 veiledende; endelig pris settes i tilbudet. Frakt kommer i tillegg.
+
+## Designverktøy og byggeplaner
+
+- [Designverktøy](https://minio.no/designverktoy): Gratis 3D-designverktøy i nettleseren (PC, iPad og mobil). Brukeren tegner med egne mål og velger tak, treslag og farge; materialliste og prisestimat regnes ut fortløpende. Der modellen har bærende tak, dimensjoneres sperrer, takstoler og bjelker for snølasten på byggestedet etter Eurokode 5 (NS-EN 1995).
+- Modeller: [Carport](https://minio.no/designverktoy/carport), [Terrasse](https://minio.no/designverktoy/terrasse), [Pergola](https://minio.no/designverktoy/pergola), [Utekjøkken](https://minio.no/designverktoy/utekjokken), [Garasje](https://minio.no/designverktoy/garasje), [Vedskjul](https://minio.no/designverktoy/vedskjul), [Søppelbod](https://minio.no/designverktoy/soppelboder), [Plantekasse](https://minio.no/designverktoy/plantekasse), [Varmepumpehus](https://minio.no/designverktoy/varmepumpehus), [Postkassestativ](https://minio.no/designverktoy/postkassestativer), [Utedo](https://minio.no/designverktoy/utedo), [Drivhus](https://minio.no/designverktoy/drivhus) (bygd rundt brukte vinduer, lufting gavl til gavl).
+- [Ferdige byggeplaner](https://minio.no/ferdige-design): Ferdigdesignede prosjekter som kan kjøpes som digital byggeplan (PDF) med fast pris per plan. Kunden kan også tilpasse designet i 3D før kjøp.
+
+Fakta som ofte etterspørres om byggeplanene:
+- Hva man kjøper: en digital byggeplan (PDF) – målsatte tegninger (plan, oppriss, snitt), kappliste med lengder og vinkler, materialliste med veiledende priser og montering trinn for trinn. Ikke et ferdig bygg: materialer, frakt og montering er ikke inkludert. Store prosjekter bygges av kunden selv eller av egen snekker.
+- Betaling: faktura på e-post. Planen kan lastes ned med én gang etter bestilling, og angreretten bortfaller da (angrerettloven § 22 bokstav n).
+- Å designe og se materialliste og prisestimat er gratis; byggeplanen (PDF) kjøpes per design.
 
 ## Gravering
 
@@ -27,8 +40,8 @@ Fakta som ofte etterspørres om gravering:
 ## Planlegging og byggeguider
 
 - [Byggeguider](https://minio.no/byggeguider): Artikler om å bygge i tre i norsk klima – dimensjonering, fundamentering, snølast, impregnering og overflatebehandling.
-- [Planleggere](https://minio.no/planleggere): Verktøy som regner ut materialliste og mål for terrasse, pergola, carport og utekjøkken.
-- [3D-design](https://minio.no/3d-design): Designverktøy i nettleseren.
+- [Planleggere](https://minio.no/planleggere): Planleggere for terrasse, pergola, carport og utekjøkken med materialliste og prisestimat.
+- [3D-design](https://minio.no/3d-design): Tjeneste der prosjektet tegnes og rendres i 3D for kunden før bygging, med målsatt tegning og materialliste.
 - [Byggehjelp](https://minio.no/byggehjelp), [Prosjekthjelp](https://minio.no/prosjekthjelp)
 
 ## Om verkstedet

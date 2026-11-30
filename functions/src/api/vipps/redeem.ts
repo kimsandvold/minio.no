@@ -70,7 +70,9 @@ export default postHandler(async (req: ApiRequest, uid: string) => {
     gyldig = !!treff
     if (treff) manuellForesporsel = { id: treff.id, belop: Number(treff.get('prisEstimatKr')) || 0 }
     // Marker forespørselen som gjort opp, så admin ser at koden er brukt.
-    if (gyldig) {
+    // Er planen alt levert (bestilt mot faktura og låst opp ved bestilling),
+    // står forespørselen åpen til admin har sendt fakturaen.
+    if (gyldig && !alleredeKjopt(eideKjopt(p), normaliserVare(p.vipps?.vare))) {
       await Promise.all(
         fores.docs.map((d) => d.ref.update({ status: 'lukket', innlostAt: FieldValue.serverTimestamp() })),
       )

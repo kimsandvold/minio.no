@@ -752,6 +752,32 @@ export default function DesignerPage() {
   }
   const closeUnlocked = () => { pendingRef.current = null; setUnlockedModal(false) }
 
+  // Lenken i kvitterings-e-posten (?kode=) og «Last ned» fra butikken
+  // (?lastned=1): åpne nedlastingen direkte når designet er lastet. Er planen
+  // ikke låst opp ennå, løses koden inn først.
+  const nedlastingHandtert = useRef(false)
+  useEffect(() => {
+    if (nedlastingHandtert.current || !currentDesign || currentDesign.id !== searchParams.get('design')) return
+    const kode = searchParams.get('kode')
+    if (!kode && searchParams.get('lastned') !== '1') return
+    nedlastingHandtert.current = true
+    if (unlocked) setUnlockedModal(true)
+    else if (kode) void verifyCode(kode)
+    searchParams.delete('kode')
+    searchParams.delete('lastned')
+    setSearchParams(searchParams, { replace: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentDesign, unlocked])
+
+  /** Bestilt mot faktura: planen er låst opp på serveren – hent den og vis nedlastingen. */
+  const bestiltOgKlar = async () => {
+    setForesporsel(null)
+    const id = currentDesign?.id
+    const oppdatert = id ? await getProsjekt(id) : null
+    if (oppdatert) setSavedList((prev) => prev.map((d) => (d.id === oppdatert.id ? oppdatert : d)))
+    setUnlockedModal(true)
+  }
+
   // Last brukerens lagrede design for gjeldende produkt, og åpne et bestemt
   // design hvis URL-en ber om det (?design=<id>). Sistnevnte brukes av
   // /admin/foresporsler: admin kan lese kundens design (firestore.rules) og
@@ -2270,6 +2296,7 @@ export default function DesignerPage() {
           // lenken i e-posten til admin på en eldre versjon.
           designId={dirty ? undefined : currentDesign?.id}
           onClose={() => setForesporsel(null)}
+          onKlar={() => void bestiltOgKlar()}
         />
       )}
 

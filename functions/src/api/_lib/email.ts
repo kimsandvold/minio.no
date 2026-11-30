@@ -148,24 +148,23 @@ export async function sendBestillingMedKode(opts: {
 }): Promise<boolean> {
   const belop = `${opts.belopKr.toLocaleString('nb-NO')} kr`
   const fornavn = opts.navn.trim().split(/\s+/)[0] || ''
-  const emne = `Din byggeplan: ${opts.designNavn} – tilgangskode ${opts.tilgangskode}`
+  const emne = `Din byggeplan: ${opts.designNavn}`
 
   const tekst = [
     `Hei${fornavn ? ` ${fornavn}` : ''}!`,
     ``,
-    `Takk for bestillingen. Her er tilgangskoden til byggeplanen din:`,
+    `Takk for bestillingen! Byggeplanen din er klar, og du finner den alltid her:`,
     ``,
-    `Tilgangskode: ${opts.tilgangskode}`,
+    `${opts.kodeUrl}`,
     ``,
-    `Lås opp med ett klikk: ${opts.kodeUrl}`,
-    `Eller åpne designet (${opts.designUrl}) og skriv inn koden under «Bestill» → «Byggeplan».`,
+    `(Logg inn med samme konto. Tilgangskode hvis du blir spurt: ${opts.tilgangskode})`,
     ``,
     `Produkt: ${opts.produktNavn}`,
     `Design: ${opts.designNavn}`,
     `Du har bestilt: Byggeplan (PDF)`,
     `Pris: ${belop}`,
     ``,
-    `Faktura på ${belop} kommer i egen e-post. Byggeplanen er et digitalt produkt som leveres med én gang – når du låser den opp, gjelder ikke angreretten (angrerettloven § 22 bokstav n).`,
+    `Faktura på ${belop} kommer i egen e-post. Byggeplanen er et digitalt produkt som er levert med én gang, så angreretten gjelder ikke (angrerettloven § 22 bokstav n).`,
     ``,
     `Spørsmål? Svar på denne e-posten.`,
     ``,
@@ -175,22 +174,18 @@ export async function sendBestillingMedKode(opts: {
   const html = `
     <div style="font-family:system-ui,-apple-system,sans-serif;max-width:520px;color:#1c1917">
       <h2 style="margin:0 0 12px">Takk for bestillingen${fornavn ? `, ${esc(fornavn)}` : ''}!</h2>
-      <p style="margin:0 0 20px">Her er tilgangskoden til byggeplanen for <strong>${esc(opts.designNavn)}</strong>.</p>
-      <div style="background:#f5f5f4;border-radius:12px;padding:20px;text-align:center;margin:0 0 20px">
-        <div style="font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#57534e">Tilgangskode</div>
-        <div style="font-size:34px;font-weight:700;letter-spacing:.18em;margin-top:6px">${esc(opts.tilgangskode)}</div>
-      </div>
+      <p style="margin:0 0 20px">Byggeplanen for <strong>${esc(opts.designNavn)}</strong> er klar. Du finner den alltid her:</p>
       <p style="margin:0 0 20px;text-align:center">
-        <a href="${esc(opts.kodeUrl)}" style="display:inline-block;background:#bf4b1c;color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:12px">Lås opp byggeplanen</a>
+        <a href="${esc(opts.kodeUrl)}" style="display:inline-block;background:#bf4b1c;color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:12px">Åpne byggeplanen</a>
       </p>
-      <p style="margin:0 0 20px;color:#57534e;font-size:14px">Eller åpne <a href="${esc(opts.designUrl)}">designet</a> og skriv inn koden under «Bestill» → «Byggeplan».</p>
+      <p style="margin:0 0 20px;color:#57534e;font-size:14px">Logg inn med samme konto som du bestilte med. Blir du spurt om kode: <strong>${esc(opts.tilgangskode)}</strong>.</p>
       <table style="width:100%;border-collapse:collapse;font-size:14px;margin:0 0 20px">
         <tr><td style="padding:4px 0;color:#57534e">Produkt</td><td style="padding:4px 0;text-align:right">${esc(opts.produktNavn)}</td></tr>
         <tr><td style="padding:4px 0;color:#57534e">Design</td><td style="padding:4px 0;text-align:right">${esc(opts.designNavn)}</td></tr>
         <tr><td style="padding:4px 0;color:#57534e">Bestilt</td><td style="padding:4px 0;text-align:right">Byggeplan (PDF)</td></tr>
         <tr><td style="padding:4px 0;color:#57534e">Pris</td><td style="padding:4px 0;text-align:right"><strong>${esc(belop)}</strong></td></tr>
       </table>
-      <p style="margin:0 0 12px;color:#57534e;font-size:14px">Faktura på ${esc(belop)} kommer i egen e-post. Byggeplanen er et digitalt produkt som leveres med én gang – når du låser den opp, gjelder ikke angreretten (angrerettloven § 22 bokstav n).</p>
+      <p style="margin:0 0 12px;color:#57534e;font-size:14px">Faktura på ${esc(belop)} kommer i egen e-post. Byggeplanen er et digitalt produkt som er levert med én gang, så angreretten gjelder ikke (angrerettloven § 22 bokstav n).</p>
       <p style="margin:0 0 20px;color:#57534e;font-size:14px">Spørsmål? Bare svar på denne e-posten.</p>
       <p style="margin:0;color:#78716c;font-size:13px">Minio – <a href="https://minio.no">minio.no</a></p>
     </div>`

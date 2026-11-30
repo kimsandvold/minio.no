@@ -67,8 +67,8 @@ function HomePage() {
 
   useHashNavigation()
   useSEO({
-    title: 'Minio – Hageprodukter i tre, skreddersydd etter dine mål',
-    description: 'Hage- og utendørsprodukter i tre, skreddersydd etter dine mål. Plantekasser, varmepumpehus, søppelboder, postkassestativer og mer. Håndlaget i Lillehammer.',
+    title: 'Minio – uteprosjekter i tre, designet i 3D med materialliste',
+    description: 'Tegn carport, terrasse, pergola, drivhus og mer i 3D – gratis. Få materialliste, prisestimat og byggeplan som PDF. Pluss byggeguider og gravering.',
     ogImage: '/images/hero/carport-elbil-forside.webp',
     ogImageAlt: 'Skreddersydd carport i tre med elbil parkert under',
     jsonLd: [
@@ -81,7 +81,7 @@ function HomePage() {
         logo: 'https://minio.no/images/branding/logo_dark.svg',
         image: 'https://minio.no/images/hero/carport-elbil-forside.webp',
         description:
-          'Hage- og utendørsprodukter i tre, skreddersydd etter dine mål. Plantekasser, varmepumpehus, søppelboder, postkassestativer og mer. Håndlaget i Lillehammer.',
+          'Norsk nettsted for uteprosjekter i tre. Gratis 3D-designverktøy for carport, terrasse, pergola, utekjøkken, garasje, drivhus og mindre uteprodukter, med materialliste, prisestimat og digitale byggeplaner (PDF). Byggeguider for norsk klima, lasergravering, og mindre treprodukter som plantekasser og varmepumpehus laget på bestilling i Lillehammer.',
         address: {
           '@type': 'PostalAddress',
           addressLocality: 'Lillehammer',

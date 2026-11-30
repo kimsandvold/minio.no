@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { useLocation } from 'react-router-dom'
+import { company } from '../data/company'
 
 const SITE_URL = 'https://minio.no'
 // Raster-bilde – sosiale plattformer (Facebook/X) viser ikke SVG som og:image.
@@ -18,6 +19,50 @@ interface SEOOptions {
 }
 
 const JSONLD_ID = 'seo-jsonld'
+
+/**
+ * Hvem som står bak nettstedet – sendes med på ALLE indekserbare sider, så
+ * `publisher`/`isPartOf`-referansene (`#business`, `#website`) som sidene
+ * bruker alltid peker på en node i samme dokument. Forsiden har en fyldigere
+ * LocalBusiness med samme @id; da droppes denne korte varianten der.
+ */
+const NETTSTED_JSONLD: JsonLdValue[] = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'LocalBusiness',
+    '@id': `${SITE_URL}/#business`,
+    name: company.brand,
+    legalName: company.legalName,
+    url: `${SITE_URL}/`,
+    logo: `${SITE_URL}/images/branding/logo_dark.svg`,
+    description:
+      'Norsk nettsted for uteprosjekter i tre: gratis 3D-designverktøy med materialliste og prisestimat, digitale byggeplaner (PDF), byggeguider og lasergravering. Mindre treprodukter lages på bestilling i Lillehammer.',
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: 'Lillehammer',
+      postalCode: company.postal.split(' ')[0],
+      addressRegion: 'Innlandet',
+      addressCountry: 'NO',
+    },
+    sameAs: ['https://www.facebook.com/profile.php?id=61576010648640', 'https://www.instagram.com/minio2624'],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    '@id': `${SITE_URL}/#website`,
+    url: `${SITE_URL}/`,
+    name: company.brand,
+    inLanguage: 'nb-NO',
+    publisher: { '@id': `${SITE_URL}/#business` },
+  },
+]
+
+/** Sidens egen JSON-LD + nettstedsnodene den ikke allerede har selv. */
+function medNettsted(value: JsonLdValue | JsonLdValue[] | undefined): JsonLdValue[] {
+  const egne = value ? (Array.isArray(value) ? value : [value]) : []
+  const ider = new Set(egne.map((item) => item['@id']).filter(Boolean))
+  return [...NETTSTED_JSONLD.filter((node) => !ider.has(node['@id'])), ...egne]
+}
 
 function setJsonLd(value: JsonLdValue | JsonLdValue[] | undefined) {
   document.querySelectorAll(`script[data-managed="${JSONLD_ID}"]`).forEach((el) => el.remove())
@@ -89,7 +134,8 @@ export function useSEO({ title, description, ogImage, ogImageAlt, noindex, keywo
       if (robotsMeta) robotsMeta.remove()
     }
 
-    setJsonLd(stableJsonLd)
+    // Sider som ikke skal indekseres (admin, konto, 404) trenger ingen strukturerte data.
+    setJsonLd(noindex ? stableJsonLd : medNettsted(stableJsonLd))
 
     // GA4 SPA page view
     if (window.gtag) {

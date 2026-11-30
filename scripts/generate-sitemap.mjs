@@ -2,6 +2,7 @@
 // kommer ut av synk med det som faktisk finnes:
 //   1. byggeguider-artiklene fra guideTopics (src/data/byggeguider.ts)
 //   2. designverktøyet fra malregisteret (src/designer/registry.ts)
+//   3. publiserte ferdige byggeplaner fra Firestore (`ferdigeDesign`)
 // Andre URL-er (produkter, planleggere, hub, prosjekter) røres ikke.
 //
 // Lista brukes videre av scripts/prerender.mjs, som prerenderer nøyaktig de
@@ -50,6 +51,35 @@ for (const file of templateFiles) {
   else console.warn(`[sitemap] fant ingen id i ${TEMPLATE_DIR}/${file}.ts – hoppet over`)
 }
 
+// Publiserte byggeplaner (/ferdige-design/<slug>). Samlingen er offentlig
+// lesbar for publisert == true, så REST-API-et trenger ingen nøkler. Uten
+// nettverk logges en advarsel, og bygget fortsetter uten produktsidene.
+const FIRESTORE_QUERY = 'https://firestore.googleapis.com/v1/projects/minio-7738e/databases/(default)/documents:runQuery'
+let ferdige = []
+try {
+  const svar = await fetch(FIRESTORE_QUERY, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: 'ferdigeDesign' }],
+        where: { fieldFilter: { field: { fieldPath: 'publisert' }, op: 'EQUAL', value: { booleanValue: true } } },
+        select: { fields: [{ fieldPath: 'updatedAt' }] },
+      },
+    }),
+    signal: AbortSignal.timeout(10000),
+  })
+  if (!svar.ok) throw new Error(`HTTP ${svar.status}`)
+  ferdige = (await svar.json())
+    .filter((r) => r.document)
+    .map((r) => ({
+      slug: r.document.name.split('/').pop(),
+      lastmod: (r.document.fields?.updatedAt?.timestampValue ?? r.document.updateTime ?? '').slice(0, 10) || fallbackDate,
+    }))
+} catch (e) {
+  console.warn(`[sitemap] kunne ikke hente ferdige byggeplaner (${e.message}) – hopper over produktsidene`)
+}
+
 const designerBlocks = [
   `  <url>
     <loc>${SITE_URL}/designverktoy</loc>
@@ -63,6 +93,14 @@ const designerBlocks = [
     <priority>0.8</priority>
     <changefreq>weekly</changefreq>
   </url>`,
+  ...ferdige.map(
+    (f) => `  <url>
+    <loc>${SITE_URL}/ferdige-design/${f.slug}</loc>
+    <lastmod>${f.lastmod}</lastmod>
+    <priority>0.7</priority>
+    <changefreq>monthly</changefreq>
+  </url>`,
+  ),
   ...templateIds.map(
     (id) => `  <url>
     <loc>${SITE_URL}/designverktoy/${id}</loc>
@@ -91,6 +129,6 @@ sitemap = sitemap.replace(/(\n?)<\/urlset>/, `\n${designerBlocks}\n${articleBloc
 
 await writeFile(SITEMAP_FILE, sitemap)
 console.log(
-  `[sitemap] skrev ${templateIds.length + 1} designverktøy-sider og ` +
+  `[sitemap] skrev ${templateIds.length + 1} designverktøy-sider, ${ferdige.length} byggeplaner og ` +
     `${guideTopics.filter((t) => t.available).length} byggeguider-artikler til ${SITEMAP_FILE}`,
 )
