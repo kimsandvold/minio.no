@@ -30,7 +30,7 @@
     "slug": "varmepumpehus",
     "title": "Varmepumpehus – tilpasset ditt hjem",
     "shortDescription": "Beskytt varmepumpen mot vær og vind med et solid hus bygget etter dine mål. Reduserer støy, forlenger levetiden og gir uteområdet et ryddigere preg.",
-    "price": "Pris fra 3490,-",
+    "price": "Pris fra 3 590,-",
     "regularPrice": "Ordinær pris fra 4990,-",
     "images": [
       { "src": "/images/products/varm_hus.webp", "alt": "Skreddersydd varmepumpehus tilpasset varmepumpen din" },
@@ -43,7 +43,7 @@
     "isFeatured": true,
     "hasPromoRibbon": false,
     "hasConfigurator": true,
-    "basePrice": 3490
+    "basePrice": 3590
   },
   {
     "id": "soppelbod",
@@ -156,7 +156,7 @@
     "slug": "hundehus",
     "title": "Hundehus i tre etter mål",
     "shortDescription": "Hundehus i tre etter hundens mål – fra lite hundehus til stort hundehus for labrador og schæfer. Tegn det i 3D, velg inngang, tak og finish, og se prisen med en gang.",
-    "price": "Pris fra 3 190,-",
+    "price": "Pris fra 2 500,-",
     "images": [
       { "src": "/images/products/hundehus.webp", "alt": "Illustrasjon: hundehus i tre med saltak og liggende kledning på et lite betongdekke i en norsk hage" },
       { "src": "/images/products/hundehus-3d.webp", "alt": "3D-modell av hundehuset med saltak, liggende kledning og karm rundt inngangen" }
@@ -167,14 +167,14 @@
     "isFeatured": false,
     "hasPromoRibbon": false,
     "hasConfigurator": true,
-    "basePrice": 3190
+    "basePrice": 2500
   },
   {
     "id": "kattehus",
     "slug": "kattehus",
     "title": "Kattehus på stolpe i tre",
     "shortDescription": "Utekattehus i tre, hevet over bakken med veranda, rund inngang og rømningsåpning. Velg rampe og klorestolpe, tegn det i 3D og se prisen med en gang.",
-    "price": "Pris fra 3 790,-",
+    "price": "Pris fra 3 050,-",
     "images": [
       { "src": "/images/products/kattehus.webp", "alt": "Illustrasjon: utekattehus i tre på bein med veranda, rund inngang, takpapp, rampe og klorestolpe i sisal" }
     ],
@@ -184,6 +184,6 @@
     "isFeatured": false,
     "hasPromoRibbon": false,
     "hasConfigurator": true,
-    "basePrice": 3790
+    "basePrice": 3050
   }
 ]

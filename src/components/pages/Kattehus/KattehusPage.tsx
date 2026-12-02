@@ -20,7 +20,7 @@ import { blueprintGrid, blueprintGridVignette } from '../../../styles/blueprintG
 const FAQ: Array<{ q: string; a: string }> = [
   {
     q: 'Hva koster et kattehus i tre?',
-    a: 'Et kattehus etter mål koster fra 3 790 kr for minste størrelse (30 × 30 × 30 cm innvendig, 60 cm over bakken). Et typisk kattehus på 40 × 40 × 40 cm som står 90 cm over bakken koster rundt 4 430 kr. Rampe (fra 390 kr), klorestolpe i sisal (530 kr), grunning, maling, takpapp og levering kommer i tillegg. Konfiguratoren viser eksakt pris for målene du velger.',
+    a: 'Et kattehus etter mål koster fra 3 050 kr for minste størrelse (30 × 30 × 30 cm innvendig, 60 cm over bakken). Et typisk kattehus på 40 × 40 × 40 cm som står 90 cm over bakken koster rundt 3 690 kr. Rampe (fra 310 kr), klorestolpe i sisal (430 kr), grunning, maling, takpapp og levering kommer i tillegg. Konfiguratoren viser eksakt pris for målene du velger.',
   },
   {
     q: 'Hvorfor bør et kattehus stå hevet over bakken?',
@@ -276,12 +276,12 @@ const SidebarTitle = styled.h3`
 `
 
 /*
- * Prisgrunnlag (inkl. 25 % mva), timepris 450 kr eks. mva:
- *  - Hus og plattform, minste størrelse: ca. 5 t + ca. 800 kr materialer → 3 790,-
- *  - Rampe: ca. 0,5 t + materialer → 390,- + 3 kr per cm stolpehøyde over 60 cm
- *  - Klorestolpe: ca. 0,5 t + ca. 10–12 m sisaltau → 530,-
+ * Prisgrunnlag: timepris 450 kr, uten mva (Minio er ikke mva-registrert).
+ *  - Hus og plattform, minste størrelse: ca. 5 t + ca. 800 kr materialer → 3 050,-
+ *  - Rampe: ca. 0,5 t + materialer → 310,- + 2,5 kr per cm stolpehøyde over 60 cm
+ *  - Klorestolpe: ca. 0,5 t + ca. 10–12 m sisaltau → 430,-
  */
-const DEFAULT_BASE_PRICE = 3790
+const DEFAULT_BASE_PRICE = 3050
 
 export default function KattehusPage() {
   const { data: product } = useProductBySlug('kattehus')
@@ -299,7 +299,7 @@ export default function KattehusPage() {
     ? productJsonLd(product, '/produkter/kattehus', {
         alternativeNavn: ['Utekattehus', 'Katthus', 'Kattehytte', 'Kattehus på stolpe', 'Kattehus på bein'],
         kategori: 'Kjæledyr > Katt > Kattehus',
-        hoyestePris: 8290,
+        hoyestePris: 7320,
         egenskaper: [
           ['Materiale', 'Tre (furu) med liggende kledning'],
           ['Innvendig bredde', '30–60 cm'],
@@ -423,8 +423,8 @@ export default function KattehusPage() {
                   showPole
                   pole={{ min: 60, max: 160 }}
                   polePricePerCm={14}
-                  rampe={{ pris: 390, perCmStolpe: 3 }}
-                  klorestolpe={{ pris: 530 }}
+                  rampe={{ pris: 310, perCmStolpe: 2.5 }}
+                  klorestolpe={{ pris: 430 }}
                   onConfigChange={setConfig}
                 />
               </Sidebar>

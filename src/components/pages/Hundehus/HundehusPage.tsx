@@ -20,7 +20,7 @@ import { blueprintGrid, blueprintGridVignette } from '../../../styles/blueprintG
 const FAQ: Array<{ q: string; a: string }> = [
   {
     q: 'Hva koster et hundehus i tre?',
-    a: 'Et hundehus etter mål koster fra 3 190 kr for minste størrelse (40 × 40 × 35 cm innvendig). Til en liten hund (under 10 kg) ligger prisen rundt 3 500 kr, til en middels hund rundt 4 350 kr, et stort hundehus til f.eks. labrador eller schæfer rundt 5 750 kr, og et ekstra stort hundehus rundt 7 400 kr. Grunning, maling, takpapp og levering kommer i tillegg. Konfiguratoren viser eksakt pris for målene du velger.',
+    a: 'Et hundehus etter mål koster fra 2 500 kr for minste størrelse (40 × 40 × 35 cm innvendig). Til en liten hund (under 10 kg) ligger prisen rundt 2 800 kr, til en middels hund rundt 3 400 kr, et stort hundehus til f.eks. labrador eller schæfer rundt 4 550 kr, og et ekstra stort hundehus rundt 5 850 kr. Grunning, maling, takpapp og levering kommer i tillegg. Konfiguratoren viser eksakt pris for målene du velger.',
   },
   {
     q: 'Hvilken størrelse trenger hunden?',
@@ -438,12 +438,12 @@ const FaqList = styled.div`
 `
 
 /*
- * Prisgrunnlag (inkl. 25 % mva), timepris 450 kr eks. mva: hundehuset er
- * enklere enn kattehuset – minste størrelse ca. 4 t + ca. 700 kr materialer → 3 190,-
- * Større hus prises etter overflate (vegg, gulv, tak, gavl): 700 kr per ekstra m²,
- * som dekker materialer (ca. 350 kr/m²) og den ekstra tiden større hus tar.
+ * Prisgrunnlag: timepris 450 kr, uten mva (Minio er ikke mva-registrert).
+ * Hundehuset er enklere enn kattehuset – minste størrelse ca. 4 t + ca. 700 kr
+ * materialer → 2 500,-. Større hus prises etter overflate (vegg, gulv, tak, gavl):
+ * 560 kr per ekstra m², som dekker materialer og den ekstra tiden større hus tar.
  */
-const DEFAULT_BASE_PRICE = 3190
+const DEFAULT_BASE_PRICE = 2500
 const START = STORRELSER[1]
 
 export default function HundehusPage() {
@@ -481,7 +481,7 @@ export default function HundehusPage() {
     ? productJsonLd(product, '/produkter/hundehus', {
         alternativeNavn: ['Hundebu', 'Hundehytte', 'Hundehus i tre etter mål'],
         kategori: 'Kjæledyr > Hund > Hundehus',
-        hoyestePris: 10490,
+        hoyestePris: 8650,
         egenskaper: [
           ['Materiale', 'Tre (furu) med liggende kledning'],
           ['Innvendig bredde', '40–120 cm'],
@@ -639,7 +639,7 @@ export default function HundehusPage() {
                   depth={{ min: 40, max: 120 }}
                   height={{ min: 35, max: 90 }}
                   volumeCostFactor={0.004}
-                  arealKrPerM2={700}
+                  arealKrPerM2={560}
                   finishPrices={{ primed: 600, painted: 1200 }}
                   roofPrices={{ felt: 300 }}
                   roofPitch={{ min: 15, max: 50, standard: 40 }}

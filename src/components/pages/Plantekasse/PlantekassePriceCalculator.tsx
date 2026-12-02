@@ -30,7 +30,15 @@ const LILLEHAMMER_LON = 10.4662
 // Pricing scales with board-meters of material (1 board = 10 cm × 1 m = 1000 cm² of side/bottom area).
 // 4 sides + bottom: surfaceArea = 2WH + 2DH + WD. boardMeters = surfaceArea / 1000.
 const MIN_SURFACE_AREA = 2 * 30 * 30 + 2 * 30 * 30 + 30 * 30
-const PRICE_PER_BOARD_METER = 100
+/**
+ * Pris per bordmeter (1 000 cm² flate) over minste størrelse. De første
+ * 10 bordmeterne koster mest; deretter vokser tiden saktere enn materialene,
+ * så resten prises lavere. Grunnlag: 450 kr/t uten mva, 3–4 t på en standard
+ * kasse (80 × 40 × 40 ≈ 2 000,-), ca. 6 t på den største (≈ 4 250,-).
+ */
+const PRICE_PER_BOARD_METER = 90
+const PRICE_PER_BOARD_METER_OVER = 45
+const BOARD_METERS_FULL_PRICE = 10
 const REGULAR_MULTIPLIER = 10 / 7
 /**
  * Vårkampanje på plantekasser – AV utenfor sesong. Når den er false, skjules
@@ -618,7 +626,10 @@ export default function PlantekassePriceCalculator({
         ? 2 * width * height + 2 * depth * height + width * depth
         : 2 * (width + depth) * height + thickness * (width + depth - thickness)
   const additionalBoardMeters = Math.max(0, (surfaceArea - MIN_SURFACE_AREA) / 1000)
-  const sizeCost = basePrice + additionalBoardMeters * PRICE_PER_BOARD_METER
+  const sizeCost =
+    basePrice +
+    Math.min(additionalBoardMeters, BOARD_METERS_FULL_PRICE) * PRICE_PER_BOARD_METER +
+    Math.max(0, additionalBoardMeters - BOARD_METERS_FULL_PRICE) * PRICE_PER_BOARD_METER_OVER
   const finishCost = parseInt(finish, 10)
   const espalierLengthCm =
     shape === 'square' || shape === 'rect'
@@ -630,10 +641,12 @@ export default function PlantekassePriceCalculator({
   const espalierCost = espalier ? espalierFullPrice : 0
   const deliveryCost = deliveryChecked ? distance * 15 * 2 : 0
 
-  const subtotal = sizeCost + finishCost + espalierCost + deliveryCost
+  // Rabatten for kun ubehandlet gjelder kassen, ikke kjøringen. Leveringen
+  // er én tur uansett antall, så den legges på én gang (ikke per stk).
   const constructionMultiplier = construction === 'impregnated' ? 1 : 0.85
-  const priceExclVat = Math.round(subtotal * constructionMultiplier)
-  const regularPriceExclVat = Math.round(priceExclVat * REGULAR_MULTIPLIER)
+  const productExclVat = Math.round((sizeCost + finishCost + espalierCost) * constructionMultiplier)
+  const priceExclVat = productExclVat + Math.round(deliveryCost / quantity)
+  const regularPriceExclVat = Math.round(productExclVat * REGULAR_MULTIPLIER) + Math.round(deliveryCost / quantity)
   const vatAmount = Math.round(priceExclVat * (VAT_PERCENTAGE / 100))
   const totalPrice = priceExclVat + vatAmount
 
@@ -752,8 +765,12 @@ export default function PlantekassePriceCalculator({
         espalier: espalier
           ? `Ja, ${espalierLengthCm.toLocaleString('nb-NO')} cm (+${espalierFullPrice.toLocaleString('nb-NO')},-)`
           : 'Nei',
-        delivery: deliveryChecked ? `${distance} km` : 'Nei',
+        delivery: deliveryChecked
+          ? `Ja – ${distance} km, ${formatPrice(deliveryCost)}${quantity > 1 ? ` (fordelt på ${quantity} stk)` : ''}`
+          : 'Nei',
         price: formatPrice(totalPrice),
+        // Leveringen er fordelt på antallet – endres antallet i kurven, blir den feil.
+        ...(deliveryChecked ? { lockQuantity: true } : {}),
       },
       quantity,
     )

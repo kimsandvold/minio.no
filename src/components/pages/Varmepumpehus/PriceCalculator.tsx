@@ -20,6 +20,8 @@ interface PriceCalculatorProps {
 }
 
 const VAT_PERCENTAGE = 0
+/** kr per m² flate (front + sider + tak) over minste størrelse. */
+const PRIS_PER_EKSTRA_M2 = 1000
 const LILLEHAMMER_LAT = 61.1153
 const LILLEHAMMER_LON = 10.4662
 
@@ -468,15 +470,18 @@ export default function PriceCalculator({ basePrice, config, onDimensionsChange 
     })
   }, [width, height, depth, angle, mounting, finish, roofType, onDimensionsChange])
 
-  // Price calculation
-  const baseVolume = 70 * 50 * 40
+  // Pris etter flatene som kles (front, to sider og tak) – materialer og tid
+  // følger flatene, ikke volumet. Volum ga 40 000+ for de største målene.
+  // Grunnlag: 450 kr/t uten mva, 6–8 t; minste (70 × 50 × 40) → basePrice.
   const volumeCm3 = width * depth * height
-  const additionalVolume = Math.max(0, volumeCm3 - baseVolume)
-  let volumeCost = basePrice + additionalVolume * 0.0065
+  const flateM2 = (w: number, h: number, d: number) => (w * h + 2 * d * h + w * d) / 10000
+  const ekstraM2 = Math.max(0, flateM2(width, height, depth) - flateM2(70, 50, 40))
+  let volumeCost = basePrice + ekstraM2 * PRIS_PER_EKSTRA_M2
   if (mounting === 'freestanding') volumeCost *= 1.25
   const finishCost = parseInt(finish, 10)
   const roofCost = parseInt(roofType, 10)
-  const qualityCost = quality === 'volume' ? volumeCm3 * 0.0022 : 0
+  // Forsterket: kraftigere stendere og tettere spiler – ca. 13 % mer.
+  const qualityCost = quality === 'volume' ? Math.round(volumeCost * 0.13) : 0
   const deliveryCost = deliveryChecked ? distance * 15 * 2 : 0
   const installationCost = installationChecked ? 1000 : 0
 
