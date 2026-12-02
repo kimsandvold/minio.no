@@ -259,11 +259,21 @@ export default function KattehusPage() {
                   <li><strong>Levering</strong> – kryss av og skriv inn sted, så legges tilkjøringen til prisen</li>
                 </ul>
 
+                <h3>Laget for hvordan katter faktisk bruker et hus</h3>
+                <ul>
+                  <li><strong>Rund inngang</strong> – stor nok for en voksen katt, liten nok til å holde på varmen og holde større dyr ute</li>
+                  <li><strong>Rømningsåpning på siden</strong> – katten blir aldri stengt inne om en annen katt eller et dyr står i inngangen</li>
+                  <li><strong>Terskel over gulvet</strong> – holder liggeunderlaget inne og trekken ute</li>
+                  <li><strong>Rampe med trinnlister</strong> – lett vei opp, også for eldre katter</li>
+                  <li><strong>Klorestolpe</strong> – sisaltau rundt det ene beinet, så klørne får et sted å gå</li>
+                  <li><strong>Veranda med utsikt</strong> – en solplass med oversikt over hagen</li>
+                </ul>
+
                 <h3>Stødig og værbestandig</h3>
                 <p>
-                  Huset står på en stødig plattform med fire bein og en liten veranda foran, og en
-                  hevet åpning slipper katten inn og ut. Huset er i solid tre med liggende kledning,
-                  og saltak gir god avrenning året rundt.
+                  Huset står på en stødig plattform med fire bein, skråstag og fotplater, og har en
+                  liten veranda med kantlist foran. Huset er i solid tre med liggende kledning, og
+                  saltak gir god avrenning året rundt.
                 </p>
 
                 <p>

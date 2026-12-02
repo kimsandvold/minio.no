@@ -224,6 +224,32 @@ function hentAarer(): THREE.CanvasTexture | null {
   return aareTekstur
 }
 
+/** Tvunnet sisaltau rundt klorestolpen: tette, lyse og mørke vindinger. */
+let sisalTekstur: THREE.CanvasTexture | null = null
+function hentSisal(): THREE.CanvasTexture | null {
+  if (sisalTekstur) return sisalTekstur
+  if (typeof document === 'undefined') return null
+  const c = document.createElement('canvas')
+  c.width = 64
+  c.height = 32
+  const ctx = c.getContext('2d')
+  if (!ctx) return null
+  const g = ctx.createLinearGradient(0, 0, 0, 32)
+  g.addColorStop(0, '#8f7a55')
+  g.addColorStop(0.45, '#e2d2ac')
+  g.addColorStop(0.55, '#d6c49b')
+  g.addColorStop(1, '#8f7a55')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, 64, 32)
+  ctx.strokeStyle = 'rgba(110,90,60,0.35)'
+  for (let x = 0; x < 64; x += 6) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 8, 32); ctx.stroke() }
+  sisalTekstur = new THREE.CanvasTexture(c)
+  sisalTekstur.colorSpace = THREE.SRGBColorSpace
+  sisalTekstur.wrapS = THREE.RepeatWrapping
+  sisalTekstur.wrapT = THREE.RepeatWrapping
+  return sisalTekstur
+}
+
 function disposeGroup(group: THREE.Object3D) {
   const children = [...group.children]
   children.forEach((child) => {
@@ -232,8 +258,14 @@ function disposeGroup(group: THREE.Object3D) {
     } else if (child instanceof THREE.Mesh) {
       if (child.geometry) child.geometry.dispose()
       const m = child.material
-      if (Array.isArray(m)) m.forEach((x) => x.dispose())
-      else if (m) m.dispose()
+      // Delte teksturer (årer, sisal) lever videre; kopier per bygg kastes.
+      const kast = (x: THREE.Material) => {
+        const map = (x as THREE.MeshStandardMaterial).map
+        if (map && map !== aareTekstur && map !== sisalTekstur) map.dispose()
+        x.dispose()
+      }
+      if (Array.isArray(m)) m.forEach(kast)
+      else if (m) kast(m)
     }
     group.remove(child)
   })
@@ -266,7 +298,6 @@ function buildAnimalHouse(group: THREE.Group, cfg: AnimalHouseConfig) {
     ? new THREE.MeshStandardMaterial({ color: ROOF_COLORS.felt, roughness: 0.92, metalness: 0 })
     : treMat(ROOF_COLORS.panel, 0.85)
   const takBord = cfg.roof === 'felt' ? [roofMat] : [1, 0.94, 1.04].map((f) => treMat(darken(ROOF_COLORS.panel, f), 0.85))
-  const dark = new THREE.MeshStandardMaterial({ color: 0x1c1c1c, roughness: 0.6, metalness: 0.1 })
 
   const add = (mesh: THREE.Mesh) => {
     mesh.castShadow = true
@@ -326,6 +357,83 @@ function buildAnimalHouse(group: THREE.Group, cfg: AnimalHouseConfig) {
   floor.position.set(0, yBase + WALL_T / 2, 0)
   add(floor)
 
+  const frameT = SIDING_T + 0.008
+  const kattehus = cfg.entrance === 'hole'
+
+  // ── Runde åpninger (kattehus): vegg, kledning, karm og foring ──
+  // Alt bygges i flatens egne koordinater: u langs flaten, v opp fra gulvet,
+  // og plasseres med en funksjon som roterer/flytter det ut på riktig vegg.
+  type Hull = { u: number; v: number; r: number }
+  const sirkel = (hl: Hull) => {
+    const p = new THREE.Path()
+    p.absarc(hl.u, hl.v, hl.r, 0, Math.PI * 2, true)
+    return p
+  }
+  const leggTil = (obj: THREE.Object3D, plasser: (o: THREE.Object3D) => void) => {
+    plasser(obj)
+    obj.traverse((o) => { if (o instanceof THREE.Mesh) { o.castShadow = true; o.receiveShadow = true } })
+    group.add(obj)
+  }
+  const veggMedHull = (bredde: number, hull: Hull, plasser: (o: THREE.Object3D) => void) => {
+    const f = new THREE.Shape()
+    f.moveTo(-bredde / 2, 0)
+    f.lineTo(bredde / 2, 0)
+    f.lineTo(bredde / 2, h)
+    f.lineTo(-bredde / 2, h)
+    f.closePath()
+    f.holes.push(sirkel(hull))
+    leggTil(new THREE.Mesh(new THREE.ExtrudeGeometry(f, { depth: WALL_T, bevelEnabled: false, curveSegments: 40 }), inne), plasser)
+  }
+  // Bord som krysser hullet deles i to, og endene følger sirkelen.
+  const kledMedHull = (halvSpenn: number, hull: Hull, plasser: (o: THREE.Object3D) => void) => {
+    const n = Math.max(1, Math.round(h / BOARD_H))
+    const step = h / n
+    const kant = (v: number, side: -1 | 1) => hull.u + side * Math.sqrt(Math.max(0, hull.r ** 2 - (v - hull.v) ** 2))
+    for (let i = 0; i < n; i++) {
+      const v0 = step * i + BOARD_GAP / 2
+      const v1 = step * (i + 1) - BOARD_GAP / 2
+      const mat = nesteBord()
+      const former: THREE.Shape[] = []
+      if (v1 <= hull.v - hull.r || v0 >= hull.v + hull.r) {
+        const f = new THREE.Shape()
+        f.moveTo(-halvSpenn, v0); f.lineTo(halvSpenn, v0); f.lineTo(halvSpenn, v1); f.lineTo(-halvSpenn, v1); f.closePath()
+        former.push(f)
+      } else {
+        const N = 16
+        const vs = Array.from({ length: N + 1 }, (_, k) => v0 + ((v1 - v0) * k) / N)
+        const venstre = new THREE.Shape()
+        venstre.moveTo(-halvSpenn, v0)
+        vs.forEach((v) => venstre.lineTo(kant(v, -1), v))
+        venstre.lineTo(-halvSpenn, v1)
+        venstre.closePath()
+        const hoyre = new THREE.Shape()
+        hoyre.moveTo(halvSpenn, v0)
+        hoyre.lineTo(halvSpenn, v1)
+        ;[...vs].reverse().forEach((v) => hoyre.lineTo(kant(v, 1), v))
+        hoyre.closePath()
+        former.push(venstre, hoyre)
+      }
+      for (const f of former) {
+        leggTil(new THREE.Mesh(new THREE.ExtrudeGeometry(f, { depth: SIDING_T, bevelEnabled: false }), mat), plasser)
+      }
+    }
+  }
+  // Rund karm som står litt ut fra kledningen, og foring gjennom veggen.
+  const foringMat = treMat(darken(woodColor, 0.78), 0.8)
+  foringMat.side = THREE.DoubleSide
+  const hullKarm = (hull: Hull, plasser: (o: THREE.Object3D) => void) => {
+    const g = new THREE.Group()
+    const ring = new THREE.Shape()
+    ring.absarc(hull.u, hull.v, hull.r + 0.022, 0, Math.PI * 2, false)
+    ring.holes.push(sirkel(hull))
+    g.add(new THREE.Mesh(new THREE.ExtrudeGeometry(ring, { depth: frameT, bevelEnabled: false, curveSegments: 40 }), trim))
+    const foring = new THREE.Mesh(new THREE.CylinderGeometry(hull.r, hull.r, WALL_T + SIDING_T, 40, 1, true), foringMat)
+    foring.rotation.x = Math.PI / 2
+    foring.position.set(hull.u, hull.v, (SIDING_T - WALL_T) / 2)
+    g.add(foring)
+    leggTil(g, plasser)
+  }
+
   // ── Back + side walls ──
   const back = box(w, h, WALL_T, inne)
   back.position.set(0, yBase + h / 2, -d / 2 + WALL_T / 2)
@@ -337,10 +445,21 @@ function buildAnimalHouse(group: THREE.Group, cfg: AnimalHouseConfig) {
   add(left)
   cladFace({ axis: 'x', dir: -1, spanLen: d - CI, centerAlong: 0, faceCoord: -w / 2, yBottom: yBase, height: h })
 
-  const right = box(WALL_T, h, d, inne)
-  right.position.set(w / 2 - WALL_T / 2, yBase + h / 2, 0)
-  add(right)
-  cladFace({ axis: 'x', dir: 1, spanLen: d - CI, centerAlong: 0, faceCoord: w / 2, yBottom: yBase, height: h })
+  if (kattehus) {
+    // Rømningsåpning i høyre sidevegg, mot bakkant: katten skal aldri kunne
+    // bli stengt inne av en annen katt eller et dyr i inngangen.
+    const r = Math.min(0.065, d * 0.2, (h - 0.1) / 2)
+    const romning: Hull = { u: Math.max(0, Math.min(d * 0.17, d / 2 - CI / 2 - r - 0.026)), v: 0.05 + r, r }
+    const side = (x: number) => (o: THREE.Object3D) => { o.rotation.y = Math.PI / 2; o.position.set(x, yBase, 0) }
+    veggMedHull(d, romning, side(w / 2 - WALL_T))
+    kledMedHull(d / 2 - CI / 2, romning, side(w / 2))
+    hullKarm(romning, side(w / 2))
+  } else {
+    const right = box(WALL_T, h, d, inne)
+    right.position.set(w / 2 - WALL_T / 2, yBase + h / 2, 0)
+    add(right)
+    cladFace({ axis: 'x', dir: 1, spanLen: d - CI, centerAlong: 0, faceCoord: w / 2, yBottom: yBase, height: h })
+  }
 
   // Build a front wall with a rectangular/arched opening cut out, then clad the
   // solid parts and add a proud frame around the opening.
@@ -367,7 +486,6 @@ function buildAnimalHouse(group: THREE.Group, cfg: AnimalHouseConfig) {
   }
 
   // ── Front wall + entrance ──
-  const frameT = SIDING_T + 0.008
   if (cfg.entrance === 'door') {
     // Rektangulær døråpning – enkel å sage ut, og slik kunder ber om den.
     // Karm, hjørnebord og overligger skal alltid få plass rundt åpningen.
@@ -401,31 +519,15 @@ function buildAnimalHouse(group: THREE.Group, cfg: AnimalHouseConfig) {
     terskel.position.set(0, yBase + 0.009, d / 2 - WALL_T + (WALL_T + SIDING_T + 0.012) / 2)
     add(terskel)
   } else {
-    // Raised, rectangular window opening (cathouse).
-    const ww = Math.min(w * 0.42, 0.42)
-    const wh = Math.min(h * 0.46, 0.42)
-    const sill = yBase === 0 ? h * 0.28 : Math.min(h * 0.24, 0.18)
-    const top = sill + wh
-    const hole = new THREE.Path()
-    hole.moveTo(-ww / 2, sill)
-    hole.lineTo(ww / 2, sill)
-    hole.lineTo(ww / 2, top)
-    hole.lineTo(-ww / 2, top)
-    hole.lineTo(-ww / 2, sill)
-    frontWallWithHole(hole, ww, top)
-    // Clad the strip below the sill too.
-    cladFace({ axis: 'z', dir: 1, spanLen: ww, centerAlong: 0, faceCoord: d / 2, yBottom: yBase, height: sill })
-    // Dark pane set behind the opening.
-    const pane = box(ww, wh, WALL_T * 0.6, dark)
-    pane.position.set(0, yBase + sill + wh / 2, d / 2 - WALL_T)
-    pane.castShadow = false
-    add(pane)
-    // Proud frame around the window.
-    const fW = 0.03
-    const top1 = box(ww + fW * 2, fW, frameT, trim); top1.position.set(0, yBase + top + fW / 2, d / 2 + frameT / 2); add(top1)
-    const bot1 = box(ww + fW * 2, fW, frameT, trim); bot1.position.set(0, yBase + sill - fW / 2, d / 2 + frameT / 2); add(bot1)
-    const lft = box(fW, wh + fW * 2, frameT, trim); lft.position.set(-(ww / 2 + fW / 2), yBase + sill + wh / 2, d / 2 + frameT / 2); add(lft)
-    const rgt = box(fW, wh + fW * 2, frameT, trim); rgt.position.set(ww / 2 + fW / 2, yBase + sill + wh / 2, d / 2 + frameT / 2); add(rgt)
+    // Rund inngang (kattehus): stor nok for en voksen katt, liten nok til å
+    // holde på varmen og holde større dyr ute. Terskelen litt over gulvet
+    // holder strøet inne og trekken ute.
+    const r = Math.min(0.09, w * 0.24, (h - 0.09) / 2)
+    const inngang: Hull = { u: 0, v: 0.055 + r, r }
+    const foran = (z: number) => (o: THREE.Object3D) => o.position.set(0, yBase, z)
+    veggMedHull(w, inngang, foran(d / 2 - WALL_T))
+    kledMedHull(w / 2 - CI / 2, inngang, foran(d / 2))
+    hullKarm(inngang, foran(d / 2))
   }
 
   // ── Corner trim caps over the siding ends ──
@@ -555,30 +657,95 @@ function buildAnimalHouse(group: THREE.Group, cfg: AnimalHouseConfig) {
     const platFrontZ = d / 2 + deckDepth
     const platBackZ = -d / 2 - overhang
     const platDepth = platFrontZ - platBackZ
-    const platCenterZ = (platFrontZ + platBackZ) / 2
 
-    // Deck surface – the house floor sits on top of it.
-    const deck = box(platW, DECK_T, platDepth, wood)
-    deck.position.set(0, yBase - DECK_T / 2, platCenterZ)
-    add(deck)
+    // Verandaen: terrassebord på tvers med smale fuger. Huset står bakerst.
+    const DEKKBORD = 0.095
+    const antallDekk = Math.max(1, Math.round(platDepth / DEKKBORD))
+    const dekkStep = platDepth / antallDekk
+    for (let i = 0; i < antallDekk; i++) {
+      const bord = box(platW, DECK_T, dekkStep - 0.005, bordVarianter[(i * 3) % bordVarianter.length])
+      bord.position.set(0, yBase - DECK_T / 2, platBackZ + dekkStep * (i + 0.5))
+      add(bord)
+    }
+
+    // Kantlist foran og på høyre side, så katten har noe å sette labbene mot
+    // og liggeunderlaget ikke glir av. Venstre side er åpen mot rampen.
+    const LIST_H = 0.035
+    const LIST_T = 0.022
+    const frontList = box(platW, LIST_H, LIST_T, trim)
+    frontList.position.set(0, yBase + LIST_H / 2, platFrontZ - LIST_T / 2)
+    add(frontList)
+    const listStart = d / 2 + SIDING_T
+    const sideList = box(LIST_T, LIST_H, platFrontZ - listStart, trim)
+    sideList.position.set(platW / 2 - LIST_T / 2, yBase + LIST_H / 2, (platFrontZ + listStart) / 2)
+    add(sideList)
 
     // Apron board hanging along the deck front edge.
     const apron = box(platW, 0.045, 0.012, trim)
     apron.position.set(0, yBase - 0.0225, platFrontZ - 0.006)
     add(apron)
 
-    // Four legs.
+    // Fire bein med fotplater.
     const legX = platW / 2 - POST_SIZE * 0.7
     const legFrontZ = platFrontZ - POST_SIZE * 0.7
     const legBackZ = platBackZ + POST_SIZE * 0.7
     const legTopY = yBase - DECK_T
-    const leg = (x: number, z: number) => {
-      const l = box(POST_SIZE, legTopY, POST_SIZE, trim)
-      l.position.set(x, legTopY / 2, z)
-      add(l)
+    for (const x of [-legX, legX]) {
+      for (const z of [legFrontZ, legBackZ]) {
+        const l = box(POST_SIZE, legTopY, POST_SIZE, trim)
+        l.position.set(x, legTopY / 2, z)
+        add(l)
+        const fot = box(POST_SIZE * 1.9, 0.014, POST_SIZE * 1.9, trim)
+        fot.position.set(x, 0.007, z)
+        add(fot)
+      }
     }
-    leg(-legX, legFrontZ); leg(legX, legFrontZ)
-    leg(-legX, legBackZ); leg(legX, legBackZ)
+
+    // Skråstag på sidene og bak – stiv konstruksjon som ikke vugger.
+    const STAG = 0.022
+    const yLav = legTopY * 0.3
+    const yHoy = legTopY * 0.9
+    const dyStag = yHoy - yLav
+    for (const sx of [-1, 1]) {
+      const dz = legFrontZ - legBackZ
+      const stag = box(STAG, 0.045, Math.hypot(dz, dyStag), trim)
+      stag.rotation.x = -Math.atan2(dyStag, dz)
+      stag.position.set(sx * (legX + POST_SIZE / 2 + STAG / 2), (yLav + yHoy) / 2, (legFrontZ + legBackZ) / 2)
+      add(stag)
+    }
+    const bakStag = box(Math.hypot(legX * 2, dyStag), 0.045, STAG, trim)
+    bakStag.rotation.z = Math.atan2(dyStag, legX * 2)
+    bakStag.position.set(0, (yLav + yHoy) / 2, legBackZ - POST_SIZE / 2 - STAG / 2)
+    add(bakStag)
+
+    // Klorestolpe: sisaltau tvunnet rundt det fremre høyre beinet.
+    const sisalLengde = Math.min(0.45, legTopY * 0.55)
+    const sisalTex = hentSisal()?.clone()
+    if (sisalTex) { sisalTex.repeat.set(3, sisalLengde / 0.008); sisalTex.needsUpdate = true }
+    const sisalMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, map: sisalTex ?? null })
+    if (!sisalTex) sisalMat.color.set(0xcdb98f)
+    const sisal = new THREE.Mesh(new THREE.CylinderGeometry(POST_SIZE * 0.74, POST_SIZE * 0.74, sisalLengde, 28), sisalMat)
+    sisal.position.set(legX, Math.max(0.06, legTopY * 0.16) + sisalLengde / 2, legFrontZ)
+    add(sisal)
+
+    // Rampe med trinnlister fra bakken opp til verandaen, på venstre side.
+    const yTopp = yBase - 0.006
+    const vinkel = Math.max((36 * Math.PI) / 180, Math.atan2(yTopp, 1.1))
+    const lop = yTopp / Math.tan(vinkel)
+    const rampeLengde = Math.hypot(lop, yTopp)
+    const RAMPE_B = 0.17
+    const rampe = new THREE.Group()
+    const planke = box(rampeLengde, 0.02, RAMPE_B, wood)
+    rampe.add(planke)
+    for (let x = -rampeLengde / 2 + 0.06; x < rampeLengde / 2 - 0.03; x += 0.085) {
+      const trinn = box(0.016, 0.014, RAMPE_B - 0.02, trim)
+      trinn.position.set(x, 0.017, 0)
+      rampe.add(trinn)
+    }
+    const xTopp = -platW / 2 + 0.015
+    rampe.rotation.z = vinkel
+    rampe.position.set(xTopp - lop / 2, yTopp / 2, (listStart + platFrontZ) / 2)
+    leggTil(rampe, () => {})
   }
 }
 
