@@ -19,8 +19,16 @@ import { blueprintGrid, blueprintGridVignette } from '../../../styles/blueprintG
 /** Synlig på siden og i FAQPage-data – én kilde, så de alltid sier det samme. */
 const FAQ: Array<{ q: string; a: string }> = [
   {
+    q: 'Hva koster et hundehus i tre?',
+    a: 'Et hundehus etter mål koster fra 3 190 kr for minste størrelse (40 × 40 × 35 cm innvendig). Til en liten hund (under 10 kg) ligger prisen rundt 3 500 kr, til en middels hund rundt 4 350 kr, et stort hundehus til f.eks. labrador eller schæfer rundt 5 750 kr, og et ekstra stort hundehus rundt 7 400 kr. Grunning, maling, takpapp og levering kommer i tillegg. Konfiguratoren viser eksakt pris for målene du velger.',
+  },
+  {
     q: 'Hvilken størrelse trenger hunden?',
     a: 'Hunden skal kunne gå inn, snu seg og ligge utstrakt – men ikke mye mer. Et hus som er for stort, blir kaldt fordi hunden selv må varme opp lufta. Mål hunden fra snute til haterot og legg til 10–15 cm for innvendig dybde. Innvendig høyde bør være litt over hodehøyden når hunden sitter.',
+  },
+  {
+    q: 'Hvor stort hundehus trenger en labrador eller schæfer?',
+    a: 'En voksen labrador, golden retriever eller schæfer (25–40 kg) trenger typisk rundt 80 × 95 cm innvendig gulv og 70 cm innvendig høyde. Velg «Stor» i konfiguratoren for dette utgangspunktet, og juster etter hundens faktiske mål.',
   },
   {
     q: 'Hvor stor bør åpningen være?',
@@ -35,12 +43,16 @@ const FAQ: Array<{ q: string; a: string }> = [
     a: 'Sett det på et plant, drenerende underlag – heller, et lite støpt dekke eller klosser – så gulvet ikke ligger i fukt. Snu åpningen bort fra den vanligste vindretningen, og velg et sted med skygge om sommeren.',
   },
   {
+    q: 'Hvordan holder hundehuset varmen om vinteren?',
+    a: 'Det viktigste er riktig størrelse – hunden varmer opp et lite hus selv, men ikke et for stort. Et tett hus med liggende kledning, en åpning som ikke er større enn nødvendig, et tørt underlag og tørr halm eller et liggeunderlag inni holder hundehuset lunt også på kalde vinterdager.',
+  },
+  {
     q: 'Kan hundehuset isoleres for vinterbruk?',
     a: 'Ta kontakt hvis du ønsker et isolert hundehus, så ser vi på hva som er mulig for målene du har valgt.',
   },
   {
     q: 'Kan hundehuset leveres?',
-    a: 'Ja. Kryss av for levering i konfiguratoren og skriv inn sted eller postnummer, så regnes kjøreavstanden fra Lillehammer ut og legges til prisen – 15 kr per km tur/retur, inntil 200 km. Er det lenger, gir vi deg en egen leveringspris.',
+    a: 'Ja. Kryss av for levering i konfiguratoren og skriv inn sted eller postnummer, så regnes kjøreavstanden fra Lillehammer ut og legges til prisen – 15 kr per km tur/retur, inntil 200 km. Det dekker blant annet Lillehammer, Gjøvik, Hamar, Elverum, Gudbrandsdalen, Valdres og Oslo-området. Er det lenger, gir vi deg en egen leveringspris.',
   },
   {
     q: 'Hvordan bestiller jeg?',
@@ -425,7 +437,13 @@ const FaqList = styled.div`
   && details p { margin: 0 0 1rem; font-size: 1rem; }
 `
 
-const DEFAULT_BASE_PRICE = 2490
+/*
+ * Prisgrunnlag (inkl. 25 % mva), timepris 450 kr eks. mva: hundehuset er
+ * enklere enn kattehuset – minste størrelse ca. 4 t + ca. 700 kr materialer → 3 190,-
+ * Større hus prises etter overflate (vegg, gulv, tak, gavl): 700 kr per ekstra m²,
+ * som dekker materialer (ca. 350 kr/m²) og den ekstra tiden større hus tar.
+ */
+const DEFAULT_BASE_PRICE = 3190
 const START = STORRELSER[1]
 
 export default function HundehusPage() {
@@ -459,14 +477,36 @@ export default function HundehusPage() {
     })
   }, [])
 
-  const baseJsonLd = product ? productJsonLd(product, '/produkter/hundehus') : []
+  const baseJsonLd = product
+    ? productJsonLd(product, '/produkter/hundehus', {
+        alternativeNavn: ['Hundebu', 'Hundehytte', 'Hundehus i tre etter mål'],
+        kategori: 'Kjæledyr > Hund > Hundehus',
+        hoyestePris: 10490,
+        egenskaper: [
+          ['Materiale', 'Tre (furu) med liggende kledning'],
+          ['Innvendig bredde', '40–120 cm'],
+          ['Innvendig dybde', '40–120 cm'],
+          ['Innvendig høyde', '35–90 cm'],
+          ['Takvinkel', '15–50°'],
+          ['Tak', 'Panel eller takpapp'],
+          ['Overflate', 'Ubehandlet, grunnet eller grunnet og malt'],
+          ['Inngang', 'Rektangulær åpning med karm og vannbrett, valgfri bredde og høyde'],
+          ['Levering', 'Fra Lillehammer, 15 kr/km tur/retur inntil 200 km'],
+        ],
+      })
+    : []
 
   useSEO({
     title: 'Hundehus i tre etter mål – tegn i 3D | Minio',
     description:
-      'Skreddersydd hundehus i tre etter hundens mål. Velg størrelse, inngang, takvinkel og finish i 3D, og se prisen med en gang. Laget på bestilling.',
-    keywords:
-      'hundehus i tre, hundehus etter mål, hundehus med saltak, stort hundehus, hundehus til labrador, hundebod',
+      'Hundehus i tre etter mål – fra lite hundehus til stort hundehus for labrador og schæfer. Velg størrelse, inngang, takvinkel og finish i 3D, se prisen med en gang, og få det levert. Laget på bestilling.',
+    keywords: [
+      'hundehus', 'hundehus i tre', 'hundehus etter mål', 'skreddersydd hundehus', 'hundebu', 'hundehytte',
+      'stort hundehus', 'hundehus til stor hund', 'hundehus labrador', 'hundehus schæfer', 'hundehus golden retriever',
+      'lite hundehus', 'hundehus liten hund', 'hundehus med saltak', 'hundehus utendørs', 'hundehus til hagen',
+      'hundehus til vinteren', 'isolert hundehus', 'lunt hundehus', 'hundehus pris', 'kjøpe hundehus',
+      'hundehus med levering', 'hundehus Lillehammer', 'hundehus Hamar', 'hundehus Gjøvik', 'hundehus Innlandet',
+    ].join(', '),
     ogImage: '/images/products/hundehus.webp',
     ogImageAlt: 'Illustrasjon: hundehus i tre med saltak og liggende kledning i en norsk hage',
     jsonLd: [...baseJsonLd, HUNDEHUS_FAQ],
@@ -522,6 +562,21 @@ export default function HundehusPage() {
                   </p>
                 </Tips>
 
+                <h3>Hundehus, hundebu eller hundehytte – til små og store hunder</h3>
+                <p>
+                  Uansett om du kaller det hundehus, hundebu eller hundehytte, er poenget det
+                  samme: et tørt og lunt hus i tre som passer akkurat din hund. Konfiguratoren
+                  dekker alt fra et lite hundehus til dachs og jack russell, via middels store
+                  hunder som beagle og cocker spaniel, til{' '}
+                  <strong>store hundehus til labrador, golden retriever, schæfer og berner
+                  sennen</strong> – med innvendige mål opp til 120 × 120 × 90 cm.
+                </p>
+                <p>
+                  Huset passer i hagen, på terrassen eller ved hytta, og er laget for å stå ute
+                  hele året i norsk vær – med saltak, utstikk, liggende kledning og karm med
+                  vannbrett over inngangen.
+                </p>
+
                 <h3>Derfor bør hunden ha sitt eget hus</h3>
                 <p>
                   En hund som er mye ute trenger et sted som er sitt eget – et fast punkt der den
@@ -548,7 +603,7 @@ export default function HundehusPage() {
                   <li><strong>Få et endelig tilbud</strong> – med pris og leveringstid, før noe er bestemt.</li>
                 </Steps>
 
-                <h3>Ofte stilte spørsmål</h3>
+                <h3>Ofte stilte spørsmål om hundehus</h3>
                 <FaqList>
                   {FAQ.map(({ q, a }) => (
                     <details key={q}>
@@ -584,6 +639,7 @@ export default function HundehusPage() {
                   depth={{ min: 40, max: 120 }}
                   height={{ min: 35, max: 90 }}
                   volumeCostFactor={0.004}
+                  arealKrPerM2={700}
                   finishPrices={{ primed: 600, painted: 1200 }}
                   roofPrices={{ felt: 300 }}
                   roofPitch={{ min: 15, max: 50, standard: 40 }}

@@ -22,6 +22,11 @@ export interface AnimalHousePricingProps {
   height: DimRange
   /** kr per cm³ over minste volum. */
   volumeCostFactor: number
+  /**
+   * Pris etter overflate i stedet for volum: kr per m² vegg, gulv, tak og gavl
+   * over minste størrelse. Materialer og arbeid følger flatene, ikke volumet.
+   */
+  arealKrPerM2?: number
   finishPrices: { primed: number; painted: number }
   roofPrices: { felt: number }
   /** Kattehus: vis stolpehøyde-slider. */
@@ -30,6 +35,10 @@ export interface AnimalHousePricingProps {
   polePricePerCm?: number
   /** Hundehus: vis takvinkel-slider (grader). */
   roofPitch?: DimRange & { standard: number }
+  /** Kattehus: rampe som tilvalg – fast pris + pris per cm stolpehøyde over minste. */
+  rampe?: { pris: number; perCmStolpe: number }
+  /** Kattehus: sisal-klorestolpe som tilvalg. */
+  klorestolpe?: { pris: number }
   /** Ferdige innvendige mål (f.eks. fra en størrelsesvelger). Nytt objekt → slidere settes. */
   preset?: { width: number; depth: number; height: number }
   onConfigChange: (cfg: AnimalHouseConfig) => void
@@ -174,6 +183,11 @@ const CheckboxBox = styled.label<{ $checked?: boolean }>`
   &:has(input:focus-visible) { outline: 2px solid ${({ theme }) => theme.colors.focus}; outline-offset: 2px; }
 
   small { margin-left: auto; font-size: 0.7rem; color: #7a6f61; }
+`
+
+const TilvalgListe = styled.div`
+  display: grid;
+  gap: 0.5rem;
 `
 
 const HiddenCheckbox = styled.input`
@@ -364,11 +378,25 @@ const ROOF_LABEL: Record<Roof, string> = {
   felt: 'Takpapp',
 }
 
+/**
+ * Omtrentlig overflate i m² (innvendige mål i cm): vegger, gulv, gavltrekanter
+ * og takflater med utstikk (5 cm på sidene, 11 cm på gavlene – som modellen).
+ */
+function overflateM2(b: number, d: number, h: number, vinkelGrader: number) {
+  const v = (vinkelGrader * Math.PI) / 180
+  const vegger = 2 * (b + d) * h
+  const gulv = b * d
+  const tak = ((b + 10) / Math.cos(v)) * (d + 22)
+  const gavler = b * ((b / 2) * Math.tan(v))
+  return (vegger + gulv + tak + gavler) / 10000
+}
+
 export default function AnimalHousePriceCalculator(props: AnimalHousePricingProps) {
   const {
     type, basePrice, width: wR, depth: dR, height: hR,
-    volumeCostFactor, finishPrices, roofPrices,
+    volumeCostFactor, arealKrPerM2, finishPrices, roofPrices,
     showPole, pole, polePricePerCm = 0, roofPitch, preset, onConfigChange,
+    rampe: rampeTilvalg, klorestolpe: kloreTilvalg,
   } = props
   const { addItem } = useBasketContext()
 
@@ -413,6 +441,8 @@ export default function AnimalHousePriceCalculator(props: AnimalHousePricingProp
   // som avhengighet ville den gitt en evig løkke med onConfigChange.
   const medTakvinkel = !!roofPitch
   const [showToast, setShowToast] = useState(false)
+  const [medRampe, setMedRampe] = useState(false)
+  const [medKlore, setMedKlore] = useState(false)
 
   // Levering: kjøreavstand fra Lillehammer, samme modell som de andre produktene.
   const [levering, setLevering] = useState(false)
@@ -448,19 +478,28 @@ export default function AnimalHousePriceCalculator(props: AnimalHousePricingProp
       roofPitch: medTakvinkel ? pitch : undefined,
       doorWidth: medDor ? dorBredde : undefined,
       doorHeight: medDor ? dorHoyde : undefined,
+      rampe: medRampe,
+      klorestolpe: medKlore,
     })
-  }, [width, depth, height, roof, finish, poleHeight, showPole, pitch, medTakvinkel, medDor, dorBredde, dorHoyde, onConfigChange])
+  }, [width, depth, height, roof, finish, poleHeight, showPole, pitch, medTakvinkel, medDor, dorBredde, dorHoyde, medRampe, medKlore, onConfigChange])
 
   const baseVolume = wR.min * dR.min * hR.min
   const volumeCm3 = width * depth * height
   const additional = Math.max(0, volumeCm3 - baseVolume)
-  const volumeCost = basePrice + additional * volumeCostFactor
+  const vinkelStd = roofPitch?.standard ?? 40
+  const volumeCost = arealKrPerM2
+    ? basePrice + Math.max(0, overflateM2(width, depth, height, medTakvinkel ? pitch : vinkelStd) - overflateM2(wR.min, dR.min, hR.min, vinkelStd)) * arealKrPerM2
+    : basePrice + additional * volumeCostFactor
   const finishCost = finish === 'primed' ? finishPrices.primed : finish === 'painted' ? finishPrices.painted : 0
   const roofCost = roof === 'felt' ? roofPrices.felt : 0
   const poleCost = showPole && pole ? (poleHeight - pole.min) * polePricePerCm : 0
+  // Rampen blir lengre jo høyere huset står.
+  const rampePris = rampeTilvalg ? rampeTilvalg.pris + Math.max(0, poleHeight - (pole?.min ?? 0)) * rampeTilvalg.perCmStolpe : 0
+  const klorePris = kloreTilvalg?.pris ?? 0
+  const tilvalgCost = (medRampe ? rampePris : 0) + (medKlore ? klorePris : 0)
   const forLangt = levering && km > LEVERING_MAKS_KM
   const leveringCost = levering && !forLangt ? km * LEVERING_KR_PER_KM : 0
-  const totalPrice = Math.round(volumeCost + finishCost + roofCost + poleCost + leveringCost)
+  const totalPrice = Math.round(volumeCost + finishCost + roofCost + poleCost + tilvalgCost + leveringCost)
 
   const formatPrice = (price: number) => price.toLocaleString('nb-NO') + ',-'
 
@@ -483,6 +522,12 @@ export default function AnimalHousePriceCalculator(props: AnimalHousePricingProp
       ...(roofPitch ? { angle: String(pitch) } : {}),
       ...(showPole ? { size: `Stolpehøyde ${poleHeight} cm` } : {}),
       ...(medDor ? { aapning: `Bredde ${dorBredde} × Høyde ${dorHoyde} cm` } : {}),
+      ...(medRampe || medKlore
+        ? { complexity: [
+            medRampe && `Rampe med trinnlister (${formatPrice(rampePris)})`,
+            medKlore && `Klorestolpe i sisal (${formatPrice(klorePris)})`,
+          ].filter(Boolean).join(', ') }
+        : {}),
       delivery: leveringTekst,
       // Leveringen ligger i stykkprisen – flere stk på samme tur skal ikke gange den opp.
       ...(levering ? { lockQuantity: true } : {}),
@@ -565,6 +610,30 @@ export default function AnimalHousePriceCalculator(props: AnimalHousePricingProp
         <ButtonGroupBtn $active={roof === 'panel'} onClick={() => setRoof('panel')}>Panel</ButtonGroupBtn>
         <ButtonGroupBtn $active={roof === 'felt'} onClick={() => setRoof('felt')}>Takpapp</ButtonGroupBtn>
       </ButtonGroup>
+
+      {(rampeTilvalg || kloreTilvalg) && (
+        <>
+          <SectionTitle>Tilvalg</SectionTitle>
+          <TilvalgListe>
+            {rampeTilvalg && (
+              <CheckboxBox $checked={medRampe}>
+                <HiddenCheckbox type="checkbox" checked={medRampe} onChange={(e) => setMedRampe(e.target.checked)} />
+                <CheckMark $checked={medRampe} aria-hidden="true">{medRampe && <Icon name="faCheck" />}</CheckMark>
+                Rampe med trinnlister
+                <small>+{formatPrice(rampePris)}</small>
+              </CheckboxBox>
+            )}
+            {kloreTilvalg && (
+              <CheckboxBox $checked={medKlore}>
+                <HiddenCheckbox type="checkbox" checked={medKlore} onChange={(e) => setMedKlore(e.target.checked)} />
+                <CheckMark $checked={medKlore} aria-hidden="true">{medKlore && <Icon name="faCheck" />}</CheckMark>
+                Klorestolpe i sisal
+                <small>+{formatPrice(klorePris)}</small>
+              </CheckboxBox>
+            )}
+          </TilvalgListe>
+        </>
+      )}
 
       <SectionTitle>Tilkjøring</SectionTitle>
       <CheckboxBox $checked={levering}>

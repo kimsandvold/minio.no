@@ -37,6 +37,15 @@ Fakta som ofte etterspørres om gravering:
 - [Produkter](https://minio.no/produkter): Alle produktkategorier, bygget etter kundens mål.
 - [Plantekasser](https://minio.no/produkter/plantekasser), [Varmepumpehus](https://minio.no/produkter/varmepumpehus), [Søppelboder](https://minio.no/produkter/soppelboder), [Vedskjul](https://minio.no/produkter/vedskjul), [Postkassestativer](https://minio.no/produkter/postkassestativer), [Levegger](https://minio.no/produkter/levegger), [Hundehus](https://minio.no/produkter/hundehus), [Kattehus](https://minio.no/produkter/kattehus), [Robotklippergarasje](https://minio.no/produkter/robotklippergarasje)
 
+## Hundehus og kattehus
+
+- [Hundehus i tre etter mål](https://minio.no/produkter/hundehus) (også kalt hundebu eller hundehytte): laget på bestilling etter hundens mål, innvendig 40–120 cm bredde/dybde og 35–90 cm høyde. Saltak med valgfri takvinkel (15–50°), liggende kledning, rektangulær inngang med karm og vannbrett i valgfri bredde og høyde. Størrelsesvelger for liten (under 10 kg), middels (10–25 kg), stor (25–40 kg, f.eks. labrador og schæfer) og ekstra stor hund (over 40 kg).
+- Pris hundehus (inkl. mva): fra 3 190 kr. Ca. 3 500 kr for liten hund, 4 350 kr for middels, 5 750 kr for stor og 7 400 kr for ekstra stor hund. Grunning, maling, takpapp og levering i tillegg.
+- [Kattehus ute i tre](https://minio.no/produkter/kattehus) (utekattehus, katthus, kattehytte): hevet over bakken på fire bein med rammebjelker og knekter, veranda med kantlist, rund inngang og egen rømningsåpning på siden så katten ikke kan stenges inne. Innvendig 30–60 cm, 60–160 cm over bakken. Tilvalg: rampe med trinnlister og klorestolpe i sisal.
+- Pris kattehus (inkl. mva): fra 3 790 kr; typisk 40 × 40 × 40 cm, 90 cm over bakken, ca. 4 430 kr. Rampe fra 390 kr, klorestolpe 530 kr.
+- Levering av hundehus og kattehus: fra Lillehammer, 15 kr per km tur/retur inntil 200 km (bl.a. Gjøvik, Hamar, Elverum, Gudbrandsdalen, Valdres og Oslo-området). Lenger unna: egen leveringspris.
+- Bestilling: kunden tegner huset i 3D-konfiguratoren, sender forespørsel og får endelig tilbud med pris og leveringstid før noe er bestemt.
+
 ## Planlegging og byggeguider
 
 - [Byggeguider](https://minio.no/byggeguider): Artikler om å bygge i tre i norsk klima – dimensjonering, fundamentering, snølast, impregnering og overflatebehandling.

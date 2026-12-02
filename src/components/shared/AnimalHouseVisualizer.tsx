@@ -20,6 +20,9 @@ export interface AnimalHouseConfig {
   /** Døråpningens bredde/høyde i cm (hundehus). Uten verdi: andel av huset. */
   doorWidth?: number
   doorHeight?: number
+  /** Kattehus-tilvalg: rampe opp til verandaen og sisal-klorestolpe. */
+  rampe?: boolean
+  klorestolpe?: boolean
 }
 
 const FINISH_COLORS: Record<AnimalHouseConfig['finish'], number> = {
@@ -680,10 +683,20 @@ function buildAnimalHouse(group: THREE.Group, cfg: AnimalHouseConfig) {
     sideList.position.set(platW / 2 - LIST_T / 2, yBase + LIST_H / 2, (platFrontZ + listStart) / 2)
     add(sideList)
 
-    // Apron board hanging along the deck front edge.
-    const apron = box(platW, 0.045, 0.012, trim)
-    apron.position.set(0, yBase - 0.0225, platFrontZ - 0.006)
-    add(apron)
+    // Rammebjelker rundt hele verandaen under dekket – beina går opp i rammen.
+    const BJELKE_H = 0.07
+    const BJELKE_T = 0.036
+    const bjelkeY = yBase - DECK_T - BJELKE_H / 2
+    for (const z of [platFrontZ - BJELKE_T / 2, platBackZ + BJELKE_T / 2]) {
+      const b = box(platW, BJELKE_H, BJELKE_T, trim)
+      b.position.set(0, bjelkeY, z)
+      add(b)
+    }
+    for (const sx of [-1, 1]) {
+      const b = box(BJELKE_T, BJELKE_H, platDepth - BJELKE_T * 2, trim)
+      b.position.set(sx * (platW / 2 - BJELKE_T / 2), bjelkeY, (platFrontZ + platBackZ) / 2)
+      add(b)
+    }
 
     // Fire bein med fotplater.
     const legX = platW / 2 - POST_SIZE * 0.7
@@ -701,24 +714,32 @@ function buildAnimalHouse(group: THREE.Group, cfg: AnimalHouseConfig) {
       }
     }
 
-    // Skråstag på sidene og bak – stiv konstruksjon som ikke vugger.
-    const STAG = 0.022
-    const yLav = legTopY * 0.3
-    const yHoy = legTopY * 0.9
-    const dyStag = yHoy - yLav
-    for (const sx of [-1, 1]) {
-      const dz = legFrontZ - legBackZ
-      const stag = box(STAG, 0.045, Math.hypot(dz, dyStag), trim)
-      stag.rotation.x = -Math.atan2(dyStag, dz)
-      stag.position.set(sx * (legX + POST_SIZE / 2 + STAG / 2), (yLav + yHoy) / 2, (legFrontZ + legBackZ) / 2)
-      add(stag)
+    // Knekter i 45° fra hvert bein opp til rammen, i begge retninger. De
+    // ligger i samme plan som bein og bjelke, og endene går inn i treverket.
+    const KNEKT_T = 0.034
+    const KNEKT_H = 0.045
+    const bjelkeUnder = yBase - DECK_T - BJELKE_H
+    const k = Math.max(0.06, Math.min(0.2, legTopY * 0.28, (legFrontZ - legBackZ - POST_SIZE) / 2 - 0.02, legX - POST_SIZE / 2 - 0.02))
+    const knektLengde = k * Math.SQRT2 + 0.05
+    for (const x of [-legX, legX]) {
+      for (const z of [legFrontZ, legBackZ]) {
+        // Langs siden (z-retning), inn mot det andre beinet.
+        const sz = z === legFrontZ ? -1 : 1
+        const langs = box(KNEKT_T, KNEKT_H, knektLengde, trim)
+        langs.rotation.x = -Math.atan2(k, sz * k)
+        langs.position.set(x, bjelkeUnder - k / 2, z + sz * (POST_SIZE / 2 + k / 2))
+        add(langs)
+        // På tvers (x-retning), inn mot midten.
+        const sx = x > 0 ? -1 : 1
+        const tvers = box(knektLengde, KNEKT_H, KNEKT_T, trim)
+        tvers.rotation.z = Math.atan2(k, sx * k)
+        tvers.position.set(x + sx * (POST_SIZE / 2 + k / 2), bjelkeUnder - k / 2, z)
+        add(tvers)
+      }
     }
-    const bakStag = box(Math.hypot(legX * 2, dyStag), 0.045, STAG, trim)
-    bakStag.rotation.z = Math.atan2(dyStag, legX * 2)
-    bakStag.position.set(0, (yLav + yHoy) / 2, legBackZ - POST_SIZE / 2 - STAG / 2)
-    add(bakStag)
 
     // Klorestolpe: sisaltau tvunnet rundt det fremre høyre beinet.
+    if (cfg.klorestolpe) {
     const sisalLengde = Math.min(0.45, legTopY * 0.55)
     const sisalTex = hentSisal()?.clone()
     if (sisalTex) { sisalTex.repeat.set(3, sisalLengde / 0.008); sisalTex.needsUpdate = true }
@@ -727,8 +748,10 @@ function buildAnimalHouse(group: THREE.Group, cfg: AnimalHouseConfig) {
     const sisal = new THREE.Mesh(new THREE.CylinderGeometry(POST_SIZE * 0.74, POST_SIZE * 0.74, sisalLengde, 28), sisalMat)
     sisal.position.set(legX, Math.max(0.06, legTopY * 0.16) + sisalLengde / 2, legFrontZ)
     add(sisal)
+    }
 
     // Rampe med trinnlister fra bakken opp til verandaen, på venstre side.
+    if (cfg.rampe) {
     const yTopp = yBase - 0.006
     const vinkel = Math.max((36 * Math.PI) / 180, Math.atan2(yTopp, 1.1))
     const lop = yTopp / Math.tan(vinkel)
@@ -746,6 +769,7 @@ function buildAnimalHouse(group: THREE.Group, cfg: AnimalHouseConfig) {
     rampe.rotation.z = vinkel
     rampe.position.set(xTopp - lop / 2, yTopp / 2, (listStart + platFrontZ) / 2)
     leggTil(rampe, () => {})
+    }
   }
 }
 
@@ -917,7 +941,7 @@ export default function AnimalHouseVisualizer(props: AnimalHouseConfig) {
       didFit.current = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.width, props.depth, props.height, props.roof, props.finish, props.entrance, props.poleHeight, props.roofPitch, props.doorWidth, props.doorHeight])
+  }, [props.width, props.depth, props.height, props.roof, props.finish, props.entrance, props.poleHeight, props.roofPitch, props.doorWidth, props.doorHeight, props.rampe, props.klorestolpe])
 
   // Re-fit when dimensions (not just cosmetic options) change.
   useEffect(() => {

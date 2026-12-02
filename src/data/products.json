@@ -155,8 +155,8 @@
     "id": "hundehus",
     "slug": "hundehus",
     "title": "Hundehus i tre etter mål",
-    "shortDescription": "Hundehus i tre etter hundens mål. Tegn det i 3D, velg størrelse, inngang, tak og finish, og se prisen med en gang.",
-    "price": "Pris fra 2 490,-",
+    "shortDescription": "Hundehus i tre etter hundens mål – fra lite hundehus til stort hundehus for labrador og schæfer. Tegn det i 3D, velg inngang, tak og finish, og se prisen med en gang.",
+    "price": "Pris fra 3 190,-",
     "images": [
       { "src": "/images/products/hundehus.webp", "alt": "Illustrasjon: hundehus i tre med saltak og liggende kledning på et lite betongdekke i en norsk hage" },
       { "src": "/images/products/hundehus-3d.webp", "alt": "3D-modell av hundehuset med saltak, liggende kledning og karm rundt inngangen" }
@@ -167,16 +167,16 @@
     "isFeatured": false,
     "hasPromoRibbon": false,
     "hasConfigurator": true,
-    "basePrice": 2490
+    "basePrice": 3190
   },
   {
     "id": "kattehus",
     "slug": "kattehus",
     "title": "Kattehus på stolpe i tre",
-    "shortDescription": "Kattehus i tre montert på stolpe – trygt og tørt over bakken. Tegn det i 3D, velg stolpehøyde, tak og finish, og se prisen med en gang.",
-    "price": "Pris fra 1 690,-",
+    "shortDescription": "Utekattehus i tre, hevet over bakken med veranda, rund inngang og rømningsåpning. Velg rampe og klorestolpe, tegn det i 3D og se prisen med en gang.",
+    "price": "Pris fra 3 790,-",
     "images": [
-      { "src": "/images/products/kattehus.webp", "alt": "Kattehus i tre hevet over bakken, med saltak og vindusåpning" }
+      { "src": "/images/products/kattehus.webp", "alt": "Illustrasjon: utekattehus i tre på bein med veranda, rund inngang, takpapp, rampe og klorestolpe i sisal" }
     ],
     "detailsHtml": "<h3>Kattehus på stolpe i tre</h3><p>Et <strong>kattehus laget på bestilling</strong>, montert på stolpe slik at katten får et trygt og tørt sted over bakken – unna fukt, snø og uønsket besøk. Velg mål, stolpehøyde, tak og overflate i 3D-konfiguratoren.</p><h4>Hvorfor velge et kattehus på stolpe?</h4><ul><li><strong>Hevet over bakken</strong> – tørt, trygt og med god oversikt</li><li>Rund inngang og egen rømningsåpning på siden</li><li>Rampe med trinnlister og klorestolpe i sisal</li><li>Ønsker du <strong>isolert utførelse</strong>? Ta kontakt, så ser vi på det</li><li>Stødig plattform på fire bein, med en liten veranda foran inngangen</li></ul><h4>Velg finishen som passer deg:</h4><ul><li><strong>Ubehandlet</strong> – for et naturlig uttrykk</li><li><strong>Grunnet</strong> – klart til å males i ønsket farge</li><li><strong>Grunnet og malt</strong> – ferdig levert og klar til bruk</li></ul><p><strong>Bruk konfiguratoren</strong> for å se 3D-modellen med dine mål og få estimert pris!</p>",
     "category": "secondary",
@@ -184,6 +184,6 @@
     "isFeatured": false,
     "hasPromoRibbon": false,
     "hasConfigurator": true,
-    "basePrice": 1690
+    "basePrice": 3790
   }
 ]

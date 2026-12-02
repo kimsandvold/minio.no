@@ -273,6 +273,7 @@ function dyrehusConfig(item: BasketItem): AnimalHouseConfig | null {
     ...(item.angle && !katt ? { roofPitch: Number(item.angle) } : {}),
     ...(stolpe ? { poleHeight: Number(stolpe[1]) } : {}),
     ...(dor && !katt ? { doorWidth: Number(dor[1]), doorHeight: Number(dor[2]) } : {}),
+    ...(katt ? { rampe: /Rampe/.test(item.complexity ?? ''), klorestolpe: /Klorestolpe/.test(item.complexity ?? '') } : {}),
   }
 }
 
