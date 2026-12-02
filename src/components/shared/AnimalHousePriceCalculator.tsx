@@ -3,6 +3,7 @@ import styled from 'styled-components'
 import Icon from './Icon'
 import { useBasketContext } from '../../context/BasketContext'
 import type { AnimalHouseConfig } from './AnimalHouseVisualizer'
+import { beregnKjoreavstand, LEVERING_KR_PER_KM, LEVERING_MAKS_KM, type AvstandResultat } from '../../utils/leveringsavstand'
 
 type Finish = AnimalHouseConfig['finish']
 type Roof = AnimalHouseConfig['roof']
@@ -27,6 +28,10 @@ export interface AnimalHousePricingProps {
   showPole?: boolean
   pole?: DimRange
   polePricePerCm?: number
+  /** Hundehus: vis takvinkel-slider (grader). */
+  roofPitch?: DimRange & { standard: number }
+  /** Ferdige innvendige mål (f.eks. fra en størrelsesvelger). Nytt objekt → slidere settes. */
+  preset?: { width: number; depth: number; height: number }
   onConfigChange: (cfg: AnimalHouseConfig) => void
 }
 
@@ -140,11 +145,139 @@ const StyledSlider = styled.input`
   }
 `
 
+const Hint = styled.p`
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: #7a6f61;
+  margin: 0 0 0.5rem;
+`
+
 const VolumeDisplay = styled.div`
   text-align: center;
   font-size: 0.75rem;
   color: #7a6f61;
   margin-top: 0.25rem;
+`
+
+const CheckboxBox = styled.label<{ $checked?: boolean }>`
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border: 2px solid ${({ $checked, theme }) => ($checked ? theme.colors.textDark : '#e8e1d7')};
+  border-radius: ${({ theme }) => theme.borderRadius.small};
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: ${({ theme }) => theme.colors.textDark};
+  transition: border-color 0.15s ease;
+
+  &:has(input:focus-visible) { outline: 2px solid ${({ theme }) => theme.colors.focus}; outline-offset: 2px; }
+
+  small { margin-left: auto; font-size: 0.7rem; color: #7a6f61; }
+`
+
+const HiddenCheckbox = styled.input`
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+`
+
+const CheckMark = styled.span<{ $checked: boolean }>`
+  width: 18px;
+  height: 18px;
+  border: 2px solid ${({ $checked, theme }) => ($checked ? theme.colors.textDark : '#d6ccbe')};
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: ${({ $checked, theme }) => ($checked ? theme.colors.textDark : '#fff')};
+  color: #fff;
+  font-size: 0.6rem;
+`
+
+const DeliveryDetails = styled.div`
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  background: #faf7f2;
+  border-radius: ${({ theme }) => theme.borderRadius.small};
+  border: 1px solid #eae3d9;
+  display: grid;
+  gap: 0.75rem;
+`
+
+const InputLabel = styled.label`
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: ${({ theme }) => theme.colors.textDark};
+  margin-bottom: 0.25rem;
+`
+
+const InputWrapper = styled.div`
+  position: relative;
+`
+
+const SearchIcon = styled.span`
+  position: absolute;
+  left: 0.55rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #b3a797;
+  font-size: 0.75rem;
+  pointer-events: none;
+`
+
+const StyledInput = styled.input<{ $hasIcon?: boolean }>`
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  padding-left: ${({ $hasIcon }) => ($hasIcon ? '1.85rem' : '0.6rem')};
+  border: 2px solid #e8e1d7;
+  border-radius: ${({ theme }) => theme.borderRadius.small};
+  font-size: 0.8rem;
+  color: ${({ theme }) => theme.colors.textDark};
+  box-sizing: border-box;
+  background: #fff;
+
+  &:focus { outline: none; border-color: ${({ theme }) => theme.colors.textDark}; }
+`
+
+const InputNote = styled.div`
+  font-size: 0.65rem;
+  color: #7a6f61;
+  margin-top: 0.2rem;
+`
+
+const StatusMessage = styled.div<{ $type: AvstandResultat['type'] }>`
+  font-size: 0.7rem;
+  margin-top: 0.3rem;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: ${({ $type }) => ($type === 'success' ? '#3f7d52' : $type === 'warning' ? '#b07c1d' : '#b3382f')};
+`
+
+const WarningBox = styled.div`
+  padding: 0.45rem 0.6rem;
+  background: #f7e8de;
+  border: 1px solid #e0895f;
+  border-radius: ${({ theme }) => theme.borderRadius.small};
+  font-size: 0.7rem;
+  color: #a8512c;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+`
+
+const PriceLine = styled.div`
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: #7a6f61;
+  margin-top: 0.6rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid #ece5db;
 `
 
 const PriceSection = styled.div`
@@ -235,24 +368,88 @@ export default function AnimalHousePriceCalculator(props: AnimalHousePricingProp
   const {
     type, basePrice, width: wR, depth: dR, height: hR,
     volumeCostFactor, finishPrices, roofPrices,
-    showPole, pole, polePricePerCm = 0, onConfigChange,
+    showPole, pole, polePricePerCm = 0, roofPitch, preset, onConfigChange,
   } = props
   const { addItem } = useBasketContext()
 
-  const [width, setWidth] = useState(wR.min)
-  const [depth, setDepth] = useState(dR.min)
-  const [height, setHeight] = useState(hR.min)
+  const [width, setWidth] = useState(preset?.width ?? wR.min)
+  const [depth, setDepth] = useState(preset?.depth ?? dR.min)
+  const [height, setHeight] = useState(preset?.height ?? hR.min)
+
+  // Døråpning (hundehus). Grensene følger huset: karm og overligger skal få plass.
+  const medDor = !showPole
+  const dorStandard = (bredde: number, hoyde: number) => ({
+    b: Math.round(Math.min(bredde * 0.46, 50)),
+    h: Math.round(Math.min(hoyde * 0.74, 62)),
+  })
+  const [dorB, setDorB] = useState(() => dorStandard(preset?.width ?? wR.min, preset?.height ?? hR.min).b)
+  const [dorH, setDorH] = useState(() => dorStandard(preset?.width ?? wR.min, preset?.height ?? hR.min).h)
+  const DOR_MIN_B = 18
+  const DOR_MIN_H = 25
+  const dorMaksB = Math.max(DOR_MIN_B, width - 16)
+  const dorMaksH = Math.max(DOR_MIN_H, height - 7)
+  // Krymper huset, krymper åpningen med – ellers beholdes kundens valg.
+  const dorBredde = Math.min(Math.max(dorB, DOR_MIN_B), dorMaksB)
+  const dorHoyde = Math.min(Math.max(dorH, DOR_MIN_H), dorMaksH)
+
+  // Nytt preset-objekt → sett målene (justering under render, ikke i en effect).
+  const [forrigePreset, setForrigePreset] = useState(preset)
+  if (preset !== forrigePreset) {
+    setForrigePreset(preset)
+    if (preset) {
+      setWidth(preset.width)
+      setDepth(preset.depth)
+      setHeight(preset.height)
+      const std = dorStandard(preset.width, preset.height)
+      setDorB(std.b)
+      setDorH(std.h)
+    }
+  }
   const [finish, setFinish] = useState<Finish>('natural')
   const [roof, setRoof] = useState<Roof>('panel')
   const [poleHeight, setPoleHeight] = useState(pole?.min ?? 0)
+  const [pitch, setPitch] = useState(roofPitch?.standard ?? 0)
+  // Boolsk, ikke objektet: `roofPitch` er en ny literal ved hver render, og
+  // som avhengighet ville den gitt en evig løkke med onConfigChange.
+  const medTakvinkel = !!roofPitch
   const [showToast, setShowToast] = useState(false)
+
+  // Levering: kjøreavstand fra Lillehammer, samme modell som de andre produktene.
+  const [levering, setLevering] = useState(false)
+  const [sted, setSted] = useState('')
+  const [km, setKm] = useState(0)
+  const [sokStatus, setSokStatus] = useState<AvstandResultat | null>(null)
+  const [soker, setSoker] = useState(false)
+  const sokTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const sokNr = useRef(0)
+  useEffect(() => () => { if (sokTimer.current) clearTimeout(sokTimer.current) }, [])
+
+  const endreSted = (verdi: string) => {
+    setSted(verdi)
+    if (sokTimer.current) clearTimeout(sokTimer.current)
+    if (!verdi.trim()) { setSokStatus(null); setSoker(false); return }
+    sokTimer.current = setTimeout(async () => {
+      const nr = ++sokNr.current
+      setSoker(true)
+      const svar = await beregnKjoreavstand(verdi)
+      if (nr !== sokNr.current) return // et nyere søk er på vei
+      setSoker(false)
+      setSokStatus(svar)
+      if (svar && svar.type !== 'error') setKm(svar.distanceKm)
+    }, 800)
+  }
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current) }, [])
 
   useEffect(() => {
     onConfigChange({
       width, depth, height, roof, finish, entrance: showPole ? 'hole' : 'door',
       poleHeight: showPole ? poleHeight : undefined,
+      roofPitch: medTakvinkel ? pitch : undefined,
+      doorWidth: medDor ? dorBredde : undefined,
+      doorHeight: medDor ? dorHoyde : undefined,
     })
-  }, [width, depth, height, roof, finish, poleHeight, showPole, onConfigChange])
+  }, [width, depth, height, roof, finish, poleHeight, showPole, pitch, medTakvinkel, medDor, dorBredde, dorHoyde, onConfigChange])
 
   const baseVolume = wR.min * dR.min * hR.min
   const volumeCm3 = width * depth * height
@@ -261,26 +458,41 @@ export default function AnimalHousePriceCalculator(props: AnimalHousePricingProp
   const finishCost = finish === 'primed' ? finishPrices.primed : finish === 'painted' ? finishPrices.painted : 0
   const roofCost = roof === 'felt' ? roofPrices.felt : 0
   const poleCost = showPole && pole ? (poleHeight - pole.min) * polePricePerCm : 0
-  const totalPrice = Math.round(volumeCost + finishCost + roofCost + poleCost)
+  const forLangt = levering && km > LEVERING_MAKS_KM
+  const leveringCost = levering && !forLangt ? km * LEVERING_KR_PER_KM : 0
+  const totalPrice = Math.round(volumeCost + finishCost + roofCost + poleCost + leveringCost)
 
   const formatPrice = (price: number) => price.toLocaleString('nb-NO') + ',-'
+
+  const stedNavn = sokStatus?.type !== 'error' && sokStatus?.navn ? ` (${sokStatus.navn})` : ''
+  const leveringTekst = !levering
+    ? 'Nei'
+    : km <= 0
+      ? 'Ja – sted ikke oppgitt, pris avtales'
+      : forLangt
+        ? `Ja – ${km} km${stedNavn}, pris avtales`
+        : `Ja – ${km} km${stedNavn}, ${formatPrice(leveringCost)}`
 
   const handleAddToBasket = () => {
     addItem({
       type,
       dimensions: { width, height, depth },
+      maalMerknad: 'innvendige mål',
       finish: FINISH_LABEL[finish],
       roof: ROOF_LABEL[roof],
+      ...(roofPitch ? { angle: String(pitch) } : {}),
       ...(showPole ? { size: `Stolpehøyde ${poleHeight} cm` } : {}),
-      delivery: 'Nei',
+      ...(medDor ? { aapning: `Bredde ${dorBredde} × Høyde ${dorHoyde} cm` } : {}),
+      delivery: leveringTekst,
+      // Leveringen ligger i stykkprisen – flere stk på samme tur skal ikke gange den opp.
+      ...(levering ? { lockQuantity: true } : {}),
       price: formatPrice(totalPrice),
     })
     setShowToast(true)
-    setTimeout(() => setShowToast(false), 2000)
+    if (toastTimer.current) clearTimeout(toastTimer.current)
+    toastTimer.current = setTimeout(() => setShowToast(false), 2000)
   }
 
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current) }, [])
 
   return (
     <Container>
@@ -302,6 +514,23 @@ export default function AnimalHousePriceCalculator(props: AnimalHousePricingProp
       </SliderGroup>
       <VolumeDisplay>Volum: {(volumeCm3 / 1000000).toFixed(3)} m³</VolumeDisplay>
 
+      {medDor && (
+        <>
+          <SectionTitle>Inngang</SectionTitle>
+          <SliderGroup>
+            <SliderLabel><span>Bredde på åpningen</span><SliderValue>{dorBredde} cm</SliderValue></SliderLabel>
+            <StyledSlider type="range" aria-label="Bredde på åpningen" min={DOR_MIN_B} max={dorMaksB} step={1} value={dorBredde}
+              onChange={(e) => setDorB(parseInt(e.target.value, 10))} />
+          </SliderGroup>
+          <SliderGroup>
+            <SliderLabel><span>Høyde på åpningen</span><SliderValue>{dorHoyde} cm</SliderValue></SliderLabel>
+            <StyledSlider type="range" aria-label="Høyde på åpningen" min={DOR_MIN_H} max={dorMaksH} step={1} value={dorHoyde}
+              onChange={(e) => setDorH(parseInt(e.target.value, 10))} />
+          </SliderGroup>
+          <Hint>Åpningen bør være litt høyere enn hundens skulderhøyde, og så bred at den kommer lett inn.</Hint>
+        </>
+      )}
+
       {showPole && pole && (
         <>
           <SectionTitle>Stolpehøyde</SectionTitle>
@@ -320,15 +549,71 @@ export default function AnimalHousePriceCalculator(props: AnimalHousePricingProp
         <ButtonGroupBtn $active={finish === 'painted'} onClick={() => setFinish('painted')}>Grunnet og malt</ButtonGroupBtn>
       </ButtonGroup>
 
+      {roofPitch && (
+        <>
+          <SectionTitle>Tak</SectionTitle>
+          <SliderGroup>
+            <SliderLabel><span>Takvinkel</span><SliderValue>{pitch}°</SliderValue></SliderLabel>
+            <StyledSlider type="range" aria-label="Takvinkel" min={roofPitch.min} max={roofPitch.max} step={1} value={pitch}
+              onChange={(e) => setPitch(parseInt(e.target.value, 10))} />
+          </SliderGroup>
+        </>
+      )}
+
       <SectionTitle>Taktype</SectionTitle>
       <ButtonGroup>
         <ButtonGroupBtn $active={roof === 'panel'} onClick={() => setRoof('panel')}>Panel</ButtonGroupBtn>
         <ButtonGroupBtn $active={roof === 'felt'} onClick={() => setRoof('felt')}>Takpapp</ButtonGroupBtn>
       </ButtonGroup>
 
+      <SectionTitle>Tilkjøring</SectionTitle>
+      <CheckboxBox $checked={levering}>
+        <HiddenCheckbox type="checkbox" checked={levering} onChange={(e) => setLevering(e.target.checked)} />
+        <CheckMark $checked={levering} aria-hidden="true">{levering && <Icon name="faCheck" />}</CheckMark>
+        Levering til døra
+        <small>{LEVERING_KR_PER_KM} kr/km</small>
+      </CheckboxBox>
+
+      {levering && (
+        <DeliveryDetails>
+          <div>
+            <InputLabel htmlFor="dyrehus-sted">Sted eller postnummer</InputLabel>
+            <InputWrapper>
+              <SearchIcon>{soker ? <Icon name="faSpinner" spin /> : <Icon name="faSearch" />}</SearchIcon>
+              <StyledInput id="dyrehus-sted" $hasIcon type="text" placeholder="F.eks. 2615 eller Gjøvik"
+                autoComplete="postal-code" value={sted} onChange={(e) => endreSted(e.target.value)} />
+            </InputWrapper>
+            {sokStatus && !soker && (
+              <StatusMessage $type={sokStatus.type} role="status">
+                <Icon name={sokStatus.type === 'success' ? 'faCheck' : sokStatus.type === 'warning' ? 'faExclamationTriangle' : 'faTimesCircle'} />
+                {sokStatus.message}
+              </StatusMessage>
+            )}
+          </div>
+          <div>
+            <InputLabel htmlFor="dyrehus-km">Kjøreavstand fra Lillehammer (km)</InputLabel>
+            <StyledInput id="dyrehus-km" type="number" inputMode="numeric" min={0} value={km}
+              onChange={(e) => setKm(Math.max(0, parseInt(e.target.value, 10) || 0))} />
+            <InputNote>15 kr per km × 2 (tur/retur) · maks {LEVERING_MAKS_KM} km</InputNote>
+          </div>
+          {forLangt && (
+            <WarningBox>
+              <Icon name="faExclamationTriangle" />
+              Over {LEVERING_MAKS_KM} km – vi gir deg en egen leveringspris.
+            </WarningBox>
+          )}
+        </DeliveryDetails>
+      )}
+
       <PriceSection>
         <PriceTotalLabel>Estimert pris</PriceTotalLabel>
         <PriceTotal>{formatPrice(totalPrice)}</PriceTotal>
+        {levering && (
+          <PriceLine>
+            <span>Herav levering{km > 0 ? ` (${km} km)` : ''}</span>
+            <span>{forLangt || km <= 0 ? 'Avtales' : formatPrice(leveringCost)}</span>
+          </PriceLine>
+        )}
       </PriceSection>
 
       <AddToBasketButton onClick={handleAddToBasket}>

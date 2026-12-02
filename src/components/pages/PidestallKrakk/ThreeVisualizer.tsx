@@ -298,7 +298,11 @@ export default function ThreeVisualizer(props: PidestallConfig) {
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000)
     camera.position.set(0.85, 0.7, 1.05)
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
+
+    // Merket for taProduktSkisse(): bildet følger bestillingen til admin.
+
+    renderer.domElement.dataset.produktSkisse = '1'
     renderer.setSize(width, height)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     renderer.shadowMap.enabled = true

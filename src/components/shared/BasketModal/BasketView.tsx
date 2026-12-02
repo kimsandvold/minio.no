@@ -237,7 +237,8 @@ export default function BasketView({ onCheckout }: BasketViewProps) {
                 ) : null}
                 {item.shape && <><strong>Form:</strong> {item.shape}<br /></>}
                 {item.mounting && <><strong>Konstruksjon:</strong> {item.mounting}<br /></>}
-                {item.angle && <><strong>Vinkel:</strong> {item.angle}°<br /></>}
+                {item.angle && <><strong>{/hundehus|kattehus/i.test(item.type) ? 'Takvinkel' : 'Vinkel'}:</strong> {item.angle}°<br /></>}
+                {item.aapning && <><strong>Inngang:</strong> {item.aapning}<br /></>}
                 {item.size && <><strong>Størrelse:</strong> {item.size}<br /></>}
                 {item.complexity && <><strong>Tilvalg:</strong> {item.complexity}<br /></>}
                 {item.orientation && <><strong>Spilretning:</strong> {item.orientation}<br /></>}

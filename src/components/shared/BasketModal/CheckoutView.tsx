@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import styled from 'styled-components'
 import Icon from '../Icon'
 import { useBasketContext } from '../../../context/BasketContext'
+import { maalMerknad, vareMaal, vareValg } from '../../../utils/vareDetaljer'
 import { useAuthContext } from '../../../context/AuthContext'
 import { formatPrice, parsePrice, formatSum } from '../../../utils/formatPrice'
 import { createOrder } from '../../../services/orderService'
@@ -154,46 +155,16 @@ export default function CheckoutView({ onSuccess }: CheckoutViewProps) {
     items.forEach((item, index) => {
       message += `Produkt ${index + 1}: ${item.type}\n`
       message += `Antall: ${item.quantity} stk\n`
-      if (item.shape) message += `Form: ${item.shape}\n`
+      const maal = vareMaal(item)
+      const merknad = maalMerknad(item)
       if (item.slotDimensions && item.slotDimensions.length > 0) {
         message += `${item.setLabel ?? 'Pidestaller i settet'}:\n`
-        item.slotDimensions.forEach((s, idx) => {
-          const typePrefix = s.type ? `${s.type} – ` : ''
-          // Dybde 0 = flatt produkt (levegg) – «Dybde 0» i e-posten er bare støy.
-          const dims = s.widthB
-            ? `Side A ${s.width} + Side B ${s.widthB} × Høyde ${s.height} cm`
-            : s.depth
-              ? `Bredde ${s.width} × Dybde ${s.depth} × Høyde ${s.height} cm`
-              : `Bredde ${s.width} × Høyde ${s.height} cm`
-          message += `  #${idx + 1}: ${typePrefix}${dims}`
-          if (s.orientation) message += ` · ${s.orientation}`
-          if (s.unitPrice) message += ` – ${s.unitPrice}`
-          message += `\n`
-        })
-      } else if (item.armThickness !== undefined) {
-        message += `Mål: A ${item.dimensions.width} × B ${item.dimensions.depth} × Dybde ${item.armThickness} × Høyde ${item.dimensions.height} cm\n`
-      } else if (item.dimensions.width || item.dimensions.height || item.dimensions.depth) {
-        message += item.dimensions.depth
-          ? `Mål: Bredde ${item.dimensions.width} × Dybde ${item.dimensions.depth} × Høyde ${item.dimensions.height} cm\n`
-          : `Mål: Bredde ${item.dimensions.width} × Høyde ${item.dimensions.height} cm\n`
+        maal.forEach((linje) => { message += `  ${linje}\n` })
+      } else if (maal.length) {
+        message += `Mål${merknad ? ` (${merknad})` : ''}: ${maal[0]}\n`
       }
-      if (item.mounting) message += `Konstruksjon: ${item.mounting}\n`
-      if (item.angle) message += `Vinkel: ${item.angle}°\n`
-      if (item.size) message += `Størrelse: ${item.size}\n`
-      if (item.complexity) message += `Tilvalg: ${item.complexity}\n`
-      if (item.orientation) message += `Spilretning: ${item.orientation}\n`
-      message += `Overflatebehandling: ${item.finish}\n`
-      if (item.quality) message += `Kvalitet: ${item.quality}\n`
-      if (item.roof) message += `Tak: ${item.roof}\n`
-      if (item.lighting) message += `Belysning: ${item.lighting}\n`
-      if (item.espalier) message += `Espalier: ${item.espalier}\n`
-      if (item.signRequested) {
-        message += `Skilt: Ja (${item.signWidthCm}×${item.signHeightCm} cm) — pris kommer separat. Kunde har brukt skiltdesigneren.\n`
-        if (item.signDesignId) message += `Se skiltdesign: ${window.location.origin}/design/${item.signDesignId}\n`
-      }
-      message += `Levering: ${item.delivery}\n`
-      if (item.installation) message += `Montering: ${item.installation}\n`
-      if (item.discount) message += `Rabatt: ${item.discount}\n`
+      vareValg(item).forEach(([etikett, verdi]) => { message += `${etikett}: ${verdi}\n` })
+      if (item.signRequested && item.signDesignId) message += `Se skiltdesign: ${window.location.origin}/design/${item.signDesignId}\n`
       message += `Estimert pris per stk: ${item.price}\n`
       if (item.quantity > 1) message += `Total: ${formatPrice(item.price, item.quantity)}\n`
       message += '\n'
@@ -339,7 +310,7 @@ export default function CheckoutView({ onSuccess }: CheckoutViewProps) {
                 ) : null}
                 {item.shape && <>Form: {item.shape}<br /></>}
                 {item.mounting && <>Konstruksjon: {item.mounting}<br /></>}
-                {item.angle && <>Vinkel: {item.angle}°<br /></>}
+                {item.angle && <>{/hundehus|kattehus/i.test(item.type) ? 'Takvinkel' : 'Vinkel'}: {item.angle}°<br /></>}
                 {item.size && <>Størrelse: {item.size}<br /></>}
                 {item.complexity && <>Tilvalg: {item.complexity}<br /></>}
                 {item.orientation && <>Spilretning: {item.orientation}<br /></>}

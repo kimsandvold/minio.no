@@ -1,5 +1,8 @@
-import { useState } from 'react'
+import { Fragment, lazy, Suspense, useState } from 'react'
 import styled from 'styled-components'
+import type { BasketItem } from '../../../types/product'
+import type { AnimalHouseConfig } from '../../shared/AnimalHouseVisualizer'
+import { maalMerknad, vareMaal, vareValg } from '../../../utils/vareDetaljer'
 import type { Order, OrderStatus } from '../../../types/order'
 import { orderStatusLabels, orderStatusColors } from '../../../types/order'
 import type { Oppfolging } from '../../../types/oppfolging'
@@ -118,26 +121,190 @@ const InfoGrid = styled.div`
   }
 `
 
+// 3D-visningen lastes bare når en eldre dyrehus-bestilling uten bilde åpnes.
+const AnimalHouseVisualizer = lazy(() => import('../../shared/AnimalHouseVisualizer'))
+
 const ItemList = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 1rem;
 `
 
-const ItemRow = styled.div`
+const VareKort = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+  gap: 1.25rem;
+  padding: 1rem;
+  border: 1px solid #efe9e0;
+  border-radius: 12px;
+  background: #fff;
+
+  @media (max-width: 720px) {
+    grid-template-columns: 1fr;
+  }
+`
+
+const Skisse = styled.div<{ $stor?: boolean }>`
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #f4f2ee;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    cursor: zoom-in;
+  }
+  /* Visualiseringen tar høyden fra beholderen. */
+  > div { height: 100%; }
+`
+
+const IngenSkisse = styled.div`
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  text-align: center;
+  font-size: 0.8rem;
+  color: #8a8075;
+`
+
+const StorSkisse = styled.div`
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+  background: rgba(20, 24, 32, 0.7);
+  cursor: zoom-out;
+
+  img {
+    max-width: min(1000px, 100%);
+    max-height: 100%;
+    border-radius: 12px;
+    background: #f4f2ee;
+  }
+`
+
+const VareTopp = styled.div`
   display: flex;
   justify-content: space-between;
-  padding: 0.5rem 0;
-  border-bottom: 1px solid #efe9e0;
-  font-size: 0.9rem;
-
-  &:last-child { border-bottom: none; }
+  gap: 1rem;
+  font-weight: 600;
+  font-size: 1rem;
+  color: ${({ theme }) => theme.colors.textDark};
+  margin-bottom: 0.75rem;
 `
 
-const ItemDetails = styled.span`
-  color: #6b6157;
-  font-size: 0.8rem;
+const Maal = styled.div`
+  margin-bottom: 0.9rem;
+
+  em {
+    display: block;
+    font-style: normal;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #7a6f61;
+    margin-bottom: 0.35rem;
+  }
 `
+
+const MaalBrikker = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+
+  span {
+    padding: 0.35rem 0.7rem;
+    border-radius: 8px;
+    background: #f4f2ee;
+    font-size: 0.9rem;
+    color: ${({ theme }) => theme.colors.textDark};
+  }
+  b { font-weight: 700; }
+`
+
+/** «Bredde 100 × Dybde 70 × Høyde 70 cm» → brikker med navn og verdi. */
+function MaalVisning({ item }: { item: BasketItem }) {
+  const linjer = vareMaal(item)
+  if (!linjer.length) return null
+  const merknad = maalMerknad(item)
+  const enkel = !(item.slotDimensions && item.slotDimensions.length > 0) && item.armThickness === undefined
+  const d = item.dimensions
+  return (
+    <Maal>
+      <em>Mål{merknad ? ` – ${merknad}` : ''}</em>
+      {enkel ? (
+        <MaalBrikker>
+          <span>Bredde <b>{d.width} cm</b></span>
+          {d.depth > 0 && <span>Dybde <b>{d.depth} cm</b></span>}
+          <span>Høyde <b>{d.height} cm</b></span>
+        </MaalBrikker>
+      ) : (
+        linjer.map((l, i) => <div key={i}>{l}</div>)
+      )}
+    </Maal>
+  )
+}
+
+const FINISH_NOKKEL: Record<string, AnimalHouseConfig['finish']> = { Ubehandlet: 'natural', Grunnet: 'primed', 'Grunnet og malt': 'painted' }
+
+/**
+ * Dyrehus bestilt før bildene ble lagret: tegn modellen opp igjen fra målene
+ * og valgene som står på bestillingen. Returnerer null for andre produkter.
+ */
+function dyrehusConfig(item: BasketItem): AnimalHouseConfig | null {
+  const katt = /kattehus/i.test(item.type)
+  if (!katt && !/hundehus/i.test(item.type)) return null
+  const stolpe = item.size?.match(/Stolpehøyde (\d+)/)
+  const dor = item.aapning?.match(/Bredde (\d+) × Høyde (\d+)/)
+  return {
+    width: item.dimensions.width,
+    depth: item.dimensions.depth,
+    height: item.dimensions.height,
+    roof: item.roof === 'Takpapp' ? 'felt' : 'panel',
+    finish: FINISH_NOKKEL[item.finish] ?? 'natural',
+    entrance: katt ? 'hole' : 'door',
+    ...(item.angle && !katt ? { roofPitch: Number(item.angle) } : {}),
+    ...(stolpe ? { poleHeight: Number(stolpe[1]) } : {}),
+    ...(dor && !katt ? { doorWidth: Number(dor[1]), doorHeight: Number(dor[2]) } : {}),
+  }
+}
+
+function VareSkisse({ item }: { item: BasketItem }) {
+  const [stor, setStor] = useState(false)
+  if (item.skisse) {
+    return (
+      <>
+        <Skisse>
+          <img src={item.skisse} alt={`Kundens design av ${item.type}`} onClick={() => setStor(true)} />
+        </Skisse>
+        {stor && (
+          <StorSkisse onClick={() => setStor(false)}>
+            <img src={item.skisse} alt={`Kundens design av ${item.type}, stor`} />
+          </StorSkisse>
+        )}
+      </>
+    )
+  }
+  const dyrehus = dyrehusConfig(item)
+  return (
+    <Skisse>
+      {dyrehus ? (
+        <Suspense fallback={<IngenSkisse>Laster 3D …</IngenSkisse>}>
+          <AnimalHouseVisualizer {...dyrehus} />
+        </Suspense>
+      ) : (
+        <IngenSkisse>Ingen skisse – bestilt før skissene ble lagret med bestillingen.</IngenSkisse>
+      )}
+    </Skisse>
+  )
+}
 
 const StatusControl = styled.div`
   display: flex;
@@ -251,6 +418,9 @@ export default function AdminOrderCard({ order, onStatusChange, onOppfolgingChan
               <dt>Navn</dt><dd>{order.customerName}</dd>
               <dt>E-post</dt><dd>{order.customerEmail}</dd>
               <dt>Telefon</dt><dd>{order.customerPhone}</dd>
+              {order.customerAddress && (
+                <><dt>Adresse</dt><dd>{order.customerAddress}, {order.customerPostnr} {order.customerPoststed}</dd></>
+              )}
               <dt>Konto</dt><dd>{order.userEmail}</dd>
             </InfoGrid>
           </DetailSection>
@@ -259,17 +429,21 @@ export default function AdminOrderCard({ order, onStatusChange, onOppfolgingChan
             <h4>Varer</h4>
             <ItemList>
               {order.items.map((item, i) => (
-                <ItemRow key={i}>
+                <VareKort key={i}>
+                  <VareSkisse item={item} />
                   <div>
-                    <div>{item.type}{item.quantity > 1 ? ` (${item.quantity} stk)` : ''}</div>
-                    <ItemDetails>
-                      {item.dimensions.width}×{item.dimensions.height}×{item.dimensions.depth} cm
-                      {item.finish && ` · ${item.finish}`}
-                      {item.roof && ` · Tak: ${item.roof}`}
-                    </ItemDetails>
+                    <VareTopp>
+                      <span>{item.type}{item.quantity > 1 ? ` (${item.quantity} stk)` : ''}</span>
+                      <span>{item.price}</span>
+                    </VareTopp>
+                    <MaalVisning item={item} />
+                    <InfoGrid>
+                      {vareValg(item).map(([etikett, verdi]) => (
+                        <Fragment key={etikett}><dt>{etikett}</dt><dd>{verdi}</dd></Fragment>
+                      ))}
+                    </InfoGrid>
                   </div>
-                  <span>{item.price}</span>
-                </ItemRow>
+                </VareKort>
               ))}
             </ItemList>
           </DetailSection>

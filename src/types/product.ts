@@ -74,6 +74,12 @@ export interface BasketItem {
     unitPrice?: string
   }>
   lockQuantity?: boolean
+  /** Bilde av 3D-modellen slik kunden tegnet den (data-URL, se utils/produktSkisse). */
+  skisse?: string
+  /** Hva målene betyr, f.eks. «innvendige mål». */
+  maalMerknad?: string
+  /** Dyrehus: inngangens mål, f.eks. «Bredde 28 × Høyde 40 cm». */
+  aapning?: string
 }
 
 export interface ProcessStepData {

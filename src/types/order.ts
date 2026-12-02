@@ -28,6 +28,10 @@ export interface Order extends Oppfolging {
   customerName: string
   customerEmail: string
   customerPhone: string
+  /** Leveringsadresse. Mangler på forespørsler fra før adressefeltene. */
+  customerAddress?: string
+  customerPostnr?: string
+  customerPoststed?: string
   items: BasketItem[]
   notes: string
   totalSum: number

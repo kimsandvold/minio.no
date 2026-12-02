@@ -461,7 +461,9 @@ export default function ThreeVisualizer(props: ThreeVisualizerProps) {
     camera.position.set(1.0, 0.9, 1.3)
 
     // Renderer
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
+    // Merket for taProduktSkisse(): bildet følger bestillingen til admin.
+    renderer.domElement.dataset.produktSkisse = '1'
     renderer.setSize(width, height)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     renderer.shadowMap.enabled = true

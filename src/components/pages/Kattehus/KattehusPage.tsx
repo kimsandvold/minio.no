@@ -33,15 +33,15 @@ const KATTEHUS_FAQ = {
       name: 'Kan kattehuset isoleres for vinterbruk?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Ja. Vi kan bygge kattehuset isolert på forespørsel, med isolerte vegger, gulv og tak for et varmere uteliggested. Ta kontakt, så finner vi riktig løsning.',
+        text: 'Ta kontakt hvis du ønsker et isolert kattehus, så ser vi på hva som er mulig for målene du har valgt.',
       },
     },
     {
       '@type': 'Question',
-      name: 'Hvor leveres kattehuset fra?',
+      name: 'Kan kattehuset leveres?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Alle kattehus bygges for hånd i Lillehammer. Vi leverer i Innlandet og store deler av Østlandet – be om pris ved bestilling.',
+        text: 'Ja. Kryss av for levering i konfiguratoren og skriv inn sted eller postnummer, så regnes kjøreavstanden fra Lillehammer ut og legges til prisen – 15 kr per km tur/retur, inntil 200 km. Er det lenger, gir vi deg en egen leveringspris.',
       },
     },
   ],
@@ -226,7 +226,7 @@ export default function KattehusPage() {
     keywords:
       'kattehus i tre, kattehus på stolpe, håndlaget kattehus, utekattehus, kattehus etter mål',
     ogImage: '/images/products/kattehus.webp',
-    ogImageAlt: 'Håndlaget kattehus i tre på stolpe med vindusåpning, ubehandlet furu',
+    ogImageAlt: 'Kattehus i tre hevet over bakken, med saltak og vindusåpning',
     jsonLd: [...baseJsonLd, KATTEHUS_FAQ],
   })
 
@@ -245,9 +245,9 @@ export default function KattehusPage() {
               <Article>
                 <h2>Et trygt utested for katten – hevet over bakken</h2>
                 <p>
-                  Vi bygger hvert kattehus for hånd i Lillehammer og monterer det på stolpe, slik
-                  at katten får et <strong>tørt og trygt sted med god oversikt</strong>. Du velger
-                  selv både husets mål og hvor høyt det skal stå.
+                  Kattehuset lages på bestilling og står hevet over bakken, slik at katten får et{' '}
+                  <strong>tørt og trygt sted med god oversikt</strong>. Du velger selv både husets
+                  mål og hvor høyt det skal stå.
                 </p>
 
                 <h3>Tilpass etter katten din</h3>
@@ -256,13 +256,14 @@ export default function KattehusPage() {
                   <li><strong>Stolpehøyde</strong> – hvor høyt over bakken huset skal stå</li>
                   <li><strong>Tak</strong> – panel eller takpapp</li>
                   <li><strong>Overflate</strong> – ubehandlet, grunnet eller ferdig malt</li>
+                  <li><strong>Levering</strong> – kryss av og skriv inn sted, så legges tilkjøringen til prisen</li>
                 </ul>
 
                 <h3>Stødig og værbestandig</h3>
                 <p>
-                  Huset står på en solid stolpe med base, og en rund inngang slipper katten inn og
-                  ut. Huset bygges i solid tre med liggende kledning, og saltak gir god avrenning
-                  året rundt.
+                  Huset står på en stødig plattform med fire bein og en liten veranda foran, og en
+                  hevet åpning slipper katten inn og ut. Huset er i solid tre med liggende kledning,
+                  og saltak gir god avrenning året rundt.
                 </p>
 
                 <p>
