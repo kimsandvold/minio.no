@@ -1,0 +1,1731 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+    <meta charset="UTF-8"/>
+    <script src="/underholdning/lib/spillmeny.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover, user-scalable=no"/>
+    <title>Snekker mot svermen – Minio Underholdning</title>
+    <meta name="description" content="Snegler, maur, mår, måker, bever – og en elg på fluesopp. Forsvar terrassen med kastehammer, spikerpistol, motorsag og sagflisbomber. Hold ut til fyraften og vinn 10% rabattkode fra Minio!"/>
+    <meta name="keywords" content="Minio, spill, snekker mot svermen, survivor, gratis spill, mobilspill, snekker, terrasse, elg, rabattkode"/>
+    <meta name="author" content="Minio"/>
+    <meta name="robots" content="index, follow"/>
+    <meta name="theme-color" content="#0d0a08"/>
+    <link rel="canonical" href="https://minio.no/underholdning/tool-sverm.html"/>
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg"/>
+    <link rel="apple-touch-icon" href="/favicon.svg"/>
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-E4J774CTXF"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-E4J774CTXF');
+    </script>
+
+    <meta property="og:type" content="website"/>
+    <meta property="og:url" content="https://minio.no/underholdning/tool-sverm.html"/>
+    <meta property="og:title" content="Snekker mot svermen – Minio Underholdning"/>
+    <meta property="og:description" content="Svermen kommer over terrassen. Hold ut til fyraften – med motorsag, spikerpistol og en elg på fluesopp."/>
+    <meta property="og:image" content="https://minio.no/images/underholdning/sverm.webp"/>
+    <meta property="og:image:alt" content="Snekker mot svermen – et actionspill fra Minio"/>
+    <meta property="og:site_name" content="Minio"/>
+    <meta property="og:locale" content="nb_NO"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:title" content="Snekker mot svermen – holder du ut til fyraften?"/>
+    <meta name="twitter:description" content="Svermen kommer over terrassen. Hold ut til fyraften – med motorsag, spikerpistol og en elg på fluesopp."/>
+    <meta name="twitter:image" content="https://minio.no/images/underholdning/sverm.webp"/>
+
+    <style>
+        :root {
+            --bg: #0d0a08;
+            --panel: rgba(30, 23, 18, 0.92);
+            --line: rgba(255, 214, 170, 0.12);
+            --line-strong: rgba(255, 214, 170, 0.26);
+            --text: #f6ede3;
+            --muted: #b8a694;
+            --faint: #7f6f61;
+            --accent: #f2a541;
+            --accent-2: #ffcf7a;
+            --accent-ink: #2a1806;
+            --good: #a6d65a;
+            --bad: #ff6b57;
+            --xp: #7cc7ff;
+            --font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+            --round: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+            --sat: env(safe-area-inset-top, 0px);
+            --sab: env(safe-area-inset-bottom, 0px);
+            --sal: env(safe-area-inset-left, 0px);
+            --sar: env(safe-area-inset-right, 0px);
+        }
+        * { box-sizing: border-box; }
+        html, body {
+            margin: 0; height: 100%; overflow: hidden;
+            background: var(--bg); color: var(--text); font-family: var(--font);
+            -webkit-font-smoothing: antialiased; touch-action: none; overscroll-behavior: none;
+            -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+        }
+        button { font-family: var(--font); color: inherit; }
+        canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+        .vig { position: fixed; inset: 0; pointer-events: none; z-index: 1;
+            background: radial-gradient(ellipse 120% 95% at 50% 52%, transparent 58%, rgba(8,5,4,.6) 100%); }
+        .hurt { position: fixed; inset: 0; pointer-events: none; z-index: 2; opacity: 0; transition: opacity .25s ease;
+            background: radial-gradient(ellipse 100% 100% at 50% 50%, transparent 50%, rgba(255,60,40,.42) 100%); }
+        .hurt.on { opacity: 1; transition: none; }
+
+        /* ---------- Topp ---------- */
+        .back {
+            position: fixed; z-index: 45; top: calc(var(--sat) + 14px); left: calc(var(--sal) + 14px);
+            display: inline-flex; align-items: center; gap: 11px; color: var(--muted); text-decoration: none;
+            font-size: 13px; font-weight: 500; height: 40px; padding: 0 12px 0 9px; border-radius: 12px;
+            background: rgba(20, 15, 12, 0.55); border: 1px solid var(--line);
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: color .2s, border-color .2s;
+        }
+        .back:hover { color: var(--text); border-color: var(--line-strong); }
+        .back svg { width: 16px; height: 16px; flex: none; }
+        .back img { height: 17px; width: auto; display: block; opacity: .95; }
+        .back .sep { width: 1px; height: 16px; background: var(--line-strong); }
+        @media (max-width: 420px) { .back .sep, .back .lbl { display: none; } }
+        .back[hidden] { display: none; }
+        .ctrl { position: fixed; z-index: 45; top: calc(var(--sat) + 14px); right: calc(var(--sar) + 14px); display: flex; gap: 8px; }
+        .iconbtn {
+            width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px;
+            background: rgba(20, 15, 12, 0.55); border: 1px solid var(--line); color: var(--muted); cursor: pointer; padding: 0;
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: color .2s, border-color .2s;
+        }
+        .iconbtn:hover { color: var(--text); border-color: var(--line-strong); }
+        .iconbtn svg { width: 18px; height: 18px; }
+        .iconbtn[hidden] { display: none; }
+        :focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+
+        /* ---------- HUD ---------- */
+        .xpbar { position: fixed; z-index: 40; top: 0; left: 0; right: 0; height: calc(var(--sat) + 5px); background: rgba(255,255,255,.06); pointer-events: none; }
+        .xpbar i { position: absolute; left: 0; bottom: 0; top: 0; width: 0; background: linear-gradient(90deg, #4aa8ff, var(--xp)); box-shadow: 0 0 12px rgba(124,199,255,.7); transition: width .15s ease; }
+        .hud { position: fixed; z-index: 30; top: calc(var(--sat) + 14px); left: calc(var(--sal) + 14px);
+            display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; transition: opacity .3s; }
+        .hud.off { opacity: 0; }
+        .clock { display: flex; align-items: baseline; gap: 6px; height: 40px; padding: 0 14px; border-radius: 12px;
+            background: rgba(20,15,12,.55); border: 1px solid var(--line); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+            font-family: var(--round); font-variant-numeric: tabular-nums; align-items: center; }
+        .clock b { font-size: 21px; font-weight: 700; letter-spacing: -.02em; }
+        .clock span { font-size: 11px; color: var(--muted); font-weight: 600; }
+        .clock.goal b { color: var(--good); }
+        .clock .gift { display: none; font-size: 14px; }
+        .clock.goal .gift { display: inline; }
+        .trip { position: fixed; inset: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity 1.2s ease; mix-blend-mode: soft-light;
+            background: linear-gradient(120deg, #ff3d7f, #ffd23d, #3dffb0, #3d8bff, #c13dff, #ff3d7f); background-size: 500% 500%; animation: trip 7s linear infinite; }
+        .trip.on { opacity: .6; }
+        @keyframes trip { 0% { background-position: 0% 50%; } 100% { background-position: 100% 50%; } }
+        .chips { display: flex; gap: 6px; }
+        .chip { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 999px;
+            font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--text);
+            background: rgba(20,15,12,.55); border: 1px solid var(--line); }
+        .chip.lv { color: var(--xp); }
+        .chip.turbo { color: #ffd36b; border-color: rgba(255,211,107,.45); }
+        .chip[hidden] { display: none; }
+        .toast { position: fixed; z-index: 35; left: 50%; top: calc(var(--sat) + 104px); transform: translate(-50%, -8px) scale(.96);
+            opacity: 0; pointer-events: none; text-align: center; transition: opacity .25s ease, transform .35s cubic-bezier(.22,1,.36,1); width: min(92vw, 460px); }
+        .toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+        .toast .t1 { font-family: var(--round); font-size: 26px; font-weight: 800; letter-spacing: -.02em; text-shadow: 0 2px 18px rgba(0,0,0,.7); }
+        .toast .t2 { font-size: 13px; color: var(--muted); margin-top: 3px; text-shadow: 0 1px 8px rgba(0,0,0,.8); }
+        .toast.boss .t1 { color: #ff8f6b; }
+        .loadout { position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); bottom: calc(var(--sab) + 12px);
+            display: flex; gap: 6px; pointer-events: none; transition: opacity .3s; }
+        .loadout.off { opacity: 0; }
+        .slot { position: relative; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-size: 19px;
+            background: rgba(20,15,12,.6); border: 1px solid var(--line); }
+        .slot.mega { border-color: rgba(255,207,122,.7); box-shadow: 0 0 14px rgba(242,165,65,.45); }
+        .slot .pips { position: absolute; bottom: 3px; left: 50%; transform: translateX(-50%); display: flex; gap: 2px; }
+        .slot .pips i { width: 4px; height: 2px; border-radius: 2px; background: rgba(255,255,255,.18); }
+        .slot .pips i.on { background: var(--accent-2); }
+
+        /* ---------- Overlays ---------- */
+        .overlay { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: calc(var(--sat) + 64px) 16px calc(var(--sab) + 16px);
+            opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s linear .3s; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+        .overlay.show { opacity: 1; visibility: visible; transition: opacity .3s ease; }
+        .overlay.dim { background: rgba(10, 7, 5, .66); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+        .card { width: min(100%, 440px); background: var(--panel); border: 1px solid var(--line); border-radius: 24px; padding: 26px 22px 22px;
+            box-shadow: 0 30px 80px rgba(0,0,0,.55); transform: translateY(10px) scale(.985); transition: transform .4s cubic-bezier(.22,1,.36,1); text-align: center; }
+        .overlay.show .card { transform: none; }
+        .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+        .title { font-family: var(--round); font-size: clamp(34px, 9vw, 44px); line-height: 1.02; letter-spacing: -.035em; font-weight: 800; margin: 10px 0 8px; }
+        .title em { font-style: normal; background: linear-gradient(90deg, var(--accent-2), #ff8f6b); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .tagline { margin: 0 auto; color: var(--muted); font-size: 15px; line-height: 1.5; max-width: 34ch; }
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 54px; border: 0; border-radius: 16px;
+            background: linear-gradient(180deg, var(--accent-2), var(--accent)); color: var(--accent-ink); font-size: 17px; font-weight: 750; cursor: pointer;
+            box-shadow: 0 10px 28px rgba(242,165,65,.32), inset 0 1px 0 rgba(255,255,255,.5); transition: transform .15s ease, box-shadow .2s; }
+        .btn:hover { transform: translateY(-1px); box-shadow: 0 14px 32px rgba(242,165,65,.4), inset 0 1px 0 rgba(255,255,255,.5); }
+        .btn:active { transform: translateY(1px); }
+        .btn svg { width: 18px; height: 18px; }
+        .btn.sec { background: rgba(255,255,255,.06); color: var(--text); box-shadow: none; border: 1px solid var(--line); height: 46px; font-size: 15px; font-weight: 600; }
+        .btn.sec:hover { border-color: var(--line-strong); }
+        .btnrow { display: flex; gap: 8px; margin-top: 8px; }
+        .how { display: grid; gap: 8px; margin: 18px 0 18px; text-align: left; }
+        .how div { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.05); font-size: 14px; line-height: 1.35; color: #e9ddd0; }
+        .how .ic { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 18px; background: rgba(242,165,65,.12); }
+        .best { display: flex; justify-content: center; gap: 22px; margin: 14px 0 2px; font-size: 12px; color: var(--muted); }
+        .best b { display: block; font-family: var(--round); font-size: 20px; color: var(--text); font-variant-numeric: tabular-nums; margin-top: 2px; }
+        .reward { display: flex; gap: 10px; align-items: center; text-align: left; margin-top: 14px; padding: 11px 13px; border-radius: 14px;
+            background: rgba(166,214,90,.08); border: 1px solid rgba(166,214,90,.22); font-size: 13px; line-height: 1.4; color: #dfe9cc; }
+        .reward svg { flex: none; width: 22px; height: 22px; color: var(--good); }
+        .keys { margin-top: 12px; font-size: 12px; color: var(--faint); }
+        .keys kbd { font-family: var(--font); font-size: 11px; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--line-strong); color: var(--muted); }
+        @media (hover: none) { .keys { display: none; } }
+
+        /* Leaderboard */
+        .lb { margin-top: 14px; text-align: left; border-radius: 16px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.06); padding: 12px 12px 8px; }
+        .lbh { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+        .tabs { display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: rgba(255,255,255,.05); }
+        .tabs button { border: 0; background: none; font-size: 12px; font-weight: 600; color: var(--muted); padding: 4px 9px; border-radius: 7px; cursor: pointer; }
+        .tabs button.on { background: rgba(255,255,255,.1); color: var(--text); }
+        .lbl-list { list-style: none; margin: 0; padding: 0; }
+        .lbl-list li { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; padding: 6px 4px; font-size: 14px; border-top: 1px solid rgba(255,255,255,.05); }
+        .lbl-list li:first-child { border-top: 0; }
+        .lbl-list li .n { color: var(--faint); font-variant-numeric: tabular-nums; font-size: 12px; }
+        .lbl-list li .p { font-weight: 700; font-variant-numeric: tabular-nums; }
+        .lbl-list li.me { color: var(--accent-2); }
+        .lbl-list li.lbl-empty { display: block; color: var(--faint); font-size: 13px; text-align: center; padding: 10px 0; }
+
+        /* Level-up */
+        .lvl .card { width: min(100%, 460px); }
+        .picks { display: grid; gap: 10px; margin-top: 16px; }
+        .pick { display: grid; grid-template-columns: 52px 1fr; gap: 14px; align-items: center; text-align: left; padding: 14px; border-radius: 18px; cursor: pointer;
+            background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); transition: transform .15s ease, border-color .15s, background .15s;
+            opacity: 0; transform: translateY(8px); }
+        .overlay.show .pick { animation: pickIn .38s cubic-bezier(.22,1,.36,1) forwards; }
+        .overlay.show .pick:nth-child(2) { animation-delay: .06s; }
+        .overlay.show .pick:nth-child(3) { animation-delay: .12s; }
+        @keyframes pickIn { to { opacity: 1; transform: none; } }
+        .pick:hover, .pick:focus-visible { border-color: rgba(242,165,65,.55); background: rgba(242,165,65,.08); }
+        .pick:active { transform: scale(.985); }
+        .pick .pi { width: 52px; height: 52px; border-radius: 15px; display: grid; place-items: center; font-size: 28px; background: rgba(255,255,255,.06); }
+        .pick.mega .pi { background: linear-gradient(135deg, rgba(255,207,122,.35), rgba(255,120,80,.3)); box-shadow: 0 0 18px rgba(242,165,65,.4); }
+        .pick .pn { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .pick .tag { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: 2px 7px; border-radius: 6px; background: rgba(124,199,255,.16); color: var(--xp); }
+        .pick .tag.new { background: rgba(166,214,90,.16); color: var(--good); }
+        .pick .tag.mega { background: linear-gradient(90deg, #ffcf7a, #ff8f6b); color: #2a1806; }
+        .pick .pd { font-size: 13px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+        .pick .kn { display: none; }
+        @media (hover: hover) { .pick .kn { display: inline; font-size: 11px; color: var(--faint); margin-left: auto; } }
+
+        /* Game over */
+        .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 16px 0 4px; }
+        .stats div { padding: 9px 4px; border-radius: 12px; background: rgba(255,255,255,.04); font-size: 11px; color: var(--muted); }
+        .stats b { display: block; font-family: var(--round); font-size: 19px; color: var(--text); margin-bottom: 2px; font-variant-numeric: tabular-nums; }
+        .final { font-family: var(--round); font-size: 54px; font-weight: 800; letter-spacing: -.04em; line-height: 1; margin-top: 6px; font-variant-numeric: tabular-nums; }
+        .final-l { font-size: 12px; color: var(--muted); margin-top: 4px; }
+        .newbest { display: inline-block; margin-top: 8px; font-size: 12px; font-weight: 700; color: var(--accent-ink); background: var(--accent-2); padding: 3px 10px; border-radius: 999px; }
+        .prog { margin-top: 14px; text-align: left; }
+        .prog .pl { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+        .prog .bar { height: 8px; border-radius: 8px; background: rgba(255,255,255,.07); overflow: hidden; }
+        .prog .bar i { display: block; height: 100%; width: 0; border-radius: 8px; background: linear-gradient(90deg, #7fbf3f, var(--good)); transition: width .8s cubic-bezier(.22,1,.36,1); }
+        .code { margin-top: 14px; padding: 14px; border-radius: 16px; border: 1px dashed rgba(166,214,90,.55); background: rgba(166,214,90,.08); cursor: pointer; }
+        .code .cl { font-size: 12px; font-weight: 700; color: var(--good); }
+        .code .cv { font-family: var(--round); font-size: 30px; font-weight: 800; letter-spacing: .12em; margin: 4px 0; }
+        .code .ch { font-size: 12px; color: var(--muted); }
+        .namebox { display: flex; gap: 8px; margin-top: 10px; }
+        .namebox input { flex: 1; min-width: 0; height: 44px; border-radius: 12px; border: 1px solid var(--line-strong); background: rgba(0,0,0,.25); color: var(--text); padding: 0 12px; font-size: 16px; font-family: var(--font); }
+        .namebox input:focus { outline: none; border-color: var(--accent); }
+        .namebox button { flex: none; width: auto; padding: 0 16px; height: 44px; }
+        .nerr { font-size: 12px; color: var(--bad); margin-top: 6px; min-height: 0; }
+        .hidden-el { display: none !important; }
+        .note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .card, .overlay, .toast, .pick { transition: none !important; animation: none !important; opacity: 1; transform: none; }
+            .trip { animation: none; }
+        }
+    </style>
+</head>
+
+<body>
+
+<canvas id="c" aria-label="Snekker mot svermen – terrassen sett ovenfra"></canvas>
+<div class="vig"></div>
+<div class="trip" id="trip"></div>
+<div class="hurt" id="hurt"></div>
+<div class="xpbar" id="xpbar"><i id="xpFill"></i></div>
+
+<a href="/underholdning" class="back" id="backLink" aria-label="Tilbake til alle spill">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    <img src="/images/branding/logo_navbar.svg" alt="Minio" width="62" height="17"/>
+    <span class="sep"></span>
+    <span class="lbl">Alle spill</span>
+</a>
+<div class="ctrl">
+    <button class="iconbtn" id="pauseBtn" aria-label="Pause" title="Pause (P)" hidden>
+        <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>
+    </button>
+    <button class="iconbtn" data-spillmeny aria-label="Bytt spill" title="Bytt spill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg></button>
+    <button class="iconbtn" id="muteBtn" aria-label="Lyd av/på" title="Lyd av/på (M)"></button>
+</div>
+
+<div class="hud off" id="hud" aria-live="off">
+    <div class="clock" id="clock"><b id="hTime">0:00</b><span>/ 5:00</span><span class="gift" title="Rabattkoden er låst opp">🎁</span></div>
+    <div class="chips">
+        <span class="chip lv" id="hLv">Nivå 1</span>
+        <span class="chip" id="hKills">0 tatt</span>
+        <span class="chip turbo" id="hTurbo" hidden>☕ Turbo</span>
+    </div>
+</div>
+<div class="loadout off" id="loadout"></div>
+<div class="toast" id="toast" role="status"><div class="t1" id="toastT1"></div><div class="t2" id="toastT2"></div></div>
+
+<!-- Start -->
+<div class="overlay show dim" id="startOv">
+    <div class="card">
+        <div class="eyebrow">Minio verksted · Nytt spill</div>
+        <h1 class="title">Snekker mot <em>svermen</em></h1>
+        <p class="tagline">Snegler, maur, mår, måker og bever velter inn over terrassen. Og elgen har spist fluesopp.</p>
+        <div class="how">
+            <div><span class="ic">👆</span><span><b>Styr med tommelen</b> – dra hvor som helst. Snekkeren slår til av seg selv.</span></div>
+            <div><span class="ic">🔩</span><span><b>Plukk mutrene</b> for å gå opp i nivå og velg nye verktøy.</span></div>
+            <div><span class="ic">⏱️</span><span><b>Hold ut til fyraften</b> – fem minutter. Nivå 5 gjør verktøyet MEGA.</span></div>
+        </div>
+        <button class="btn" id="startBtn">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z"/></svg>
+            Start skiftet
+        </button>
+        <div class="best"><span>Rekord<b id="bestScore">–</b></span><span>Lengste skift<b id="bestTime">–</b></span></div>
+        <div class="reward">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1.5S9.5 8 12 8zm0 0c2-4 6-4 6-1.5S14.5 8 12 8z"/></svg>
+            <span>Hold ut i <b>3 minutter</b> og lås opp en <b>10% rabattkode</b> på varmepumpehus.</span>
+        </div>
+        <div class="lb" id="startLb">
+            <div class="lbh"><span class="eyebrow">Topp 5</span><div class="tabs" id="startTabs"><button data-r="dag" class="on">I dag</button><button data-r="uke">Uka</button></div></div>
+            <ol class="lbl-list" id="startLbList"><li class="lbl-empty">Henter topplista …</li></ol>
+        </div>
+        <div class="keys">Styr med <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> eller piltaster · <kbd>1</kbd>–<kbd>3</kbd> velger verktøy · <kbd>P</kbd> pause</div>
+    </div>
+</div>
+
+<!-- Level-up -->
+<div class="overlay dim lvl" id="lvlOv" role="dialog" aria-modal="true" aria-labelledby="lvlTitle">
+    <div class="card">
+        <div class="eyebrow" id="lvlEyebrow">Nivå 2</div>
+        <h2 class="title" style="font-size:30px" id="lvlTitle">Velg et verktøy</h2>
+        <div class="picks" id="picks"></div>
+    </div>
+</div>
+
+<!-- Pause -->
+<div class="overlay dim" id="pauseOv" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+    <div class="card">
+        <div class="eyebrow">Pause</div>
+        <h2 class="title" style="font-size:34px" id="pauseTitle">Kaffepause</h2>
+        <p class="tagline">Svermen står og venter. Den er tålmodig – du trenger ikke være det.</p>
+        <button class="btn" id="resumeBtn" style="margin-top:18px"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z"/></svg>Fortsett</button>
+        <div class="btnrow">
+            <button class="btn sec" id="restartBtn">Start på nytt</button>
+            <button class="btn sec" id="quitBtn">Avslutt</button>
+        </div>
+    </div>
+</div>
+
+<!-- Game over -->
+<div class="overlay dim" id="overOv" role="dialog" aria-modal="true" aria-labelledby="overTitle">
+    <div class="card">
+        <div class="eyebrow" id="overEyebrow">Skiftet er over</div>
+        <h2 class="title" style="font-size:34px" id="overTitle">Overkjørt av svermen</h2>
+        <div class="final" id="finalScore">0</div>
+        <div class="final-l">poeng</div>
+        <div id="newBest" class="newbest hidden-el">Ny rekord!</div>
+        <div class="stats">
+            <div><b id="sTime">0:00</b>tid</div>
+            <div><b id="sKills">0</b>tatt</div>
+            <div><b id="sLevel">1</b>nivå</div>
+            <div><b id="sBoss">–</b>elgen</div>
+        </div>
+        <div class="prog" id="progBox">
+            <div class="pl"><span>Til rabattkoden</span><span><b id="progVal">0:00</b> / 3:00</span></div>
+            <div class="bar"><i id="progFill"></i></div>
+        </div>
+        <div class="code hidden-el" id="codeBox" role="button" tabindex="0" aria-label="Kopier rabattkoden">
+            <div class="cl">Du holdt ut! Rabattkoden er din</div>
+            <div class="cv">VPH10</div>
+            <div class="ch" id="codeHint">Trykk for å kopiere · 10% på varmepumpehus</div>
+        </div>
+        <button class="btn" id="againBtn" style="margin-top:16px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Ett skift til</button>
+        <div class="btnrow">
+            <button class="btn sec" id="shareBtn">Del resultatet</button>
+            <button class="btn sec" id="menuBtn">Meny</button>
+        </div>
+        <div class="lb" id="overLb">
+            <div class="lbh"><span class="eyebrow" id="overLbTitle">Dagens topp</span><div class="tabs" id="overTabs"><button data-r="dag" class="on">I dag</button><button data-r="uke">Uka</button></div></div>
+            <ol class="lbl-list" id="overLbList"></ol>
+            <form class="namebox hidden-el" id="nameBox" autocomplete="off">
+                <input id="nameIn" maxlength="16" placeholder="Navnet ditt på topplista" aria-label="Navn til topplista" enterkeyhint="send"/>
+                <button class="btn" type="submit" id="nameBtn">Lagre</button>
+            </form>
+            <div class="nerr" id="nameErr"></div>
+            <div class="note hidden-el" id="sentNote">Lagret på topplista ✓</div>
+        </div>
+    </div>
+</div>
+
+<script>
+(() => {
+    'use strict';
+
+    // =========================================================================
+    //  Oppsett
+    // =========================================================================
+    const $ = (id) => document.getElementById(id);
+    const cv = $('c');
+    const ctx = cv.getContext('2d', { alpha: false });
+    const R = Math.random;
+    const TAU = Math.PI * 2;
+    const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+    const REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const fmt = (n) => Math.round(n).toLocaleString('nb-NO');
+    const fmtTime = (s) => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+    const ROUND_TIME = 300;     // fyraften
+    const REWARD_TIME = 180;    // tid som låser opp rabattkoden
+    const BOSS_TIME = 240;
+    const MAX_ENEMIES = 360;
+    const SKEY = 'minio:sverm:stats';
+    const MUTE_KEY = 'minio:sverm:mute';
+    const NAME_KEY = 'minio:spill:navn';
+    const FS_PROJECT = 'minio-7738e';
+
+    let DPR = 1, VW = 0, VH = 0, ZOOM = 1;
+    const FONT = getComputedStyle(document.body).fontFamily;
+    let SAB = 0;
+    function resize() {
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        VW = window.innerWidth; VH = window.innerHeight;
+        cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR);
+        // Mobil i høyformat ser litt mer av terrassen; stor skjerm zoomer ikke inn for mye.
+        ZOOM = clamp(Math.min(VW, VH) / 600, 0.72, 1.15);
+        const probe = document.createElement('div'); probe.style.cssText = 'position:fixed;bottom:0;height:env(safe-area-inset-bottom,0px)';
+        document.body.appendChild(probe); SAB = probe.offsetHeight; probe.remove();
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    // =========================================================================
+    //  Statistikk
+    // =========================================================================
+    let stats = { best: 0, bestTime: 0, runs: 0, unlocked: false };
+    try { const raw = localStorage.getItem(SKEY); if (raw) stats = Object.assign(stats, JSON.parse(raw)); } catch (e) { /* ignorer */ }
+    const saveStats = () => { try { localStorage.setItem(SKEY, JSON.stringify(stats)); } catch (e) { /* ignorer */ } };
+    function renderBest() {
+        $('bestScore').textContent = stats.best ? fmt(stats.best) : '–';
+        $('bestTime').textContent = stats.bestTime ? fmtTime(stats.bestTime) : '–';
+    }
+    renderBest();
+
+    // =========================================================================
+    //  Lyd (syntetisert – ingen filer)
+    // =========================================================================
+    let AC = null, muted = false;
+    try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch (e) { /* ignorer */ }
+    const lastPlay = {};
+    function ac() {
+        if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+        if (AC.state === 'suspended') AC.resume();
+        return AC;
+    }
+    function tone(freq, dur, type, vol, slide, key, gap) {
+        if (muted) return;
+        if (key) { const now = performance.now(); if (lastPlay[key] && now - lastPlay[key] < (gap || 40)) return; lastPlay[key] = now; }
+        const a = ac(); if (!a) return;
+        const t = a.currentTime;
+        const o = a.createOscillator(), g = a.createGain();
+        o.type = type || 'sine';
+        o.frequency.setValueAtTime(freq, t);
+        if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq * slide), t + dur);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g).connect(a.destination);
+        o.start(t); o.stop(t + dur + 0.02);
+    }
+    function noise(dur, vol, lp, key, gap) {
+        if (muted) return;
+        if (key) { const now = performance.now(); if (lastPlay[key] && now - lastPlay[key] < (gap || 60)) return; lastPlay[key] = now; }
+        const a = ac(); if (!a) return;
+        const t = a.currentTime, n = Math.floor(a.sampleRate * dur);
+        const buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+        for (let i = 0; i < n; i++) d[i] = (R() * 2 - 1) * Math.pow(1 - i / n, 2);
+        const s = a.createBufferSource(); s.buffer = buf;
+        const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp || 1200;
+        const g = a.createGain(); g.gain.value = vol || 0.2;
+        s.connect(f).connect(g).connect(a.destination); s.start(t);
+    }
+    let gemPitch = 0, gemPitchT = 0;
+    const SFX = {
+        hit: () => tone(180 + R() * 60, 0.05, 'square', 0.035, 0.6, 'hit', 45),
+        kill: () => tone(320 + R() * 120, 0.07, 'triangle', 0.05, 0.5, 'kill', 35),
+        gem: () => { const now = performance.now(); if (now - gemPitchT > 600) gemPitch = 0; gemPitchT = now; gemPitch = Math.min(gemPitch + 1, 14); tone(660 * Math.pow(1.059, gemPitch), 0.06, 'sine', 0.05, 1.2, 'gem', 30); },
+        hurt: () => { tone(140, 0.18, 'sawtooth', 0.09, 0.5, 'hurt', 150); },
+        level: () => { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.14, 'triangle', 0.09), i * 70)); },
+        pick: () => tone(880, 0.09, 'triangle', 0.08, 1.5),
+        boom: () => noise(0.35, 0.22, 700, 'boom', 90),
+        zap: () => tone(1400, 0.08, 'sawtooth', 0.04, 0.3, 'zap', 70),
+        throw: () => noise(0.06, 0.05, 2500, 'throw', 120),
+        nail: () => tone(1900, 0.03, 'square', 0.018, 0.7, 'nail', 70),
+        boss: () => { tone(110, 0.9, 'sawtooth', 0.12, 0.7); setTimeout(() => tone(82, 1.1, 'sawtooth', 0.12, 0.6), 300); },
+        power: () => { [660, 990, 1320].forEach((f, i) => setTimeout(() => tone(f, 0.12, 'sine', 0.08), i * 60)); },
+        win: () => { [523, 659, 784, 1046, 1318].forEach((f, i) => setTimeout(() => tone(f, 0.2, 'triangle', 0.1), i * 110)); },
+        click: () => tone(600, 0.04, 'sine', 0.05),
+    };
+    const MUTE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>';
+    const MUTE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m22 9-6 6M16 9l6 6"/></svg>';
+    function renderMute() { $('muteBtn').innerHTML = muted ? MUTE_OFF : MUTE_ON; $('muteBtn').setAttribute('aria-pressed', String(muted)); }
+    function toggleMute() { muted = !muted; try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (e) { /* ignorer */ } renderMute(); if (!muted) SFX.click(); }
+    renderMute();
+    $('muteBtn').addEventListener('click', toggleMute);
+    const buzz = (ms) => { try { if (!REDUCED && navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* ignorer */ } };
+
+    // =========================================================================
+    //  Sprites (tegnes én gang, så hundrevis av fiender går flytende)
+    // =========================================================================
+    function sprite(w, h, draw) {
+        const S = 2;
+        const c = document.createElement('canvas'); c.width = w * S; c.height = h * S;
+        const g = c.getContext('2d'); g.scale(S, S); g.translate(w / 2, h / 2); draw(g);
+        const f = document.createElement('canvas'); f.width = c.width; f.height = c.height;
+        const fg = f.getContext('2d'); fg.drawImage(c, 0, 0); fg.globalCompositeOperation = 'source-atop'; fg.fillStyle = '#fff'; fg.fillRect(0, 0, f.width, f.height);
+        return { c, f, w, h };
+    }
+    const ell = (g, x, y, rx, ry, rot) => { g.beginPath(); g.ellipse(x, y, rx, ry, rot || 0, 0, TAU); };
+    const SPR = {
+        snegle: sprite(46, 34, (g) => {
+            g.fillStyle = '#9aa86a'; ell(g, -2, 4, 19, 8); g.fill();
+            g.strokeStyle = '#9aa86a'; g.lineWidth = 2; g.lineCap = 'round';
+            g.beginPath(); g.moveTo(14, 0); g.lineTo(19, -9); g.moveTo(11, 0); g.lineTo(14, -10); g.stroke();
+            g.fillStyle = '#1b1b1b'; g.beginPath(); g.arc(19, -9, 1.6, 0, TAU); g.arc(14, -10, 1.6, 0, TAU); g.fill();
+            g.fillStyle = '#b9763c'; g.beginPath(); g.arc(-4, -2, 11.5, 0, TAU); g.fill();
+            g.strokeStyle = '#e0a868'; g.lineWidth = 2;
+            g.beginPath(); for (let a = 0; a < 9.5; a += 0.2) { const r = 1 + a * 1.05; g.lineTo(-4 + Math.cos(a) * r, -2 + Math.sin(a) * r); } g.stroke();
+        }),
+        maur: sprite(32, 26, (g) => {
+            g.strokeStyle = '#2a1712'; g.lineWidth = 1.6; g.lineCap = 'round';
+            for (const s of [-1, 1]) for (const x of [-3, 1, 5]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x - 3, s * 10); g.stroke(); }
+            g.fillStyle = '#3a1d16'; ell(g, -8, 0, 6.5, 5); g.fill();
+            g.fillStyle = '#4a241b'; ell(g, 1, 0, 4, 3.4); g.fill();
+            g.fillStyle = '#5a2c20'; g.beginPath(); g.arc(8, 0, 4, 0, TAU); g.fill();
+            g.beginPath(); g.moveTo(11, -2); g.lineTo(15, -6); g.moveTo(11, 2); g.lineTo(15, 6); g.stroke();
+        }),
+        maar: sprite(56, 30, (g) => {
+            g.fillStyle = '#4a2c18'; ell(g, -18, 2, 11, 5, 0.15); g.fill();
+            g.fillStyle = '#7b4a26'; ell(g, 0, 0, 16, 8.5); g.fill();
+            g.fillStyle = '#e8c88f'; ell(g, 6, 2, 7, 4); g.fill();
+            g.fillStyle = '#7b4a26'; g.beginPath(); g.arc(15, 0, 6.5, 0, TAU); g.fill();
+            g.beginPath(); g.arc(13, -6, 2.6, 0, TAU); g.arc(13, 6, 2.6, 0, TAU); g.fill();
+            g.fillStyle = '#111'; g.beginPath(); g.arc(21, 0, 1.8, 0, TAU); g.fill();
+        }),
+        maake: sprite(44, 44, (g) => {
+            g.fillStyle = '#cfd6dc';
+            g.beginPath(); g.moveTo(-2, 0); g.quadraticCurveTo(-6, -20, -14, -21); g.quadraticCurveTo(-6, -8, 4, -2); g.fill();
+            g.beginPath(); g.moveTo(-2, 0); g.quadraticCurveTo(-6, 20, -14, 21); g.quadraticCurveTo(-6, 8, 4, 2); g.fill();
+            g.fillStyle = '#3d4247'; g.beginPath(); g.moveTo(-14, -21); g.lineTo(-10, -16); g.lineTo(-12, -14); g.fill();
+            g.beginPath(); g.moveTo(-14, 21); g.lineTo(-10, 16); g.lineTo(-12, 14); g.fill();
+            g.fillStyle = '#f4f6f7'; ell(g, 0, 0, 12, 5.5); g.fill();
+            g.fillStyle = '#f0a13a'; g.beginPath(); g.moveTo(11, -1.6); g.lineTo(18, 0); g.lineTo(11, 1.6); g.fill();
+            g.fillStyle = '#111'; g.beginPath(); g.arc(8, -2.2, 1.1, 0, TAU); g.fill();
+        }),
+        bever: sprite(62, 44, (g) => {
+            g.fillStyle = '#3a2a20'; ell(g, -20, 0, 10, 8); g.fill();
+            g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1;
+            for (let i = -6; i <= 6; i += 3) { g.beginPath(); g.moveTo(-28, i); g.lineTo(-12, i); g.stroke(); }
+            g.fillStyle = '#7a4a2a'; ell(g, 0, 0, 17, 15); g.fill();
+            g.fillStyle = '#8d5a35'; g.beginPath(); g.arc(14, 0, 9, 0, TAU); g.fill();
+            g.fillStyle = '#5a361f'; g.beginPath(); g.arc(11, -8, 3, 0, TAU); g.arc(11, 8, 3, 0, TAU); g.fill();
+            g.fillStyle = '#f2b13d'; g.fillRect(21, -3, 4, 6);
+            g.fillStyle = '#111'; g.beginPath(); g.arc(18, -4, 1.6, 0, TAU); g.arc(18, 4, 1.6, 0, TAU); g.fill();
+        }),
+        elg: sprite(170, 150, (g) => {
+            g.fillStyle = 'rgba(0,0,0,.001)'; g.fillRect(-1, -1, 2, 2);
+            g.fillStyle = '#5b3a22'; ell(g, -14, 0, 44, 30); g.fill();
+            g.fillStyle = '#4a2e1b'; ell(g, -30, 0, 22, 25); g.fill();
+            g.fillStyle = '#6b4428'; ell(g, 30, 0, 20, 15); g.fill();
+            g.fillStyle = '#7a5032'; ell(g, 48, 0, 13, 10); g.fill();
+            // Skovlhorn
+            g.fillStyle = '#d9c29a';
+            for (const s of [-1, 1]) {
+                g.beginPath(); g.moveTo(26, s * 8);
+                g.quadraticCurveTo(14, s * 40, 30, s * 62);
+                for (let i = 0; i < 5; i++) g.lineTo(38 + i * 7, s * (64 - (i % 2) * 8));
+                g.quadraticCurveTo(66, s * 40, 34, s * 14); g.closePath(); g.fill();
+            }
+            // Fluesopp på hodet
+            g.fillStyle = '#e23b2e'; g.beginPath(); g.arc(30, 0, 13, 0, TAU); g.fill();
+            g.fillStyle = '#fff'; for (const [x, y, r] of [[26, -5, 2.6], [34, 4, 2.2], [30, 8, 1.8], [36, -6, 1.8], [24, 5, 1.6]]) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+            g.fillStyle = '#111'; g.beginPath(); g.arc(55, -5, 2.2, 0, TAU); g.arc(55, 5, 2.2, 0, TAU); g.fill();
+        }),
+    };
+    // Mutre (XP) i tre verdier
+    function nut(color, rim) {
+        return sprite(22, 22, (g) => {
+            g.fillStyle = color; g.strokeStyle = rim; g.lineWidth = 1.5;
+            g.beginPath(); for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + Math.PI / 6; g.lineTo(Math.cos(a) * 7.5, Math.sin(a) * 7.5); } g.closePath(); g.fill(); g.stroke();
+            g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.arc(0, 0, 3, 0, TAU); g.fill();
+        });
+    }
+    const NUTS = { 1: nut('#c9d2da', '#eef3f7'), 3: nut('#59a8ff', '#bfe0ff'), 10: nut('#ffc24a', '#fff0b8') };
+
+    // Terrasse-tile
+    const TILE = (() => {
+        const W = 720, H = 360, c = document.createElement('canvas'); c.width = W; c.height = H;
+        const g = c.getContext('2d');
+        g.fillStyle = '#2b2119'; g.fillRect(0, 0, W, H);
+        const BH = 30;
+        let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+        for (let row = 0; row < H / BH; row++) {
+            let x = -((row * 173) % 240);
+            while (x < W) {
+                const len = 200 + Math.floor(rnd() * 3) * 40;
+                const l = 30 + rnd() * 8;
+                g.fillStyle = `hsl(${26 + rnd() * 6}, ${30 + rnd() * 8}%, ${l * 0.42 + 4}%)`;
+                g.fillRect(x + 1, row * BH + 1.5, len - 2, BH - 3);
+                // årer
+                g.strokeStyle = 'rgba(255,220,180,.035)'; g.lineWidth = 1;
+                for (let k = 0; k < 3; k++) { const y = row * BH + 5 + rnd() * (BH - 10); g.beginPath(); g.moveTo(x + 4, y); g.bezierCurveTo(x + len * 0.3, y + 2, x + len * 0.6, y - 2, x + len - 4, y); g.stroke(); }
+                // skruer
+                g.fillStyle = 'rgba(0,0,0,.35)';
+                for (const sx of [x + 9, x + len - 9]) { g.beginPath(); g.arc(sx, row * BH + 8, 1.4, 0, TAU); g.arc(sx, row * BH + BH - 8, 1.4, 0, TAU); g.fill(); }
+                x += len;
+            }
+        }
+        return c;
+    })();
+    const groundPattern = ctx.createPattern(TILE, 'repeat');
+
+    // =========================================================================
+    //  Verktøy og oppgraderinger
+    // =========================================================================
+    const WEAPONS = {
+        hammer: { navn: 'Kastehammer', ikon: '🔨', mega: 'Mjølner', d: ['Kaster en hammer mot nærmeste skadedyr.', '+30% skade.', 'To hammere om gangen.', '+30% skade og raskere kast.', 'MEGA: Mjølner – hvert treff sender lyn videre til to til.'] },
+        nails: { navn: 'Spikerpistol', ikon: '🔩', mega: 'Spikerstorm', d: ['Rask spiker mot nærmeste mål.', 'To spiker per salve.', 'Tre spiker per salve.', 'Fire spiker og raskere salver.', 'MEGA: Spikerstorm – fem spiker som går tvers gjennom.'] },
+        saw: { navn: 'Motorsag', ikon: '⚙️', mega: 'Tornadosag', d: ['Et sagblad sirkler rundt deg.', 'To sagblad.', 'Tre sagblad og større sirkel.', 'Fire sagblad, mer skade.', 'MEGA: Tornadosag – seks glødende blad.'] },
+        aura: { navn: 'Beisesky', ikon: '🎨', mega: 'Giftbeis', d: ['En sky av beis skader og bremser alt rundt deg.', 'Større sky.', '+40% skade.', 'Enda større sky.', 'MEGA: Giftbeis – dobbel skade og pulserende lilla sky.'] },
+        robot: { navn: 'Robotklipper', ikon: '🤖', mega: 'Klippergjengen', d: ['En robotklipper jakter skadedyr på egen hånd.', '+30% skade.', 'To robotklippere.', 'Tre robotklippere.', 'MEGA: Klippergjengen – fire raske klippere.'] },
+        bomb: { navn: 'Sagflisbombe', ikon: '💣', mega: 'Klyngebombe', d: ['Kaster en sekk sagflis som eksploderer.', 'Større smell.', 'Oftere kast.', 'Større og oftere.', 'MEGA: Klyngebombe – hvert smell deler seg i fire.'] },
+    };
+    const PASSIVES = {
+        kaffe: { navn: 'Termos kaffe', ikon: '☕', d: 'Verktøyene går 8% raskere.' },
+        stovler: { navn: 'Arbeidsstøvler', ikon: '🥾', d: 'Du løper 8% raskere.' },
+        magnet: { navn: 'Magnetbånd', ikon: '🧲', d: 'Mutrene trekkes til deg fra 30% lengre unna.' },
+        belte: { navn: 'Verktøybelte', ikon: '🧰', d: '+12% skade på alt.' },
+        hjelm: { navn: 'Vernehjelm', ikon: '⛑️', d: '+20 maks liv, og fyller opp 20 nå.' },
+        briller: { navn: 'Vernebriller', ikon: '🥽', d: '+12% rekkevidde og størrelse.' },
+    };
+    const MAX_WEAPONS = 4, MAX_LVL = 5;
+
+    // =========================================================================
+    //  Spilltilstand
+    // =========================================================================
+    let state = 'start'; // start | play | level | pause | over
+    let G = null;
+    let pendingLevels = 0;
+    const keys = {};
+    const stick = { on: false, id: null, ox: 0, oy: 0, x: 0, y: 0, dx: 0, dy: 0 };
+
+    function newGame() {
+        G = {
+            t: 0, kills: 0, score: 0, level: 1, xp: 0, need: needFor(1),
+            p: { x: 0, y: 0, r: 15, hp: 100, max: 100, inv: 0, face: 0, walk: 0, flash: 0, dir: 1, moving: false, swing: 0 },
+            enemies: [], projs: [], gems: [], drops: [], parts: [], texts: [], bolts: [], booms: [],
+            weapons: { hammer: { lvl: 1, cd: 0.3 } }, passives: {},
+            spawnAcc: 0, events: {}, boss: null, bossDead: false, turbo: 0, shake: 0, eliteT: 50,
+            camX: 0, camY: 0, won: false, maxEnemies: 0,
+        };
+        pendingLevels = 0;
+    }
+    function needFor(l) { return Math.round(4 + (l - 1) * 5 + Math.pow(l - 1, 1.6) * 1.6); }
+
+    const mul = {
+        dmg: () => 1 + 0.12 * (G.passives.belte || 0),
+        cd: () => (1 - 0.08 * (G.passives.kaffe || 0)) * (G.turbo > 0 ? 0.5 : 1),
+        area: () => 1 + 0.12 * (G.passives.briller || 0),
+        speed: () => 1 + 0.08 * (G.passives.stovler || 0),
+        magnet: () => 105 * (1 + 0.3 * (G.passives.magnet || 0)),
+    };
+
+    // =========================================================================
+    //  Romlig rutenett for kollisjon
+    // =========================================================================
+    const CELL = 72;
+    const grid = new Map();
+    function cellKey(x, y) { return Math.floor(x / CELL) + ',' + Math.floor(y / CELL); }
+    function gridBuild() {
+        grid.clear();
+        for (const e of G.enemies) { const k = cellKey(e.x, e.y); let a = grid.get(k); if (!a) { a = []; grid.set(k, a); } a.push(e); }
+    }
+    function query(x, y, r, out) {
+        out.length = 0;
+        const x0 = Math.floor((x - r) / CELL), x1 = Math.floor((x + r) / CELL), y0 = Math.floor((y - r) / CELL), y1 = Math.floor((y + r) / CELL);
+        for (let gx = x0; gx <= x1; gx++) for (let gy = y0; gy <= y1; gy++) { const a = grid.get(gx + ',' + gy); if (a) for (let i = 0; i < a.length; i++) out.push(a[i]); }
+        return out;
+    }
+    const tmp = [], tmp2 = [];
+    function nearest(x, y, maxR, skip) {
+        let best = null, bd = maxR * maxR;
+        for (const e of G.enemies) {
+            if (e.dead || (skip && skip.has(e))) continue;
+            const dx = e.x - x, dy = e.y - y, d = dx * dx + dy * dy;
+            if (d < bd) { bd = d; best = e; }
+        }
+        return best;
+    }
+
+    // =========================================================================
+    //  Fiender
+    // =========================================================================
+    const TYPES = {
+        snegle: { hp: 9, spd: 40, dmg: 6, xp: 1, r: 14, spr: 'snegle', col: '#9aa86a', size: 1 },
+        maur: { hp: 5, spd: 98, dmg: 4, xp: 1, r: 9, spr: 'maur', col: '#5a2c20', size: 1 },
+        maar: { hp: 30, spd: 74, dmg: 10, xp: 3, r: 15, spr: 'maar', col: '#7b4a26', size: 1 },
+        maake: { hp: 15, spd: 165, dmg: 8, xp: 3, r: 13, spr: 'maake', col: '#e6ecef', size: 1 },
+        bever: { hp: 70, spd: 56, dmg: 15, xp: 10, r: 20, spr: 'bever', col: '#7a4a2a', size: 1 },
+        elg: { hp: 2600, spd: 78, dmg: 26, xp: 0, r: 52, spr: 'elg', col: '#5b3a22', size: 1 },
+    };
+    function hpScale() { return 1 + G.t / 95 + Math.pow(G.t / 160, 2); }
+    function spawn(type, x, y, opt) {
+        if (G.enemies.length >= MAX_ENEMIES && type !== 'elg') return null;
+        const T = TYPES[type];
+        const e = {
+            type, x, y, vx: 0, vy: 0, r: T.r, hp: T.hp * (type === 'elg' ? 1 : hpScale()), spd: T.spd * (0.9 + R() * 0.2),
+            dmg: T.dmg, xp: T.xp, flash: 0, slow: 0, hitBy: new Map(), kb: 0, kbx: 0, kby: 0, rot: 0, dead: false, elite: false, phase: R() * TAU,
+            dash: 0, dashX: 0, dashY: 0, tele: 0, charge: 0, chargeT: 3.5,
+        };
+        if (opt && opt.elite) { e.elite = true; e.hp *= 7; e.r *= 1.45; e.dmg *= 1.6; e.xp = 10; }
+        e.max = e.hp;
+        if (type === 'maake') { const a = Math.atan2(G.p.y - y, G.p.x - x); e.dashX = Math.cos(a); e.dashY = Math.sin(a); e.dash = 3.2; }
+        G.enemies.push(e);
+        return e;
+    }
+    function viewRadius() { return Math.hypot(VW, VH) / 2 / ZOOM; }
+    // Et punkt rett utenfor skjermkanten, så fiendene er inne i bildet på sekunder.
+    function edgePos(margin) {
+        const hw = VW / 2 / ZOOM + margin, hh = VH / 2 / ZOOM + margin;
+        let r = R() * 2 * (hw + hh), x, y;
+        if (r < 2 * hw) { x = -hw + r; y = R() < 0.5 ? -hh : hh; } else { r -= 2 * hw; y = -hh + r; x = R() < 0.5 ? -hw : hw; }
+        return [G.p.x + x, G.p.y + y];
+    }
+    function spawnRing(type, n, opt) {
+        for (let i = 0; i < n; i++) { const [x, y] = edgePos(40 + R() * 60); spawn(type, x, y, opt); }
+    }
+    function pickType() {
+        const t = G.t;
+        const w = t < 30 ? { snegle: 70, maur: 30 }
+            : t < 90 ? { snegle: 35, maur: 48, maar: 17 }
+            : t < 150 ? { snegle: 15, maur: 42, maar: 28, maake: 15 }
+            : { snegle: 8, maur: 37, maar: 25, maake: 15, bever: 15 };
+        let sum = 0; for (const k in w) sum += w[k];
+        let r = R() * sum; for (const k in w) { r -= w[k]; if (r <= 0) return k; }
+        return 'maur';
+    }
+    function director(dt) {
+        const t = G.t;
+        const rate = Math.min(1.1 + t * 0.05 + Math.pow(t / 100, 2) * 1.5, 18) * (G.boss ? 0.6 : 1);
+        G.spawnAcc += rate * dt;
+        while (G.spawnAcc >= 1) { G.spawnAcc -= 1; spawnRing(pickType(), 1); }
+        // Elite-mår med verktøykasse
+        G.eliteT -= dt;
+        if (G.eliteT <= 0) { G.eliteT = 45; spawnRing(t > 150 ? 'bever' : 'maar', 1, { elite: true }); }
+        // Hendelser
+        const ev = (key, at, fn) => { if (!G.events[key] && t >= at) { G.events[key] = true; fn(); } };
+        ev('maurmarsj', 55, () => {
+            toast('Maurmarsjen!', 'En hel tue er på vei – fra alle kanter.');
+            const vr = viewRadius() + 30;
+            for (let i = 0; i < 44; i++) { const a = i / 44 * TAU; spawn('maur', G.p.x + Math.cos(a) * vr, G.p.y + Math.sin(a) * vr); }
+        });
+        ev('maaker', 115, () => {
+            toast('Måkeangrep!', 'De vil ha matpakken din.');
+            const a0 = R() * TAU, vr = viewRadius() + 40;
+            for (let i = 0; i < 16; i++) { const a = a0 + (i - 8) * 0.06; spawn('maake', G.p.x + Math.cos(a) * vr, G.p.y + Math.sin(a) * vr); }
+        });
+        ev('bever', 175, () => {
+            toast('Beverdemningen brast!', 'Tunge, sinte og tannsterke.');
+            spawnRing('bever', 10);
+        });
+        ev('bossvarsel', BOSS_TIME - 6, () => { toast('Bakken rister …', 'Noe stort kommer gjennom hekken.', true); G.shake = Math.max(G.shake, 6); });
+        ev('boss', BOSS_TIME, () => {
+            const [bx, by] = edgePos(90);
+            G.boss = spawn('elg', bx, by);
+            toast('Elgen har spist fluesopp!', 'Hold deg unna hornene – og sag!', true);
+            SFX.boss(); buzz([60, 40, 120]);
+        });
+    }
+
+    // =========================================================================
+    //  Skade, død, dropp
+    // =========================================================================
+    function hurt(e, dmg, kx, ky, kb) {
+        if (e.dead) return;
+        dmg *= mul.dmg();
+        e.hp -= dmg; e.flash = 0.09;
+        if (kb && e.type !== 'elg') { const l = Math.hypot(kx, ky) || 1; e.kbx = kx / l * kb; e.kby = ky / l * kb; e.kb = 0.12; }
+        // Ett tall per fiende hvert kvarte sekund – ellers blir skjermen bare tall
+        if (dmg >= 40 || !(G.t - (e.txtT || -9) < 0.25)) { e.txtT = G.t; addText(e.x + (R() - 0.5) * 10, e.y - e.r, Math.round(dmg), dmg >= 40 ? '#ffcf7a' : '#fff'); }
+        SFX.hit();
+        if (e.hp <= 0) kill(e);
+    }
+    function kill(e) {
+        e.dead = true;
+        G.kills++;
+        G.score += (e.type === 'elg' ? 1500 : e.xp * 10);
+        burst(e.x, e.y, TYPES[e.type].col, e.type === 'elg' ? 60 : e.elite ? 26 : 9, e.type === 'elg' ? 320 : 170);
+        SFX.kill();
+        if (e.type === 'elg') {
+            G.bossDead = true; G.boss = null; G.shake = 18;
+            toast('Elgen er felt!', '+1 500 poeng og en haug mutre.');
+            for (let i = 0; i < 30; i++) dropGem(e.x + (R() - 0.5) * 120, e.y + (R() - 0.5) * 120, 10);
+            G.drops.push({ kind: 'kasse', x: e.x, y: e.y, t: 0 });
+            SFX.win(); buzz([40, 30, 80]);
+            return;
+        }
+        if (e.elite) { G.drops.push({ kind: 'kasse', x: e.x, y: e.y, t: 0 }); }
+        dropGem(e.x, e.y, e.xp >= 10 ? 10 : e.xp >= 3 ? 3 : 1);
+        const r = R();
+        if (r < 0.012) G.drops.push({ kind: 'mat', x: e.x + 8, y: e.y, t: 0 });
+        else if (r < 0.016) G.drops.push({ kind: 'kaffe', x: e.x + 8, y: e.y, t: 0 });
+        else if (r < 0.019) G.drops.push({ kind: 'magnet', x: e.x + 8, y: e.y, t: 0 });
+    }
+    function dropGem(x, y, v) {
+        // Slå sammen når det blir for mange, så det ikke lagger
+        if (G.gems.length > 260) {
+            const g = G.gems[(R() * G.gems.length) | 0]; g.v = Math.min(10, g.v + v) >= 10 ? 10 : (g.v + v >= 3 ? 3 : 1); g.val = (g.val || g.v) + v; return;
+        }
+        G.gems.push({ x, y, v, val: v, pull: false, sp: 0, bob: R() * TAU });
+    }
+
+    // =========================================================================
+    //  Partikler og tekst
+    // =========================================================================
+    function burst(x, y, col, n, spd) {
+        if (G.parts.length > 700) n = Math.min(n, 3);
+        for (let i = 0; i < n; i++) {
+            const a = R() * TAU, s = spd * (0.3 + R() * 0.7);
+            G.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.45 + R() * 0.35, max: 0.8, col, size: 2 + R() * 3 });
+        }
+    }
+    function addText(x, y, v, col) {
+        if (G.texts.length > 70) return;
+        G.texts.push({ x, y, v, col, life: 0.6 });
+    }
+    let toastTimer = 0;
+    function toast(a, b, boss) {
+        $('toastT1').textContent = a; $('toastT2').textContent = b || '';
+        const el = $('toast'); el.classList.toggle('boss', !!boss);
+        el.classList.add('show');
+        clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    // =========================================================================
+    //  Våpenlogikk
+    // =========================================================================
+    const L = (w, arr) => arr[Math.min(w.lvl, MAX_LVL) - 1];
+    function fireWeapons(dt) {
+        const p = G.p;
+        for (const key in G.weapons) {
+            const w = G.weapons[key];
+            if (key === 'saw' || key === 'aura' || key === 'robot') continue;
+            w.cd -= dt;
+            if (w.cd > 0) continue;
+            if (key === 'hammer') {
+                const n = L(w, [1, 1, 2, 2, 3]);
+                const used = new Set();
+                let fired = 0;
+                for (let i = 0; i < n; i++) {
+                    const t = nearest(p.x, p.y, 560, used); if (!t && i === 0) break;
+                    const tg = t || [...used][0]; if (!tg) break; used.add(tg);
+                    const a = Math.atan2(tg.y - p.y, tg.x - p.x) + (t ? 0 : (R() - 0.5) * 0.6);
+                    G.projs.push({ k: 'hammer', x: p.x, y: p.y, vx: Math.cos(a) * 440, vy: Math.sin(a) * 440, r: 13 * mul.area(), dmg: L(w, [13, 17, 17, 22, 28]), pierce: 2, life: 1.5, rot: 0, hit: new Set(), mega: w.lvl >= 5 });
+                    fired++;
+                }
+                if (fired) {
+                    SFX.throw(); p.swing = 0.26;
+                    // Står han stille, snur han seg mot målet han slår etter
+                    if (!p.moving && used.size) { const f = [...used][0]; p.dir = f.x >= p.x ? 1 : -1; }
+                }
+                w.cd = L(w, [0.95, 0.9, 0.9, 0.8, 0.72]) * mul.cd();
+            } else if (key === 'nails') {
+                const t = nearest(p.x, p.y, 520);
+                const a0 = t ? Math.atan2(t.y - p.y, t.x - p.x) : p.face;
+                const n = L(w, [1, 2, 3, 4, 5]);
+                for (let i = 0; i < n; i++) {
+                    const a = a0 + (i - (n - 1) / 2) * 0.13;
+                    G.projs.push({ k: 'nail', x: p.x, y: p.y, vx: Math.cos(a) * 780, vy: Math.sin(a) * 780, r: 5, dmg: L(w, [7, 7, 8, 9, 11]), pierce: w.lvl >= 5 ? 4 : 1, life: 0.8, hit: new Set() });
+                }
+                SFX.nail();
+                w.cd = L(w, [0.52, 0.5, 0.46, 0.4, 0.34]) * mul.cd();
+            } else if (key === 'bomb') {
+                const pool = G.enemies.filter((e) => !e.dead && Math.abs(e.x - p.x) < VW / 2 / ZOOM && Math.abs(e.y - p.y) < VH / 2 / ZOOM);
+                const t = pool.length ? pool[(R() * pool.length) | 0] : null;
+                const tx = t ? t.x : p.x + (R() - 0.5) * 300, ty = t ? t.y : p.y + (R() - 0.5) * 300;
+                G.projs.push({ k: 'bomb', x: p.x, y: p.y, sx: p.x, sy: p.y, tx, ty, t: 0, dur: 0.55, r: L(w, [72, 84, 90, 104, 118]) * mul.area(), dmg: L(w, [30, 38, 44, 54, 66]), mega: w.lvl >= 5 });
+                w.cd = L(w, [3.2, 3.0, 2.6, 2.3, 2.0]) * mul.cd();
+            }
+        }
+    }
+    function explode(x, y, r, dmg, small) {
+        G.booms.push({ x, y, r, t: 0, small });
+        query(x, y, r + 30, tmp2);
+        for (const e of tmp2) { if (e.dead) continue; const d = Math.hypot(e.x - x, e.y - y); if (d < r + e.r) hurt(e, dmg, e.x - x, e.y - y, 260); }
+        burst(x, y, '#e8b56a', small ? 8 : 20, small ? 200 : 340);
+        G.shake = Math.max(G.shake, small ? 3 : 7);
+        SFX.boom();
+    }
+    function chainLightning(from, dmg) {
+        const skip = new Set([from]);
+        let cur = from;
+        for (let i = 0; i < 2; i++) {
+            let best = null, bd = 170 * 170;
+            query(cur.x, cur.y, 170, tmp2);
+            for (const e of tmp2) { if (e.dead || skip.has(e)) continue; const d = (e.x - cur.x) ** 2 + (e.y - cur.y) ** 2; if (d < bd) { bd = d; best = e; } }
+            if (!best) break;
+            G.bolts.push({ x1: cur.x, y1: cur.y, x2: best.x, y2: best.y, t: 0.18 });
+            skip.add(best); hurt(best, dmg * 0.7); cur = best;
+        }
+        SFX.zap();
+    }
+    function sawBlades() {
+        const w = G.weapons.saw; if (!w) return [];
+        const n = L(w, [1, 2, 3, 4, 6]), rad = L(w, [66, 70, 80, 88, 104]) * mul.area(), spin = L(w, [3.0, 3.2, 3.5, 3.8, 4.6]);
+        const out = [];
+        for (let i = 0; i < n; i++) { const a = G.t * spin + i * TAU / n; out.push({ x: G.p.x + Math.cos(a) * rad, y: G.p.y + Math.sin(a) * rad, r: (w.lvl >= 5 ? 19 : 15) * mul.area(), a }); }
+        return out;
+    }
+    function updateSaws() {
+        const w = G.weapons.saw; if (!w) return;
+        const dmg = L(w, [9, 10, 12, 15, 20]);
+        for (const b of sawBlades()) {
+            query(b.x, b.y, b.r + 30, tmp2);
+            for (const e of tmp2) {
+                if (e.dead) continue;
+                if (Math.hypot(e.x - b.x, e.y - b.y) > b.r + e.r) continue;
+                const last = e.hitBy.get('saw') || -9; if (G.t - last < 0.38) continue;
+                e.hitBy.set('saw', G.t); hurt(e, dmg, e.x - G.p.x, e.y - G.p.y, 140);
+                if (w.lvl >= 5 && R() < 0.5) burst(b.x, b.y, '#ffb347', 3, 160);
+            }
+        }
+    }
+    function auraR() { const w = G.weapons.aura; return w ? L(w, [62, 74, 74, 90, 104]) * mul.area() : 0; }
+    function updateAura(dt) {
+        const w = G.weapons.aura; if (!w) return;
+        w.tick = (w.tick || 0) - dt;
+        const r = auraR();
+        query(G.p.x, G.p.y, r + 30, tmp2);
+        for (const e of tmp2) { if (!e.dead && Math.hypot(e.x - G.p.x, e.y - G.p.y) < r + e.r * 0.5) e.slow = 0.2; }
+        if (w.tick > 0) return;
+        w.tick = 0.5 * mul.cd();
+        const dmg = L(w, [4, 5, 7, 8, 16]);
+        for (const e of tmp2) { if (!e.dead && Math.hypot(e.x - G.p.x, e.y - G.p.y) < r + e.r * 0.5) hurt(e, dmg); }
+    }
+    function updateRobots(dt) {
+        const w = G.weapons.robot; if (!w) return;
+        const n = L(w, [1, 1, 2, 3, 4]);
+        w.bots = w.bots || [];
+        while (w.bots.length < n) w.bots.push({ x: G.p.x + (R() - 0.5) * 60, y: G.p.y + (R() - 0.5) * 60, vx: 0, vy: 0, spin: 0, tgt: null, re: 0 });
+        const spd = L(w, [230, 240, 250, 270, 330]), dmg = L(w, [10, 13, 13, 15, 19]);
+        w.bots.forEach((b, i) => {
+            b.re -= dt; b.spin += dt * 20;
+            if (!b.tgt || b.tgt.dead || b.re <= 0 || Math.hypot(b.tgt.x - G.p.x, b.tgt.y - G.p.y) > 420) {
+                b.re = 0.6;
+                let best = null, bd = 1e12;
+                for (const e of G.enemies) { if (e.dead) continue; const dp = Math.hypot(e.x - G.p.x, e.y - G.p.y); if (dp > 380) continue; const d = Math.hypot(e.x - b.x, e.y - b.y) + i * 40 * R(); if (d < bd) { bd = d; best = e; } }
+                b.tgt = best;
+            }
+            let tx, ty;
+            if (b.tgt) { tx = b.tgt.x; ty = b.tgt.y; } else { const a = G.t * 1.6 + i * TAU / n; tx = G.p.x + Math.cos(a) * 70; ty = G.p.y + Math.sin(a) * 70; }
+            const dx = tx - b.x, dy = ty - b.y, d = Math.hypot(dx, dy) || 1;
+            b.vx += (dx / d * spd - b.vx) * Math.min(1, dt * 6); b.vy += (dy / d * spd - b.vy) * Math.min(1, dt * 6);
+            b.x += b.vx * dt; b.y += b.vy * dt;
+            query(b.x, b.y, 50, tmp2);
+            for (const e of tmp2) {
+                if (e.dead || Math.hypot(e.x - b.x, e.y - b.y) > e.r + 17) continue;
+                const k = 'r' + i, last = e.hitBy.get(k) || -9; if (G.t - last < 0.3) continue;
+                e.hitBy.set(k, G.t); hurt(e, dmg, e.x - b.x, e.y - b.y, 110);
+                if (R() < 0.4) burst(e.x, e.y, '#8fd16a', 3, 120);
+            }
+        });
+    }
+
+    // =========================================================================
+    //  Oppdatering
+    // =========================================================================
+    function update(dt) {
+        G.t += dt;
+        const p = G.p;
+        // Bevegelse
+        let mx = 0, my = 0;
+        if (keys.ArrowLeft || keys.KeyA) mx -= 1;
+        if (keys.ArrowRight || keys.KeyD) mx += 1;
+        if (keys.ArrowUp || keys.KeyW) my -= 1;
+        if (keys.ArrowDown || keys.KeyS) my += 1;
+        if (stick.on) { mx = stick.dx; my = stick.dy; }
+        const ml = Math.hypot(mx, my);
+        if (ml > 1) { mx /= ml; my /= ml; }
+        const spd = 190 * mul.speed();
+        p.x += mx * spd * dt; p.y += my * spd * dt;
+        p.moving = ml > 0.1;
+        if (p.moving) { p.face = Math.atan2(my, mx); p.walk += dt * 11 * Math.min(1, ml); }
+        if (Math.abs(mx) > 0.15) p.dir = mx > 0 ? 1 : -1;
+        p.inv -= dt; p.flash -= dt; p.swing -= dt;
+        if (G.turbo > 0) G.turbo -= dt;
+
+        director(dt);
+        gridBuild();
+        fireWeapons(dt);
+        updateSaws();
+        updateAura(dt);
+        updateRobots(dt);
+
+        // Prosjektiler
+        for (const pr of G.projs) {
+            if (pr.k === 'bomb') {
+                pr.t += dt;
+                const k = Math.min(1, pr.t / pr.dur);
+                pr.x = pr.sx + (pr.tx - pr.sx) * k; pr.y = pr.sy + (pr.ty - pr.sy) * k; pr.h = Math.sin(k * Math.PI) * 70;
+                if (k >= 1) {
+                    pr.dead = true; explode(pr.tx, pr.ty, pr.r, pr.dmg);
+                    if (pr.mega) for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + R(); const x = pr.tx + Math.cos(a) * pr.r * 0.9, y = pr.ty + Math.sin(a) * pr.r * 0.9; setTimeout(() => { if (G && state !== 'over') explode(x, y, pr.r * 0.6, pr.dmg * 0.6, true); }, 140 + i * 70); }
+                }
+                continue;
+            }
+            pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
+            if (pr.rot !== undefined) pr.rot += dt * 16;
+            if (pr.life <= 0) { pr.dead = true; continue; }
+            query(pr.x, pr.y, pr.r + 40, tmp);
+            for (const e of tmp) {
+                if (e.dead || pr.hit.has(e)) continue;
+                if (Math.hypot(e.x - pr.x, e.y - pr.y) > e.r + pr.r) continue;
+                pr.hit.add(e);
+                hurt(e, pr.dmg, pr.vx, pr.vy, pr.k === 'hammer' ? 200 : 80);
+                if (pr.k === 'hammer' && pr.mega) chainLightning(e, pr.dmg * mul.dmg());
+                if (--pr.pierce <= 0) { pr.dead = true; break; }
+            }
+        }
+        G.projs = G.projs.filter((x) => !x.dead);
+
+        // Fiender
+        let touching = null;
+        for (const e of G.enemies) {
+            if (e.dead) continue;
+            e.flash -= dt;
+            const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1;
+            let vx, vy;
+            const slow = e.slow > 0 ? 0.62 : 1; e.slow -= dt;
+            if (e.type === 'maake') {
+                e.dash -= dt;
+                if (e.dash <= 0) { const a = Math.atan2(dy, dx); e.dashX = Math.cos(a); e.dashY = Math.sin(a); e.dash = 2.6 + R(); }
+                vx = e.dashX * e.spd * slow; vy = e.dashY * e.spd * slow;
+                if (d > viewRadius() * 2.2) { e.x = p.x - e.dashX * viewRadius(); e.y = p.y - e.dashY * viewRadius(); }
+            } else if (e.type === 'elg') {
+                e.chargeT -= dt;
+                if (e.tele > 0) { e.tele -= dt; vx = 0; vy = 0; if (e.tele <= 0) { e.charge = 0.95; } }
+                else if (e.charge > 0) { e.charge -= dt; vx = e.cx * 560; vy = e.cy * 560; if (R() < 0.6) burst(e.x - e.cx * 40, e.y - e.cy * 40, '#8b6a4a', 2, 90); }
+                else {
+                    vx = dx / d * e.spd * slow * (e.hp < e.max / 2 ? 1.25 : 1); vy = dy / d * e.spd * slow * (e.hp < e.max / 2 ? 1.25 : 1);
+                    if (e.chargeT <= 0 && d < 620) { e.chargeT = e.hp < e.max / 2 ? 3.2 : 4.4; e.tele = 0.75; e.cx = dx / d; e.cy = dy / d; }
+                }
+                if (e.hp < e.max / 2 && !e.enraged) { e.enraged = true; toast('Elgen er rasende!', 'Den kaller på maurtua.', true); const vr = viewRadius(); for (let i = 0; i < 30; i++) { const a = i / 30 * TAU; spawn('maur', p.x + Math.cos(a) * vr, p.y + Math.sin(a) * vr); } }
+            } else {
+                const wob = Math.sin(G.t * 3 + e.phase) * 0.35;
+                const ax = dx / d, ay = dy / d;
+                vx = (ax - ay * wob) * e.spd * slow; vy = (ay + ax * wob) * e.spd * slow;
+            }
+            if (e.kb > 0) { e.kb -= dt; vx += e.kbx; vy += e.kby; }
+            e.x += vx * dt; e.y += vy * dt;
+            if (Math.abs(vx) + Math.abs(vy) > 1) e.rot = Math.atan2(vy, vx);
+            // fjerne seg for langt bak? flytt dem foran
+            if (d > viewRadius() * 2.2 && e.type !== 'elg') { const [nx, ny] = edgePos(50); e.x = nx; e.y = ny; }
+            if (d < e.r + p.r) touching = touching && touching.dmg > e.dmg ? touching : e;
+        }
+        // Lett separasjon så de ikke stables oppå hverandre
+        for (const [, arr] of grid) {
+            for (let i = 0; i < arr.length; i++) {
+                const a = arr[i]; if (a.dead) continue;
+                for (let j = i + 1; j < arr.length && j < i + 8; j++) {
+                    const b = arr[j]; if (b.dead) continue;
+                    const dx = b.x - a.x, dy = b.y - a.y, rr = (a.r + b.r) * 0.85, d2 = dx * dx + dy * dy;
+                    if (d2 > 0.01 && d2 < rr * rr) {
+                        const d = Math.sqrt(d2), push = (rr - d) * 0.5;
+                        const wa = a.type === 'elg' ? 0 : 1, wb = b.type === 'elg' ? 0 : 1;
+                        a.x -= dx / d * push * wa; a.y -= dy / d * push * wa; b.x += dx / d * push * wb; b.y += dy / d * push * wb;
+                    }
+                }
+            }
+        }
+        if (touching && p.inv <= 0) {
+            p.hp -= touching.dmg; p.inv = 0.55; p.flash = 0.15;
+            G.shake = Math.max(G.shake, touching.type === 'elg' ? 14 : 5);
+            $('hurt').classList.add('on'); setTimeout(() => $('hurt').classList.remove('on'), 60);
+            SFX.hurt(); buzz(touching.type === 'elg' ? 80 : 25);
+            if (p.hp <= 0) { p.hp = 0; endGame(false); return; }
+        }
+        G.enemies = G.enemies.filter((e) => !e.dead);
+        G.maxEnemies = Math.max(G.maxEnemies, G.enemies.length);
+
+        // Mutre
+        const mag = mul.magnet();
+        for (const g of G.gems) {
+            const dx = p.x - g.x, dy = p.y - g.y, d = Math.hypot(dx, dy);
+            if (!g.pull && d < mag) g.pull = true;
+            if (g.pull) { g.sp = Math.min(g.sp + dt * 1600, 900); g.x += dx / (d || 1) * g.sp * dt; g.y += dy / (d || 1) * g.sp * dt; }
+            if (d < p.r + 8) { g.dead = true; gainXp(g.val || g.v); SFX.gem(); }
+        }
+        G.gems = G.gems.filter((g) => !g.dead);
+
+        // Dropp
+        for (const dp of G.drops) {
+            dp.t += dt;
+            if (Math.hypot(p.x - dp.x, p.y - dp.y) < p.r + 18) {
+                dp.dead = true;
+                if (dp.kind === 'mat') { p.hp = Math.min(p.max, p.hp + 30); toast('Matpakke!', '+30 liv. Brunost på grovbrød.'); SFX.power(); }
+                else if (dp.kind === 'kaffe') { G.turbo = 9; toast('Turbokaffe!', 'Alle verktøy i dobbelt tempo i 9 sekunder.'); SFX.power(); }
+                else if (dp.kind === 'magnet') { G.gems.forEach((g) => { g.pull = true; }); toast('Supermagnet!', 'Alle mutrene på terrassen kommer til deg.'); SFX.power(); }
+                else if (dp.kind === 'kasse') { pendingLevels++; toast('Verktøykasse!', 'Gratis oppgradering.'); SFX.power(); }
+            }
+            if (dp.t > 40) dp.dead = true;
+        }
+        G.drops = G.drops.filter((d) => !d.dead);
+
+        // Partikler, tekst, effekter
+        for (const q of G.parts) { q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 1 - dt * 4; q.vy *= 1 - dt * 4; q.life -= dt; }
+        G.parts = G.parts.filter((q) => q.life > 0);
+        for (const q of G.texts) { q.y -= 40 * dt; q.life -= dt; }
+        G.texts = G.texts.filter((q) => q.life > 0);
+        for (const b of G.bolts) b.t -= dt;
+        G.bolts = G.bolts.filter((b) => b.t > 0);
+        for (const b of G.booms) b.t += dt;
+        G.booms = G.booms.filter((b) => b.t < 0.4);
+        G.shake = Math.max(0, G.shake - dt * 30);
+
+        // Kamera følger mykt
+        G.camX += (p.x - G.camX) * Math.min(1, dt * 8);
+        G.camY += (p.y - G.camY) * Math.min(1, dt * 8);
+
+        // Fyraften
+        if (G.t >= ROUND_TIME) { G.won = true; endGame(true); return; }
+        if (pendingLevels > 0 && state === 'play') openLevel();
+    }
+    function gainXp(v) {
+        G.xp += v;
+        while (G.xp >= G.need) { G.xp -= G.need; G.level++; G.need = needFor(G.level); pendingLevels++; }
+    }
+
+    // =========================================================================
+    //  Tegning
+    // =========================================================================
+    // flash: 0–1 – hvor sterkt treffet lyser hvitt over figuren
+    function drawSprite(s, x, y, rot, scale, flash, sy) {
+        const cos = Math.cos(rot) * scale, sin = Math.sin(rot) * scale;
+        ctx.setTransform(cos * ZOOM * DPR, sin * ZOOM * DPR, -sin * ZOOM * DPR * (sy || 1), cos * ZOOM * DPR * (sy || 1), x, y);
+        ctx.drawImage(s.c, -s.w / 2, -s.h / 2, s.w, s.h);
+        if (flash) { ctx.globalAlpha = flash; ctx.drawImage(s.f, -s.w / 2, -s.h / 2, s.w, s.h); ctx.globalAlpha = 1; }
+    }
+    function render() {
+        const sx = G.shake && !REDUCED ? (R() - 0.5) * G.shake : 0, sy = G.shake && !REDUCED ? (R() - 0.5) * G.shake : 0;
+        const cx = G.camX - VW / 2 / ZOOM + sx / ZOOM, cy = G.camY - VH / 2 / ZOOM + sy / ZOOM;
+        const W2S = (x, y) => [(x - cx) * ZOOM * DPR, (y - cy) * ZOOM * DPR];
+        // Bakke
+        ctx.setTransform(ZOOM * DPR, 0, 0, ZOOM * DPR, -cx * ZOOM * DPR, -cy * ZOOM * DPR);
+        ctx.fillStyle = groundPattern;
+        ctx.fillRect(cx, cy, VW / ZOOM + 2, VH / ZOOM + 2);
+
+        // Beisesky
+        if (G.weapons.aura) {
+            const w = G.weapons.aura, r = auraR(), mega = w.lvl >= 5;
+            const pulse = mega ? 1 + Math.sin(G.t * 6) * 0.06 : 1;
+            const grd = ctx.createRadialGradient(G.p.x, G.p.y, r * 0.2, G.p.x, G.p.y, r * pulse);
+            grd.addColorStop(0, mega ? 'rgba(170,90,255,.05)' : 'rgba(80,200,180,.04)');
+            grd.addColorStop(0.75, mega ? 'rgba(170,90,255,.22)' : 'rgba(80,200,180,.17)');
+            grd.addColorStop(1, mega ? 'rgba(200,120,255,.0)' : 'rgba(80,200,180,0)');
+            ctx.fillStyle = grd; ctx.beginPath(); ctx.arc(G.p.x, G.p.y, r * pulse, 0, TAU); ctx.fill();
+            ctx.strokeStyle = mega ? 'rgba(200,140,255,.35)' : 'rgba(110,220,200,.25)'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 8]); ctx.lineDashOffset = -G.t * 20;
+            ctx.beginPath(); ctx.arc(G.p.x, G.p.y, r * pulse, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+        }
+        // Mutre
+        for (const g of G.gems) {
+            const s = NUTS[g.v] || NUTS[1];
+            const [x, y] = W2S(g.x, g.y + Math.sin(G.t * 4 + g.bob) * 2);
+            drawSprite(s, x, y, G.t * 1.5 + g.bob, 1, false);
+        }
+        // Dropp
+        ctx.setTransform(ZOOM * DPR, 0, 0, ZOOM * DPR, -cx * ZOOM * DPR, -cy * ZOOM * DPR);
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        for (const dp of G.drops) {
+            const bob = Math.sin(G.t * 4 + dp.x) * 3;
+            ctx.fillStyle = 'rgba(255,207,122,.18)'; ctx.beginPath(); ctx.arc(dp.x, dp.y, 20 + Math.sin(G.t * 5) * 2, 0, TAU); ctx.fill();
+            ctx.font = '24px system-ui, "Apple Color Emoji", "Segoe UI Emoji"';
+            ctx.fillText({ mat: '🥪', kaffe: '☕', magnet: '🧲', kasse: '🧰' }[dp.kind], dp.x, dp.y + bob);
+        }
+        // Skygger
+        ctx.fillStyle = 'rgba(0,0,0,.28)';
+        for (const e of G.enemies) { if (e.type === 'maake') continue; ctx.beginPath(); ctx.ellipse(e.x + 3, e.y + e.r * 0.55, e.r * 0.95, e.r * 0.45, 0, 0, TAU); ctx.fill(); }
+        // Elgens varsel-linje
+        if (G.boss && G.boss.tele > 0) {
+            const b = G.boss;
+            ctx.strokeStyle = `rgba(255,80,60,${0.35 + Math.sin(G.t * 30) * 0.2})`; ctx.lineWidth = b.r * 1.2; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x + b.cx * 520, b.y + b.cy * 520); ctx.stroke();
+        }
+        // Fiender
+        for (const e of G.enemies) {
+            const [x, y] = W2S(e.x, e.y);
+            if (x < -120 || y < -120 || x > cv.width + 120 || y > cv.height + 120) continue;
+            const s = SPR[TYPES[e.type].spr];
+            const sc = e.r / TYPES[e.type].r * (e.type === 'elg' ? 0.9 : 1);
+            const flap = e.type === 'maake' ? 0.55 + Math.abs(Math.sin(G.t * 12 + e.phase)) * 0.5 : 1;
+            const wob = e.type === 'maur' || e.type === 'maar' ? Math.sin(G.t * 18 + e.phase) * 0.12 : 0;
+            if (e.elite) {
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.fillStyle = `rgba(255,190,80,${0.22 + Math.sin(G.t * 6) * 0.08})`;
+                ctx.beginPath(); ctx.arc(x, y, e.r * 1.5 * ZOOM * DPR, 0, TAU); ctx.fill();
+            }
+            drawSprite(s, x, y, e.rot + wob, sc, e.flash > 0 && e.type !== 'elg' ? 0.65 : 0, flap);
+        }
+        // Sager
+        for (const b of sawBlades()) {
+            const [x, y] = W2S(b.x, b.y);
+            ctx.setTransform(ZOOM * DPR, 0, 0, ZOOM * DPR, x, y);
+            ctx.rotate(G.t * 22);
+            const mega = G.weapons.saw.lvl >= 5;
+            if (mega) { ctx.fillStyle = 'rgba(255,150,60,.3)'; ctx.beginPath(); ctx.arc(0, 0, b.r * 1.5, 0, TAU); ctx.fill(); }
+            ctx.fillStyle = mega ? '#ffb45c' : '#c8ced4';
+            ctx.beginPath();
+            for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; ctx.lineTo(Math.cos(a) * b.r, Math.sin(a) * b.r); ctx.lineTo(Math.cos(a + 0.2) * b.r * 0.78, Math.sin(a + 0.2) * b.r * 0.78); }
+            ctx.closePath(); ctx.fill();
+            ctx.fillStyle = mega ? '#7a2e10' : '#555c63'; ctx.beginPath(); ctx.arc(0, 0, b.r * 0.32, 0, TAU); ctx.fill();
+        }
+        // Robotklippere
+        const rw = G.weapons.robot;
+        if (rw && rw.bots) for (const b of rw.bots) {
+            const [x, y] = W2S(b.x, b.y);
+            ctx.setTransform(ZOOM * DPR, 0, 0, ZOOM * DPR, x, y);
+            ctx.rotate(Math.atan2(b.vy, b.vx));
+            ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(2, 6, 17, 9, 0, 0, TAU); ctx.fill();
+            ctx.fillStyle = rw.lvl >= 5 ? '#ff7a3d' : '#5fae4a'; roundRect(-16, -12, 32, 24, 9); ctx.fill();
+            ctx.fillStyle = '#20262b'; roundRect(-9, -8, 18, 16, 6); ctx.fill();
+            ctx.save(); ctx.rotate(b.spin); ctx.strokeStyle = '#d8e0e6'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(7, 0); ctx.moveTo(0, -7); ctx.lineTo(0, 7); ctx.stroke(); ctx.restore();
+            ctx.fillStyle = '#ffd36b'; ctx.beginPath(); ctx.arc(13, -6, 2, 0, TAU); ctx.arc(13, 6, 2, 0, TAU); ctx.fill();
+        }
+        // Prosjektiler
+        for (const pr of G.projs) {
+            const [x, y] = W2S(pr.x, pr.y - (pr.h || 0));
+            ctx.setTransform(ZOOM * DPR, 0, 0, ZOOM * DPR, x, y);
+            if (pr.k === 'hammer') {
+                ctx.rotate(pr.rot);
+                if (pr.mega) { ctx.fillStyle = 'rgba(140,200,255,.35)'; ctx.beginPath(); ctx.arc(0, 0, 20, 0, TAU); ctx.fill(); }
+                ctx.fillStyle = '#a0703f'; ctx.fillRect(-2.5, -2, 18, 5);
+                ctx.fillStyle = pr.mega ? '#cfe7ff' : '#9aa3ab'; roundRect(-12, -8, 12, 16, 3); ctx.fill();
+            } else if (pr.k === 'nail') {
+                ctx.rotate(Math.atan2(pr.vy, pr.vx));
+                ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-22, 0); ctx.lineTo(-6, 0); ctx.stroke();
+                ctx.fillStyle = '#dfe4e8'; ctx.fillRect(-6, -1.2, 14, 2.4); ctx.fillRect(-7, -3, 2.2, 6);
+            } else if (pr.k === 'bomb') {
+                const [gx, gy] = W2S(pr.x, pr.y);
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(gx, gy, 10 * ZOOM * DPR, 5 * ZOOM * DPR, 0, 0, TAU); ctx.fill();
+                ctx.setTransform(ZOOM * DPR, 0, 0, ZOOM * DPR, x, y); ctx.rotate(pr.t * 8);
+                ctx.fillStyle = '#c9a26b'; ctx.beginPath(); ctx.arc(0, 0, 10, 0, TAU); ctx.fill();
+                ctx.strokeStyle = '#8a6a3f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-4, -8); ctx.lineTo(0, -12); ctx.lineTo(4, -8); ctx.stroke();
+                ctx.fillStyle = '#ffd36b'; ctx.beginPath(); ctx.arc(0, -13, 2.5 + R() * 1.5, 0, TAU); ctx.fill();
+            }
+        }
+        // Spiller – over verktøyene, så snekkeren aldri forsvinner i kaoset
+        drawPlayer(W2S);
+        // Eksplosjoner
+        for (const b of G.booms) {
+            const [x, y] = W2S(b.x, b.y);
+            const k = b.t / 0.4;
+            ctx.setTransform(ZOOM * DPR, 0, 0, ZOOM * DPR, x, y);
+            ctx.fillStyle = `rgba(255,200,110,${0.45 * (1 - k)})`; ctx.beginPath(); ctx.arc(0, 0, b.r * (0.4 + k * 0.7), 0, TAU); ctx.fill();
+            ctx.strokeStyle = `rgba(255,240,200,${0.7 * (1 - k)})`; ctx.lineWidth = 4 * (1 - k) + 1; ctx.beginPath(); ctx.arc(0, 0, b.r * (0.5 + k * 0.6), 0, TAU); ctx.stroke();
+        }
+        // Lyn
+        ctx.setTransform(ZOOM * DPR, 0, 0, ZOOM * DPR, -cx * ZOOM * DPR, -cy * ZOOM * DPR);
+        for (const b of G.bolts) {
+            ctx.strokeStyle = `rgba(170,215,255,${b.t / 0.18})`; ctx.lineWidth = 3; ctx.shadowColor = '#8fc8ff'; ctx.shadowBlur = 12;
+            ctx.beginPath(); ctx.moveTo(b.x1, b.y1);
+            for (let i = 1; i < 6; i++) { const k = i / 6; ctx.lineTo(b.x1 + (b.x2 - b.x1) * k + (R() - 0.5) * 18, b.y1 + (b.y2 - b.y1) * k + (R() - 0.5) * 18); }
+            ctx.lineTo(b.x2, b.y2); ctx.stroke(); ctx.shadowBlur = 0;
+        }
+        // Partikler
+        for (const q of G.parts) { ctx.globalAlpha = Math.max(0, q.life / q.max); ctx.fillStyle = q.col; ctx.fillRect(q.x - q.size / 2, q.y - q.size / 2, q.size, q.size); }
+        ctx.globalAlpha = 1;
+        // Skadetall
+        ctx.font = `700 14px ${FONT}`;
+        for (const q of G.texts) {
+            ctx.globalAlpha = Math.min(1, q.life * 2.5);
+            ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.strokeText(q.v, q.x, q.y);
+            ctx.fillStyle = q.col; ctx.fillText(q.v, q.x, q.y);
+        }
+        ctx.globalAlpha = 1;
+        // Elgens livsbar
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        if (G.boss && !G.boss.dead) {
+            const bw = Math.min(VW - 40, 420), bx = (VW - bw) / 2, by = VH - 92 - SAB;
+            ctx.fillStyle = 'rgba(20,15,12,.7)'; roundRect(bx - 2, by - 20, bw + 4, 32, 10); ctx.fill();
+            ctx.fillStyle = '#f6ede3'; ctx.font = `700 11px ${FONT}`; ctx.textAlign = 'left';
+            ctx.fillText('FLUESOPP-ELGEN', bx + 10, by - 8);
+            ctx.fillStyle = 'rgba(255,255,255,.1)'; roundRect(bx + 8, by, bw - 16, 6, 3); ctx.fill();
+            ctx.fillStyle = '#ff6b57'; roundRect(bx + 8, by, (bw - 16) * Math.max(0, G.boss.hp / G.boss.max), 6, 3); ctx.fill();
+            ctx.textAlign = 'center';
+        }
+        // Styrespak
+        if (stick.on) {
+            ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+            ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.arc(stick.ox, stick.oy, 52, 0, TAU); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = 'rgba(255,207,122,.85)'; ctx.beginPath(); ctx.arc(stick.ox + stick.dx * 52, stick.oy + stick.dy * 52, 22, 0, TAU); ctx.fill();
+        }
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
+    function roundRect(x, y, w, h, r) {
+        ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+    }
+    /**
+     * Snekkeren: oppreist figur (ikke sett rett ovenfra – da ligner han en kanon).
+     * Gul hjelm, skjegg, oransje refleksjakke, verktøybelte, arbeidsbukse og
+     * støvler. Han snur seg etter gangretningen og svinger hammeren når han slår.
+     */
+    function drawPlayer(W2S) {
+        const p = G.p;
+        const [x, y] = W2S(p.x, p.y);
+        ctx.setTransform(ZOOM * DPR, 0, 0, ZOOM * DPR, x, y);
+        // Skygge og turbo-glød
+        ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(0, 19, 16, 5.5, 0, 0, TAU); ctx.fill();
+        if (G.turbo > 0) { ctx.fillStyle = `rgba(255,211,107,${0.2 + Math.sin(G.t * 12) * 0.08})`; ctx.beginPath(); ctx.arc(0, -4, 30, 0, TAU); ctx.fill(); }
+        const blink = p.inv > 0 && Math.floor(G.t * 20) % 2 === 0;
+        ctx.globalAlpha = blink ? 0.5 : 1;
+        const ph = p.walk;
+        const bob = p.moving ? -Math.abs(Math.sin(ph)) * 2.2 : Math.sin(G.t * 2.4) * 0.6;
+        ctx.scale(p.dir * 1.2, 1.2);
+        ctx.translate(0, bob);
+
+        // Bein med støvler – annenhver fot løftes
+        const liftA = p.moving ? Math.max(0, Math.sin(ph)) * 3.5 : 0;
+        const liftB = p.moving ? Math.max(0, -Math.sin(ph)) * 3.5 : 0;
+        for (const [lx, lift] of [[-6, liftB], [1, liftA]]) {
+            ctx.fillStyle = '#34425a'; roundRect(lx, 3, 6, 10 - lift, 2.5); ctx.fill();
+            ctx.fillStyle = '#4a3020'; roundRect(lx - 0.5, 11 - lift, 8, 4, 2); ctx.fill();
+        }
+        // Bakre arm
+        ctx.fillStyle = '#c75f22'; roundRect(-12, -8, 5, 11, 2.5); ctx.fill();
+        ctx.fillStyle = '#e9b48d'; ctx.beginPath(); ctx.arc(-9.5, 3.5, 2.5, 0, TAU); ctx.fill();
+        // Kropp: refleksjakke
+        ctx.fillStyle = '#ec7a2f'; roundRect(-10, -11, 20, 17, 6); ctx.fill();
+        ctx.fillStyle = '#f7ecc0';
+        ctx.fillRect(-10, -5, 20, 2.2); ctx.fillRect(-10, 0, 20, 2.2);
+        ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(-1, -11, 1.5, 17); // glidelås
+        // Verktøybelte med lomme
+        ctx.fillStyle = '#3b2a1f'; ctx.fillRect(-10, 4, 20, 2.6);
+        ctx.fillStyle = '#7a5434'; roundRect(-10, 4.5, 6, 6, 1.5); ctx.fill();
+        ctx.fillStyle = '#c8ced4'; ctx.fillRect(-8.5, 2, 1.2, 3.5); // skrutrekker i lomma
+        // Hode med skjegg
+        ctx.fillStyle = '#f1c7a0'; ctx.beginPath(); ctx.arc(1, -17, 7.5, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#8a5a33'; ctx.beginPath(); ctx.arc(1.5, -15.5, 7, 0.05, Math.PI - 0.05); ctx.fill();
+        ctx.fillStyle = '#e8a985'; ctx.beginPath(); ctx.arc(7.8, -16.5, 2, 0, TAU); ctx.fill(); // nese
+        ctx.fillStyle = '#2a1c14'; ctx.beginPath(); ctx.arc(2.5, -18.5, 1.25, 0, TAU); ctx.arc(6.3, -18.5, 1.25, 0, TAU); ctx.fill();
+        // Hjelm: kuppel, rygg og skygge fremover
+        ctx.fillStyle = '#f6c431'; ctx.beginPath(); ctx.arc(1, -20.5, 8.6, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = '#ffe07a'; roundRect(-0.6, -29, 3, 8.5, 1.5); ctx.fill();
+        ctx.fillStyle = '#e0ac16'; roundRect(-8.5, -21.5, 21, 3.2, 1.6); ctx.fill();
+        // Fremre arm med hammer – svinger ned når han slår
+        let a;
+        if (p.swing > 0) { const k = 1 - p.swing / 0.26; a = -2.3 + k * 3.1; }
+        else a = 0.45 + (p.moving ? Math.sin(ph) * 0.25 : Math.sin(G.t * 2.4) * 0.05);
+        ctx.save();
+        ctx.translate(6, -7); ctx.rotate(a);
+        ctx.fillStyle = '#ec7a2f'; roundRect(-2.5, -2.6, 11, 5.2, 2.6); ctx.fill();
+        ctx.fillStyle = '#e9b48d'; ctx.beginPath(); ctx.arc(9.5, 0, 2.8, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#9a6b3c'; roundRect(8.5, -1.4, 13, 2.8, 1.2); ctx.fill();
+        ctx.fillStyle = '#aab2b9'; roundRect(19, -6, 5.5, 12, 1.5); ctx.fill();
+        ctx.fillStyle = '#d6dce1'; ctx.fillRect(19.6, -5.4, 1.4, 10.8);
+        ctx.restore();
+        // Treff: kort hvit glans over figuren
+        if (p.flash > 0) {
+            ctx.fillStyle = 'rgba(255,255,255,.6)';
+            roundRect(-10, -11, 20, 17, 6); ctx.fill();
+            ctx.beginPath(); ctx.arc(1, -17, 7.5, 0, TAU); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        // Livsbar under snekkeren
+        ctx.setTransform(ZOOM * DPR, 0, 0, ZOOM * DPR, x, y);
+        const hp = p.hp / p.max;
+        ctx.fillStyle = 'rgba(0,0,0,.5)'; roundRect(-18, 25, 36, 5, 2.5); ctx.fill();
+        ctx.fillStyle = hp > 0.5 ? '#a6d65a' : hp > 0.25 ? '#f2a541' : '#ff6b57'; roundRect(-17, 26, 34 * hp, 3, 1.5); ctx.fill();
+    }
+
+    // =========================================================================
+    //  HUD
+    // =========================================================================
+    let lastHud = '';
+    function renderHud() {
+        const t = Math.floor(G.t);
+        const key = t + '|' + G.level + '|' + G.kills + '|' + (G.turbo > 0) + '|' + Math.round(G.xp / G.need * 100);
+        if (key === lastHud) return; lastHud = key;
+        $('hTime').textContent = fmtTime(G.t);
+        $('clock').classList.toggle('goal', G.t >= REWARD_TIME);
+        $('hLv').textContent = 'Nivå ' + G.level;
+        $('hKills').textContent = fmt(G.kills) + ' tatt';
+        $('hTurbo').hidden = !(G.turbo > 0);
+        $('trip').classList.toggle('on', !!(G.boss && !G.boss.dead));
+        $('xpFill').style.width = (G.xp / G.need * 100).toFixed(1) + '%';
+    }
+    function renderLoadout() {
+        const el = $('loadout');
+        const items = [];
+        for (const k in G.weapons) { const w = G.weapons[k]; items.push(`<div class="slot${w.lvl >= 5 ? ' mega' : ''}" title="${WEAPONS[k].navn} nivå ${w.lvl}">${WEAPONS[k].ikon}<span class="pips">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= w.lvl ? 'on' : ''}"></i>`).join('')}</span></div>`); }
+        for (const k in G.passives) { items.push(`<div class="slot" title="${PASSIVES[k].navn} nivå ${G.passives[k]}">${PASSIVES[k].ikon}<span class="pips">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= G.passives[k] ? 'on' : ''}"></i>`).join('')}</span></div>`); }
+        el.innerHTML = items.join('');
+    }
+
+    // =========================================================================
+    //  Nivå opp
+    // =========================================================================
+    let picks = [];
+    function options() {
+        const out = [];
+        const owned = Object.keys(G.weapons);
+        for (const k of owned) if (G.weapons[k].lvl < MAX_LVL) out.push({ kind: 'w', k, lvl: G.weapons[k].lvl + 1 });
+        if (owned.length < MAX_WEAPONS) for (const k in WEAPONS) if (!G.weapons[k]) out.push({ kind: 'w', k, lvl: 1 });
+        for (const k in PASSIVES) { const l = G.passives[k] || 0; if (l < MAX_LVL) out.push({ kind: 'p', k, lvl: l + 1 }); }
+        // Vekt: oppgraderinger av det du har, litt mer sannsynlig
+        const bag = [];
+        for (const o of out) { const w = o.kind === 'w' ? (o.lvl > 1 ? 3 : 2) + (o.lvl === 5 ? 1 : 0) : 1.4; bag.push([o, w]); }
+        const res = [];
+        while (res.length < 3 && bag.length) {
+            let sum = 0; for (const [, w] of bag) sum += w;
+            let r = R() * sum, idx = 0;
+            for (; idx < bag.length; idx++) { r -= bag[idx][1]; if (r <= 0) break; }
+            res.push(bag.splice(Math.min(idx, bag.length - 1), 1)[0][0]);
+        }
+        if (res.length < 3) res.push({ kind: 'heal' });
+        if (res.length < 3) res.push({ kind: 'cash' });
+        return res;
+    }
+    function openLevel() {
+        state = 'level';
+        pendingLevels--;
+        picks = options();
+        $('lvlEyebrow').textContent = 'Nivå ' + G.level + (pendingLevels > 0 ? ' · ' + pendingLevels + ' til' : '');
+        $('lvlTitle').textContent = 'Velg et verktøy';
+        $('picks').innerHTML = picks.map((o, i) => {
+            if (o.kind === 'heal') return `<button class="pick" data-i="${i}"><span class="pi">🥪</span><span><span class="pn">Matpakke<span class="kn">${i + 1}</span></span><span class="pd">Fyll opp 40 liv.</span></span></button>`;
+            if (o.kind === 'cash') return `<button class="pick" data-i="${i}"><span class="pi">💰</span><span><span class="pn">Akkordbonus<span class="kn">${i + 1}</span></span><span class="pd">+300 poeng.</span></span></button>`;
+            const W = o.kind === 'w' ? WEAPONS[o.k] : PASSIVES[o.k];
+            const mega = o.kind === 'w' && o.lvl === 5;
+            const tag = o.lvl === 1 ? '<span class="tag new">Ny</span>' : mega ? '<span class="tag mega">Mega</span>' : `<span class="tag">Nivå ${o.lvl}</span>`;
+            const navn = mega ? W.mega : W.navn;
+            const desc = o.kind === 'w' ? W.d[o.lvl - 1] : W.d;
+            return `<button class="pick${mega ? ' mega' : ''}" data-i="${i}"><span class="pi">${W.ikon}</span><span><span class="pn">${navn}${tag}<span class="kn">${i + 1}</span></span><span class="pd">${desc}</span></span></button>`;
+        }).join('');
+        show('lvlOv');
+        SFX.level();
+        setTimeout(() => { const b = document.querySelector('#picks .pick'); if (b && matchMedia('(hover: hover)').matches) b.focus({ preventScroll: true }); }, 60);
+    }
+    function choose(i) {
+        if (state !== 'level') return;
+        const o = picks[i]; if (!o) return;
+        if (o.kind === 'w') {
+            if (G.weapons[o.k]) G.weapons[o.k].lvl++; else G.weapons[o.k] = { lvl: 1, cd: 0.2 };
+            if (G.weapons[o.k].lvl === 5) toast(WEAPONS[o.k].mega + '!', 'Verktøyet er MEGA.');
+        } else if (o.kind === 'p') {
+            G.passives[o.k] = (G.passives[o.k] || 0) + 1;
+            if (o.k === 'hjelm') { G.p.max += 20; G.p.hp = Math.min(G.p.max, G.p.hp + 20); }
+        } else if (o.kind === 'heal') { G.p.hp = Math.min(G.p.max, G.p.hp + 40); }
+        else if (o.kind === 'cash') { G.score += 300; }
+        SFX.pick();
+        renderLoadout();
+        hide('lvlOv');
+        if (pendingLevels > 0) setTimeout(openLevel, 120); else { state = 'play'; last = performance.now(); }
+    }
+    $('picks').addEventListener('click', (ev) => { const b = ev.target.closest('.pick'); if (b) choose(+b.dataset.i); });
+
+    // =========================================================================
+    //  Flyt
+    // =========================================================================
+    function show(id) { $(id).classList.add('show'); }
+    function hide(id) { $(id).classList.remove('show'); }
+    function setPlayingUi(on) {
+        $('hud').classList.toggle('off', !on);
+        $('loadout').classList.toggle('off', !on);
+        $('pauseBtn').hidden = !on;
+        $('backLink').hidden = on;
+    }
+    function startGame() {
+        ac();
+        newGame();
+        stats.runs++; saveStats();
+        ['startOv', 'overOv', 'pauseOv', 'lvlOv'].forEach(hide);
+        state = 'play';
+        setPlayingUi(true);
+        renderLoadout(); lastHud = ''; renderHud();
+        toast('Skiftet starter', 'Hold ut til fyraften!');
+        last = performance.now();
+        try { if (typeof gtag === 'function') gtag('event', 'spill_start', { content_type: 'spill', item_id: 'sverm' }); } catch (e) { /* ignorer */ }
+    }
+    function pauseGame() {
+        if (state !== 'play') return;
+        state = 'pause'; show('pauseOv'); stick.on = false;
+    }
+    function resume() { if (state !== 'pause') return; hide('pauseOv'); state = 'play'; last = performance.now(); }
+    let lastSummary = null;
+    function endGame(won) {
+        state = 'over';
+        stick.on = false;
+        setPlayingUi(false);
+        const tSec = Math.min(ROUND_TIME, Math.floor(G.t));
+        const score = Math.round(G.score + tSec * 5 + G.level * 25 + (won ? 2500 : 0));
+        const newBest = score > stats.best;
+        if (newBest) stats.best = score;
+        stats.bestTime = Math.max(stats.bestTime, tSec);
+        const unlockedNow = tSec >= REWARD_TIME && !stats.unlocked;
+        if (tSec >= REWARD_TIME) stats.unlocked = true;
+        saveStats(); renderBest();
+        lastSummary = { score, tid: tSec, won, kills: G.kills, level: G.level };
+        $('overEyebrow').textContent = won ? 'Kl. 16.00 – fyraften' : 'Skiftet er over';
+        $('overTitle').textContent = won ? 'Fyraften! Terrassen står' : G.boss ? 'Tråkket ned av elgen' : 'Overkjørt av svermen';
+        $('finalScore').textContent = fmt(score);
+        $('newBest').classList.toggle('hidden-el', !newBest || stats.runs <= 1);
+        $('sTime').textContent = fmtTime(tSec);
+        $('sKills').textContent = fmt(G.kills);
+        $('sLevel').textContent = G.level;
+        $('sBoss').textContent = G.bossDead ? 'Felt' : tSec >= BOSS_TIME ? 'Overlevd' : '–';
+        $('progVal').textContent = fmtTime(Math.min(tSec, REWARD_TIME));
+        $('progFill').style.width = '0%';
+        setTimeout(() => { $('progFill').style.width = Math.min(100, tSec / REWARD_TIME * 100) + '%'; }, 120);
+        $('progBox').classList.toggle('hidden-el', tSec >= REWARD_TIME);
+        $('codeBox').classList.toggle('hidden-el', !stats.unlocked);
+        show('overOv');
+        if (won) SFX.win();
+        $('toast').classList.remove('show');
+        $('codeBox').querySelector('.cl').textContent = unlockedNow || tSec >= REWARD_TIME ? 'Du holdt ut! Rabattkoden er din' : 'Rabattkoden din';
+        loadOverLb();
+        try { if (typeof gtag === 'function') gtag('event', 'spill_slutt', { content_type: 'spill', item_id: 'sverm', value: score, tid: tSec, vant: won ? 1 : 0 }); } catch (e) { /* ignorer */ }
+    }
+    function toMenu() {
+        ['overOv', 'pauseOv', 'lvlOv'].forEach(hide);
+        state = 'start'; setPlayingUi(false); show('startOv'); loadStartLb();
+        if (!G) return;
+    }
+
+    $('startBtn').addEventListener('click', startGame);
+    $('againBtn').addEventListener('click', startGame);
+    $('menuBtn').addEventListener('click', toMenu);
+    $('pauseBtn').addEventListener('click', pauseGame);
+    $('resumeBtn').addEventListener('click', resume);
+    $('restartBtn').addEventListener('click', startGame);
+    $('quitBtn').addEventListener('click', () => { if (G) endGame(false); });
+    function copyCode() {
+        const done = () => { $('codeHint').textContent = 'Kopiert! Lim inn koden i kassen.'; SFX.click(); };
+        try { navigator.clipboard.writeText('VPH10').then(done, () => { $('codeHint').textContent = 'Koden er VPH10'; }); } catch (e) { $('codeHint').textContent = 'Koden er VPH10'; }
+    }
+    $('codeBox').addEventListener('click', copyCode);
+    $('codeBox').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); copyCode(); } });
+    $('shareBtn').addEventListener('click', async () => {
+        const s = lastSummary; if (!s) return;
+        const text = s.won
+            ? `Jeg holdt ut til fyraften i Snekker mot svermen – ${fmt(s.score)} poeng og ${fmt(s.kills)} skadedyr! 🔨🦌 Slår du meg?`
+            : `${fmt(s.score)} poeng og ${fmtTime(s.tid)} i Snekker mot svermen 🔨 Holder du ut lenger?`;
+        const url = 'https://minio.no/underholdning/tool-sverm.html?utm_source=deling&utm_medium=spill&utm_campaign=sverm';
+        try {
+            if (navigator.share) { await navigator.share({ title: 'Snekker mot svermen', text, url }); }
+            else { await navigator.clipboard.writeText(text + '\n' + url); $('shareBtn').textContent = 'Kopiert!'; setTimeout(() => { $('shareBtn').textContent = 'Del resultatet'; }, 1800); }
+            try { if (typeof gtag === 'function') gtag('event', 'share', { content_type: 'spill', item_id: 'sverm' }); } catch (e) { /* ignorer */ }
+        } catch (e) { /* avbrutt */ }
+    });
+
+    // =========================================================================
+    //  Input
+    // =========================================================================
+    window.addEventListener('keydown', (e) => {
+        if (e.target && e.target.tagName === 'INPUT') return;
+        keys[e.code] = true;
+        if (e.code === 'KeyP' || e.code === 'Escape') { if (state === 'play') pauseGame(); else if (state === 'pause') resume(); }
+        if (e.code === 'KeyM') toggleMute();
+        if (state === 'level' && ['Digit1', 'Digit2', 'Digit3'].includes(e.code)) choose(+e.code.slice(-1) - 1);
+        if ((e.code === 'Enter' || e.code === 'Space') && state === 'start' && document.activeElement === document.body) { e.preventDefault(); startGame(); }
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) && state === 'play') e.preventDefault();
+    });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+    window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; pauseGame(); });
+    cv.addEventListener('pointerdown', (e) => {
+        if (state !== 'play') return;
+        stick.on = true; stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; stick.dx = 0; stick.dy = 0;
+        try { cv.setPointerCapture(e.pointerId); } catch (er) { /* ignorer */ }
+    });
+    cv.addEventListener('pointermove', (e) => {
+        if (!stick.on || e.pointerId !== stick.id) return;
+        let dx = e.clientX - stick.ox, dy = e.clientY - stick.oy;
+        const d = Math.hypot(dx, dy), max = 52;
+        // Følg fingeren hvis den drar langt ut, så man aldri «mister» spaken
+        if (d > max * 1.6) { stick.ox += dx / d * (d - max * 1.6); stick.oy += dy / d * (d - max * 1.6); dx = e.clientX - stick.ox; dy = e.clientY - stick.oy; }
+        const dd = Math.hypot(dx, dy);
+        const k = dd < 6 ? 0 : Math.min(1, dd / max);
+        stick.dx = dd ? dx / dd * k : 0; stick.dy = dd ? dy / dd * k : 0;
+    });
+    const endStick = (e) => { if (e.pointerId === stick.id) { stick.on = false; stick.dx = 0; stick.dy = 0; } };
+    cv.addEventListener('pointerup', endStick);
+    cv.addEventListener('pointercancel', endStick);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
+    if (window.SpillMeny) window.SpillMeny.register({ busy: () => state === 'play' || state === 'level' || state === 'pause', pause: () => pauseGame() });
+
+    // =========================================================================
+    //  Løkke
+    // =========================================================================
+    let last = performance.now();
+    function frame(now) {
+        requestAnimationFrame(frame);
+        let dt = (now - last) / 1000; last = now;
+        if (dt > 0.05) dt = 0.05;
+        if (state === 'play') { update(dt); }
+        if (G) { render(); if (state === 'play' || state === 'level') renderHud(); }
+        else renderIdle(now / 1000);
+    }
+    // Bakgrunn på startskjermen: terrassen med noen snegler som krabber forbi
+    const idle = Array.from({ length: 14 }, () => ({ x: R() * 1600 - 800, y: R() * 1200 - 600, t: ['snegle', 'maur', 'maar', 'maake'][(R() * 4) | 0], a: R() * TAU, s: 20 + R() * 40 }));
+    function renderIdle(t) {
+        const cx = t * 12 - VW / 2 / ZOOM, cy = t * 5 - VH / 2 / ZOOM;
+        ctx.setTransform(ZOOM * DPR, 0, 0, ZOOM * DPR, -cx * ZOOM * DPR, -cy * ZOOM * DPR);
+        ctx.fillStyle = groundPattern; ctx.fillRect(cx, cy, VW / ZOOM + 2, VH / ZOOM + 2);
+        for (const m of idle) {
+            m.x += Math.cos(m.a) * m.s / 60; m.y += Math.sin(m.a) * m.s / 60;
+            const x = ((m.x - cx) % (VW / ZOOM + 200) + (VW / ZOOM + 200)) % (VW / ZOOM + 200) - 100;
+            const y = ((m.y - cy) % (VH / ZOOM + 200) + (VH / ZOOM + 200)) % (VH / ZOOM + 200) - 100;
+            const s = SPR[m.t];
+            const flap = m.t === 'maake' ? 0.55 + Math.abs(Math.sin(t * 12 + m.a)) * 0.5 : 1;
+            drawSprite(s, x * ZOOM * DPR, y * ZOOM * DPR, m.a, 1, false, flap);
+        }
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
+    requestAnimationFrame(frame);
+
+    // =========================================================================
+    //  Toppliste (Firestore REST – feiler stille)
+    // =========================================================================
+    const FS_BASE = `https://firestore.googleapis.com/v1/projects/${FS_PROJECT}/databases/(default)/documents`;
+    const FS_COLL = 'svermScores';
+    const MODE = 'skift';
+    const TODAY = (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
+    function weekDates(day) {
+        const [y, m, d] = day.split('-').map(Number); const base = new Date(y, m - 1, d); const out = [];
+        for (let i = 0; i < 7; i++) { const x = new Date(base); x.setDate(base.getDate() - i); out.push(x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0')); }
+        return out;
+    }
+    let lbDisabled = false, noIndex = false;
+    const lbCache = {};
+    async function fsFetch(url, body) {
+        const ctl = window.AbortController ? new AbortController() : null;
+        const to = setTimeout(() => ctl && ctl.abort(), 7000);
+        try { return await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined }); }
+        finally { clearTimeout(to); }
+    }
+    const eq = (f, v) => ({ fieldFilter: { field: { fieldPath: f }, op: 'EQUAL', value: { stringValue: v } } });
+    function parseDocs(arr) {
+        const out = [];
+        (arr || []).forEach((r) => { const f = r.document && r.document.fields; if (!f) return; out.push({ navn: (f.navn && f.navn.stringValue) || '?', poeng: +((f.poeng && f.poeng.integerValue) || 0), tid: +((f.tid && f.tid.integerValue) || 0) }); });
+        return out;
+    }
+    async function fsTop(range) {
+        const c = lbCache[range];
+        if (c && Date.now() - c.t < 45000) return c.rows;
+        if (lbDisabled) throw new Error('av');
+        const dayF = range === 'dag' ? eq('dag', TODAY) : { fieldFilter: { field: { fieldPath: 'dag' }, op: 'IN', value: { arrayValue: { values: weekDates(TODAY).map((d) => ({ stringValue: d })) } } } };
+        const where = { compositeFilter: { op: 'AND', filters: [eq('modus', MODE), dayF] } };
+        const from = [{ collectionId: FS_COLL }];
+        let res = noIndex ? null : await fsFetch(FS_BASE + ':runQuery', { structuredQuery: { from, where, orderBy: [{ field: { fieldPath: 'poeng' }, direction: 'DESCENDING' }], limit: 10 } });
+        let rows;
+        if (res && res.ok) rows = parseDocs(await res.json());
+        else if (!res || res.status === 400) {
+            noIndex = true;
+            res = await fsFetch(FS_BASE + ':runQuery', { structuredQuery: { from, where, limit: 400 } });
+            if (!res.ok) throw new Error('lb ' + res.status);
+            rows = parseDocs(await res.json());
+        } else throw new Error('lb ' + res.status);
+        rows.sort((a, b) => b.poeng - a.poeng); rows = rows.slice(0, 10);
+        lbCache[range] = { t: Date.now(), rows };
+        return rows;
+    }
+    function randomId() {
+        const a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'; let s = '';
+        const buf = new Uint8Array(20); try { crypto.getRandomValues(buf); } catch (e) { for (let i = 0; i < 20; i++) buf[i] = Math.floor(R() * 256); }
+        for (let i = 0; i < 20; i++) s += a[buf[i] % a.length];
+        return s;
+    }
+    async function fsSubmit(entry) {
+        const name = `projects/${FS_PROJECT}/databases/(default)/documents/${FS_COLL}/${randomId()}`;
+        const body = { writes: [{ update: { name, fields: { navn: { stringValue: entry.navn }, poeng: { integerValue: String(entry.poeng) }, modus: { stringValue: MODE }, dag: { stringValue: TODAY }, tid: { integerValue: String(entry.tid) } } }, currentDocument: { exists: false }, updateTransforms: [{ fieldPath: 'opprettet', setToServerValue: 'REQUEST_TIME' }] }] };
+        const res = await fsFetch(FS_BASE + ':commit', body);
+        if (!res.ok) throw new Error('submit ' + res.status);
+        Object.keys(lbCache).forEach((k) => delete lbCache[k]);
+    }
+    const BAD = ['fitte', 'kuk', 'pikk', 'hore', 'neger', 'nigg', 'fuck', 'cunt', 'fagg', 'rasshøl', 'jævl', 'helvet', 'nazi', 'hitler', 'porn', 'penis', 'dick', 'pussy', 'whore', 'bitch', 'slut', 'shit', 'satan', 'sex'];
+    function cleanName(raw) {
+        const s = String(raw || '').replace(/\s+/g, ' ').trim();
+        if (s.length < 2 || s.length > 16) return { err: 'Navnet må være 2–16 tegn.' };
+        const low = s.toLowerCase();
+        if (/https?|www|\.(no|com|net|org|io|ly|me)\b|[<>@/\\:]/.test(low)) return { err: 'Ingen lenker, takk.' };
+        if (BAD.some((w) => low.replace(/[^a-zæøå]/g, '').includes(w))) return { err: 'Hold det rent på byggeplassen 😉' };
+        try { if (!/^[\p{L}\p{N} _.'\-]+$/u.test(s)) return { err: 'Bruk bokstaver og tall.' }; } catch (e) { /* gamle nettlesere */ }
+        return { name: s };
+    }
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    function renderList(el, rows, me, limit) {
+        if (!rows.length) { el.innerHTML = '<li class="lbl-empty">Ingen på lista ennå – bli den første!</li>'; return; }
+        el.innerHTML = rows.slice(0, limit).map((r, i) => `<li class="${me && r.navn === me.navn && r.poeng === me.poeng ? 'me' : ''}"><span class="n">${i + 1}</span><span>${esc(r.navn)} <span style="color:var(--faint);font-size:12px">${fmtTime(r.tid)}</span></span><span class="p">${fmt(r.poeng)}</span></li>`).join('');
+    }
+    let startRange = 'dag', overRange = 'dag', myEntry = null, sent = false;
+    async function loadStartLb() {
+        const el = $('startLbList');
+        try { renderList(el, await fsTop(startRange), null, 5); }
+        catch (e) { lbDisabled = true; $('startLb').classList.add('hidden-el'); }
+    }
+    async function loadOverLb() {
+        const el = $('overLbList');
+        $('nameErr').textContent = '';
+        $('sentNote').classList.add('hidden-el');
+        sent = false; myEntry = null;
+        if (lbDisabled) { $('overLb').classList.add('hidden-el'); return; }
+        el.innerHTML = '<li class="lbl-empty">Henter topplista …</li>';
+        $('overLbTitle').textContent = overRange === 'dag' ? 'Dagens topp' : 'Ukens topp';
+        try {
+            const rows = await fsTop(overRange);
+            renderList(el, rows, myEntry, 5);
+            const s = lastSummary;
+            const qualifies = s && s.score > 0 && (rows.length < 10 || s.score > rows[rows.length - 1].poeng);
+            $('nameBox').classList.toggle('hidden-el', !qualifies);
+            if (qualifies) { try { $('nameIn').value = localStorage.getItem(NAME_KEY) || ''; } catch (e) { /* ignorer */ } }
+        } catch (e) { $('overLb').classList.add('hidden-el'); }
+    }
+    $('nameBox').addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        if (sent || !lastSummary) return;
+        const c = cleanName($('nameIn').value);
+        if (c.err) { $('nameErr').textContent = c.err; return; }
+        $('nameErr').textContent = ''; $('nameBtn').disabled = true;
+        try {
+            await fsSubmit({ navn: c.name, poeng: lastSummary.score, tid: lastSummary.tid });
+            sent = true;
+            try { localStorage.setItem(NAME_KEY, c.name); } catch (e) { /* ignorer */ }
+            myEntry = { navn: c.name, poeng: lastSummary.score };
+            $('nameBox').classList.add('hidden-el'); $('sentNote').classList.remove('hidden-el');
+            renderList($('overLbList'), await fsTop(overRange), myEntry, 5);
+        } catch (e) { $('nameErr').textContent = 'Fikk ikke lagret – prøv igjen om litt.'; }
+        finally { $('nameBtn').disabled = false; }
+    });
+    const tabs = (id, set, load) => $(id).addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        $(id).querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+        set(b.dataset.r); load();
+    });
+    tabs('startTabs', (r) => { startRange = r; }, loadStartLb);
+    tabs('overTabs', (r) => { overRange = r; }, async () => { const el = $('overLbList'); try { $('overLbTitle').textContent = overRange === 'dag' ? 'Dagens topp' : 'Ukens topp'; renderList(el, await fsTop(overRange), myEntry, 5); } catch (e) { /* ignorer */ } });
+    loadStartLb();
+
+    // For testing i nettleser-konsollen
+    window.__sverm = { SPR, get G() { return G; }, get state() { return state; }, start: startGame, choose, renderLoadout: () => renderLoadout() };
+})();
+</script>
+</body>
+</html>

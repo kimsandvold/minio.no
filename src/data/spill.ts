@@ -26,6 +26,18 @@ export interface Spill {
 
 export const SPILL: Spill[] = [
   {
+    href: '/underholdning/tool-sverm.html',
+    tittel: 'Snekker mot svermen',
+    beskrivelse:
+      'Snegler, maur, mår, måker og bever velter inn over terrassen – og elgen har spist fluesopp. Velg verktøy for hvert nivå, gjør dem MEGA og hold ut til fyraften.',
+    ferdighet: 'Action',
+    tid: '5 min',
+    maal: 'Hold ut i 3 min',
+    bilde: '/images/underholdning/sverm.webp',
+    nytt: true,
+    utvalgt: true,
+  },
+  {
     href: '/underholdning/tool-ved.html',
     tittel: 'Vedhoggeren',
     beskrivelse:
@@ -34,7 +46,6 @@ export const SPILL: Spill[] = [
     tid: '75 sek / dagens',
     maal: '3 200 poeng',
     bilde: '/images/underholdning/ved.webp',
-    nytt: true,
   },
   {
     href: '/underholdning/tool-dreiemester.html',
@@ -55,7 +66,6 @@ export const SPILL: Spill[] = [
     tid: '3 min / uendelig',
     maal: '3 000 poeng',
     bilde: '/images/underholdning/terrasse.webp',
-    utvalgt: true,
   },
   {
     href: '/underholdning/tool-stack.html',

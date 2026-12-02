@@ -309,6 +309,34 @@ service cloud.firestore {
     }
 
     /**
+     * Snekker mot svermen – toppliste. Samme modell som de andre spillene:
+     * alle kan lese, alle kan legge til én rad med fast form, ingen kan endre.
+     * `tid` er sekunder overlevd (maks 5 min = 300).
+     */
+    match /svermScores/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(
+                         ['navn', 'poeng', 'modus', 'dag', 'tid', 'opprettet'])
+                    && request.resource.data.keys().hasAll(
+                         ['navn', 'poeng', 'modus', 'dag', 'tid', 'opprettet'])
+                    && request.resource.data.navn is string
+                    && request.resource.data.navn.size() >= 2
+                    && request.resource.data.navn.size() <= 16
+                    && !request.resource.data.navn.matches('.*[<>/\\\\@:].*')
+                    && request.resource.data.poeng is int
+                    && request.resource.data.poeng >= 0
+                    && request.resource.data.poeng <= 1000000
+                    && request.resource.data.modus in ['skift']
+                    && request.resource.data.dag is string
+                    && request.resource.data.dag.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+                    && request.resource.data.tid is int
+                    && request.resource.data.tid >= 0
+                    && request.resource.data.tid <= 300
+                    && request.resource.data.opprettet == request.time;
+      allow update, delete: if false;
+    }
+
+    /**
      * Kontaktlista – Minios egen e-postliste.
      *
      * Adressene ble tidligere samlet inne i Brevo, via et skjema i en iframe.

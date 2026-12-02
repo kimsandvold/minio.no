@@ -16,6 +16,7 @@
     if (window.SpillMeny) return;
 
     const SPILL = [
+        { href: '/underholdning/tool-sverm.html', tittel: 'Snekker mot svermen', meta: 'Action · 5 min', bilde: '/images/underholdning/sverm.webp' },
         { href: '/underholdning/tool-ved.html', tittel: 'Vedhoggeren', meta: 'Treffsikkerhet · 75 sek', bilde: '/images/underholdning/ved.webp' },
         { href: '/underholdning/tool-dreiemester.html', tittel: 'Dreiemester', meta: 'Presisjon · 2 min', bilde: '/images/underholdning/dreiemester.webp' },
         { href: '/underholdning/tool-terrasse.html', tittel: 'Terrassemester', meta: 'Logikk · 3 min', bilde: '/images/underholdning/terrasse.webp' },
