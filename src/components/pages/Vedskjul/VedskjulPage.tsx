@@ -246,82 +246,14 @@ const AdvancedCta = styled(Link)`
   > svg:last-child { color: #8b877e; font-size: 0.85rem; flex-shrink: 0; }
 `
 
-const ReviewsSection = styled.section`
-  max-width: 1200px;
-  margin: 4rem auto 0;
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
-    margin-top: 2.5rem;
-  }
-`
 
-const ReviewsHeader = styled.div`
-  margin-bottom: 2rem;
 
-  h2 {
-    font-size: 1.8rem;
-    font-weight: 700;
-    color: ${({ theme }) => theme.colors.textDark};
-    margin: 0 0 0.5rem;
-  }
 
-  p {
-    font-size: 0.95rem;
-    color: #7a6f61;
-    margin: 0;
-  }
-`
 
-const ReviewsGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1.5rem;
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
-    grid-template-columns: 1fr;
-    gap: 1rem;
-  }
-`
 
-const ReviewCard = styled.div`
-  background: #fff;
-  border-radius: 12px;
-  padding: 2rem;
-  box-shadow: 0 2px 12px rgba(60, 42, 28, 0.05);
-`
 
-const ReviewStars = styled.div`
-  color: #f5a623;
-  font-size: 1rem;
-  margin-bottom: 0.75rem;
-  letter-spacing: 2px;
-`
-
-const ReviewText = styled.p`
-  font-size: 0.95rem;
-  line-height: 1.7;
-  color: #4a433c;
-  margin: 0 0 1rem;
-  font-style: italic;
-`
-
-const ReviewAuthor = styled.div`
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: ${({ theme }) => theme.colors.textDark};
-`
-
-const ReviewLocation = styled.span`
-  font-weight: 400;
-  color: #7a6f61;
-`
-
-const ReviewNote = styled.p`
-  text-align: center;
-  font-size: 0.85rem;
-  color: #7a6f61;
-  margin-top: 1.5rem;
-`
 
 const REVIEWS = [
   {
@@ -477,28 +409,10 @@ export default function VedskjulPage() {
             </Sidebar>
           </Container>
 
-          <KundeOmtaler kategori="vedskjul" produktId="https://minio.no/produkter/vedskjul#produkt" produktNavn={product?.title} />
+          <KundeOmtaler kategori="vedskjul" produktId="https://minio.no/produkter/vedskjul#produkt" produktNavn={product?.title} faste={REVIEWS} />
 
           <RelatedProducts currentSlug="vedskjul" />
 
-          <ReviewsSection>
-            <ReviewsHeader>
-              <h2>Hva kundene sier</h2>
-              <p>Tilbakemeldinger fra fornøyde kunder</p>
-            </ReviewsHeader>
-            <ReviewsGrid>
-              {REVIEWS.map((review) => (
-                <ReviewCard key={review.author}>
-                  <ReviewStars>{'★'.repeat(review.stars)}{'☆'.repeat(5 - review.stars)}</ReviewStars>
-                  <ReviewText>«{review.text}»</ReviewText>
-                  <ReviewAuthor>
-                    {review.author} <ReviewLocation>– {review.location}</ReviewLocation>
-                  </ReviewAuthor>
-                </ReviewCard>
-              ))}
-            </ReviewsGrid>
-            <ReviewNote>Din tilbakemelding legges ut etter avtale per e-post i etterkant av installasjon.</ReviewNote>
-          </ReviewsSection>
         </Content>
       </main>
       </PageTransition>

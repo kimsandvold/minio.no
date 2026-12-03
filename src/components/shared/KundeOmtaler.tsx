@@ -23,6 +23,12 @@ interface Props {
   produktId?: string
   produktNavn?: string
   tittel?: string
+  /**
+   * Tilbakemeldinger samlet inn før vurderingsflyten fantes (per e-post).
+   * Vises sammen med de nye, men tas ikke med i strukturdataene – de kan ikke
+   * knyttes til en bestilling.
+   */
+  faste?: Array<{ stars: number; text: string; author: string; location?: string }>
 }
 
 const VIS_FORST = 6
@@ -32,7 +38,7 @@ function dato(iso: string): string {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('nb-NO', { month: 'long', year: 'numeric' })
 }
 
-export default function KundeOmtaler({ kategori, produktId, produktNavn, tittel = 'Hva kundene sier' }: Props) {
+export default function KundeOmtaler({ kategori, produktId, produktNavn, tittel = 'Hva kundene sier', faste = [] }: Props) {
   const [omtaler, setOmtaler] = useState<Omtale[]>([])
   const [alle, setAlle] = useState(false)
 
@@ -77,8 +83,13 @@ export default function KundeOmtaler({ kategori, produktId, produktNavn, tittel 
     return () => { el.remove() }
   }, [produktId, produktNavn, kategori, omtaler, snitt])
 
-  if (omtaler.length === 0) return null
-  const synlige = alle ? omtaler : omtaler.slice(0, VIS_FORST)
+  const kort = [
+    ...omtaler.map((o) => ({ id: o.id, stjerner: o.produktScore, tekst: o.tekst, navn: o.navn, under: [o.produkt, dato(o.dato)].filter(Boolean).join(' · ') })),
+    ...faste.map((f, i) => ({ id: `fast-${i}`, stjerner: f.stars, tekst: f.text, navn: f.author, under: f.location ?? '' })),
+  ]
+  if (kort.length === 0) return null
+  const visSnitt = kort.reduce((s, k) => s + k.stjerner, 0) / kort.length
+  const synlige = alle ? kort : kort.slice(0, VIS_FORST)
 
   return (
     <Seksjon aria-labelledby={`omtaler-${kategori}`}>
@@ -87,31 +98,31 @@ export default function KundeOmtaler({ kategori, produktId, produktNavn, tittel 
           <h2 id={`omtaler-${kategori}`}>{tittel}</h2>
           <p>Vurderinger fra kunder som har kjøpt og fått levert.</p>
         </div>
-        <Snitt aria-label={`Snitt ${snitt.toLocaleString('nb-NO', { maximumFractionDigits: 1 })} av 5 fra ${omtaler.length} vurderinger`}>
-          <b>{snitt.toLocaleString('nb-NO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</b>
+        <Snitt aria-label={`Snitt ${visSnitt.toLocaleString('nb-NO', { maximumFractionDigits: 1 })} av 5 fra ${kort.length} vurderinger`}>
+          <b>{visSnitt.toLocaleString('nb-NO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</b>
           <span>
-            <Stjerner n={Math.round(snitt)} />
-            <small>{omtaler.length} {omtaler.length === 1 ? 'vurdering' : 'vurderinger'}</small>
+            <Stjerner n={Math.round(visSnitt)} />
+            <small>{kort.length} {kort.length === 1 ? 'vurdering' : 'vurderinger'}</small>
           </span>
         </Snitt>
       </Hode>
 
       <Rutenett>
-        {synlige.map((o) => (
-          <Kort key={o.id}>
-            <Stjerner n={o.produktScore} />
-            {o.tekst && <blockquote>{o.tekst}</blockquote>}
+        {synlige.map((k) => (
+          <Kort key={k.id}>
+            <Stjerner n={k.stjerner} />
+            {k.tekst && <blockquote>{k.tekst}</blockquote>}
             <figcaption>
-              <b>{o.navn}</b>
-              <span>{[o.produkt, dato(o.dato)].filter(Boolean).join(' · ')}</span>
+              <b>{k.navn}</b>
+              {k.under && <span>{k.under}</span>}
             </figcaption>
           </Kort>
         ))}
       </Rutenett>
 
-      {omtaler.length > VIS_FORST && !alle && (
+      {kort.length > VIS_FORST && !alle && (
         <Flere type="button" onClick={() => setAlle(true)}>
-          Vis alle {omtaler.length} vurderinger <Icon name="faChevronDown" />
+          Vis alle {kort.length} vurderinger <Icon name="faChevronDown" />
         </Flere>
       )}
     </Seksjon>
@@ -164,7 +175,7 @@ const Snitt = styled.div`
   border: 1px solid ${({ theme }) => theme.colors.border};
 
   b { font-size: 2rem; line-height: 1; font-weight: 800; color: ${({ theme }) => theme.colors.ink}; font-variant-numeric: tabular-nums; }
-  span { display: grid; gap: 0.15rem; }
+  > span { display: grid; gap: 0.15rem; }
   small { font-size: 0.8rem; color: ${({ theme }) => theme.colors.inkMuted}; }
 `
 

@@ -246,38 +246,8 @@ const AdvancedCta = styled(Link)`
   > svg:last-child { color: #8b877e; font-size: 0.85rem; flex-shrink: 0; }
 `
 
-const ReviewsSection = styled.section`
-  max-width: 1200px;
-  margin: 4rem auto 0;
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
-    margin-top: 2.5rem;
-  }
-`
 
-const ReviewsHeader = styled.div`
-  margin-bottom: 2rem;
-
-  h2 {
-    font-size: 1.8rem;
-    font-weight: 700;
-    color: ${({ theme }) => theme.colors.textDark};
-    margin: 0 0 0.5rem;
-  }
-
-  p {
-    font-size: 0.95rem;
-    color: #7a6f61;
-    margin: 0;
-  }
-`
-
-const ReviewNote = styled.p`
-  text-align: center;
-  font-size: 0.85rem;
-  color: #7a6f61;
-  margin-top: 1rem;
-`
 
 interface VisualizerConfig {
   width: number
@@ -430,13 +400,6 @@ export default function PostkasseStativPage() {
 
           <RelatedProducts currentSlug="postkassestativer" />
 
-          <ReviewsSection>
-            <ReviewsHeader>
-              <h2>Hva kundene sier</h2>
-              <p>Ingen tilbakemeldinger ennå</p>
-            </ReviewsHeader>
-            <ReviewNote>Din tilbakemelding legges ut etter avtale per e-post i etterkant av installasjon.</ReviewNote>
-          </ReviewsSection>
         </Content>
       </main>
       </PageTransition>
