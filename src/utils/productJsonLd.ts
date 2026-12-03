@@ -37,6 +37,8 @@ export function productJsonLd(product: Product, path: string, ekstra: ProduktEks
   const productSchema: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'Product',
+    // Samme @id brukes av KundeOmtaler, så omtalene slås sammen med dette produktet.
+    '@id': `${url}#produkt`,
     name: product.title,
     description,
     image: images,

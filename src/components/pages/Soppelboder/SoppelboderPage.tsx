@@ -13,6 +13,7 @@ import { useSEO } from '../../../hooks/useSEO'
 import { useProductBySlug } from '../../../hooks/useProducts'
 import { productJsonLd } from '../../../utils/productJsonLd'
 import RelatedProducts from '../../shared/RelatedProducts'
+import KundeOmtaler from '../../shared/KundeOmtaler'
 
 const Hero = styled.section`
   min-height: 50vh;
@@ -473,6 +474,8 @@ export default function SoppelboderPage() {
               </AdvancedCta>
             </Sidebar>
           </Container>
+
+          <KundeOmtaler kategori="soppelboder" produktId="https://minio.no/produkter/soppelboder#produkt" produktNavn={product?.title} />
 
           <RelatedProducts currentSlug="soppelboder" />
 

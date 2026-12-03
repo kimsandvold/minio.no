@@ -314,3 +314,129 @@ export async function varsleAdmin(opts: {
     return false
   }
 }
+
+/**
+ * Be kunden om en vurdering etter levering.
+ *
+ * Skrevet som en personlig e-post fra Kim, ikke som et nyhetsbrev: nøkternt
+ * emne uten utropstegn og emoji, vanlig norsk, ingen bilder, én tydelig knapp
+ * og en bunntekst som sier hvorfor mottakeren får den. Det gjør den både
+ * hyggeligere å få og mindre sannsynlig å havne i søppelpost. Stjernene er
+ * vanlige tekstlenker som åpner skjemaet med karakteren valgt.
+ */
+export async function sendVurderingsforesporsel(opts: {
+  til: string
+  navn: string
+  produkt: string
+  url: string
+  paaminnelse?: boolean
+}): Promise<boolean> {
+  const fornavn = opts.navn.trim().split(/\s+/)[0] || ''
+  const hei = fornavn ? `Hei ${fornavn},` : 'Hei,'
+  const produkt = naturligProdukt(opts.produkt)
+  const emne = opts.paaminnelse ? 'Hvordan gikk det med bestillingen din?' : 'Et kort spørsmål om bestillingen din'
+  const innledning = opts.paaminnelse
+    ? `For en stund siden ba jeg om en kort vurdering av bestillingen din (${produkt}). Jeg tar sjansen på å spørre én gang til – for en liten bedrift som Minio betyr hvert svar mye.`
+    : `Takk for at du bestilte ${produkt} hos Minio. Nå som bestillingen er levert, er jeg spent på hva du synes.`
+  const bunn = `Du får denne e-posten fordi du har bestilt ${produkt} hos Minio. Vil du ikke ha flere slike henvendelser, holder det å svare på denne e-posten.`
+
+  const tekst = [
+    hei,
+    ``,
+    innledning,
+    ``,
+    `Har du ett minutt til å gi en kort vurdering av produktet og av hvordan vi fulgte deg opp? Det hjelper meg å bli bedre, og det hjelper andre som vurderer å handle hos oss.`,
+    ``,
+    `Gi vurdering: ${opts.url}`,
+    ``,
+    `Svaret ditt vises bare på minio.no hvis du selv krysser av for det.`,
+    ``,
+    `Vennlig hilsen`,
+    `Kim Sandvold`,
+    `Minio – minio.no`,
+    ``,
+    `--`,
+    bunn,
+    `Minio · org.nr. 937 227 493`,
+  ].join('\n')
+
+  const stjerner = [1, 2, 3, 4, 5]
+    .map((n) => `<a href="${esc(`${opts.url}?p=${n}`)}" title="${n} av 5" style="text-decoration:none;color:#e0952b;font-size:28px;line-height:1;padding:0 2px">&#9733;</a>`)
+    .join('')
+
+  const html = `<!doctype html>
+<html lang="nb">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(emne)}</title></head>
+<body style="margin:0;padding:0;background:#ffffff">
+  <div style="display:none;max-height:0;overflow:hidden">Ett minutt – hvordan ble bestillingen din fra Minio?</div>
+  <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:540px;margin:0 auto;padding:24px 20px;color:#1c1917;font-size:16px;line-height:1.6">
+    <p style="margin:0 0 16px">${esc(hei)}</p>
+    <p style="margin:0 0 16px">${esc(innledning)}</p>
+    <p style="margin:0 0 20px">Har du ett minutt til å gi en kort vurdering av produktet og av hvordan vi fulgte deg opp? Det hjelper meg å bli bedre, og det hjelper andre som vurderer å handle hos oss.</p>
+    <p style="margin:0 0 6px;font-size:14px;color:#57534e">Hvor fornøyd er du med produktet?</p>
+    <p style="margin:0 0 20px">${stjerner}</p>
+    <p style="margin:0 0 24px">
+      <a href="${esc(opts.url)}" style="display:inline-block;background:#a8512c;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:10px">Gi vurdering</a>
+    </p>
+    <p style="margin:0 0 24px;font-size:14px;color:#57534e">Svaret ditt vises bare på minio.no hvis du selv krysser av for det.</p>
+    <p style="margin:0">Vennlig hilsen<br>Kim Sandvold<br><a href="https://minio.no" style="color:#a8512c">Minio</a></p>
+    <hr style="border:0;border-top:1px solid #e7e5e4;margin:28px 0 14px">
+    <p style="margin:0;font-size:12px;line-height:1.5;color:#a8a29e">${esc(bunn)}<br>Minio · org.nr. 937 227 493</p>
+  </div>
+</body>
+</html>`
+
+  return sendEpost({ til: opts.til, emne, html, tekst, svarTil: process.env.ADMIN_EPOST || undefined })
+}
+
+/**
+ * Produktnavn midt i en setning: «Hundehus, Plantekasse» → «hundehus,
+ * plantekasse». Ord som er skrevet med store bokstaver (forkortelser) og
+ * egennavn med stor bokstav inni ordet står urørt.
+ */
+function naturligProdukt(navn: string): string {
+  return navn
+    .split(', ')
+    .map((d) => (/^[A-ZÆØÅ][a-zæøå]/.test(d) ? d[0].toLowerCase() + d.slice(1) : d))
+    .join(', ')
+}
+
+/** Varsel til admin når en kunde har svart. */
+export async function varsleOmVurdering(opts: {
+  navn: string
+  epost: string
+  produkt: string
+  produktScore: number
+  kommunikasjonScore: number
+  tekst: string
+  samtykke: boolean
+  adminUrl: string
+}): Promise<boolean> {
+  const s = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n)
+  const emne = `Ny vurdering: ${s(opts.produktScore)} – ${opts.produkt}`
+  const tekst = [
+    `${opts.navn} (${opts.epost}) har vurdert ${opts.produkt}.`,
+    ``,
+    `Produktet: ${s(opts.produktScore)} (${opts.produktScore}/5)`,
+    `Kommunikasjonen: ${s(opts.kommunikasjonScore)} (${opts.kommunikasjonScore}/5)`,
+    ``,
+    opts.tekst ? `«${opts.tekst}»` : '(ingen kommentar)',
+    ``,
+    opts.samtykke ? 'Kunden har sagt ja til publisering.' : 'Kunden har IKKE sagt ja til publisering.',
+    ``,
+    `Publiser eller se alle: ${opts.adminUrl}`,
+  ].join('\n')
+  const html = `
+    <div style="font-family:system-ui,-apple-system,sans-serif;max-width:520px;color:#1c1917">
+      <h2 style="margin:0 0 6px">Ny vurdering</h2>
+      <p style="margin:0 0 16px;color:#57534e">${esc(opts.navn)} · ${esc(opts.produkt)}</p>
+      <table style="width:100%;border-collapse:collapse;font-size:15px;margin:0 0 16px">
+        <tr><td style="padding:4px 0;color:#57534e">Produktet</td><td style="padding:4px 0;text-align:right;color:#f2a541;font-size:18px">${s(opts.produktScore)}</td></tr>
+        <tr><td style="padding:4px 0;color:#57534e">Kommunikasjonen</td><td style="padding:4px 0;text-align:right;color:#f2a541;font-size:18px">${s(opts.kommunikasjonScore)}</td></tr>
+      </table>
+      ${opts.tekst ? `<blockquote style="margin:0 0 16px;padding:12px 14px;background:#faf7f2;border-left:3px solid #bf4b1c;border-radius:8px;line-height:1.5">${esc(opts.tekst)}</blockquote>` : ''}
+      <p style="margin:0 0 18px;font-size:14px;color:${opts.samtykke ? '#3f7d52' : '#9c3621'}">${opts.samtykke ? '✓ Kunden har sagt ja til publisering.' : 'Kunden har ikke sagt ja til publisering.'}</p>
+      <p style="margin:0"><a href="${esc(opts.adminUrl)}" style="display:inline-block;background:#1c1917;color:#fff;text-decoration:none;font-weight:600;padding:10px 18px;border-radius:10px">Åpne vurderinger i admin</a></p>
+    </div>`
+  return varsleAdmin({ til: process.env.ADMIN_EPOST, emne, tekst, html, svarTil: opts.epost })
+}

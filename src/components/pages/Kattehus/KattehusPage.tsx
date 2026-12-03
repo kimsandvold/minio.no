@@ -10,6 +10,7 @@ import AnimalHouseVisualizer from '../../shared/AnimalHouseVisualizer'
 import type { AnimalHouseConfig } from '../../shared/AnimalHouseVisualizer'
 import AnimalHousePriceCalculator from '../../shared/AnimalHousePriceCalculator'
 import RelatedProducts from '../../shared/RelatedProducts'
+import KundeOmtaler from '../../shared/KundeOmtaler'
 import Icon from '../../shared/Icon'
 import { useSEO } from '../../../hooks/useSEO'
 import { useProductBySlug } from '../../../hooks/useProducts'
@@ -429,6 +430,8 @@ export default function KattehusPage() {
                 />
               </Sidebar>
             </Container>
+
+            <KundeOmtaler kategori="kattehus" produktId="https://minio.no/produkter/kattehus#produkt" produktNavn={product?.title} />
 
             <RelatedProducts currentSlug="kattehus" />
           </Content>

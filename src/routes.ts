@@ -115,6 +115,7 @@ export const LAZY_ROUTES: Array<{ path: string; Page: LazyPage }> = [
   { path: '/mine-bestillinger', Page: lazyPage(() => import('./components/pages/MineBestillinger/MineBestillingerPage')) },
   { path: '/min-profil', Page: lazyPage(() => import('./components/pages/MinProfil/MinProfilPage')) },
   { path: '/avmeld', Page: lazyPage(() => import('./components/pages/Avmeld/AvmeldPage')) },
+  { path: '/vurdering/:token', Page: lazyPage(() => import('./components/pages/Vurdering/VurderingPage')) },
   { path: '/design/:designId', Page: lazyPage(() => import('./components/pages/DesignView/DesignViewPage')) },
 ]
 /**

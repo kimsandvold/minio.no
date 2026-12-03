@@ -472,7 +472,7 @@ export default function AdminOrderCard({ order, onStatusChange, onOppfolgingChan
 
           <DetailSection>
             <h4>Oppfølging</h4>
-            <AdminOppfolging verdi={order} onLagre={handleOppfolging} />
+            <AdminOppfolging verdi={order} onLagre={handleOppfolging} vurdering={{ kilde: 'orders', id: order.id, epost: order.customerEmail }} />
           </DetailSection>
         </Details>
       )}

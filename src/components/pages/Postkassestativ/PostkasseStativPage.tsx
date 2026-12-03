@@ -13,6 +13,7 @@ import { useSEO } from '../../../hooks/useSEO'
 import { useProductBySlug } from '../../../hooks/useProducts'
 import { productJsonLd } from '../../../utils/productJsonLd'
 import RelatedProducts from '../../shared/RelatedProducts'
+import KundeOmtaler from '../../shared/KundeOmtaler'
 
 const Hero = styled.section`
   min-height: 50vh;
@@ -424,6 +425,8 @@ export default function PostkasseStativPage() {
               </AdvancedCta>
             </Sidebar>
           </Container>
+
+          <KundeOmtaler kategori="postkassestativer" produktId="https://minio.no/produkter/postkassestativer#produkt" produktNavn={product?.title} />
 
           <RelatedProducts currentSlug="postkassestativer" />
 

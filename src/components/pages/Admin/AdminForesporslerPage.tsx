@@ -190,7 +190,7 @@ export default function AdminForesporslerPage() {
                   {f.melding && <Melding>«{f.melding}»</Melding>}
                   {f.id && (
                     <Oppfolgingsrad>
-                      <AdminOppfolging verdi={f} onLagre={(endring) => setOppfolging(f.id as string, endring)} />
+                      <AdminOppfolging verdi={f} onLagre={(endring) => setOppfolging(f.id as string, endring)} vurdering={{ kilde: 'designForesporsler', id: f.id as string, epost: f.kunde?.epost || f.userEmail }} />
                     </Oppfolgingsrad>
                   )}
                   <KortBunn>

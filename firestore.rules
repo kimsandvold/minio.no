@@ -309,6 +309,33 @@ service cloud.firestore {
     }
 
     /**
+     * Kundevurderinger. Hele svaret med kundens navn og e-post – bare admin
+     * kan lese det. Oppretting og kundens svar skjer kun på serveren
+     * (functions/src/api/vurdering/*), via Admin SDK. Admin kan bare endre
+     * `publisert` her; selve svaret står urørt.
+     */
+    match /vurderinger/{token} {
+      allow read: if erAdmin();
+      allow update: if erAdmin()
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['publisert'])
+                    && request.resource.data.publisert is bool;
+    }
+
+    /**
+     * Publiserte omtaler – den offentlige kopien, uten e-post. Admin publiserer
+     * bare det kunden har sagt ja til (samtykke på vurderingen).
+     */
+    match /omtaler/{token} {
+      allow read: if true;
+      allow create: if erAdmin()
+                    && get(/databases/$(database)/documents/vurderinger/$(token)).data.samtykke == true
+                    && request.resource.data.keys().hasOnly(['navn', 'produkt', 'kategori', 'produktScore', 'kommunikasjonScore', 'tekst', 'dato'])
+                    && request.resource.data.produktScore is int
+                    && request.resource.data.kommunikasjonScore is int;
+      allow delete: if erAdmin();
+    }
+
+    /**
      * Snekker mot svermen – toppliste. Samme modell som de andre spillene:
      * alle kan lese, alle kan legge til én rad med fast form, ingen kan endre.
      * `tid` er sekunder overlevd (maks 5 min = 300).

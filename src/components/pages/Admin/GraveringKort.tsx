@@ -136,7 +136,7 @@ export default function GraveringKort({
 
         {b.melding && <Melding>«{b.melding}»</Melding>}
 
-        {b.id && <AdminOppfolging verdi={b} onLagre={onOppfolging} />}
+        {b.id && <AdminOppfolging verdi={b} onLagre={onOppfolging} vurdering={{ kilde: 'graveringBestillinger', id: b.id, epost: b.epost }} />}
 
         <Handlinger>
           <Primaer type="button" onClick={onLastNed} disabled={!b.svg}>

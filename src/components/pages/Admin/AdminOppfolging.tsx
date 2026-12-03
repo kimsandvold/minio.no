@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 import Icon from '../../shared/Icon'
 import { formatOppfolgingDato, idag, type Oppfolging } from '../../../types/oppfolging'
+import type { VurderingKilde, VurderingMerke } from '../../../types/vurdering'
 
 /**
  * «Gjort», «Sendt» og «Fakturert» med dato – samme kontroll på alle
@@ -36,9 +38,11 @@ interface Props {
   verdi: Oppfolging
   /** Skriver endringen til Firestore. Kaster ved feil. */
   onLagre: (endring: Oppfolging) => Promise<void>
+  /** Med kilde og id vises «Send vurderingsepost» for bestillingen. */
+  vurdering?: { kilde: VurderingKilde; id: string; epost?: string }
 }
 
-export default function AdminOppfolging({ verdi, onLagre }: Props) {
+export default function AdminOppfolging({ verdi, onLagre, vurdering }: Props) {
   const [lagrer, setLagrer] = useState(false)
   const [feilet, setFeilet] = useState(false)
 
@@ -84,6 +88,8 @@ export default function AdminOppfolging({ verdi, onLagre }: Props) {
         )
       })}
 
+      {vurdering && <VurderingKnapp {...vurdering} merke={verdi.vurdering} />}
+
       {lagrer && <Status><Icon name="faSpinner" spin /> Lagrer …</Status>}
       {feilet && !lagrer && (
         <Status $feil>
@@ -95,12 +101,71 @@ export default function AdminOppfolging({ verdi, onLagre }: Props) {
 }
 
 /**
+ * «Send vurderingsepost» – ber kunden vurdere produktet og kommunikasjonen.
+ * To trykk: første viser hvem den går til, andre sender. Etterpå vises status,
+ * og du kan sende én påminnelse med samme lenke. Når kunden har svart, vises
+ * snittet med lenke til Vurderinger, der du velger om den skal publiseres.
+ */
+function VurderingKnapp({ kilde, id, epost, merke }: { kilde: VurderingKilde; id: string; epost?: string; merke?: VurderingMerke }) {
+  const [lokal, setLokal] = useState<VurderingMerke | undefined>(merke)
+  const [tilstand, setTilstand] = useState<'klar' | 'bekreft' | 'sender' | 'feil'>('klar')
+  const [feil, setFeil] = useState('')
+  const m = lokal ?? merke
+
+  const send = async () => {
+    setTilstand('sender')
+    try {
+      const { sendVurdering } = await import('../../../services/vurderingService')
+      const r = await sendVurdering(kilde, id)
+      setLokal({ ...m, token: r.token, sendtDato: r.sendtDato, antall: r.antall, besvart: false })
+      setTilstand('klar')
+    } catch (e) {
+      setFeil(e instanceof Error ? e.message : 'Kunne ikke sende.')
+      setTilstand('feil')
+    }
+  }
+
+  if (m?.besvart) {
+    return (
+      <VurderingFelt>
+        <VurderingMerkeStil $tone="besvart" as={Link} to="/admin/vurderinger">
+          <Icon name="faStar" /> {m.snitt ? m.snitt.toLocaleString('nb-NO', { maximumFractionDigits: 1 }) : ''} · besvart {formatOppfolgingDato(m.besvartDato)}
+        </VurderingMerkeStil>
+      </VurderingFelt>
+    )
+  }
+
+  return (
+    <VurderingFelt>
+      {m?.sendtDato && tilstand !== 'bekreft' && (
+        <VurderingMerkeStil $tone="sendt">
+          <Icon name="faEnvelope" /> Vurdering sendt {formatOppfolgingDato(m.sendtDato)}{(m.antall ?? 1) > 1 ? ` (${m.antall}×)` : ''}
+        </VurderingMerkeStil>
+      )}
+      {tilstand === 'bekreft' ? (
+        <>
+          <Bekreft>Sende til {epost || 'kunden'}?</Bekreft>
+          <VurderingKnappStil type="button" $primar onClick={send}>Send</VurderingKnappStil>
+          <VurderingKnappStil type="button" onClick={() => setTilstand('klar')}>Avbryt</VurderingKnappStil>
+        </>
+      ) : (
+        <VurderingKnappStil type="button" onClick={() => setTilstand('bekreft')} disabled={tilstand === 'sender'}>
+          {tilstand === 'sender' ? <><Icon name="faSpinner" spin /> Sender …</> : <><Icon name="faStar" /> {m?.sendtDato ? 'Send påminnelse' : 'Send vurderingsepost'}</>}
+        </VurderingKnappStil>
+      )}
+      {tilstand === 'feil' && <Status $feil role="alert"><Icon name="faExclamationTriangle" /> {feil}</Status>}
+    </VurderingFelt>
+  )
+}
+
+/**
  * Kompakt visning av de samme markørene, til korttopper og sammenslåtte
  * lister der kontrollen ikke er synlig. Viser ingenting når ingen er satt.
  */
 export function OppfolgingMerker({ verdi }: { verdi: Oppfolging }) {
   const satt = MARKORER.filter((m) => verdi[m.felt])
-  if (satt.length === 0) return null
+  const v = verdi.vurdering
+  if (satt.length === 0 && !v?.sendtDato) return null
   return (
     <Merker>
       {satt.map((m) => (
@@ -109,6 +174,11 @@ export function OppfolgingMerker({ verdi }: { verdi: Oppfolging }) {
           {verdi[m.dato] ? ` ${formatOppfolgingDato(verdi[m.dato])}` : ''}
         </Merke>
       ))}
+      {v?.sendtDato && (
+        <VurderingMerkeStil $tone={v.besvart ? 'besvart' : 'sendt'}>
+          <Icon name="faStar" /> {v.besvart && v.snitt ? v.snitt.toLocaleString('nb-NO', { maximumFractionDigits: 1 }) : 'Vurdering sendt'}
+        </VurderingMerkeStil>
+      )}
     </Merker>
   )
 }
@@ -205,4 +275,63 @@ const Merke = styled.span<{ $tone: Tone }>`
   white-space: nowrap;
   color: ${({ $tone }) => MERKEFARGER[$tone].farge};
   background: ${({ $tone }) => MERKEFARGER[$tone].bakgrunn};
+`
+
+const VurderingFelt = styled.div`
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding-left: 0.9rem;
+  border-left: 1px solid #e7e5df;
+
+  @media (max-width: 640px) {
+    padding-left: 0;
+    border-left: 0;
+    width: 100%;
+  }
+`
+
+const VurderingKnappStil = styled.button<{ $primar?: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 32px;
+  padding: 0.3rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid ${({ $primar }) => ($primar ? '#a8512c' : '#ddd4c7')};
+  background: ${({ $primar }) => ($primar ? '#a8512c' : '#fff')};
+  color: ${({ $primar }) => ($primar ? '#fff' : '#3d3a33')};
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
+  cursor: pointer;
+
+  svg { font-size: 0.78rem; color: ${({ $primar }) => ($primar ? '#fff' : '#c58a2a')}; }
+  &:hover:not(:disabled) { border-color: #a8512c; }
+  &:disabled { opacity: 0.6; cursor: default; }
+  &:focus-visible { outline: 2px solid #a8512c; outline-offset: 2px; }
+`
+
+const Bekreft = styled.span`
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #3d3a33;
+  overflow-wrap: anywhere;
+`
+
+const VurderingMerkeStil = styled.span<{ $tone: 'sendt' | 'besvart' }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+  color: ${({ $tone }) => ($tone === 'besvart' ? '#7a4d0e' : '#4b5563')};
+  background: ${({ $tone }) => ($tone === 'besvart' ? 'rgba(242, 165, 65, 0.2)' : 'rgba(107, 114, 128, 0.12)')};
+
+  svg { color: ${({ $tone }) => ($tone === 'besvart' ? '#d08a1c' : '#9ca3af')}; }
 `

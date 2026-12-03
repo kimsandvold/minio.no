@@ -12,6 +12,7 @@ import SplideCarousel from '../../shared/SplideCarousel'
 import { ProductDetailSkeleton } from '../../shared/ProductSkeleton'
 import { useProductBySlug } from '../../../hooks/useProducts'
 import RelatedProducts from '../../shared/RelatedProducts'
+import KundeOmtaler from '../../shared/KundeOmtaler'
 
 const Hero = styled.section`
   min-height: 30vh;
@@ -229,6 +230,8 @@ export default function ProduktDetailPage() {
                 <ContactButton href={contactHref}>Ta kontakt for tilbud</ContactButton>
               </Info>
             </ProductLayout>
+
+            {slug && <KundeOmtaler kategori={slug} produktId={`https://minio.no/produkter/${slug}#produkt`} produktNavn={product?.title} />}
 
             <RelatedProducts currentSlug={slug ?? ''} />
           </Container>

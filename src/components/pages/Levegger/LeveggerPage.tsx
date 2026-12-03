@@ -14,6 +14,7 @@ import { useSEO } from '../../../hooks/useSEO'
 import { useProductBySlug } from '../../../hooks/useProducts'
 import { productJsonLd } from '../../../utils/productJsonLd'
 import RelatedProducts from '../../shared/RelatedProducts'
+import KundeOmtaler from '../../shared/KundeOmtaler'
 
 const LEVEGG_FAQ = {
   '@context': 'https://schema.org',
@@ -501,6 +502,8 @@ export default function LeveggerPage() {
                 />
               </Sidebar>
             </Container>
+
+            <KundeOmtaler kategori="levegger" produktId="https://minio.no/produkter/levegger#produkt" produktNavn={product?.title} />
 
             <RelatedProducts currentSlug="levegger" />
           </Content>

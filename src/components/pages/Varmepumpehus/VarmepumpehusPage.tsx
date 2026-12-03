@@ -14,6 +14,7 @@ import { useSEO } from '../../../hooks/useSEO'
 import { useProductBySlug } from '../../../hooks/useProducts'
 import { productJsonLd } from '../../../utils/productJsonLd'
 import RelatedProducts from '../../shared/RelatedProducts'
+import KundeOmtaler from '../../shared/KundeOmtaler'
 
 const Hero = styled.section`
   min-height: 50vh;
@@ -458,6 +459,8 @@ export default function VarmepumpehusPage() {
               </AdvancedCta>
             </Sidebar>
           </Container>
+
+          <KundeOmtaler kategori="varmepumpehus" produktId="https://minio.no/produkter/varmepumpehus#produkt" produktNavn={product?.title} />
 
           <RelatedProducts currentSlug="varmepumpehus" />
 

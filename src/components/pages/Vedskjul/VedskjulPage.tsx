@@ -13,6 +13,7 @@ import { useSEO } from '../../../hooks/useSEO'
 import { useProductBySlug } from '../../../hooks/useProducts'
 import { productJsonLd } from '../../../utils/productJsonLd'
 import RelatedProducts from '../../shared/RelatedProducts'
+import KundeOmtaler from '../../shared/KundeOmtaler'
 
 const Hero = styled.section`
   min-height: 50vh;
@@ -475,6 +476,8 @@ export default function VedskjulPage() {
               </AdvancedCta>
             </Sidebar>
           </Container>
+
+          <KundeOmtaler kategori="vedskjul" produktId="https://minio.no/produkter/vedskjul#produkt" produktNavn={product?.title} />
 
           <RelatedProducts currentSlug="vedskjul" />
 

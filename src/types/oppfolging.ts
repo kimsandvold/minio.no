@@ -1,3 +1,5 @@
+import type { VurderingMerke } from './vurdering'
+
 /**
  * Oppfølging av en innkommen bestilling: er den gjort, sendt og fakturert?
  *
@@ -26,6 +28,8 @@ export interface Oppfolging {
   fakturert?: boolean
   /** Fakturadato, 'ÅÅÅÅ-MM-DD'. */
   fakturaDato?: string | null
+  /** Vurderingsepost – skrives av serveren (functions/src/api/vurdering). */
+  vurdering?: VurderingMerke
 }
 
 /** Dagens dato som 'ÅÅÅÅ-MM-DD' i lokal tid (ikke UTC – unngår feil dag om kvelden). */

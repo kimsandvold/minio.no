@@ -13,6 +13,7 @@ import { useSEO } from '../../../hooks/useSEO'
 import { useProductBySlug } from '../../../hooks/useProducts'
 import { productJsonLd } from '../../../utils/productJsonLd'
 import RelatedProducts from '../../shared/RelatedProducts'
+import KundeOmtaler from '../../shared/KundeOmtaler'
 
 const PIDESTALL_FAQ = {
   '@context': 'https://schema.org',
@@ -457,6 +458,8 @@ export default function PidestallKrakkPage() {
                 />
               </Sidebar>
             </Container>
+
+            <KundeOmtaler kategori="pidestall-krakk" produktId="https://minio.no/produkter/pidestall-krakk#produkt" produktNavn={product?.title} />
 
             <RelatedProducts currentSlug="pidestall-krakk" />
           </Content>

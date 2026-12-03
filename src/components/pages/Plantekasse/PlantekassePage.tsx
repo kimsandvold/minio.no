@@ -15,6 +15,7 @@ import { useSEO } from '../../../hooks/useSEO'
 import { useProductBySlug } from '../../../hooks/useProducts'
 import { productJsonLd } from '../../../utils/productJsonLd'
 import RelatedProducts from '../../shared/RelatedProducts'
+import KundeOmtaler from '../../shared/KundeOmtaler'
 
 const PLANTEKASSE_FAQ = {
   '@context': 'https://schema.org',
@@ -547,6 +548,8 @@ export default function PlantekassePage() {
                 </AdvancedCta>
               </Sidebar>
             </Container>
+
+            <KundeOmtaler kategori="plantekasser" produktId="https://minio.no/produkter/plantekasser#produkt" produktNavn={product?.title} />
 
             <RelatedProducts currentSlug="plantekasser" />
 

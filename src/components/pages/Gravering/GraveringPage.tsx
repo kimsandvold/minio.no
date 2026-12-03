@@ -8,6 +8,7 @@ import NewsletterModal from '../../shared/NewsletterModal/NewsletterModal'
 import SignDesignerModal from '../SignDesigner/SignDesignerModal'
 import PageTransition from '../../shared/PageTransition'
 import Icon from '../../shared/Icon'
+import KundeOmtaler from '../../shared/KundeOmtaler'
 import VimzoAnnonse from '../../shared/VimzoAnnonse'
 import { Eyebrow, Handlingsknapp, Hode, Ingress, Knapp, PilLenke, Reveal, Seksjon, SideHode, Tittel, Wrap } from '../../editorial'
 import {
@@ -641,6 +642,10 @@ export default function GraveringPage() {
               <VimzoAnnonse plassering="gravering" />
             </Wrap>
           </AnnonseSeksjon>
+
+          <Wrap>
+            <KundeOmtaler kategori="gravering" />
+          </Wrap>
 
           <Seksjon $flate="deep">
             <Wrap>

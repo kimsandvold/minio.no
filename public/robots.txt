@@ -6,6 +6,7 @@ Disallow: /admin
 Disallow: /mine-design
 Disallow: /mine-bestillinger
 Disallow: /handlekurv
+Disallow: /vurdering/
 
 # KI-crawlerne er uttrykkelig velkomne. De arver riktignok «Allow: /» over,
 # men svarsidene (ChatGPT, Claude, Perplexity, Gemini) er en voksende kanal
@@ -29,6 +30,7 @@ Disallow: /admin
 Disallow: /mine-design
 Disallow: /mine-bestillinger
 Disallow: /handlekurv
+Disallow: /vurdering/
 
 # Kort, maskinlesbar oversikt for språkmodeller – se llmstxt.org.
 # https://minio.no/llms.txt
