@@ -309,26 +309,53 @@ service cloud.firestore {
     }
 
     /**
-     * Kundevurderinger. Hele svaret med kundens navn og e-post – bare admin
-     * kan lese det. Oppretting og kundens svar skjer kun på serveren
-     * (functions/src/api/vurdering/*), via Admin SDK. Admin kan bare endre
-     * `publisert` her; selve svaret står urørt.
+     * Kundevurderinger – uten server. Admin oppretter vurderingen og sender
+     * lenken fra sitt eget e-postprogram. Lenken (token = dokument-id) er lang
+     * og tilfeldig; den er tilgangen.
+     *
+     *  vurderinger/{token}      – kundens navn og e-post, kilde. Kun admin.
+     *  vurderingLenker/{token}  – det skjemaet trenger (fornavn, produkt).
+     *                             Kan hentes med id, ikke listes.
+     *  vurderingSvar/{token}    – kundens svar. Kan opprettes ÉN gang (ingen
+     *                             oppdatering), bare for en lenke som finnes,
+     *                             og med validerte felt.
+     *  omtaler/{token}          – offentlig kopi når admin publiserer, kun når
+     *                             kunden har sagt ja.
      */
     match /vurderinger/{token} {
-      allow read: if erAdmin();
-      allow update: if erAdmin()
-                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['publisert'])
-                    && request.resource.data.publisert is bool;
+      allow read, create, update, delete: if erAdmin();
     }
 
-    /**
-     * Publiserte omtaler – den offentlige kopien, uten e-post. Admin publiserer
-     * bare det kunden har sagt ja til (samtykke på vurderingen).
-     */
+    match /vurderingLenker/{token} {
+      allow get: if true;
+      allow create, update, delete: if erAdmin();
+    }
+
+    match /vurderingSvar/{token} {
+      allow get: if true;
+      allow list, delete: if erAdmin();
+      allow create: if exists(/databases/$(database)/documents/vurderingLenker/$(token))
+                    && request.resource.data.keys().hasOnly(
+                         ['produktScore', 'kommunikasjonScore', 'tekst', 'visningsnavn', 'samtykke', 'opprettet'])
+                    && request.resource.data.produktScore is int
+                    && request.resource.data.produktScore >= 1
+                    && request.resource.data.produktScore <= 5
+                    && request.resource.data.kommunikasjonScore is int
+                    && request.resource.data.kommunikasjonScore >= 1
+                    && request.resource.data.kommunikasjonScore <= 5
+                    && request.resource.data.tekst is string
+                    && request.resource.data.tekst.size() <= 2000
+                    && request.resource.data.visningsnavn is string
+                    && request.resource.data.visningsnavn.size() <= 40
+                    && request.resource.data.samtykke is bool
+                    && (request.resource.data.samtykke == false || request.resource.data.visningsnavn.size() >= 2)
+                    && request.resource.data.opprettet == request.time;
+    }
+
     match /omtaler/{token} {
       allow read: if true;
       allow create: if erAdmin()
-                    && get(/databases/$(database)/documents/vurderinger/$(token)).data.samtykke == true
+                    && get(/databases/$(database)/documents/vurderingSvar/$(token)).data.samtykke == true
                     && request.resource.data.keys().hasOnly(['navn', 'produkt', 'kategori', 'produktScore', 'kommunikasjonScore', 'tekst', 'dato'])
                     && request.resource.data.produktScore is int
                     && request.resource.data.kommunikasjonScore is int;

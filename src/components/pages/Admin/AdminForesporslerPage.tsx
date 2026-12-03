@@ -11,6 +11,7 @@ import type { DesignForesporsel, ForesporselStatus } from '../../../types/foresp
 import { foresporselStatusLabel, foresporselTypeLabel } from '../../../types/foresporsel'
 import type { Oppfolging } from '../../../types/oppfolging'
 import AdminOppfolging from './AdminOppfolging'
+import { kildeFraForesporsel } from '../../../services/vurderingService'
 import { AdminPageHead, Empty, LasterListe, Tab, Tabs } from './adminUi'
 import { Liste, Rad } from './AdminListe'
 import { StatusVelg } from './AdminKort'
@@ -190,7 +191,7 @@ export default function AdminForesporslerPage() {
                   {f.melding && <Melding>«{f.melding}»</Melding>}
                   {f.id && (
                     <Oppfolgingsrad>
-                      <AdminOppfolging verdi={f} onLagre={(endring) => setOppfolging(f.id as string, endring)} vurdering={{ kilde: 'designForesporsler', id: f.id as string, epost: f.kunde?.epost || f.userEmail }} />
+                      <AdminOppfolging verdi={f} onLagre={(endring) => setOppfolging(f.id as string, endring)} vurdering={kildeFraForesporsel(f)} />
                     </Oppfolgingsrad>
                   )}
                   <KortBunn>

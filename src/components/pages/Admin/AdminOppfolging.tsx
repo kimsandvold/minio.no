@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 import Icon from '../../shared/Icon'
 import { formatOppfolgingDato, idag, type Oppfolging } from '../../../types/oppfolging'
-import type { VurderingKilde, VurderingMerke } from '../../../types/vurdering'
+import type { VurderingMerke } from '../../../types/vurdering'
+import type { VurderingKildeInfo } from '../../../services/vurderingService'
 
 /**
  * «Gjort», «Sendt» og «Fakturert» med dato – samme kontroll på alle
@@ -38,8 +39,8 @@ interface Props {
   verdi: Oppfolging
   /** Skriver endringen til Firestore. Kaster ved feil. */
   onLagre: (endring: Oppfolging) => Promise<void>
-  /** Med kilde og id vises «Send vurderingsepost» for bestillingen. */
-  vurdering?: { kilde: VurderingKilde; id: string; epost?: string }
+  /** Med denne vises «Send vurderingsepost» for bestillingen. */
+  vurdering?: VurderingKildeInfo
 }
 
 export default function AdminOppfolging({ verdi, onLagre, vurdering }: Props) {
@@ -88,7 +89,7 @@ export default function AdminOppfolging({ verdi, onLagre, vurdering }: Props) {
         )
       })}
 
-      {vurdering && <VurderingKnapp {...vurdering} merke={verdi.vurdering} />}
+      {vurdering && <VurderingKnapp info={vurdering} merke={verdi.vurdering} />}
 
       {lagrer && <Status><Icon name="faSpinner" spin /> Lagrer …</Status>}
       {feilet && !lagrer && (
@@ -102,34 +103,48 @@ export default function AdminOppfolging({ verdi, onLagre, vurdering }: Props) {
 
 /**
  * «Send vurderingsepost» – ber kunden vurdere produktet og kommunikasjonen.
- * To trykk: første viser hvem den går til, andre sender. Etterpå vises status,
- * og du kan sende én påminnelse med samme lenke. Når kunden har svart, vises
- * snittet med lenke til Vurderinger, der du velger om den skal publiseres.
+ * Første trykk viser hvem den går til; andre trykk lager vurderingen og åpner
+ * e-postprogrammet ditt med ferdig tekst og lenke (du trykker Send der). Etterpå
+ * vises status, og du kan sende én påminnelse med samme lenke. Når kunden har
+ * svart, vises snittet med lenke til Vurderinger.
  */
-function VurderingKnapp({ kilde, id, epost, merke }: { kilde: VurderingKilde; id: string; epost?: string; merke?: VurderingMerke }) {
+function VurderingKnapp({ info, merke }: { info: VurderingKildeInfo; merke?: VurderingMerke }) {
   const [lokal, setLokal] = useState<VurderingMerke | undefined>(merke)
+  const [svar, setSvar] = useState<{ besvart: boolean; snitt?: number; dato?: string } | null>(null)
   const [tilstand, setTilstand] = useState<'klar' | 'bekreft' | 'sender' | 'feil'>('klar')
   const [feil, setFeil] = useState('')
   const m = lokal ?? merke
 
+  // Har kunden svart? Svaret ligger i vurderingSvar – ikke på bestillingen.
+  useEffect(() => {
+    if (!m?.token) return
+    let aktiv = true
+    import('../../../services/vurderingService')
+      .then((s) => s.hentSvarStatus(m.token as string))
+      .then((r) => aktiv && setSvar(r))
+      .catch(() => { /* statusen er pynt – knappen virker uansett */ })
+    return () => { aktiv = false }
+  }, [m?.token])
+
   const send = async () => {
     setTilstand('sender')
     try {
-      const { sendVurdering } = await import('../../../services/vurderingService')
-      const r = await sendVurdering(kilde, id)
-      setLokal({ ...m, token: r.token, sendtDato: r.sendtDato, antall: r.antall, besvart: false })
+      const { forberedVurdering } = await import('../../../services/vurderingService')
+      const r = await forberedVurdering(info, m)
+      setLokal(r.merke)
       setTilstand('klar')
+      window.location.href = r.mailto
     } catch (e) {
-      setFeil(e instanceof Error ? e.message : 'Kunne ikke sende.')
+      setFeil(e instanceof Error ? e.message : 'Kunne ikke lage vurderingen.')
       setTilstand('feil')
     }
   }
 
-  if (m?.besvart) {
+  if (svar?.besvart) {
     return (
       <VurderingFelt>
         <VurderingMerkeStil $tone="besvart" as={Link} to="/admin/vurderinger">
-          <Icon name="faStar" /> {m.snitt ? m.snitt.toLocaleString('nb-NO', { maximumFractionDigits: 1 }) : ''} · besvart {formatOppfolgingDato(m.besvartDato)}
+          <Icon name="faStar" /> {svar.snitt?.toLocaleString('nb-NO', { maximumFractionDigits: 1 })} · besvart {formatOppfolgingDato(svar.dato)}
         </VurderingMerkeStil>
       </VurderingFelt>
     )
@@ -144,13 +159,13 @@ function VurderingKnapp({ kilde, id, epost, merke }: { kilde: VurderingKilde; id
       )}
       {tilstand === 'bekreft' ? (
         <>
-          <Bekreft>Sende til {epost || 'kunden'}?</Bekreft>
-          <VurderingKnappStil type="button" $primar onClick={send}>Send</VurderingKnappStil>
+          <Bekreft>Åpne e-post til {info.epost || 'kunden'}?</Bekreft>
+          <VurderingKnappStil type="button" $primar onClick={send}>Åpne e-post</VurderingKnappStil>
           <VurderingKnappStil type="button" onClick={() => setTilstand('klar')}>Avbryt</VurderingKnappStil>
         </>
       ) : (
-        <VurderingKnappStil type="button" onClick={() => setTilstand('bekreft')} disabled={tilstand === 'sender'}>
-          {tilstand === 'sender' ? <><Icon name="faSpinner" spin /> Sender …</> : <><Icon name="faStar" /> {m?.sendtDato ? 'Send påminnelse' : 'Send vurderingsepost'}</>}
+        <VurderingKnappStil type="button" onClick={() => setTilstand('bekreft')} disabled={tilstand === 'sender' || !info.epost}>
+          {tilstand === 'sender' ? <><Icon name="faSpinner" spin /> Lager …</> : <><Icon name="faStar" /> {m?.sendtDato ? 'Send påminnelse' : 'Send vurderingsepost'}</>}
         </VurderingKnappStil>
       )}
       {tilstand === 'feil' && <Status $feil role="alert"><Icon name="faExclamationTriangle" /> {feil}</Status>}
@@ -175,8 +190,8 @@ export function OppfolgingMerker({ verdi }: { verdi: Oppfolging }) {
         </Merke>
       ))}
       {v?.sendtDato && (
-        <VurderingMerkeStil $tone={v.besvart ? 'besvart' : 'sendt'}>
-          <Icon name="faStar" /> {v.besvart && v.snitt ? v.snitt.toLocaleString('nb-NO', { maximumFractionDigits: 1 }) : 'Vurdering sendt'}
+        <VurderingMerkeStil $tone="sendt">
+          <Icon name="faStar" /> Vurdering sendt
         </VurderingMerkeStil>
       )}
     </Merker>

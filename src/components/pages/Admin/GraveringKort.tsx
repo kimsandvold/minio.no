@@ -4,6 +4,7 @@ import GraveringPreview from '../Gravering/GraveringPreview'
 import type { GraveringBestilling, GraveringStatus } from '../../../services/graveringService'
 import type { Oppfolging } from '../../../types/oppfolging'
 import AdminOppfolging from './AdminOppfolging'
+import { kildeFraGravering } from '../../../services/vurderingService'
 import { bp, t } from './adminTokens'
 
 const kr = (n: number) => `${n.toLocaleString('nb-NO')} kr`
@@ -136,7 +137,7 @@ export default function GraveringKort({
 
         {b.melding && <Melding>«{b.melding}»</Melding>}
 
-        {b.id && <AdminOppfolging verdi={b} onLagre={onOppfolging} vurdering={{ kilde: 'graveringBestillinger', id: b.id, epost: b.epost }} />}
+        {b.id && <AdminOppfolging verdi={b} onLagre={onOppfolging} vurdering={kildeFraGravering(b)} />}
 
         <Handlinger>
           <Primaer type="button" onClick={onLastNed} disabled={!b.svg}>

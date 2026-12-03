@@ -58,7 +58,7 @@ export default function VurderingPage() {
     if (samtykke && navn.trim().length < 2) { setFeil('Skriv navnet som skal vises sammen med vurderingen.'); return }
     setSender(true)
     try {
-      await svarVurdering(token, { produktScore: produkt, kommunikasjonScore: kommunikasjon, tekst, visningsnavn: navn.trim(), samtykke })
+      await svarVurdering(token, { produktScore: produkt, kommunikasjonScore: kommunikasjon, tekst, visningsnavn: navn.trim(), samtykke }, skjema ? { fornavn: skjema.fornavn, produkt: skjema.produkt } : undefined)
       setFerdig(true)
       toppRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     } catch (er) {

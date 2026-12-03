@@ -8,6 +8,7 @@ import { orderStatusLabels, orderStatusColors } from '../../../types/order'
 import type { Oppfolging } from '../../../types/oppfolging'
 import { updateOrderStatus, updateOrderOppfolging } from '../../../services/orderService'
 import AdminOppfolging, { OppfolgingMerker } from './AdminOppfolging'
+import { kildeFraOrder } from '../../../services/vurderingService'
 import { formatSum } from '../../../utils/formatPrice'
 import Icon from '../../shared/Icon'
 
@@ -472,7 +473,7 @@ export default function AdminOrderCard({ order, onStatusChange, onOppfolgingChan
 
           <DetailSection>
             <h4>Oppfølging</h4>
-            <AdminOppfolging verdi={order} onLagre={handleOppfolging} vurdering={{ kilde: 'orders', id: order.id, epost: order.customerEmail }} />
+            <AdminOppfolging verdi={order} onLagre={handleOppfolging} vurdering={kildeFraOrder(order)} />
           </DetailSection>
         </Details>
       )}
