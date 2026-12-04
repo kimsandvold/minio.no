@@ -40,10 +40,25 @@ export interface Geometri {
   syhull: Hull[]
   /**
    * Deler av produktet som IKKE har samme farge som flaten, og derfor ikke kan
-   * være en del av silhuetten: bærestroppen og den gjennomsiktige klaffen på
-   * drikkeflaska. De tegnes oppå kroppen, under graveringen.
+   * være en del av silhuetten: det sorte skrulokket og bærehanken på
+   * drikkeflaska. De tegnes oppå kroppen, under graveringen. `stal` er den
+   * blanke stålringen i halsen, `klar` er til gjennomsiktige deler – ingen
+   * produkter i salg bruker `klar` nå.
    */
-  detaljer: Array<{ rolle: 'stropp' | 'klar'; x: number; y: number; w: number; h: number; r: number }>
+  detaljer: Array<{
+    rolle: 'stropp' | 'klar' | 'stal'
+    x: number
+    y: number
+    w: number
+    h: number
+    r: number
+    /**
+     * Valgfri path som tegnes i stedet for firkanten. Brukes til bærehanken,
+     * som må ha hull i midten – en firkant kan ikke ha det. `x/y/w/h` må
+     * likevel være satt, siden glans og skygge regnes ut fra dem.
+     */
+    d?: string
+  }>
   /** Flaten graveringen skal holde seg innenfor. */
   felt: { x: number; y: number; w: number; h: number }
   /** Målet vi oppgir til kunden, f.eks. «350 × 220 mm». */
@@ -141,21 +156,55 @@ function handtak(xInnerst: number, xYtterst: number, cy: number, H: number): str
   ].join(' ')
 }
 
-/**
- * Rektangel med rette hjørner øverst og avrundede nederst – flaskekroppen.
- * En vanlig `rect` gir samme radius i alle fire hjørner, og da buer toppen seg
- * bort fra stålringen i stedet for å møte den rett, slik den gjør på flaska.
- */
-function rettTopp(x: number, y: number, w: number, h: number, r: number): string {
+/** Avrundet rektangel som path. */
+function avrundet(x: number, y: number, w: number, h: number, r: number): string {
+  const rr = Math.min(r, w / 2, h / 2)
   return [
-    `M ${x} ${y}`,
-    `H ${x + w}`,
-    `V ${y + h - r}`,
-    `A ${r} ${r} 0 0 1 ${x + w - r} ${y + h}`,
-    `H ${x + r}`,
-    `A ${r} ${r} 0 0 1 ${x} ${y + h - r}`,
+    `M ${x + rr} ${y}`,
+    `H ${x + w - rr}`,
+    `A ${rr} ${rr} 0 0 1 ${x + w} ${y + rr}`,
+    `V ${y + h - rr}`,
+    `A ${rr} ${rr} 0 0 1 ${x + w - rr} ${y + h}`,
+    `H ${x + rr}`,
+    `A ${rr} ${rr} 0 0 1 ${x} ${y + h - rr}`,
+    `V ${y + rr}`,
+    `A ${rr} ${rr} 0 0 1 ${x + rr} ${y}`,
     'Z',
   ].join(' ')
+}
+
+/**
+ * Flaskekroppen som ÉN path: hals øverst, en myk skulder ut til full bredde,
+ * rette sider og avrundet bunn. Skulderen må være en kurve – en rett skråkant
+ * mellom to firkanter gir en synlig knekk der de møtes.
+ */
+function flaskekropp(B: number, H: number, y0: number, halsB: number, skulderH: number, bunnR: number): string {
+  const hx0 = (B - halsB) / 2
+  const hx1 = B - hx0
+  const y1 = y0 + skulderH
+  return [
+    `M ${hx0} ${y0}`,
+    `H ${hx1}`,
+    // Skulderen: starter loddrett ned fra halsen og legger seg ut i kroppen.
+    `C ${hx1 + (B - hx1) * 0.55} ${y0 + skulderH * 0.08} ${B} ${y0 + skulderH * 0.45} ${B} ${y1}`,
+    `V ${H - bunnR}`,
+    `A ${bunnR} ${bunnR} 0 0 1 ${B - bunnR} ${H}`,
+    `H ${bunnR}`,
+    `A ${bunnR} ${bunnR} 0 0 1 0 ${H - bunnR}`,
+    `V ${y1}`,
+    `C 0 ${y0 + skulderH * 0.45} ${hx0 * 0.45} ${y0 + skulderH * 0.08} ${hx0} ${y0}`,
+    'Z',
+  ].join(' ')
+}
+
+/**
+ * Bærehanken: en bøyle med hull i midten. Ytre og indre omriss i samme path,
+ * tegnet med `fill-rule: evenodd`, så midten står åpen.
+ */
+function baerehank(x: number, y: number, w: number, h: number, gods: number): string {
+  const ytre = avrundet(x, y, w, h, w * 0.46)
+  const indre = avrundet(x + gods, y + gods, w - gods * 2, h - gods, (w - gods * 2) * 0.46)
+  return `${ytre} ${indre}`
 }
 
 /** Syhull jevnt fordelt langs kanten av skinnlappen. */
@@ -219,51 +268,63 @@ export function graveringGeometri(form: FormId, B: number, H: number): Geometri 
     }
 
     case 'flaske': {
-      // Drikkeflaske: rett sylindrisk kropp med et klaff-lokk som er litt
-      // BREDERE enn kroppen og legger seg utenpå den, slik lokket på den
-      // faktiske flaska gjør. Mellom dem går en tynn stålring.
-      const lokkH = H * 0.105
-      const lokkB = B * 1.02
-      const kroppY = lokkH * 0.92
+      // Drikkeflaske: rett sylindrisk kropp, en kort hals opp mot stålringen,
+      // og et skrulokk med bærehank over. Lokk og hank er SORTE uansett hvilken
+      // farge kroppen har, så de kan ikke ligge i silhuetten – de tegnes som
+      // detaljer i `stroppFarge`.
+      const hankH = H * 0.082
+      const lokkH = H * 0.052
+      const lokkB = B * 0.74
+      // Stålringen sitter mellom lokket og skulderen, og er like bred som
+      // lokket. Under den tar skulderen flaska ut til full bredde.
+      const ringH = H * 0.025
+      const skulderH = H * 0.048
+      const halsB = lokkB * 1.03
+      const ringY = hankH + lokkH
+      const skulderY = ringY + ringH
+      // Godset i hanken. Den tegnes som to bein og en bøyle, slik at midten
+      // står åpen – en fylt firkant ville lest som en kloss, ikke en hank.
+      const gods = B * 0.065
+      const hankB = lokkB * 0.92
+      const hankX = (B - hankB) / 2
+      // Hanken går ned bak lokket, så beina ikke ender i løse luften.
+      const hank = {
+        x: hankX,
+        y: 0,
+        w: hankB,
+        h: hankH + lokkH * 0.7,
+        r: gods / 2,
+        d: baerehank(hankX, 0, hankB, hankH + lokkH * 0.7, gods),
+      }
+      const lokk = { x: (B - lokkB) / 2, y: hankH, w: lokkB, h: lokkH, r: B * 0.05 }
+      const ring = { x: (B - halsB) / 2, y: ringY, w: halsB, h: ringH, r: B * 0.02 }
+      // Lokk, hank og ring tegnes to ganger: som del av silhuetten, og som
+      // fargede detaljer oppå. Detaljene ligger i et clipPath mot silhuetten,
+      // så alt som IKKE er over kroppen må være med her – ellers klippes det
+      // bort, og flaska står uten kork.
       return {
         bredde: B,
         hoyde: H,
         primitiver: [
-          // Hempa til bærestroppen, i samme flate som lokket.
-          { form: 'rect', x: (B - lokkB) / 2 - B * 0.06, y: lokkH * 0.3, w: B * 0.16, h: lokkH * 0.5, r: B * 0.05 },
-          { form: 'rect', x: (B - lokkB) / 2, y: 0, w: lokkB, h: lokkH, r: B * 0.1 },
-          { form: 'path', d: rettTopp(0, kroppY, B, H - kroppY, B * 0.2) },
+          { form: 'path', d: hank.d },
+          { form: 'rect', ...lokk },
+          { form: 'rect', ...ring },
+          { form: 'path', d: flaskekropp(B, H, skulderY, halsB, skulderH, B * 0.2) },
         ],
         hull: null,
-        // Stålringen der lokket møter kroppen.
-        rille: { x: 0, y: kroppY + B * 0.035, w: B, h: 0, r: 0, bredde: B * 0.045 },
+        rille: null,
         syhull: [],
+        // Samme former i sort oppå silhuetten, og stålringen i blankt metall.
+        // Rekkefølgen teller: lokket skal dekke der hanken går ned bak det.
         detaljer: [
-          // Den gjennomsiktige klaffen øverst på lokket – smal og lav, slik
-          // den ligger på den faktiske flaska.
-          {
-            rolle: 'klar',
-            x: (B - lokkB) / 2 + lokkB * 0.24,
-            y: lokkH * 0.06,
-            w: lokkB * 0.52,
-            h: lokkH * 0.34,
-            r: B * 0.04,
-          },
-          // Bærestroppen: et smalt bånd festet under lokket, ned langs høyre
-          // side og brettet tilbake. Den henger utenpå, så den holder seg i
-          // ytterkant og legger seg ikke oppå graveringen.
-          {
-            rolle: 'stropp',
-            x: B * 0.7,
-            y: kroppY + B * 0.09,
-            w: B * 0.13,
-            h: H * 0.48,
-            r: B * 0.065,
-          },
+          { rolle: 'stal' as const, ...ring },
+          { rolle: 'stropp' as const, ...hank },
+          { rolle: 'stropp' as const, ...lokk },
         ],
-        // Graveringsfeltet ligger på den rette delen av kroppen, godt under
-        // lokket og over bunnavrundingen.
-        felt: { x: B * 0.13, y: H * 0.3, w: B * 0.74, h: H * 0.42 },
+        // Graveringsfeltet ligger på den rette delen av kroppen, under halsen
+        // og over bunnavrundingen. Uten stroppen langs siden kan det være
+        // bredere enn før.
+        felt: { x: B * 0.11, y: H * 0.32, w: B * 0.78, h: H * 0.4 },
         maal: `Ø ${B} × ${H} mm`,
         sylinder: true,
         wrap: null,

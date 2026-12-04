@@ -845,6 +845,7 @@ export default function Graveringkonfigurator() {
                         </Valgkort>
                       ))}
                     </Valgrad>
+                    {p.flateMerknad && <Hjelpetekst>{p.flateMerknad}</Hjelpetekst>}
                   </Underbolk>
                 )}
 

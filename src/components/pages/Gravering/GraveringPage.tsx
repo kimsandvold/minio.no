@@ -104,7 +104,7 @@ const FAQ = [
     name: 'Hva koster en gravert julegave?',
     acceptedAnswer: {
       '@type': 'Answer',
-      text: 'Skjærefjøl i bøk koster 448 kroner ferdig gravert, pregekjevle 548 kroner og drikkeflaske fra 299 kroner. Frakt er 139 kroner, og fri på ordre over 700 kroner til og med 15. desember. Prisen er endelig – vi beregner ikke merverdiavgift.',
+      text: 'Skjærefjøl i bøk koster 448 kroner ferdig gravert, pregekjevle 548 kroner og drikkeflaske på 750 ml 400 kroner. Frakt er 139 kroner, og fri på ordre over 700 kroner til og med 15. desember – to gaver er nok til å slippe frakten. Prisen er endelig – vi beregner ikke merverdiavgift.',
     },
   },
   {
@@ -168,7 +168,7 @@ const FAQ = [
     name: 'Hvordan ser gravering på en drikkeflaske ut?',
     acceptedAnswer: {
       '@type': 'Answer',
-      text: 'Drikkeflaska er i pulverlakkert stål med klaff-lokk og bærestropp, og kommer i hvit, lysegrønn og lyserosa. Laseren tar vekk lakken i stedet for å brenne, så motivet kommer fram som blankt stål – en matt, mørkere strek mot den lyse lakken.',
+      text: 'Drikkeflaska er på 750 ml i pulverlakkert stål med sort skrulokk og bærehank, og kommer i sort, sand, fersken og olivengrønn. Laseren tar vekk lakken i stedet for å brenne, så motivet kommer fram i stålet under – lyst og blankt mot de mørke fargene, og som en dempet grå strek mot de lyse. Farge og utførelse følger lagerbeholdningen: er fargen du velger tom, sier vi fra og foreslår et alternativ før vi graverer.',
     },
   },
   {
@@ -298,9 +298,9 @@ function seo(jul: boolean) {
       produktData(
         'drikkeflaske',
         'Gravert drikkeflaske i stål',
-        'Drikkeflaske i pulverlakkert stål – hvit, lysegrønn eller lyserosa – med klaff-lokk og bærestropp, gravert med navn eller logo. Laseren tar vekk lakken, så motivet blir blankt stål.',
+        'Drikkeflaske i pulverlakkert stål – sort, sand, fersken eller olivengrønn – med sort skrulokk og bærehank, gravert med navn eller logo. Laseren tar vekk lakken, så motivet kommer fram i stålet under.',
         'Rustfritt stål',
-        '/images/products/drikkeflaske-lysegronn-gravering.webp',
+        '/images/featured/gravering-flaske-jul-fersken.webp',
       ),
       {
         '@context': 'https://schema.org',
@@ -449,6 +449,32 @@ export default function GraveringPage() {
                     <figcaption>
                       Vi graverer også på metall, glass, stein og lær – flasker, kopper og
                       bedriftsgaver.
+                    </figcaption>
+                  </Bilde>
+                </Reveal>
+                <Reveal forsinkelse={180}>
+                  <Bilde>
+                    <img
+                      src="/images/featured/gravering-flaske-jul-sort-sand.webp"
+                      alt="Graverte drikkeflasker i sort og sand med julemotiv og hilsen"
+                      loading="lazy"
+                    />
+                    <figcaption>
+                      Drikkeflaske på 750 ml i sort og sand, gravert med julehilsen. Vi fører også
+                      fersken og olivengrønn.
+                    </figcaption>
+                  </Bilde>
+                </Reveal>
+                <Reveal forsinkelse={270}>
+                  <Bilde>
+                    <img
+                      src="/images/featured/gravering-flaske-jul-fersken.webp"
+                      alt="Gravert drikkeflaske i fersken med hilsen og kattemotiv"
+                      loading="lazy"
+                    />
+                    <figcaption>
+                      Navn, motiv eller en hilsen – du tegner det selv i konfiguratoren og ser det
+                      på flaska før vi graverer.
                     </figcaption>
                   </Bilde>
                 </Reveal>

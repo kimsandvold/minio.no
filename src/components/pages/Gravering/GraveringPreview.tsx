@@ -43,7 +43,9 @@ function Silhuett({ primitiver }: { primitiver: Primitiv[] }) {
     <>
       {primitiver.map((p, i) => {
         if (p.form === 'circle') return <circle key={i} cx={p.cx} cy={p.cy} r={p.r} />
-        if (p.form === 'path') return <path key={i} d={p.d} />
+        // `evenodd` så former med hull – bærehanken – ikke fylles igjen her.
+        // For de øvrige formene er den identisk med standardregelen.
+        if (p.form === 'path') return <path key={i} d={p.d} fillRule="evenodd" />
         return <rect key={i} x={p.x} y={p.y} width={p.w} height={p.h} rx={p.r} />
       })}
     </>
@@ -261,40 +263,56 @@ export default function GraveringPreview({ valg, dekorativ, visOmriss, utenSkygg
         )}
 
         {geo.detaljer.length > 0 && (
-          // Stropp og klaff hører til produktet, ikke graveringen – de tegnes
+          // Lokk og hank hører til produktet, ikke graveringen – de tegnes
           // over kroppen, men under motivet.
           <g clipPath={`url(#klipp-${id})`}>
             {geo.detaljer.map((d, i) =>
               d.rolle === 'stropp' ? (
                 <g key={i}>
+                  {d.d ? (
+                    // Former med hull – bærehanken. `evenodd` gjør det indre
+                    // omrisset til et hull i stedet for en ny flate.
+                    <path d={d.d} fillRule="evenodd" fill={flate.stroppFarge ?? flate.areFarge} />
+                  ) : (
+                    <>
+                      <rect
+                        x={d.x}
+                        y={d.y}
+                        width={d.w}
+                        height={d.h}
+                        rx={d.r}
+                        fill={flate.stroppFarge ?? flate.areFarge}
+                      />
+                      {/* Kanten mot kroppen, så delen leser som noe som ligger oppå. */}
+                      <rect
+                        x={d.x}
+                        y={d.y}
+                        width={d.w}
+                        height={d.h}
+                        rx={d.r}
+                        fill="none"
+                        stroke="#000"
+                        strokeOpacity="0.08"
+                        strokeWidth={d.w * 0.06}
+                      />
+                    </>
+                  )}
+                </g>
+              ) : d.rolle === 'stal' ? (
+                // Den blanke stålringen i halsen: polert metall, altså et lyst
+                // bånd med glans øverst og skygge under. Den har sin egen farge
+                // uansett lakkfarge, og ligger derfor ikke i silhuetten.
+                <g key={i}>
+                  <rect x={d.x} y={d.y} width={d.w} height={d.h} rx={d.r} fill="#b9bfc5" />
+                  <rect x={d.x} y={d.y} width={d.w} height={d.h * 0.38} rx={d.r} fill="#eef1f3" fillOpacity="0.85" />
                   <rect
                     x={d.x}
-                    y={d.y}
+                    y={d.y + d.h * 0.72}
                     width={d.w}
-                    height={d.h}
+                    height={d.h * 0.28}
                     rx={d.r}
-                    fill={flate.stroppFarge ?? flate.areFarge}
-                  />
-                  {/* Bretten i båndet: en tynn, mørkere strek på langs. */}
-                  <rect
-                    x={d.x + d.w * 0.42}
-                    y={d.y + d.h * 0.06}
-                    width={d.w * 0.1}
-                    height={d.h * 0.88}
                     fill="#000"
-                    fillOpacity="0.07"
-                  />
-                  {/* Kanten mot kroppen, så båndet leser som noe som ligger oppå. */}
-                  <rect
-                    x={d.x}
-                    y={d.y}
-                    width={d.w}
-                    height={d.h}
-                    rx={d.r}
-                    fill="none"
-                    stroke="#000"
-                    strokeOpacity="0.08"
-                    strokeWidth={d.w * 0.06}
+                    fillOpacity="0.22"
                   />
                 </g>
               ) : (

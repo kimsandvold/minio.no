@@ -90,6 +90,12 @@ export interface GraveringProdukt {
   /** Overskriften over flatevalgene – «Treslag», «Farge» eller «Skinn». */
   flateEtikett: string
   flater: Flate[]
+  /**
+   * Forbehold som vises rett under fargevalgene. Brukes der utvalget avhenger
+   * av hva som faktisk står på lager, slik at kunden ser det idet hun velger –
+   * ikke først i tilbudet.
+   */
+  flateMerknad?: string
   /** Overskriften over variantvalgene – «Størrelse», «Volum» eller «Antall». */
   variantEtikett: string
   varianter: Variant[]
@@ -236,40 +242,56 @@ const STAL: Flate[] = [
  * mattgrå strek, ikke som noe lyst. Derfor er `brentFarge` MØRKERE enn flaten
  * her, motsatt av de sorte og marineblå i `STAL`.
  */
+/**
+ * Lokk og bærehank er sorte uansett kroppsfarge på flaska vi fører nå, så de
+ * tegnes som egne deler i `stroppFarge` – ikke som en del av silhuetten, slik
+ * de var da lokket hadde samme farge som kroppen.
+ */
+const LOKKSORT = '#1d1f22'
+
 const FLASKEFARGER: Flate[] = [
   {
-    id: 'hvit',
-    navn: 'Hvit',
-    beskrivelse: 'Ren, matt hvit. Mest nøytral – graveringen står som en rolig grå strek.',
+    id: 'sort',
+    navn: 'Sort',
+    beskrivelse: 'Dyp, nesten sort med et blått anstrøk. Størst kontrast – graveringen lyser som blankt stål.',
     tekstur: 'lakk',
-    farge: '#eeece8',
-    areFarge: '#dad7d1',
-    brentFarge: '#605c55',
-    stroppFarge: '#dedad2',
+    farge: '#2e3640',
+    areFarge: '#232a33',
+    brentFarge: '#c2c7cd',
+    stroppFarge: LOKKSORT,
     tillegg: 0,
   },
   {
-    id: 'lysegronn',
-    navn: 'Lysegrønn',
-    beskrivelse: 'Dempet salviegrønn med lys stropp. Varmest av de tre, og tåler bruk uten å se sliten ut.',
+    id: 'sand',
+    navn: 'Sand',
+    beskrivelse: 'Varm, lys beige. Roligst av de fire, og graveringen står som en dempet grå strek.',
     tekstur: 'lakk',
-    // Målt fra produktbildet: kroppen #aab8a3, kanten litt mørkere.
-    farge: '#aab8a3',
-    areFarge: '#93a28c',
-    brentFarge: '#49543f',
-    stroppFarge: '#cfd0b8',
+    farge: '#ded5c4',
+    areFarge: '#c7bda8',
+    brentFarge: '#8d8373',
+    stroppFarge: LOKKSORT,
     tillegg: 0,
   },
   {
-    id: 'lyserosa',
-    navn: 'Lyserosa',
-    beskrivelse: 'Myk, støvet rosa med stropp i samme farge. Fin til gaver, og graveringen får god kontrast.',
+    id: 'fersken',
+    navn: 'Fersken',
+    beskrivelse: 'Myk, støvet fersken. Fin til gaver, og det sorte lokket gir den et tydelig uttrykk.',
     tekstur: 'lakk',
-    // Målt fra produktbildet: kroppen #f1dedd, stroppen tydelig mørkere.
-    farge: '#f1dedd',
-    areFarge: '#dec6c4',
-    brentFarge: '#6b5351',
-    stroppFarge: '#c08e92',
+    farge: '#f0a68c',
+    areFarge: '#d88f76',
+    brentFarge: '#8c5540',
+    stroppFarge: LOKKSORT,
+    tillegg: 0,
+  },
+  {
+    id: 'oliven',
+    navn: 'Olivengrønn',
+    beskrivelse: 'Dus militærgrønn. Tåler bruk uten å se sliten ut, og graveringen kommer tydelig fram i stålet.',
+    tekstur: 'lakk',
+    farge: '#4e5443',
+    areFarge: '#3e4335',
+    brentFarge: '#bcc0b4',
+    stroppFarge: LOKKSORT,
     tillegg: 0,
   },
 ]
@@ -457,32 +479,40 @@ export const graveringProdukter: GraveringProdukt[] = [
   {
     id: 'drikkeflaske',
     navn: 'Drikkeflaske',
-    kort: 'Drikkeflaske i pulverlakkert stål, med klaff-lokk og bærestropp',
+    kort: 'Drikkeflaske i pulverlakkert stål, med sort skrulokk og bærehank',
     form: 'flaske',
     flateEtikett: 'Farge',
     flater: FLASKEFARGER,
+    flateMerknad:
+      'Farge og utførelse følger det vi har på lager. Er fargen du velger tom, sier vi fra og foreslår et alternativ før vi graverer – du godkjenner korrekturen uansett.',
     variantEtikett: 'Volum',
     varianter: [
       // Målene styrer tegningen: forholdet mellom høyde og diameter er hentet
       // fra produktbildet. Volumene er fortsatt uavklart.
       //
       // PRIS: graverte stålflasker ligger i markedet på 199–320 kr (Nfoto og
-      // Strande 249, LazerStore og Walseng 298–299, AD Trykk 320). Emneprisen
-      // er satt slik at totalen lander midt i det spennet – ikke etter samme
-      // logikk som fjøla, der produktet er sjeldnere og tåler mer.
-      { id: '500', navn: '500 ml', bredde: 70, hoyde: 265, beskrivelse: 'Til sekken og treningen', pris: 149, antall: 1 },
-      { id: '750', navn: '750 ml', bredde: 73, hoyde: 300, beskrivelse: 'Til turen og lange dager', pris: 199, antall: 1 },
+      // Strande 249, LazerStore og Walseng 298–299, AD Trykk 320). Vi ligger
+      // bevisst over: de selger volumtrykk uten korrektur, vi selger én gave
+      // kunden har tegnet selv og godkjent før lasering.
+      //
+      // Bare én størrelse: 750 ml er den eneste flaska vi fører nå. Endrer du
+      // prisen, sjekk `graveringKampanje.grense` – en ordresum like under
+      // terskelen for fri frakt koster mer i tapte ordrer enn påslaget gir.
+      { id: '750', navn: '750 ml', bredde: 73, hoyde: 300, beskrivelse: 'Til turen og lange dager', pris: 200, antall: 1 },
     ],
     kanter: null,
     maksLinjer: 2,
     maalIPris: false,
     flateFaktor: 1,
-    spesifikasjon: 'Pulverlakkert stål · klaff-lokk',
-    // Ingen pussing eller oljing her – flaska tørkes av og pakkes.
-    gravering: { pris: 150, etikett: 'Gravering' },
+    spesifikasjon: 'Pulverlakkert stål · sort skrulokk med bærehank',
+    // Ingen pussing eller oljing her, men en rund flate krever roteringsfeste
+    // og innretting – oppsettet er om noe mer fikling enn en flat fjøl, og
+    // korrektur, lasertid og pakking er det samme. Derfor ikke langt under
+    // fjølas 249.
+    gravering: { pris: 200, etikett: 'Gravering' },
     tilgjengelig: true,
     oppsett: ['senter', 'linjer', 'monogram'],
-    start: { flate: 'hvit', variant: '500', oppsett: 'senter', kant: null, linjer: ['{etternavn}', '{sted}', ''], font: 'Bebas Neue', symbol: 'pine' },
+    start: { flate: 'sort', variant: '750', oppsett: 'senter', kant: null, linjer: ['{etternavn}', '{sted}', ''], font: 'Bebas Neue', symbol: 'pine' },
   },
   {
     id: 'termokopp',

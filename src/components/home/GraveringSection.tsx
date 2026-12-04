@@ -33,7 +33,7 @@ const SMAKEBITER: Array<{ valg: Valg; merkelapp: string }> = [
     valg: {
       produkt: 'drikkeflaske',
       ...produkt('drikkeflaske').start,
-      flate: 'lysegronn',
+      flate: 'oliven',
       linjer: ['Solheim', 'Sjusjøen', ''],
       font: 'Bebas Neue',
       symbol: 'pine',
