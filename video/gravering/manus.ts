@@ -63,8 +63,8 @@ const FLASKE: ProduktKlipp = {
   detalj: 'Til turen – med navn og et motiv',
   valg: {
     produkt: 'drikkeflaske',
-    flate: 'lysegronn',
-    variant: '500',
+    flate: 'oliven',
+    variant: '750',
     kant: null,
     oppsett: 'senter',
     linjer: ['Solheim', 'Sjusjøen', ''],
@@ -83,7 +83,7 @@ export const SHORTS: Record<string, Manus> = {
     },
     avslutning: {
       frist: 'Bestill innen',
-      fristUthevet: '1. desember',
+      fristUthevet: '20. desember',
       under: 'for trygg julelevering',
       kampanje: graveringKampanje.aktiv ? `${graveringKampanje.merke} t.o.m. ${graveringKampanje.frist}` : null,
       url: 'minio.no/gravering',
