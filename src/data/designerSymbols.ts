@@ -21,7 +21,7 @@ export interface DesignerSymbol {
   rentFyll?: boolean
 }
 
-export const symbolCategories = ['Hjerter', 'Mennesker', 'Yrker', 'Natur', 'Dyr', 'Hjem', 'Piler', 'Former', 'Dekor', 'Sport', 'Mat', 'Verktoy', 'Jul', 'Halloween', 'Univers', 'Jakt', 'Villmark', 'Kontor', 'Trearbeid', 'Kunst'] as const
+export const symbolCategories = ['Hjerter', 'Mennesker', 'Yrker', 'Natur', 'Dyr', 'Minne', 'Hjem', 'Piler', 'Former', 'Dekor', 'Sport', 'Mat', 'Verktoy', 'Jul', 'Halloween', 'Univers', 'Jakt', 'Villmark', 'Kontor', 'Trearbeid', 'Kunst'] as const
 
 export const designerSymbols: DesignerSymbol[] = [
   /*
@@ -472,6 +472,70 @@ export const designerSymbols: DesignerSymbol[] = [
     category: 'Dyr',
     viewBox: '0 0 100 100',
     path: 'M25 40 C20 35 15 28 20 22 C25 17 32 20 35 25 C40 18 60 18 65 25 C68 20 75 17 80 22 C85 28 80 35 75 40 C82 48 85 60 80 72 L82 88 H68 L65 75 H35 L32 88 H18 L20 72 C15 60 18 48 25 40 Z M38 50 A4 4 0 1 0 42 50 M58 50 A4 4 0 1 0 62 50 M45 60 C45 62 48 65 50 65 C52 65 55 62 55 60',
+  },
+
+  // === Minne ===
+  // Rolige silhuetter til kister og minneskilt for kjæledyr. Tegnet sittende
+  // eller hvilende – ikke i bevegelse, slik de andre dyresymbolene er – så de
+  // passer på en hilsen. Hale, øre og pinne er egne lukkede former som
+  // overlapper kroppen; med vanlig fyll smelter de sammen til én silhuett.
+  {
+    id: 'minne-katt',
+    name: 'Katt, sittende',
+    category: 'Minne',
+    viewBox: '0 0 100 100',
+    path: 'M34 92 C26 92 24 82 27 72 C29 64 33 58 35 54 C31 50 29 45 30 40 L29 20 L38 30 C41 29 45 29 48 30 L57 20 L56 40 C57 45 55 50 51 54 C57 60 62 68 63 78 C64 86 62 90 58 92 Z M56 92 H70 C79 92 86 87 86 80 C86 76 83 74 81 77 C80 82 76 86 70 86 H58 Z',
+  },
+  {
+    id: 'minne-hund',
+    name: 'Hund, sittende',
+    category: 'Minne',
+    viewBox: '0 0 100 100',
+    path: 'M32 92 C25 92 23 84 26 74 C28 66 32 58 36 52 L34 34 C34 24 40 18 48 18 C55 18 59 22 61 27 L71 30 C75 31 76 36 72 38 C69 40 64 40 60 40 C58 46 57 50 58 56 C62 64 64 74 63 84 L64 92 Z M39 23 C33 25 30 34 32 42 C34 46 39 43 40 36 Z M28 84 C19 84 13 78 13 70 C13 66 17 66 18 69 C19 74 23 78 30 78 Z',
+  },
+  {
+    id: 'minne-kanin',
+    name: 'Kanin, sittende',
+    category: 'Minne',
+    viewBox: '0 0 100 100',
+    path: 'M30 92 C20 92 18 80 24 70 C28 62 36 58 42 57 C40 52 40 46 43 42 L40 14 C39 8 45 8 46 14 L49 38 L53 12 C54 6 60 7 59 13 L55 40 C61 44 63 52 59 58 C67 62 71 72 69 82 C68 88 65 92 59 92 Z M14 80 A7 7 0 1 1 28 80 A7 7 0 1 1 14 80 Z',
+  },
+  {
+    id: 'minne-marsvin',
+    name: 'Marsvin',
+    category: 'Minne',
+    viewBox: '0 0 100 100',
+    path: 'M14 70 C12 54 28 42 50 42 C66 42 78 48 84 58 C88 65 87 73 81 77 C74 81 62 82 50 82 C32 82 16 81 14 70 Z M64 45 C63 38 70 35 73 41 C74 45 69 48 64 45 Z M28 78 H36 V86 H28 Z M62 78 H70 V86 H62 Z',
+  },
+  {
+    id: 'minne-undulat',
+    name: 'Undulat',
+    category: 'Minne',
+    viewBox: '0 0 100 100',
+    path: 'M62 14 C70 14 75 20 74 28 C73 32 70 35 70 38 C72 44 70 54 64 62 L48 92 L43 90 L51 66 C41 64 37 54 41 44 C45 36 51 32 53 27 C53 19 56 14 62 14 Z M73 24 L81 29 L72 33 Z M32 68 H86 V73 H32 Z',
+  },
+  {
+    id: 'minne-hamster',
+    name: 'Hamster',
+    category: 'Minne',
+    viewBox: '0 0 100 100',
+    path: 'M50 32 C70 32 84 46 84 63 C84 79 70 87 50 87 C30 87 16 79 16 63 C16 46 30 32 50 32 Z M24 44 C19 36 25 27 34 33 Z M76 44 C81 36 75 27 66 33 Z',
+  },
+  {
+    id: 'minne-potehjerte',
+    name: 'Hjerte med pote',
+    category: 'Minne',
+    viewBox: '0 0 100 100',
+    path: 'M50 90 C30 76 10 61 10 39 C10 24 21 13 34 13 C42 13 47 17 50 23 C53 17 58 13 66 13 C79 13 90 24 90 39 C90 61 70 76 50 90 Z M50 50 C42 50 37 56 37 62 C37 68 43 71 50 71 C57 71 63 68 63 62 C63 56 58 50 50 50 Z M32 43 A5 5 0 1 0 42 43 A5 5 0 1 0 32 43 Z M40.5 35 A5 5 0 1 0 50.5 35 A5 5 0 1 0 40.5 35 Z M49.5 35 A5 5 0 1 0 59.5 35 A5 5 0 1 0 49.5 35 Z M58 43 A5 5 0 1 0 68 43 A5 5 0 1 0 58 43 Z',
+    rentFyll: true,
+  },
+  {
+    id: 'minne-regnbue',
+    name: 'Regnbue',
+    category: 'Minne',
+    viewBox: '0 0 100 100',
+    path: 'M8 74 A42 42 0 0 1 92 74 H84 A34 34 0 0 0 16 74 Z M21 74 A29 29 0 0 1 79 74 H72 A22 22 0 0 0 28 74 Z M33 74 A17 17 0 0 1 67 74 H61 A11 11 0 0 0 39 74 Z',
+    rentFyll: true,
   },
 
   // === Hjem ===

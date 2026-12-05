@@ -19,6 +19,9 @@ export type ProduktId =
   | 'drikkeflaske'
   | 'termokopp'
   | 'skinnlapp'
+  // Minne for kjæledyr – egen side, /produkter/minne-kjaeledyr.
+  | 'kiste'
+  | 'minneskilt'
 
 /**
  * Hvordan overflaten tegnes i forhåndsvisningen.
@@ -45,7 +48,7 @@ export type OppsettId =
   | 'monstertekst'
 
 /** Geometrien forhåndsvisningen bruker. */
-export type FormId = 'rekt' | 'kjevle' | 'rund' | 'brikke' | 'flaske' | 'kopp' | 'lapp'
+export type FormId = 'rekt' | 'kjevle' | 'rund' | 'brikke' | 'flaske' | 'kopp' | 'lapp' | 'kiste' | 'minneskilt'
 
 export interface Flate {
   id: string
@@ -102,6 +105,12 @@ export interface GraveringProdukt {
   /** Kantbehandling finnes bare på fjølene. */
   kanter: KantDetalj[] | null
   maksLinjer: number
+  /**
+   * Tekstlinjer som er med i prisen før `PRIS_EKSTRA_LINJE` slår inn. Utelatt
+   * = 1. Et minne er navn, årstall og en hilsen – tre linjer er selve
+   * produktet der, ikke et tillegg.
+   */
+  inkluderteLinjer?: number
   /**
    * Skal prislinja vise det fysiske målet fra geometrien («350 × 220 mm»)?
    * Nei for volum- og antallsprodukter, der «500 ml» og «Sett med 6» sier mer.
@@ -339,6 +348,45 @@ const SKINN: Flate[] = [
   },
 ]
 
+/**
+ * Kista er i ubehandlet furu: den skal i jorda og brytes ned, så ingen olje,
+ * lakk eller beis. Graveringen brenner mørkt i det lyse treet.
+ */
+const KISTEFURU: Flate = {
+  id: 'furu',
+  navn: 'Ubehandlet furu',
+  beskrivelse: 'Lys furu uten olje, lakk eller beis, slik at kista brytes ned naturlig i jorda.',
+  tekstur: 'tre',
+  farge: '#ecd6ab',
+  areFarge: '#cfae79',
+  brentFarge: '#5a3a1c',
+  tillegg: 0,
+}
+
+/** Minneskiltet: bøk til inne, eik for den som vil sette det ut. */
+const MINNESKILT_TRE: Flate[] = [
+  {
+    id: 'eik',
+    navn: 'Eik',
+    beskrivelse: 'Tåler å stå ute. Behandlet med utendørsolje, og gråner fint med årene.',
+    tekstur: 'tre',
+    farge: '#d9bd8f',
+    areFarge: '#b2905f',
+    brentFarge: '#4a2d13',
+    tillegg: 150,
+  },
+  {
+    id: 'bok',
+    navn: 'Bøk',
+    beskrivelse: 'Lys og jevn, til å henge inne. Graveringen står skarpt og mørkt.',
+    tekstur: 'tre',
+    farge: '#e8d3b0',
+    areFarge: '#c9ac82',
+    brentFarge: '#5a3a1c',
+    tillegg: 0,
+  },
+]
+
 const FJOLKANTER: KantDetalj[] = [
   { id: 'rett', navn: 'Rett kant', beskrivelse: 'Pusset og oljet rett kant. Enklest og rimeligst.', tillegg: 0 },
   { id: 'fas', navn: 'Fasede kanter', beskrivelse: 'Skråskårne kanter som gir fjøla et mykere uttrykk.', tillegg: 60 },
@@ -559,6 +607,63 @@ export const graveringProdukter: GraveringProdukt[] = [
     oppsett: ['senter', 'linjer'],
     start: { flate: 'cognac', variant: '20', oppsett: 'senter', kant: null, linjer: ['{fornavn}', '', ''], font: 'Montserrat', symbol: null },
   },
+  {
+    // Kista. Ligger utenfor /gravering (tilgjengelig: false) og selges fra sin
+    // egen side, der kunden velger dyr før størrelse – se src/data/minne.ts.
+    // Målene er LOKKET sett ovenfra, i mm; innvendige mål står i beskrivelsen.
+    //
+    // PRIS: håndlaget, ett og ett eksemplar, satt sammen uten metall og
+    // gravert – priset som et eksklusivt produkt, ikke som en masseprodusert
+    // kiste. Frakt på de store størrelsene er ikke kalkulert ennå.
+    id: 'kiste',
+    navn: 'Kiste',
+    kort: 'Kiste i ubehandlet furu, med gravert lokk',
+    form: 'kiste',
+    flateEtikett: 'Treslag',
+    flater: [KISTEFURU],
+    variantEtikett: 'Størrelse',
+    varianter: [
+      { id: 's', navn: 'Liten', bredde: 290, hoyde: 190, beskrivelse: 'Innvendig 25 × 15 × 12 cm', pris: 1290, antall: 1 },
+      { id: 'm', navn: 'Medium', bredde: 440, hoyde: 290, beskrivelse: 'Innvendig 40 × 25 × 18 cm', pris: 1690, antall: 1 },
+      { id: 'l', navn: 'Stor', bredde: 640, hoyde: 390, beskrivelse: 'Innvendig 60 × 35 × 25 cm', pris: 2290, antall: 1 },
+      { id: 'xl', navn: 'Ekstra stor', bredde: 890, hoyde: 490, beskrivelse: 'Innvendig 85 × 45 × 35 cm', pris: 2990, antall: 1 },
+    ],
+    kanter: null,
+    maksLinjer: 3,
+    inkluderteLinjer: 3,
+    maalIPris: false,
+    flateFaktor: 1,
+    spesifikasjon: 'Ubehandlet furu · gravert lokk',
+    gravering: null,
+    tilgjengelig: false,
+    oppsett: ['senter', 'linjer'],
+    start: { flate: 'furu', variant: 'l', oppsett: 'senter', kant: null, linjer: ['', '', ''], font: 'Cormorant Garamond', symbol: 'minne-katt' },
+  },
+  {
+    // Minneskiltet: buet topp som en liten gravstein. Henges på veggen inne
+    // (nøkkelhull bak) eller settes ut ved graven. Massivt tre, håndpusset.
+    id: 'minneskilt',
+    navn: 'Minneskilt',
+    kort: 'Minneskilt i tre med buet topp, til veggen eller hagen',
+    form: 'minneskilt',
+    flateEtikett: 'Treslag',
+    flater: MINNESKILT_TRE,
+    variantEtikett: 'Størrelse',
+    varianter: [
+      { id: 'liten', navn: '15 × 20 cm', bredde: 150, hoyde: 200, beskrivelse: 'Til en hylle eller ved graven', pris: 790, antall: 1 },
+      { id: 'stor', navn: '20 × 27 cm', bredde: 200, hoyde: 270, beskrivelse: 'Til veggen, som et bilde', pris: 990, antall: 1 },
+    ],
+    kanter: null,
+    maksLinjer: 3,
+    inkluderteLinjer: 3,
+    maalIPris: false,
+    flateFaktor: 1,
+    spesifikasjon: '20 mm massivt tre · nøkkelhull bak',
+    gravering: null,
+    tilgjengelig: false,
+    oppsett: ['senter', 'linjer'],
+    start: { flate: 'bok', variant: 'liten', oppsett: 'senter', kant: null, linjer: ['', '', ''], font: 'Cormorant Garamond', symbol: 'minne-katt' },
+  },
 ]
 
 /** Produktene som er i salg nå – det konfiguratoren og prisene bruker. */
@@ -663,6 +768,33 @@ export interface Valg {
   linjer: [string, string, string]
   font: string
   symbol: string | null
+  /**
+   * Dyret et minne er til, f.eks. «Katt». Bare kister og minneskilt bruker det;
+   * det står i bestillingen så verkstedet ser hva størrelsen er valgt etter.
+   */
+  dyr?: string
+  /**
+   * Varen er en gave og skal sendes rett til mottakeren. Bestilleren får
+   * fakturaen; pakken skal ikke ha pris eller faktura i seg.
+   */
+  gave?: Gave
+}
+
+export interface Gave {
+  /**
+   * Mottakeren fyller inn teksten (og adressen) selv. Giveren vet sjelden
+   * dyrets navn og datoer – da oppgir hun bare hvem det er til, og vi tar
+   * kontakt med mottakeren. Adressefeltene er da tomme.
+   */
+  mottakerFyllerInn: boolean
+  navn: string
+  /** Mobil eller e-post til mottakeren – bare når mottakeren fyller inn selv. */
+  kontakt: string
+  adresse: string
+  postnr: string
+  sted: string
+  /** Hilsenen på kortet som legges i pakken. Kan være tom. */
+  hilsen: string
 }
 
 export interface Prislinje {
@@ -681,7 +813,10 @@ export function prisFor(valg: Valg, maal?: string): { linjer: Prislinje[]; sum: 
   const variant = p.varianter.find((v) => v.id === valg.variant) ?? p.varianter[0]
   const flate = p.flater.find((f) => f.id === valg.flate) ?? p.flater[0]
   const kant = p.kanter?.find((k) => k.id === valg.kant)
-  const ekstraLinjer = Math.max(0, valg.linjer.slice(0, p.maksLinjer).filter((l) => l.trim()).length - 1)
+  const ekstraLinjer = Math.max(
+    0,
+    valg.linjer.slice(0, p.maksLinjer).filter((l) => l.trim()).length - (p.inkluderteLinjer ?? 1),
+  )
 
   // «Skjærefjøl – 350 × 220 mm», men «Termos – 500 ml» og «Glassbrikker – Sett med 6».
   const maalTekst = p.maalIPris && maal ? maal : variant.navn

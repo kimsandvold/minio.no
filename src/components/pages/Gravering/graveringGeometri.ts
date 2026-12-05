@@ -397,6 +397,55 @@ export function graveringGeometri(form: FormId, B: number, H: number): Geometri 
       }
     }
 
+    case 'kiste': {
+      // Lokket sett ovenfra. Fasen langs kanten tegnes som en innfelt linje,
+      // slik at lokket leser som et lokk og ikke som en plate.
+      const fas = Math.max(10, Math.min(B, H) * 0.06)
+      const luft = Math.min(B, H) * 0.14
+      return {
+        bredde: B,
+        hoyde: H,
+        primitiver: [{ form: 'rect', x: 0, y: 0, w: B, h: H, r: 3 }],
+        hull: null,
+        rille: { x: fas, y: fas, w: B - fas * 2, h: H - fas * 2, r: 2, bredde: Math.max(1.5, fas * 0.18) },
+        syhull: [],
+        detaljer: [],
+        felt: { x: luft, y: luft, w: B - luft * 2, h: H - luft * 2 },
+        maal: `Lokk ${Math.round(B / 10)} × ${Math.round(H / 10)} cm`,
+        sylinder: false,
+        wrap: null,
+      }
+    }
+
+    case 'minneskilt': {
+      // Buet topp som en liten gravstein, rett bunn med myke hjørner.
+      const r = B / 2
+      const rb = B * 0.04
+      const d = [
+        `M 0 ${H - rb}`,
+        `V ${r}`,
+        `A ${r} ${r} 0 0 1 ${B} ${r}`,
+        `V ${H - rb}`,
+        `Q ${B} ${H} ${B - rb} ${H}`,
+        `H ${rb}`,
+        `Q 0 ${H} 0 ${H - rb}`,
+        'Z',
+      ].join(' ')
+      return {
+        bredde: B,
+        hoyde: H,
+        primitiver: [{ form: 'path', d }],
+        hull: null,
+        rille: null,
+        syhull: [],
+        detaljer: [],
+        felt: { x: B * 0.15, y: H * 0.17, w: B * 0.7, h: H * 0.72 },
+        maal: `${Math.round(B / 10)} × ${Math.round(H / 10)} cm`,
+        sylinder: false,
+        wrap: null,
+      }
+    }
+
     // 'rekt' – skjærefjøla: avrundede hjørner og saftrille hele veien rundt.
     default:
       return {

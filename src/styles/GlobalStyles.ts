@@ -69,7 +69,12 @@ const GlobalStyles = createGlobalStyle`
     font-family: ${({ theme }) => theme.fonts.body};
     font-size: 16px;
     font-weight: 400;
+    /* «clip», ikke «hidden»: hidden gjør body til en egen rullecontainer som
+       aldri ruller (det er html som ruller), og da virker ikke
+       position: sticky noe sted på siden. hidden står som reserve for eldre
+       nettlesere. */
     overflow-x: hidden;
+    overflow-x: clip;
     width: 100%;
     background-color: ${({ theme }) => theme.colors.paper};
     line-height: 1.65;

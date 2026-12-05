@@ -90,6 +90,18 @@ function spesifikasjon(linje: Ordrelinje, nummer: number, av: number): string {
 
   return [
     `— Vare ${nummer} av ${av}: ${p.navn}${antall > 1 ? ` × ${antall}` : ''} —`,
+    // Kister og minneskilt: dyret størrelsen er valgt etter.
+    ...(valg.dyr ? [`Til: ${valg.dyr}`] : []),
+    // Gave: pakken går til mottakeren, uten pris – fakturaen til bestilleren.
+    ...(valg.gave
+      ? [
+          valg.gave.mottakerFyllerInn
+            ? `GAVE – mottakeren fyller inn tekst og adresse selv. Kontakt ${valg.gave.navn}: ${valg.gave.kontakt}`
+            : `GAVE – send til: ${valg.gave.navn}, ${valg.gave.adresse}, ${valg.gave.postnr} ${valg.gave.sted}`,
+          `Hilsen på kort: ${valg.gave.hilsen.trim() ? `«${valg.gave.hilsen.trim()}»` : '(ingen)'}`,
+          'Ingen pris eller faktura i pakken – faktura til bestilleren.',
+        ]
+      : []),
     `${p.variantEtikett}: ${variant?.navn}${variant && variant.antall > 1 ? ` (${variant.antall} stk, lik gravering)` : ''}`,
     ...maalLinje,
     `${p.flateEtikett}: ${flate?.navn}`,
@@ -151,6 +163,8 @@ export default function GraveringForesporselModal({ ordre, onClose }: Props) {
   const varesum = ordreSum(ordre)
   const frakt = fraktFor(varesum)
   const antall = ordreAntall(ordre)
+  /** Sendes varen som gave, er adressen i skjemaet bestillerens, ikke leveringsadressen. */
+  const gave = ordre.find((l) => l.valg.gave)?.valg.gave
   const [navn, settNavn] = useState('')
   const [epost, settEpost] = useState('')
   const [telefon, settTelefon] = useState('')
@@ -429,13 +443,29 @@ export default function GraveringForesporselModal({ ordre, onClose }: Props) {
                   />
                 </Felt>
               </Rad>
+              {gave && (
+                <Gavenote>
+                  <Icon name="faGift" />{' '}
+                  {gave.mottakerFyllerInn ? (
+                    <>
+                      Vi tar kontakt med <strong>{gave.navn}</strong> for navn, årstall og adresse, og sender gaven
+                      når de har godkjent korrekturen.
+                    </>
+                  ) : (
+                    <>
+                      Gaven sendes til <strong>{gave.navn}</strong>, {gave.postnr} {gave.sted}.
+                    </>
+                  )}{' '}
+                  Det ligger ingen pris i pakken – fakturaen kommer til deg.
+                </Gavenote>
+              )}
               <Felt>
                 <label htmlFor="gravering-telefon">Mobil *</label>
                 <input id="gravering-telefon" type="tel" required maxLength={40} autoComplete="tel"
                        placeholder="123 45 678" value={telefon} onChange={(e) => settTelefon(e.target.value)} />
               </Felt>
               <Felt>
-                <label htmlFor="gravering-adresse">Leveringsadresse *</label>
+                <label htmlFor="gravering-adresse">{gave ? 'Din adresse (til fakturaen) *' : 'Leveringsadresse *'}</label>
                 <input
                   id="gravering-adresse"
                   required
@@ -741,4 +771,18 @@ const Referanse = styled.p`
   font-size: 1.05rem;
   letter-spacing: 0.08em;
   user-select: all;
+`
+
+const Gavenote = styled.p`
+  margin: 0;
+  padding: 0.8rem 1rem;
+  border-radius: 12px;
+  background: ${({ theme }) => theme.colors.accentSoft};
+  color: ${({ theme }) => theme.colors.accentInk};
+  font-size: ${({ theme }) => theme.fontSizes.sm};
+  line-height: 1.55;
+
+  svg {
+    margin-right: 0.35rem;
+  }
 `
