@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import type { Product } from '../../types/product'
 import { kortNavn, kortPris } from '../../utils/produktTekst'
 import { produktSrcSet } from '../../utils/produktBilder'
+import { produktISesong } from '../../data/sesong'
 
 /** Kortet er ~halve skjermbredden på mobil/nettbrett, maks ~400 px ellers. */
 const KORT_SIZES = '(max-width: 960px) 50vw, 400px'
@@ -19,6 +20,8 @@ interface Props {
  */
 export default function ProduktKort({ produkt, medBeskrivelse }: Props) {
   const [forste, andre] = produkt.images
+  // Tilbud trumfer sesong – de deler plass oppe i hjørnet.
+  const sesong = produkt.regularPrice ? null : produktISesong(produkt.slug)
   return (
     <Kort to={`/produkter/${produkt.slug}`}>
       <Bilde>
@@ -27,6 +30,7 @@ export default function ProduktKort({ produkt, medBeskrivelse }: Props) {
           <img className="andre" src={andre.src} srcSet={produktSrcSet(andre.src)} sizes={KORT_SIZES} alt="" loading="lazy" aria-hidden="true" />
         )}
         {produkt.regularPrice && <Merke>Tilbud</Merke>}
+        {sesong && <Merke $sesong>{sesong.merke}</Merke>}
       </Bilde>
       <Navn>{kortNavn(produkt.title)}</Navn>
       <Pris>
@@ -101,7 +105,7 @@ const Bilde = styled.div`
   }
 `
 
-const Merke = styled.span`
+const Merke = styled.span<{ $sesong?: boolean }>`
   position: absolute;
   top: 0.9rem;
   left: 0.9rem;
@@ -110,8 +114,9 @@ const Merke = styled.span`
   border-radius: 999px;
   font-size: ${({ theme }) => theme.fontSizes.xs};
   font-weight: 600;
-  background: ${({ theme }) => theme.colors.surface};
-  color: ${({ theme }) => theme.colors.accent};
+  background: ${({ theme, $sesong }) => ($sesong ? 'rgba(255, 255, 255, 0.86)' : theme.colors.surface)};
+  color: ${({ theme, $sesong }) => ($sesong ? theme.colors.success : theme.colors.accent)};
+  backdrop-filter: ${({ $sesong }) => ($sesong ? 'blur(8px)' : 'none')};
 `
 
 const Navn = styled.h3`

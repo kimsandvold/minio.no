@@ -4,12 +4,23 @@ import Icon from '../shared/Icon'
 import { allProducts } from '../../data/products'
 import { Eyebrow, Hode, PilLenke, Reveal, Seksjon, Tittel, Wrap } from '../editorial'
 import ProduktKort from '../editorial/ProduktKort'
+import { produktISesong, sorterEtterSesong } from '../../data/sesong'
 
-const PRODUKTER = allProducts
-  .filter((p) => p.showOnFrontPage && !p.unlisted)
-  .sort((a, b) => Number(!!b.isFeatured) - Number(!!a.isFeatured))
+/**
+ * Produktene i karusellen. Det som er i sesong står først – og kommer med selv
+ * om det ellers ikke vises på forsiden (hundehus og kattehus etter jul). Så
+ * kommer det fremhevede produktet, og resten i vanlig rekkefølge.
+ * Sesongene settes i src/data/sesong.ts.
+ */
+function forsideprodukter() {
+  const utvalg = allProducts
+    .filter((p) => !p.unlisted && (p.showOnFrontPage || produktISesong(p.slug)))
+    .sort((a, b) => Number(!!b.isFeatured) - Number(!!a.isFeatured))
+  return sorterEtterSesong(utvalg)
+}
 
 export default function ProdukterSection() {
+  const PRODUKTER = forsideprodukter()
   const skinne = useRef<HTMLDivElement>(null)
 
   const rull = (retning: 1 | -1) => {

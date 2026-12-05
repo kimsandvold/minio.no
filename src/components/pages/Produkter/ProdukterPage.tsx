@@ -12,6 +12,7 @@ import { useActivePoll } from '../../../hooks/useActivePoll'
 import PollCard from '../../sections/Portfolio/PollCard'
 import { Eyebrow, Knapp, Reveal, Seksjon, SideHode, Tittel, Wrap } from '../../editorial'
 import ProduktKort, { ProduktKortSkjelett } from '../../editorial/ProduktKort'
+import { sorterEtterSesong } from '../../../data/sesong'
 
 const SITE_URL = 'https://minio.no'
 
@@ -33,7 +34,9 @@ const ANDRE_VEIER = [
 ]
 
 export default function ProdukterPage() {
-  const { data: produkter, loading } = useAllProducts()
+  const { data: alle, loading } = useAllProducts()
+  // Det som er i sesong først – se src/data/sesong.ts.
+  const produkter = sorterEtterSesong(alle)
   const { activePollId } = useActivePoll()
 
   useSEO({

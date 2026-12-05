@@ -89,3 +89,66 @@ export const sesongInnhold: Record<Sesong, SesongInnhold> = {
     },
   },
 }
+
+// --- Produktsesonger ------------------------------------------------------
+
+/**
+ * Når hvert produkt selger, måned for måned. Styrer bare REKKEFØLGEN og et
+ * lite merke på produktkortene – aldri om produktet vises. Alt ligger ute hele
+ * året, så sidene beholder plasseringen sin i søk.
+ *
+ * Måneder er 1–12 (januar = 1). Et produkt uten oppføring her har ingen
+ * sesong og sorteres etter produkter i sesong, i vanlig rekkefølge.
+ *
+ * `prioritet`: hvis flere er i sesong samtidig, står lavest tall først.
+ */
+export interface ProduktSesong {
+  maneder: number[]
+  /** Teksten på merket, f.eks. «Vårsesong». */
+  merke: string
+  prioritet: number
+}
+
+export const produktSesonger: Record<string, ProduktSesong> = {
+  // Etter jul: kalde netter, og katten eller hunden som er ute.
+  kattehus: { maneder: [1, 2], merke: 'Vintersesong', prioritet: 1 },
+  hundehus: { maneder: [1, 2], merke: 'Vintersesong', prioritet: 2 },
+  // Våren: hagen og uteplassen gjøres klar.
+  plantekasser: { maneder: [3, 4, 5, 6], merke: 'Vårsesong', prioritet: 1 },
+  varmepumpehus: { maneder: [3, 4, 5, 6], merke: 'Vårsesong', prioritet: 2 },
+  'pidestall-krakk': { maneder: [4, 5, 6], merke: 'Vårsesong', prioritet: 3 },
+  robotklippergarasje: { maneder: [3, 4, 5], merke: 'Vårsesong', prioritet: 4 },
+  levegger: { maneder: [4, 5, 6], merke: 'Vårsesong', prioritet: 5 },
+  // Sommer og høst.
+  soppelboder: { maneder: [5, 6, 7, 8], merke: 'Sommersesong', prioritet: 3 },
+  vedskjul: { maneder: [8, 9, 10], merke: 'Høstsesong', prioritet: 1 },
+}
+
+/**
+ * Sett en dato her for å se hvordan sorteringen blir en annen måned, f.eks.
+ * `new Date('2027-03-15')`. Null = dagens dato.
+ */
+export const PRODUKTSESONG_TESTDATO: Date | null = null
+
+function sesongdato(dato?: Date): Date {
+  return dato ?? PRODUKTSESONG_TESTDATO ?? new Date()
+}
+
+/** Sesongen produktet er i nå, eller null. */
+export function produktISesong(slug: string, dato?: Date): ProduktSesong | null {
+  const s = produktSesonger[slug]
+  if (!s) return null
+  return s.maneder.includes(sesongdato(dato).getMonth() + 1) ? s : null
+}
+
+/**
+ * Sorterer produkter med dem som er i sesong først (etter prioritet). Resten
+ * beholder rekkefølgen de hadde – sorteringen er stabil.
+ */
+export function sorterEtterSesong<T extends { slug: string }>(produkter: T[], dato?: Date): T[] {
+  const rang = (p: T) => produktISesong(p.slug, dato)?.prioritet ?? Infinity
+  return produkter
+    .map((p, i) => ({ p, i }))
+    .sort((a, b) => rang(a.p) - rang(b.p) || a.i - b.i)
+    .map(({ p }) => p)
+}
