@@ -1,7 +1,8 @@
 import { allProducts } from './products'
 import { guideTopics, guideProjects, guideHref, projectHref } from './byggeguider'
+import { MINNE_LANSERT } from './minne'
 
-export type SearchGroup = 'Produkter' | 'Byggeguider' | 'Planleggere' | 'Sider'
+export type SearchGroup = 'Produkter' | 'Design selv' | 'Byggeguider' | 'Planleggere' | 'Sider'
 
 export interface SearchItem {
   /** Stable id for keys and selection. */
@@ -19,8 +20,66 @@ export interface SearchItem {
   keywords: string[]
 }
 
+/**
+ * Modellene i designverktøyet (/designverktoy/:id).
+ *
+ * MERK: skrevet inn for hånd, ikke lest fra src/designer/registry.ts – malene
+ * drar med seg three.js, og søket lastes på hver side. Legger du til en modell
+ * i registeret, legg den inn her også (id = malens `id`).
+ */
+const designerModeller: Array<{ id: string; navn: string; tekst: string; ord: string[] }> = [
+  { id: 'plantekasse', navn: 'Plantekasse', tekst: 'Tegn plantekassen i 3D med egne mål.', ord: ['plantekasse', 'blomsterkasse', 'høybed', 'pallekarm', 'espalier'] },
+  { id: 'varmepumpehus', navn: 'Varmepumpehus', tekst: 'Tegn varmepumpekassen i 3D – størrelse, tak og spjeld.', ord: ['varmepumpe', 'varmepumpekasse', 'luft til luft', 'utedel'] },
+  { id: 'carport', navn: 'Carport', tekst: 'Tegn carporten i 3D, dimensjonert for snølast.', ord: ['carport', 'bil', 'parkering', 'snølast', 'tak'] },
+  { id: 'terrasse', navn: 'Terrasse', tekst: 'Tegn terrassen i 3D med bjelkelag, rekkverk og trapp.', ord: ['terrasse', 'platting', 'bjelkelag', 'rekkverk', 'trapp', 'veranda'] },
+  { id: 'pergola', navn: 'Pergola', tekst: 'Tegn pergolaen i 3D – lekter, lameller eller tett tak.', ord: ['pergola', 'overbygg', 'solskjerming', 'lameller'] },
+  { id: 'utekjokken', navn: 'Utekjøkken', tekst: 'Tegn utekjøkkenet i 3D – benk, vask, skap og tak.', ord: ['utekjøkken', 'grill', 'benk', 'kjøkken ute', 'grillstasjon'] },
+  { id: 'soppelboder', navn: 'Søppelbod', tekst: 'Tegn søppelboden i 3D med plass til dunkene.', ord: ['søppelbod', 'søppelskur', 'dunker', 'avfall'] },
+  { id: 'vedskjul', navn: 'Vedskjul', tekst: 'Tegn vedskjulet i 3D med luftet kledning.', ord: ['vedskjul', 'ved', 'vedbod', 'vedlager'] },
+  { id: 'postkassestativer', navn: 'Postkassestativ', tekst: 'Tegn postkassestativet med tak i 3D.', ord: ['postkasse', 'postkassestativ', 'pakkehylle'] },
+  { id: 'utedo', navn: 'Utedo', tekst: 'Tegn utedoen i 3D – benk, sete og lufting.', ord: ['utedo', 'do', 'toalett', 'hytte'] },
+  { id: 'garasje', navn: 'Garasje', tekst: 'Tegn garasjen i 3D – enkel eller dobbel.', ord: ['garasje', 'bil', 'port', 'bod'] },
+  { id: 'drivhus', navn: 'Drivhus', tekst: 'Tegn drivhuset rundt vinduene du har.', ord: ['drivhus', 'veksthus', 'gamle vinduer', 'brukte vinduer'] },
+]
+
 /** Static pages and planners worth surfacing in search. */
 const staticItems: SearchItem[] = [
+  {
+    id: 'page-designverktoy',
+    group: 'Design selv',
+    title: 'Designverktøy',
+    description: 'Tegn uteprosjektet i 3D med dine mål, og få byggeplan og materialliste.',
+    href: '/designverktoy',
+    icon: 'faCube',
+    keywords: ['designer', 'design selv', '3d', 'tegn selv', 'byggeplan', 'materialliste', 'kappliste', 'tegning'],
+  },
+  ...designerModeller.map<SearchItem>((m) => ({
+    id: `designer-${m.id}`,
+    group: 'Design selv',
+    title: `${m.navn} i 3D`,
+    description: m.tekst,
+    href: `/designverktoy/${m.id}`,
+    icon: 'faCube',
+    keywords: [...m.ord, 'designer', 'design selv', '3d', 'byggeplan', 'materialliste', 'tegning'],
+  })),
+  {
+    id: 'page-ferdige-design',
+    group: 'Design selv',
+    title: 'Ferdige byggeplaner',
+    description: 'Tegninger og materialliste som PDF – klare til å bygge etter.',
+    href: '/ferdige-design',
+    icon: 'faFilePdf',
+    keywords: ['byggeplan', 'byggeplaner', 'ferdige design', 'tegning', 'pdf', 'materialliste', 'bygg selv'],
+  },
+  {
+    id: 'page-utekjokken',
+    group: 'Planleggere',
+    title: 'Utekjøkkenplanlegger',
+    description: 'Planlegg utekjøkkenet med tak, benk og vask.',
+    href: '/planleggere/utekjokken',
+    icon: 'faRulerCombined',
+    keywords: ['utekjøkken', 'planlegger', 'grill', 'benk', 'vask', 'tak'],
+  },
   {
     id: 'page-planleggere',
     group: 'Planleggere',
@@ -110,6 +169,97 @@ const staticItems: SearchItem[] = [
     ],
   },
   {
+    id: 'page-tjenester',
+    group: 'Sider',
+    title: 'Tjenester',
+    description: 'Byggehjelp, 3D-design, prosjekthjelp og gravering.',
+    href: '/tjenester',
+    icon: 'faHammer',
+    keywords: ['tjenester', 'hjelp', 'snekker', 'tilbud', 'rådgivning'],
+  },
+  {
+    id: 'page-prosjekthjelp',
+    group: 'Sider',
+    title: 'Prosjekthjelp',
+    description: 'Få et prisanslag på uteprosjektet ditt på tre trykk.',
+    href: '/prosjekthjelp',
+    icon: 'faLightbulb',
+    keywords: ['prosjekthjelp', 'pris', 'prisanslag', 'hva koster', 'idé', 'tilbud'],
+  },
+  {
+    id: 'page-byggehjelp',
+    group: 'Sider',
+    title: 'Byggehjelp og rådgivning',
+    description: 'Leie en byggekyndig på timen – råd før og under byggingen.',
+    href: '/byggehjelp',
+    icon: 'faTools',
+    keywords: ['byggehjelp', 'rådgivning', 'snekker', 'hjelp', 'befaring', 'time'],
+  },
+  {
+    id: 'page-3d-design',
+    group: 'Sider',
+    title: '3D-design',
+    description: 'Se prosjektet i 3D før du bygger – vi tegner det for deg.',
+    href: '/3d-design',
+    icon: 'faCube',
+    keywords: ['3d', 'design', 'tegning', 'visualisering', 'tegne'],
+  },
+  {
+    id: 'page-handlaget',
+    group: 'Sider',
+    title: 'Håndlaget i tre',
+    description: 'Uteprodukter laget etter mål – om håndverket og materialene.',
+    href: '/handlaget-i-tre',
+    icon: 'faTree',
+    keywords: ['håndlaget', 'håndverk', 'tre', 'etter mål', 'materialer'],
+  },
+  {
+    id: 'page-underholdning',
+    group: 'Sider',
+    title: 'Håndverkerspill',
+    description: 'Gratis verktøyspill i nettleseren.',
+    href: '/underholdning',
+    icon: 'faTrophy',
+    keywords: ['spill', 'underholdning', 'moro', 'barn', 'gratis', 'leke'],
+  },
+  {
+    id: 'page-salgsbetingelser',
+    group: 'Sider',
+    title: 'Salgsbetingelser',
+    description: 'Bestilling, betaling, levering, angrerett og reklamasjon.',
+    href: '/salgsbetingelser',
+    icon: 'faFileInvoice',
+    keywords: ['salgsbetingelser', 'vilkår', 'angrerett', 'reklamasjon', 'levering', 'betaling', 'faktura', 'retur'],
+  },
+  {
+    id: 'page-personvern',
+    group: 'Sider',
+    title: 'Personvern',
+    description: 'Hvordan vi behandler personopplysninger og informasjonskapsler.',
+    href: '/personvern',
+    icon: 'faLock',
+    keywords: ['personvern', 'cookies', 'informasjonskapsler', 'gdpr', 'personopplysninger'],
+  },
+  // Kiste og minneskilt – med først når siden er lansert (`MINNE_LANSERT`).
+  ...(MINNE_LANSERT
+    ? [
+        {
+          id: 'page-minne',
+          group: 'Produkter' as const,
+          title: 'Kiste og minneskilt til kjæledyr',
+          description: 'Håndlaget kiste med gravert lokk, og minneskilt til veggen eller graven.',
+          href: '/produkter/minne-kjaeledyr',
+          image: undefined,
+          icon: 'faHeart',
+          keywords: [
+            'kiste', 'kjæledyr', 'begrave', 'begravelse', 'grav', 'minne', 'minneskilt', 'minneplate',
+            'minnesmerke', 'gravstein', 'katt', 'hund', 'kanin', 'marsvin', 'hamster', 'undulat', 'fugl',
+            'død', 'avliving', 'regnbuebroen', 'urne',
+          ],
+        },
+      ]
+    : []),
+  {
     id: 'page-kontakt',
     group: 'Sider',
     title: 'Kontakt',
@@ -161,31 +311,85 @@ export const searchIndex: SearchItem[] = [
 ]
 
 /** Order groups appear in the results list. */
-export const groupOrder: SearchGroup[] = ['Produkter', 'Byggeguider', 'Planleggere', 'Sider']
+export const groupOrder: SearchGroup[] = ['Produkter', 'Design selv', 'Byggeguider', 'Planleggere', 'Sider']
+
+/**
+ * Gjør tekst sammenlignbar: små bokstaver, æ/ø/å brettet til ae/o/a og
+ * aksenter fjernet. Da finner «søppelboder» sluggen «soppelboder», og den
+ * som skriver «soppelbod» på et engelsk tastatur får treff likevel.
+ */
+function normaliser(tekst: string): string {
+  return tekst
+    .toLowerCase()
+    .replace(/æ/g, 'ae')
+    .replace(/ø/g, 'o')
+    .replace(/å/g, 'a')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+}
+
+/**
+ * Varianter av et søkeord uten norske bøyningsendelser, lengste først:
+ * «plantekassene» → «plantekasse», «hundehusene» → «hundehus». Bare for ord
+ * på minst fem tegn, så korte ord som «bod» ikke krymper til ingenting.
+ */
+function stammer(term: string): string[] {
+  if (term.length < 5) return [term]
+  const ut = [term]
+  for (const endelse of ['ene', 'ane', 'en', 'er', 'et', 'ar', 'e', 'a', 'r']) {
+    if (term.endsWith(endelse) && term.length - endelse.length >= 4) ut.push(term.slice(0, -endelse.length))
+  }
+  return ut
+}
+
+/** Normaliserte felter per element – regnes ut én gang, ikke per tastetrykk. */
+const felter = new Map<SearchItem, { title: string; description: string; keywords: string }>()
+function normaliserteFelter(item: SearchItem) {
+  let f = felter.get(item)
+  if (!f) {
+    f = {
+      title: normaliser(item.title),
+      description: normaliser(item.description),
+      keywords: normaliser(item.keywords.join(' ')),
+    }
+    felter.set(item, f)
+  }
+  return f
+}
+
+/** Poeng for ett søkeord mot ett element, eller 0. */
+function termPoeng(f: { title: string; description: string; keywords: string }, term: string): number {
+  if (f.title.startsWith(term)) return 100
+  if (f.title.includes(term)) return 50
+  if (f.description.includes(term)) return 15
+  if (f.keywords.includes(term)) return 8
+  return 0
+}
 
 /**
  * Score an item against a query. Returns 0 for no match, higher is more relevant.
  * Every whitespace-separated term must match somewhere; title hits weigh most.
+ * Et ord som bare treffer uten bøyningsendelsen teller litt mindre.
  */
 function scoreItem(item: SearchItem, terms: string[]): number {
-  const title = item.title.toLowerCase()
-  const description = item.description.toLowerCase()
-  const keywords = item.keywords.join(' ').toLowerCase()
+  const f = normaliserteFelter(item)
 
   let score = 0
   for (const term of terms) {
-    if (title.startsWith(term)) score += 100
-    else if (title.includes(term)) score += 50
-    else if (description.includes(term)) score += 15
-    else if (keywords.includes(term)) score += 8
-    else return 0 // a term that matches nothing disqualifies the item
+    let best = 0
+    stammer(term).forEach((variant, i) => {
+      const p = termPoeng(f, variant) * (i === 0 ? 1 : 0.8)
+      if (p > best) best = p
+    })
+    if (!best) return 0 // a term that matches nothing disqualifies the item
+    score += best
   }
   return score
 }
 
 /** Search the whole site. Empty query returns []. Results are sorted by relevance. */
 export function searchAll(query: string, limit = 12): SearchItem[] {
-  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const terms = normaliser(query.trim()).split(/\s+/).filter(Boolean)
   if (terms.length === 0) return []
 
   return searchIndex
