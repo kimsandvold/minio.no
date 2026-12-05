@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import styled from 'styled-components'
 import Navbar from '../../layout/Navbar'
 import Footer from '../../layout/Footer'
@@ -10,6 +11,7 @@ import { MINNE_LANSERT, MINNE_LEVERING } from '../../../data/minne'
 import { useSEO } from '../../../hooks/useSEO'
 import MinneKonfigurator from './MinneKonfigurator'
 import MinneDeling from './MinneDeling'
+import { hentGavekort, rensKode, type Gavekort } from '../../../services/gavekortService'
 
 /**
  * /produkter/minne-kjaeledyr – kiste og minneskilt for kjæledyr.
@@ -93,6 +95,44 @@ const FAQ = [
 export default function MinnePage() {
   // «Gi et minneskilt i gave» i delingsboksen slår på gavevalget i konfiguratoren.
   const [gaveSignal, settGaveSignal] = useState(0)
+
+  /**
+   * Gavekort: mottakeren kommer via lenken (?gavekort=KODE) eller skriver
+   * koden selv. Kortet låser produktet i konfiguratoren.
+   */
+  const [sokeparametre, settSokeparametre] = useSearchParams()
+  const kodeIUrl = rensKode(sokeparametre.get('gavekort') ?? '')
+  const [gavekort, settGavekort] = useState<Gavekort | null>(null)
+  const [kodeFelt, settKodeFelt] = useState('')
+  const [kodeStatus, settKodeStatus] = useState<'idle' | 'sjekker' | 'ukjent' | 'feil'>('idle')
+
+  useEffect(() => {
+    if (!kodeIUrl) return
+    let aktiv = true
+    hentGavekort(kodeIUrl)
+      .then((kort) => {
+        if (!aktiv) return
+        settGavekort(kort)
+        settKodeStatus(kort ? 'idle' : 'ukjent')
+        if (kort) requestAnimationFrame(tilKonfigurator)
+      })
+      .catch(() => aktiv && settKodeStatus('feil'))
+    return () => {
+      aktiv = false
+    }
+  }, [kodeIUrl])
+
+  const losInn = (e: React.FormEvent) => {
+    e.preventDefault()
+    const ren = rensKode(kodeFelt)
+    if (ren.length !== 8) {
+      settKodeStatus('ukjent')
+      return
+    }
+    settKodeStatus('sjekker')
+    // Koden legges i adressen, så effekten over henter den – og lenken kan deles.
+    settSokeparametre({ gavekort: ren }, { replace: true })
+  }
   useSEO({
     title: 'Kiste og minneskilt til kjæledyr – med navn | Minio',
     description: `Håndlaget kiste i ubehandlet furu til katt, hund, kanin og smådyr, med navnet gravert i lokket. Minneskilt i tre til veggen eller graven. Fra ${KISTE_FRA} kr.`,
@@ -146,7 +186,30 @@ export default function MinnePage() {
 
           <Konfigseksjon id="lag">
             <Wrap>
-              <MinneKonfigurator gaveSignal={gaveSignal} />
+              {!gavekort && (
+                <Kodelinje onSubmit={losInn}>
+                  <label htmlFor="gavekode">
+                    <Icon name="faGift" /> Har du fått et gavekort?
+                  </label>
+                  <input
+                    id="gavekode"
+                    type="text"
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    spellCheck={false}
+                    placeholder="XXXX-XXXX"
+                    maxLength={12}
+                    value={kodeFelt}
+                    onChange={(e) => settKodeFelt(e.target.value)}
+                  />
+                  <button type="submit" disabled={kodeStatus === 'sjekker'}>
+                    {kodeStatus === 'sjekker' ? 'Sjekker …' : 'Løs inn'}
+                  </button>
+                  {kodeStatus === 'ukjent' && <span role="alert">Vi finner ikke den koden. Sjekk at den er skrevet riktig.</span>}
+                  {kodeStatus === 'feil' && <span role="alert">Noe gikk galt. Prøv igjen, eller ta kontakt.</span>}
+                </Kodelinje>
+              )}
+              <MinneKonfigurator gaveSignal={gaveSignal} gavekort={gavekort} />
             </Wrap>
           </Konfigseksjon>
 
@@ -401,5 +464,54 @@ const Avslutning = styled.div`
   @media (max-width: 860px) {
     grid-template-columns: 1fr;
     align-items: start;
+  }
+`
+
+/** «Har du fått et gavekort?» – én linje over konfiguratoren. */
+const Kodelinje = styled.form`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.9rem;
+  margin-bottom: clamp(1.5rem, 3vw, 2.25rem);
+  padding: 0.9rem 1.1rem;
+  border-radius: 18px;
+  background: ${({ theme }) => theme.colors.surface};
+  box-shadow: inset 0 0 0 1px ${({ theme }) => theme.colors.border};
+
+  label {
+    font-weight: 600;
+
+    svg {
+      margin-right: 0.4rem;
+      color: ${({ theme }) => theme.colors.accent};
+    }
+  }
+
+  input {
+    width: 11rem;
+    padding: 0.6rem 0.85rem;
+    border: 1px solid ${({ theme }) => theme.colors.border};
+    border-radius: 10px;
+    font-family: ${({ theme }) => theme.fonts.mono};
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  button {
+    padding: 0.6rem 1.1rem;
+    border: 0;
+    border-radius: 999px;
+    background: ${({ theme }) => theme.colors.ink};
+    color: ${({ theme }) => theme.colors.inkInverted};
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  span {
+    flex-basis: 100%;
+    font-size: ${({ theme }) => theme.fontSizes.sm};
+    color: ${({ theme }) => theme.colors.error};
   }
 `

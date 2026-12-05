@@ -42,6 +42,7 @@ const AdminForesporslerPage = lazy(() => import('./components/pages/Admin/AdminF
 const AdminHenvendelserPage = lazy(() => import('./components/pages/Admin/AdminHenvendelserPage'))
 const AdminProsjektIdeerPage = lazy(() => import('./components/pages/Admin/AdminProsjektIdeerPage'))
 const AdminGraveringerPage = lazy(() => import('./components/pages/Admin/AdminGraveringerPage'))
+const AdminGavekortPage = lazy(() => import('./components/pages/Admin/AdminGavekortPage'))
 const AdminPollsPage = lazy(() => import('./components/pages/Admin/AdminPollsPage'))
 const AdminKontakterPage = lazy(() => import('./components/pages/Admin/AdminKontakterPage'))
 const AdminInnloggingerPage = lazy(() => import('./components/pages/Admin/AdminInnloggingerPage'))
@@ -183,6 +184,7 @@ export default function App() {
                   <Route path="salg" element={<Suspense fallback={null}><AdminSalgPage /></Suspense>} />
                   <Route path="foresporsler" element={<Suspense fallback={null}><AdminForesporslerPage /></Suspense>} />
                   <Route path="graveringer" element={<Suspense fallback={null}><AdminGraveringerPage /></Suspense>} />
+                  <Route path="gavekort" element={<Suspense fallback={null}><AdminGavekortPage /></Suspense>} />
                   <Route path="vurderinger" element={<Suspense fallback={null}><AdminVurderingerPage /></Suspense>} />
                   <Route path="henvendelser" element={<Suspense fallback={null}><AdminHenvendelserPage /></Suspense>} />
                   <Route path="prosjektideer" element={<Suspense fallback={null}><AdminProsjektIdeerPage /></Suspense>} />

@@ -6,6 +6,7 @@ import type { Oppfolging } from '../../../types/oppfolging'
 import AdminOppfolging from './AdminOppfolging'
 import { kildeFraGravering } from '../../../services/vurderingService'
 import { bp, t } from './adminTokens'
+import { Link } from 'react-router-dom'
 
 const kr = (n: number) => `${n.toLocaleString('nb-NO')} kr`
 
@@ -49,6 +50,15 @@ export default function GraveringKort({
   svarLenke,
 }: Props) {
   const dato = datoTekst(b.createdAt)
+  /**
+   * Gaver og gavekort endrer hva som skal gjøres: et solgt gavekort skal ikke
+   * lages (bare aktiveres når det er betalt), en innløst bestilling skal ikke
+   * faktureres, og en gave skal sendes til en annen adresse enn fakturaen.
+   */
+  const solgtGavekort = b.valg.gave?.modus === 'gavekort' ? b.valg.gave : null
+  const direkteGave = b.valg.gave?.modus === 'direkte' ? b.valg.gave : null
+  const innlostKode = b.valg.gavekort
+  const visKode = (k: string) => `${k.slice(0, 4)}-${k.slice(4)}`
 
   return (
     <Kort>
@@ -68,6 +78,9 @@ export default function GraveringKort({
               {/* Flere varer i samme bestilling deler ordreId og skal pakkes
                   og faktureres sammen. */}
               {iOrdren > 1 && <Merke $svak>1 av {iOrdren} i ordren</Merke>}
+              {solgtGavekort && <Merke $gave>Gavekort solgt</Merke>}
+              {innlostKode && <Merke $gave>Betalt med gavekort</Merke>}
+              {direkteGave && <Merke $gave>Gave</Merke>}
             </Merker>
           </Navnefelt>
 
@@ -83,6 +96,46 @@ export default function GraveringKort({
             ))}
           </StatusVelg>
         </Topp>
+
+        {solgtGavekort && (
+          <Gavebanner>
+            <Icon name="faGift" />
+            <div>
+              <strong>Gavekort {visKode(solgtGavekort.kode)} – ikke lag noe ennå</strong>
+              <span>
+                Fakturer {b.navn} for {kr(b.prisSum)} pluss frakt. Når fakturaen er betalt:{' '}
+                <Link to="/admin/gavekort">aktiver gavekortet</Link>. Mottakeren lager minnet selv når kortet løses
+                inn. Fra «{solgtGavekort.fra}»{solgtGavekort.hilsen ? `: «${solgtGavekort.hilsen}»` : ''}.
+              </span>
+            </div>
+          </Gavebanner>
+        )}
+        {innlostKode && (
+          <Gavebanner>
+            <Icon name="faGift" />
+            <div>
+              <strong>Betalt med gavekort {visKode(innlostKode)} – skal ikke faktureres</strong>
+              <span>
+                Giveren har betalt både varen og frakten. Lag og send til adressen under.{' '}
+                <Link to="/admin/gavekort">Se gavekortet</Link>
+              </span>
+            </div>
+          </Gavebanner>
+        )}
+        {direkteGave && (
+          <Gavebanner>
+            <Icon name="faGift" />
+            <div>
+              <strong>
+                Gave – send til {direkteGave.navn}, {direkteGave.adresse}, {direkteGave.postnr} {direkteGave.sted}
+              </strong>
+              <span>
+                Ingen pris eller faktura i pakken. Legg ved kort
+                {direkteGave.hilsen ? `: «${direkteGave.hilsen}»` : ' (ingen hilsen)'}. Fakturaen går til {b.navn}.
+              </span>
+            </div>
+          </Gavebanner>
+        )}
 
         {/* Pengene og datoen er det man skanner etter i en lang liste. */}
         <Noekkeltall>
@@ -118,8 +171,8 @@ export default function GraveringKort({
             </a>
           )}
           {b.adresse && (
-            <Adresse>
-              <Icon name="faTruck" />
+            <Adresse title={solgtGavekort || direkteGave ? 'Fakturaadresse – ikke leveringsadresse' : 'Leveringsadresse'}>
+              <Icon name={solgtGavekort || direkteGave ? 'faFileInvoice' : 'faTruck'} />
               <span>
                 {b.adresse}, {b.postnr} {b.sted}
               </span>
@@ -241,13 +294,49 @@ const Merker = styled.div`
   gap: 0.3rem;
 `
 
-const Merke = styled.span<{ $svak?: boolean }>`
+const Merke = styled.span<{ $svak?: boolean; $gave?: boolean }>`
   padding: 0.16rem 0.5rem;
   border-radius: ${t.radiusRund};
   font-size: 0.72rem;
   font-weight: 600;
-  color: ${({ $svak }) => ($svak ? t.dempet : t.aksent)};
-  background: ${({ $svak }) => ($svak ? t.senket : t.aksentSvak)};
+  color: ${({ $svak, $gave }) => ($gave ? '#fff' : $svak ? t.dempet : t.aksent)};
+  background: ${({ $svak, $gave }) => ($gave ? t.aksent : $svak ? t.senket : t.aksentSvak)};
+`
+
+/** Gave og gavekort – står over alt annet, så ingen lager, sender eller fakturerer feil. */
+const Gavebanner = styled.div`
+  display: flex;
+  gap: 0.75rem;
+  margin: 0.25rem 0 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: ${t.radiusLiten};
+  background: ${t.aksentSvak};
+  box-shadow: inset 3px 0 0 ${t.aksent};
+  color: ${t.blekk};
+
+  > svg {
+    flex: none;
+    margin-top: 0.2rem;
+    color: ${t.aksent};
+  }
+
+  strong {
+    display: block;
+    font-size: 0.95rem;
+  }
+
+  span {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    color: ${t.dempet};
+  }
+
+  a {
+    color: ${t.aksent};
+    font-weight: 600;
+  }
 `
 
 const StatusVelg = styled.select`

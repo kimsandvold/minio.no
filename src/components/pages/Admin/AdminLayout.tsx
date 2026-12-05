@@ -20,6 +20,7 @@ const NAV: Punkt[] = [
   { to: '/admin/bestillinger', label: 'Bestillinger', icon: 'faBoxOpen' },
   { to: '/admin/foresporsler', label: 'Forespørsler', icon: 'faHammer' },
   { to: '/admin/graveringer', label: 'Graveringer', icon: 'faPenNib' },
+  { to: '/admin/gavekort', label: 'Gavekort', icon: 'faGift' },
   { to: '/admin/vurderinger', label: 'Vurderinger', icon: 'faStar' },
   { to: '/admin/henvendelser', label: 'Henvendelser', icon: 'faEnvelope' },
   { to: '/admin/prosjektideer', label: 'Prosjektidéer', icon: 'faLightbulb' },

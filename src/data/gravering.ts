@@ -778,22 +778,26 @@ export interface Valg {
    * fakturaen; pakken skal ikke ha pris eller faktura i seg.
    */
   gave?: Gave
+  /** Varen er betalt med dette gavekortet (koden) – mottakerens bestilling. */
+  gavekort?: string
 }
 
 export interface Gave {
   /**
-   * Mottakeren fyller inn teksten (og adressen) selv. Giveren vet sjelden
-   * dyrets navn og datoer – da oppgir hun bare hvem det er til, og vi tar
-   * kontakt med mottakeren. Adressefeltene er da tomme.
+   * `gavekort`: giveren får en kode og gir den videre selv, og mottakeren
+   * lager minnet. `direkte`: giveren lager det og vi sender det til mottakeren.
    */
-  mottakerFyllerInn: boolean
+  modus: 'gavekort' | 'direkte'
+  /** Gavekortkoden – bare i `gavekort`-modus. */
+  kode: string
+  /** Navnet giveren vil ha på gavekortet. */
+  fra: string
+  /** Mottakerens navn og adresse – bare i `direkte`-modus. */
   navn: string
-  /** Mobil eller e-post til mottakeren – bare når mottakeren fyller inn selv. */
-  kontakt: string
   adresse: string
   postnr: string
   sted: string
-  /** Hilsenen på kortet som legges i pakken. Kan være tom. */
+  /** Hilsenen på kortet. Kan være tom. */
   hilsen: string
 }
 

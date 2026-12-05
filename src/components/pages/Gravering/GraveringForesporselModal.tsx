@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { API_BASE } from '../../../lib/api'
 import styled from 'styled-components'
 import {
@@ -53,6 +53,16 @@ function medTidsfrist<T>(lofte: Promise<T>, ms: number): Promise<T> {
 }
 
 interface Props {
+  /**
+   * Kjøres etter at bestillingen er sendt (eller lagret): oppretter
+   * gavekortet for giveren, og markerer det innløst for mottakeren. En feil
+   * her stopper ikke bestillingen – den er allerede sendt.
+   */
+  vedSending?: () => Promise<void>
+  /** Erstatter standardkvitteringen – gavekortet giveren skal gi videre. */
+  kvittering?: ReactNode
+  /** Bestillingen er betalt med dette gavekortet: ingen frakt, ingen faktura. */
+  gavekort?: string
   /** Varene som sendes inn. Hver linje lagres som sitt eget dokument. */
   ordre: Ordrelinje[]
   onClose: () => void
@@ -95,13 +105,20 @@ function spesifikasjon(linje: Ordrelinje, nummer: number, av: number): string {
     // Gave: pakken går til mottakeren, uten pris – fakturaen til bestilleren.
     ...(valg.gave
       ? [
-          valg.gave.mottakerFyllerInn
-            ? `GAVE – mottakeren fyller inn tekst og adresse selv. Kontakt ${valg.gave.navn}: ${valg.gave.kontakt}`
-            : `GAVE – send til: ${valg.gave.navn}, ${valg.gave.adresse}, ${valg.gave.postnr} ${valg.gave.sted}`,
-          `Hilsen på kort: ${valg.gave.hilsen.trim() ? `«${valg.gave.hilsen.trim()}»` : '(ingen)'}`,
-          'Ingen pris eller faktura i pakken – faktura til bestilleren.',
+          ...(valg.gave.modus === 'gavekort'
+            ? [
+                `GAVEKORT ${valg.gave.kode} – fra «${valg.gave.fra}». Aktiver i /admin/gavekort når fakturaen er betalt.`,
+                `Hilsen på gavekortet: ${valg.gave.hilsen.trim() ? `«${valg.gave.hilsen.trim()}»` : '(ingen)'}`,
+                'Ingenting skal lages ennå – mottakeren lager minnet når gavekortet løses inn.',
+              ]
+            : [
+                `GAVE – send til: ${valg.gave.navn}, ${valg.gave.adresse}, ${valg.gave.postnr} ${valg.gave.sted}`,
+                `Hilsen på kort: ${valg.gave.hilsen.trim() ? `«${valg.gave.hilsen.trim()}»` : '(ingen)'}`,
+                'Ingen pris eller faktura i pakken – faktura til bestilleren.',
+              ]),
         ]
       : []),
+    ...(valg.gavekort ? [`BETALT MED GAVEKORT ${valg.gavekort} – ingenting å fakturere.`] : []),
     `${p.variantEtikett}: ${variant?.navn}${variant && variant.antall > 1 ? ` (${variant.antall} stk, lik gravering)` : ''}`,
     ...maalLinje,
     `${p.flateEtikett}: ${flate?.navn}`,
@@ -118,9 +135,9 @@ function spesifikasjon(linje: Ordrelinje, nummer: number, av: number): string {
 }
 
 /** Hele bestillingen: hver vare for seg, og frakten til slutt. */
-function bestillingstekst(ordre: Ordrelinje[]): string {
+function bestillingstekst(ordre: Ordrelinje[], gavekort?: string): string {
   const sum = ordreSum(ordre)
-  const frakt = fraktFor(sum)
+  const frakt = gavekort ? { kroner: 0, gratis: true } : fraktFor(sum)
   // Ved større bestillinger – typisk en bedrift med ett navn per ansatt – står
   // navnelista samlet øverst, så den kan kopieres rett inn i produksjonen uten
   // å plukkes ut av ti separate blokker.
@@ -141,7 +158,9 @@ function bestillingstekst(ordre: Ordrelinje[]): string {
     [
       '— Å fakturere —',
       `Varer: ${kr(sum)}`,
-      frakt.gratis
+      gavekort
+        ? `Betalt med gavekort ${gavekort} – frakten er betalt av giveren.`
+        : frakt.gratis
         ? `Frakt: 0 kr (kampanje: fri frakt over ${graveringKampanje.grense} kr)`
         : `Frakt: ${kr(frakt.kroner)}`,
       `Totalt: ${kr(sum + frakt.kroner)}`,
@@ -159,9 +178,9 @@ function bestillingstekst(ordre: Ordrelinje[]): string {
  * /admin/graveringer. E-postvarselet går til Formspree som før; de to veiene er
  * uavhengige, og forespørselen regnes som sendt om minst én av dem går gjennom.
  */
-export default function GraveringForesporselModal({ ordre, onClose }: Props) {
+export default function GraveringForesporselModal({ ordre, onClose, vedSending, kvittering, gavekort }: Props) {
   const varesum = ordreSum(ordre)
-  const frakt = fraktFor(varesum)
+  const frakt = gavekort ? { kroner: 0, gratis: true } : fraktFor(varesum)
   const antall = ordreAntall(ordre)
   /** Sendes varen som gave, er adressen i skjemaet bestillerens, ikke leveringsadressen. */
   const gave = ordre.find((l) => l.valg.gave)?.valg.gave
@@ -195,7 +214,7 @@ export default function GraveringForesporselModal({ ordre, onClose }: Props) {
     sender.current = true
     settStatus('sender')
 
-    const spek = bestillingstekst(ordre)
+    const spek = bestillingstekst(ordre, gavekort)
     // Én felles id binder varene i bestillingen sammen i admin. Dato + tilfeldig
     // hale holder: id-en skal bare gruppere, ikke være hemmelig.
     const ordreId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
@@ -242,7 +261,7 @@ export default function GraveringForesporselModal({ ordre, onClose }: Props) {
     const navnPaVarer = [...new Set(ordre.map((l) => produkt(l.valg.produkt).navn))].join(', ')
     const sumKr = ordreSum(ordre)
     // Samme fraktregning som kunden ser i modalen – fri frakt over kampanjegrensen.
-    const fraktKr = fraktFor(sumKr).kroner
+    const fraktKr = gavekort ? 0 : fraktFor(sumKr).kroner
 
     /**
      * Varselet til verkstedet går gjennom vårt eget endepunkt, som sender via
@@ -311,6 +330,13 @@ export default function GraveringForesporselModal({ ordre, onClose }: Props) {
     }
 
     sender.current = false
+    if (vedSending && (varslet || antallLagret > 0)) {
+      try {
+        await vedSending()
+      } catch (feil) {
+        console.error('Gavekortet kunne ikke oppdateres', feil)
+      }
+    }
     /*
      * Kom ingen varsler fram, er bestillingen i praksis usynlig for verkstedet
      * selv om produksjonsfila ligger i basen – den må noen huske å se etter.
@@ -343,7 +369,9 @@ export default function GraveringForesporselModal({ ordre, onClose }: Props) {
           <Icon name="faXmark" />
         </Lukk>
 
-        {status === 'ok' ? (
+        {kvittering && (status === 'ok' || status === 'lagret') ? (
+          <Kvittering role="status">{kvittering}</Kvittering>
+        ) : status === 'ok' ? (
           <Kvittering role="status">
             <KvitteringIkon>
               <Icon name="faCheckCircle" />
@@ -446,17 +474,17 @@ export default function GraveringForesporselModal({ ordre, onClose }: Props) {
               {gave && (
                 <Gavenote>
                   <Icon name="faGift" />{' '}
-                  {gave.mottakerFyllerInn ? (
+                  {gave.modus === 'gavekort' ? (
                     <>
-                      Vi tar kontakt med <strong>{gave.navn}</strong> for navn, årstall og adresse, og sender gaven
-                      når de har godkjent korrekturen.
+                      Du får gavekortet med kode og lenke så snart du har sendt, og gir det videre selv. Fakturaen
+                      kommer til deg, og gavekortet virker når den er betalt.
                     </>
                   ) : (
                     <>
-                      Gaven sendes til <strong>{gave.navn}</strong>, {gave.postnr} {gave.sted}.
+                      Gaven sendes til <strong>{gave.navn}</strong>, {gave.postnr} {gave.sted}. Det ligger ingen
+                      pris i pakken – fakturaen kommer til deg.
                     </>
-                  )}{' '}
-                  Det ligger ingen pris i pakken – fakturaen kommer til deg.
+                  )}
                 </Gavenote>
               )}
               <Felt>

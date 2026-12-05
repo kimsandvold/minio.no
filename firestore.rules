@@ -231,6 +231,44 @@ service cloud.firestore {
       allow read, update: if erAdmin();
     }
 
+    // Gavekort på kiste og minneskilt (/produkter/minne-kjaeledyr).
+    // Dokument-id-en er koden (8 tegn, ikke til å gjette). Hvem som helst kan
+    // slå opp ÉN kode – det er slik mottakeren løser inn – men ingen andre
+    // enn admin kan liste dem. Giveren oppretter kortet som «venter» rett
+    // etter bestillingen (bestilling krever innlogging); admin aktiverer når
+    // fakturaen er betalt. Mottakeren kan bare flytte et AKTIVT kort til
+    // «innlost», og ikke røre noe annet.
+    match /gavekort/{kode} {
+      allow get: if true;
+      allow list, delete: if erAdmin();
+      allow create: if request.auth != null
+                    && kode.size() == 8
+                    && request.resource.data.keys().hasOnly(
+                         ['produktId', 'variant', 'flate', 'beskrivelse', 'fra', 'hilsen', 'verdi', 'status', 'createdAt'])
+                    && request.resource.data.produktId in ['kiste', 'minneskilt']
+                    && request.resource.data.variant is string
+                    && request.resource.data.variant.size() <= 20
+                    && request.resource.data.flate is string
+                    && request.resource.data.flate.size() <= 20
+                    && request.resource.data.beskrivelse is string
+                    && request.resource.data.beskrivelse.size() <= 160
+                    && request.resource.data.fra is string
+                    && request.resource.data.fra.size() > 0
+                    && request.resource.data.fra.size() <= 80
+                    && request.resource.data.hilsen is string
+                    && request.resource.data.hilsen.size() <= 300
+                    && request.resource.data.verdi is number
+                    && request.resource.data.verdi >= 0
+                    && request.resource.data.verdi <= 20000
+                    && request.resource.data.status == 'venter'
+                    && request.resource.data.createdAt == request.time;
+      allow update: if erAdmin()
+                    || (resource.data.status == 'aktiv'
+                        && request.resource.data.status == 'innlost'
+                        && request.resource.data.innlostTid == request.time
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'innlostTid']));
+    }
+
     // Toppliste for Terrassemester (/underholdning/tool-terrasse.html).
     // Åpen lesing; anonyme spillere kan bare opprette – med nøyaktig disse
     // feltene, validerte typer/grenser og servertidsstempel. Ingen kan endre

@@ -27,6 +27,8 @@ import Icon from '../../shared/Icon'
 import GraveringPreview from '../Gravering/GraveringPreview'
 import GraveringForesporselModal from '../Gravering/GraveringForesporselModal'
 import { graveringGeometri } from '../Gravering/graveringGeometri'
+import { innlosGavekort, nyKode, opprettGavekort, visKode, type Gavekort } from '../../../services/gavekortService'
+import GavekortKvittering from './GavekortKvittering'
 
 type Hva = 'kiste' | 'minneskilt'
 
@@ -60,11 +62,26 @@ interface Props {
    * siden. Da bytter konfiguratoren til minneskilt med gavevalget slått på.
    */
   gaveSignal?: number
+  /**
+   * Mottakeren løser inn et gavekort. Produkt, størrelse og treslag er da
+   * bestemt av giveren og låst; mottakeren velger dyr, tekst og motiv.
+   */
+  gavekort?: Gavekort | null
 }
 
-const TOM_GAVE: Gave = { mottakerFyllerInn: true, navn: '', kontakt: '', adresse: '', postnr: '', sted: '', hilsen: '' }
+const TOM_GAVE: Gave = { modus: 'gavekort', kode: '', fra: '', navn: '', adresse: '', postnr: '', sted: '', hilsen: '' }
 
-export default function MinneKonfigurator({ gaveSignal = 0 }: Props) {
+/** «Minneskilt 20 × 27 cm i eik» / «Kiste, stor – innvendig 60 × 35 × 25 cm». */
+function beskriv(valg: Valg): string {
+  const p = produkt(valg.produkt)
+  const v = p.varianter.find((x) => x.id === valg.variant) ?? p.varianter[0]
+  const f = p.flater.find((x) => x.id === valg.flate) ?? p.flater[0]
+  return valg.produkt === 'kiste'
+    ? `Kiste, ${v.navn.toLowerCase()} – ${v.beskrivelse.toLowerCase()}`
+    : `${p.navn} ${v.navn} i ${f.navn.toLowerCase()}`
+}
+
+export default function MinneKonfigurator({ gaveSignal = 0, gavekort = null }: Props) {
   const [hva, settHva] = useState<Hva>('kiste')
   const [dyrId, settDyrId] = useState<DyrId>('katt')
   const [kisteStr, settKisteStr] = useState<KisteStorrelse>('l')
@@ -82,6 +99,8 @@ export default function MinneKonfigurator({ gaveSignal = 0 }: Props) {
   const [erGave, settErGave] = useState(false)
   const [gave, settGave] = useState<Gave>(TOM_GAVE)
   const [gaveFeil, settGaveFeil] = useState(false)
+  // Koden lages med en gang, så bestillingen og gavekortet får samme kode.
+  const [kode] = useState(nyKode)
 
   // Signalet fra delingsboksen: minneskilt, i gave. Justeres under render
   // (React sitt mønster for å reagere på en endret prop), ikke i en effekt.
@@ -92,12 +111,28 @@ export default function MinneKonfigurator({ gaveSignal = 0 }: Props) {
     settErGave(true)
   }
 
+  // Gavekort som løses inn: lås produktet giveren valgte.
+  const [sisteKort, settSisteKort] = useState<string | null>(null)
+  if (gavekort && gavekort.kode !== sisteKort) {
+    settSisteKort(gavekort.kode)
+    settHva(gavekort.produktId)
+    if (gavekort.produktId === 'kiste') settKisteStr(gavekort.variant as KisteStorrelse)
+    else {
+      settSkiltStr(gavekort.variant as 'liten' | 'stor')
+      settSkiltTre(gavekort.flate as 'eik' | 'bok')
+    }
+    settErGave(false)
+    settMedSkilt(false)
+  }
+  const innloser = !!gavekort
+
   const settGavefelt = <K extends keyof Gave>(k: K, v: Gave[K]) => settGave((g) => ({ ...g, [k]: v }))
-  /** Mottakeren fyller inn selv: gaven er klar så snart giveren har oppgitt hvem den er til. */
-  const mottakerFyllerInn = erGave && gave.mottakerFyllerInn
-  const gaveKomplett = gave.mottakerFyllerInn
-    ? !!gave.navn.trim() && gave.kontakt.trim().length >= 6
-    : !!gave.navn.trim() && !!gave.adresse.trim() && /^\d{4}$/.test(gave.postnr) && !!gave.sted.trim()
+  /** Giveren kjøper gavekort: mottakeren lager minnet selv, så tekst og motiv hoppes over. */
+  const selgerGavekort = !innloser && erGave && gave.modus === 'gavekort'
+  const gaveKomplett =
+    gave.modus === 'gavekort'
+      ? !!gave.fra.trim()
+      : !!gave.navn.trim() && !!gave.adresse.trim() && /^\d{4}$/.test(gave.postnr) && !!gave.sted.trim()
 
   useEffect(() => {
     loadDesignerFont(...minneFonter.map((f) => f.id))
@@ -113,17 +148,29 @@ export default function MinneKonfigurator({ gaveSignal = 0 }: Props) {
   const velgDyr = (id: DyrId) => {
     const ny = finnDyr(id)
     settDyrId(id)
-    settKisteStr(ny.anbefalt)
+    // Kista i et gavekort har giveren allerede valgt størrelse på.
+    if (!innloser) settKisteStr(ny.anbefalt)
     settSymbol((s) => (s === null ? null : s === dyr.ikon || !ny.motiver.includes(s) ? ny.motiver[0] : s))
   }
 
   // Tom navnelinje viser eksempelnavnet, så forhåndsvisningen aldri står tom.
   const linjer: Valg['linjer'] = [navn.trim() || dyr.eksempelnavn, arstall, hilsen]
 
-  // Fyller mottakeren inn selv, sendes navnet tomt hvis giveren ikke kjenner
-  // det – eksempelnavnet skal bare vises, ikke graveres.
-  const ordrelinjer: Valg['linjer'] = mottakerFyllerInn ? [navn.trim(), arstall, hilsen] : linjer
-  const felles = { kant: null, oppsett, linjer: ordrelinjer, font, symbol, dyr: dyr.navn, ...(erGave ? { gave } : {}) }
+  // Et gavekort har ingen tekst ennå – den skriver mottakeren. Eksempelteksten
+  // i forhåndsvisningen skal ikke sendes som om den var bestilt.
+  const ordrelinjer: Valg['linjer'] = selgerGavekort ? ['', '', ''] : linjer
+  const gaven: Gave | undefined = !innloser && erGave ? { ...gave, kode: gave.modus === 'gavekort' ? kode : '' } : undefined
+  const felles = {
+    kant: null,
+    oppsett,
+    linjer: ordrelinjer,
+    font,
+    symbol: selgerGavekort ? null : symbol,
+    // Firestore avviser felter som er undefined – utelat nøkkelen i stedet.
+    ...(selgerGavekort && hva === 'minneskilt' ? {} : { dyr: dyr.navn }),
+    ...(gaven ? { gave: gaven } : {}),
+    ...(gavekort ? { gavekort: gavekort.kode } : {}),
+  }
   const kisteValg: Valg = { produkt: 'kiste', flate: 'furu', variant: kisteStr, ...felles }
   const skiltValg: Valg = { produkt: 'minneskilt', flate: skiltTre, variant: skiltStr, ...felles }
   // Skiltet som følger med kista står ved graven – derfor eik, og den lille.
@@ -137,9 +184,17 @@ export default function MinneKonfigurator({ gaveSignal = 0 }: Props) {
     const pris = prisFor(valg, maal)
     return { id, valg, maal, linjer: pris.linjer, sum: pris.sum, antall: 1 }
   }
-  const ordre = [linje(hoved, 'hoved'), ...(hva === 'kiste' && medSkilt ? [linje(tilleggsskilt, 'skilt')] : [])]
+  const ordre: Ordrelinje[] = gavekort
+    ? [
+        {
+          ...linje(hoved, 'gavekort'),
+          linjer: [{ etikett: `${gavekort.beskrivelse} – betalt med gavekort ${visKode(gavekort.kode)}`, kroner: 0 }],
+          sum: 0,
+        },
+      ]
+    : [linje(hoved, 'hoved'), ...(hva === 'kiste' && medSkilt && !selgerGavekort ? [linje(tilleggsskilt, 'skilt')] : [])]
   const varesum = ordreSum(ordre)
-  const frakt = fraktFor(varesum)
+  const frakt = gavekort ? { kroner: 0, gratis: true } : fraktFor(varesum)
   const tilleggspris = linje(tilleggsskilt, 'x').sum
 
   const kiste = produkt('kiste')
@@ -147,19 +202,42 @@ export default function MinneKonfigurator({ gaveSignal = 0 }: Props) {
   const hovedVariant = produkt(hoved.produkt).varianter.find((v) => v.id === hoved.variant)
   const geo = graveringGeometri(produkt(hoved.produkt).form, hovedVariant?.bredde ?? 0, hovedVariant?.hoyde ?? 0)
 
+  const kanLosesInn = !gavekort || gavekort.status === 'aktiv'
+
+  /** Etter innsending: opprett gavekortet (giver) eller merk det innløst (mottaker). */
+  const vedSending = gavekort
+    ? () => innlosGavekort(gavekort.kode)
+    : selgerGavekort
+      ? () =>
+          opprettGavekort({
+            kode,
+            produktId: hoved.produkt as 'kiste' | 'minneskilt',
+            variant: hoved.variant,
+            flate: hoved.flate,
+            beskrivelse: beskriv(hoved),
+            fra: gave.fra.trim(),
+            hilsen: gave.hilsen.trim(),
+            verdi: varesum + frakt.kroner,
+          })
+      : undefined
+
   const send = () => {
-    if (!navn.trim() && !mottakerFyllerInn) {
+    if (!kanLosesInn) return
+    if (!navn.trim() && !selgerGavekort) {
       settManglerNavn(true)
       document.getElementById('minne-navn')?.focus()
       return
     }
     if (erGave && !gaveKomplett) {
       settGaveFeil(true)
-      document.getElementById('gave-navn')?.focus()
+      document.getElementById(gave.modus === 'gavekort' ? 'gave-fra' : 'gave-navn')?.focus()
       return
     }
     settForesporsel(true)
   }
+
+  // Stegene nummereres etter hvilke som vises – gavekort hopper over noen.
+  let stegNr = 0
 
   return (
     <>
@@ -174,7 +252,7 @@ export default function MinneKonfigurator({ gaveSignal = 0 }: Props) {
             )}
           </Visning>
           <Maal>
-            <span>{geo.maal}</span>
+            <span>{selgerGavekort ? `${geo.maal} · eksempeltekst – mottakeren velger selv` : geo.maal}</span>
             <span>{produkt(hoved.produkt).spesifikasjon}</span>
           </Maal>
 
@@ -185,9 +263,28 @@ export default function MinneKonfigurator({ gaveSignal = 0 }: Props) {
         </Scene>
 
         <Panel>
+          {gavekort && (
+            <Gavekortboks>
+              <Icon name="faGift" />
+              <div>
+                <strong>Gavekort fra {gavekort.fra}</strong>
+                <span>{gavekort.beskrivelse}</span>
+                {gavekort.hilsen && <em>«{gavekort.hilsen}»</em>}
+                <small>
+                  {gavekort.status === 'aktiv'
+                    ? 'Velg dyr, navn og motiv under, og send inn. Du ser korrekturen før vi graverer.'
+                    : gavekort.status === 'innlost'
+                      ? 'Dette gavekortet er allerede løst inn. Ta kontakt hvis noe er feil.'
+                      : 'Gavekortet blir aktivt så snart det er betalt. Du kan lage minnet nå og sende det inn litt senere.'}
+                </small>
+              </div>
+            </Gavekortboks>
+          )}
+
+          {!innloser && (
           <Steg>
             <Stegtittel>
-              <span>1</span> Hva vil du lage?
+              <span>{++stegNr}</span> Hva vil du lage?
             </Stegtittel>
             <To>
               {([
@@ -199,7 +296,7 @@ export default function MinneKonfigurator({ gaveSignal = 0 }: Props) {
                     <GraveringPreview
                       dekorativ
                       utenSkygge
-                      valg={{ ...(id === 'kiste' ? kisteValg : skiltValg), variant: id === 'kiste' ? 'm' : 'liten' }}
+                      valg={{ ...(id === 'kiste' ? kisteValg : skiltValg), linjer, symbol, variant: id === 'kiste' ? 'm' : 'liten' }}
                     />
                   </KortBilde>
                   <strong>{tittel}</strong>
@@ -210,10 +307,12 @@ export default function MinneKonfigurator({ gaveSignal = 0 }: Props) {
               ))}
             </To>
           </Steg>
+          )}
 
+          {!(selgerGavekort && hva === 'minneskilt') && (
           <Steg>
             <Stegtittel>
-              <span>2</span> Hvem er det til?
+              <span>{++stegNr}</span> Hvem er det til?
             </Stegtittel>
             <Dyrerad role="radiogroup" aria-label="Velg dyr">
               {dyreliste.map((d) => (
@@ -232,10 +331,12 @@ export default function MinneKonfigurator({ gaveSignal = 0 }: Props) {
               ))}
             </Dyrerad>
           </Steg>
+          )}
 
+          {!innloser && (
           <Steg>
             <Stegtittel>
-              <span>3</span> {hva === 'kiste' ? 'Størrelse' : 'Størrelse og treslag'}
+              <span>{++stegNr}</span> {hva === 'kiste' ? 'Størrelse' : 'Størrelse og treslag'}
             </Stegtittel>
             {hva === 'kiste' ? (
               <>
@@ -309,10 +410,18 @@ export default function MinneKonfigurator({ gaveSignal = 0 }: Props) {
               </>
             )}
           </Steg>
+          )}
 
+          {selgerGavekort ? (
+            <Gaveforklaring as="div" $boks>
+              <strong>Mottakeren velger teksten selv</strong>
+              Navn, årstall og motiv fyller de inn når de løser inn gavekortet. Du trenger bare å velge
+              produktet og skrive hvem gaven er fra.
+            </Gaveforklaring>
+          ) : (
           <Steg>
             <Stegtittel>
-              <span>4</span> Graveringen
+              <span>{++stegNr}</span> Graveringen
             </Stegtittel>
             <Felter>
               <Felt>
@@ -400,8 +509,9 @@ export default function MinneKonfigurator({ gaveSignal = 0 }: Props) {
               </Chip>
             </Skrifter>
           </Steg>
+          )}
 
-          {hva === 'kiste' && (
+          {hva === 'kiste' && !selgerGavekort && !innloser && (
             <Tillegg $valgt={medSkilt}>
               <input type="checkbox" checked={medSkilt} onChange={(e) => settMedSkilt(e.target.checked)} />
               <div>
@@ -413,6 +523,7 @@ export default function MinneKonfigurator({ gaveSignal = 0 }: Props) {
             </Tillegg>
           )}
 
+          {!innloser && (
           <Gaveboks $valgt={erGave}>
             <Tillegg as="label" $valgt={erGave} $flat>
               <input type="checkbox" checked={erGave} onChange={(e) => settErGave(e.target.checked)} />
@@ -420,72 +531,66 @@ export default function MinneKonfigurator({ gaveSignal = 0 }: Props) {
                 <strong>
                   <Icon name="faGift" /> Dette er en gave
                 </strong>
-                <small>
-                  Vi sender den rett til mottakeren med et kort fra deg. Det ligger ingen pris i pakken, og
-                  fakturaen kommer til deg.
-                </small>
+                <small>Gi et gavekort, eller la oss sende gaven rett til mottakeren.</small>
               </div>
             </Tillegg>
             {erGave && (
               <Felter>
-                <Valgbryter role="radiogroup" aria-label="Hvem fyller inn teksten?">
+                <Valgbryter role="radiogroup" aria-label="Hvordan vil du gi gaven?">
                   <Bryterknapp
                     type="button"
                     role="radio"
-                    aria-checked={gave.mottakerFyllerInn}
-                    $valgt={gave.mottakerFyllerInn}
-                    onClick={() => settGavefelt('mottakerFyllerInn', true)}
+                    aria-checked={gave.modus === 'gavekort'}
+                    $valgt={gave.modus === 'gavekort'}
+                    onClick={() => settGavefelt('modus', 'gavekort')}
                   >
-                    <strong>Mottakeren fyller inn</strong>
-                    <small>Enklest – du trenger bare navn og nummer</small>
+                    <strong>Gavekort</strong>
+                    <small>Enklest – du gir det videre selv, og de lager minnet</small>
                   </Bryterknapp>
                   <Bryterknapp
                     type="button"
                     role="radio"
-                    aria-checked={!gave.mottakerFyllerInn}
-                    $valgt={!gave.mottakerFyllerInn}
-                    onClick={() => settGavefelt('mottakerFyllerInn', false)}
+                    aria-checked={gave.modus === 'direkte'}
+                    $valgt={gave.modus === 'direkte'}
+                    onClick={() => settGavefelt('modus', 'direkte')}
                   >
-                    <strong>Jeg fyller inn alt</strong>
-                    <small>Du vet navn, årstall og adresse</small>
+                    <strong>Send det ferdige minnet</strong>
+                    <small>Du vet navn og årstall, og har adressen</small>
                   </Bryterknapp>
                 </Valgbryter>
-                <Felt $hel={!gave.mottakerFyllerInn}>
-                  <label htmlFor="gave-navn">Hvem er gaven til?</label>
-                  <input
-                    id="gave-navn"
-                    type="text"
-                    maxLength={120}
-                    autoComplete="off"
-                    placeholder="Fornavn og etternavn"
-                    value={gave.navn}
-                    aria-invalid={gaveFeil && !gave.navn.trim()}
-                    onChange={(e) => settGavefelt('navn', e.target.value)}
-                  />
-                </Felt>
-                {gave.mottakerFyllerInn ? (
+                {gave.modus === 'gavekort' ? (
                   <>
-                    <Felt>
-                      <label htmlFor="gave-kontakt">Mobil eller e-post</label>
+                    <Felt $hel>
+                      <label htmlFor="gave-fra">Fra</label>
                       <input
-                        id="gave-kontakt"
+                        id="gave-fra"
                         type="text"
-                        maxLength={200}
-                        autoComplete="off"
-                        inputMode="email"
-                        value={gave.kontakt}
-                        aria-invalid={gaveFeil && gave.kontakt.trim().length < 6}
-                        onChange={(e) => settGavefelt('kontakt', e.target.value)}
+                        maxLength={80}
+                        placeholder="Navnet ditt, slik det skal stå på gavekortet"
+                        value={gave.fra}
+                        aria-invalid={gaveFeil && !gave.fra.trim()}
+                        onChange={(e) => settGavefelt('fra', e.target.value)}
                       />
                     </Felt>
                     <Gaveforklaring>
-                      Vi sender dem en melding om at de har fått en gave fra deg, og lar dem velge navn,
-                      årstall og motiv. De ser korrekturen før vi graverer, og gaven sendes hjem til dem. Du kan
-                      hoppe over steg 4 over.
+                      Når du har sendt bestillingen, får du gavekortet med en kode og en lenke. Send det på
+                      melding eller e-post, eller skriv koden i et kort. Det blir aktivt når fakturaen er betalt.
                     </Gaveforklaring>
                   </>
                 ) : (
                   <>
+                    <Felt $hel>
+                      <label htmlFor="gave-navn">Mottakerens navn</label>
+                      <input
+                        id="gave-navn"
+                        type="text"
+                        maxLength={120}
+                        autoComplete="off"
+                        value={gave.navn}
+                        aria-invalid={gaveFeil && !gave.navn.trim()}
+                        onChange={(e) => settGavefelt('navn', e.target.value)}
+                      />
+                    </Felt>
                     <Felt $hel>
                       <label htmlFor="gave-adresse">Adresse</label>
                       <input
@@ -527,26 +632,27 @@ export default function MinneKonfigurator({ gaveSignal = 0 }: Props) {
                   </>
                 )}
                 <Felt $hel>
-                  <label htmlFor="gave-hilsen">Hilsen på kortet</label>
+                  <label htmlFor="gave-hilsen">{gave.modus === 'gavekort' ? 'Hilsen på gavekortet' : 'Hilsen på kortet i pakken'}</label>
                   <textarea
                     id="gave-hilsen"
                     rows={3}
                     maxLength={300}
-                    placeholder={navn.trim() ? `Tenker på deg og ${navn.trim()}. Klem fra …` : 'Tenker på deg. Klem fra …'}
+                    placeholder="Tenker på deg. Klem fra …"
                     value={gave.hilsen}
                     onChange={(e) => settGavefelt('hilsen', e.target.value)}
                   />
                 </Felt>
                 {gaveFeil && !gaveKomplett && (
                   <Varsel role="alert" style={{ gridColumn: '1 / -1' }}>
-                    {gave.mottakerFyllerInn
-                      ? 'Skriv hvem gaven er til, og et mobilnummer eller en e-post vi kan nå dem på.'
+                    {gave.modus === 'gavekort'
+                      ? 'Skriv hvem gavekortet er fra.'
                       : 'Fyll inn navn og adresse til mottakeren, så vi vet hvor gaven skal.'}
                   </Varsel>
                 )}
               </Felter>
             )}
           </Gaveboks>
+          )}
 
           <Prisboks>
             <ul>
@@ -561,27 +667,61 @@ export default function MinneKonfigurator({ gaveSignal = 0 }: Props) {
               ))}
               <li className="frakt">
                 <span>Frakt</span>
-                <span>{frakt.gratis ? 'fri frakt' : kr(frakt.kroner)}</span>
+                <span>{gavekort ? 'betalt' : frakt.gratis ? 'fri frakt' : kr(frakt.kroner)}</span>
               </li>
             </ul>
             <Sum>
               <span>Totalt levert</span>
               <strong>{kr(varesum + frakt.kroner)}</strong>
             </Sum>
-            <Send type="button" onClick={send}>
-              <Icon name="faPaperPlane" /> Send til verkstedet
+            <Send type="button" onClick={send} disabled={!kanLosesInn}>
+              <Icon name={selgerGavekort ? 'faGift' : 'faPaperPlane'} />{' '}
+              {selgerGavekort ? 'Bestill gavekortet' : gavekort ? 'Send inn minnet' : 'Send til verkstedet'}
             </Send>
+            {gavekort && !kanLosesInn && (
+              <Varsel role="status">
+                {gavekort.status === 'innlost'
+                  ? 'Gavekortet er allerede løst inn.'
+                  : 'Gavekortet er ikke aktivt ennå – det blir det når det er betalt. Prøv igjen litt senere.'}
+              </Varsel>
+            )}
             {manglerNavn && !navn.trim() && <Varsel role="alert">Skriv inn navnet først, så sender vi.</Varsel>}
             <Smaatekst>
-              <Icon name="faClock" /> {hva === 'kiste' ? MINNE_LEVERING.kort : 'Korrektur før vi graverer'}. Du betaler
-              ingenting nå: faktura kommer når varen er sendt. {PRIS_ER_ENDELIG}
-              {graveringKampanje.aktiv && ` Fri frakt over ${graveringKampanje.grense} kr til og med ${graveringKampanje.frist}.`}
+              {gavekort ? (
+                <>
+                  <Icon name="faGift" /> Alt er betalt av giveren, også frakten. Du får korrektur før vi graverer.
+                </>
+              ) : selgerGavekort ? (
+                <>
+                  <Icon name="faGift" /> Du får gavekortet med en gang du har sendt. Fakturaen kommer på e-post, og
+                  gavekortet blir aktivt når den er betalt. {PRIS_ER_ENDELIG}
+                </>
+              ) : (
+                <>
+                  <Icon name="faClock" /> {hva === 'kiste' ? MINNE_LEVERING.kort : 'Korrektur før vi graverer'}. Du
+                  betaler ingenting nå: faktura kommer når varen er sendt. {PRIS_ER_ENDELIG}
+                  {graveringKampanje.aktiv &&
+                    ` Fri frakt over ${graveringKampanje.grense} kr til og med ${graveringKampanje.frist}.`}
+                </>
+              )}
             </Smaatekst>
           </Prisboks>
         </Panel>
       </Arbeidsbord>
 
-      {foresporsel && <GraveringForesporselModal ordre={ordre} onClose={() => settForesporsel(false)} />}
+      {foresporsel && (
+        <GraveringForesporselModal
+          ordre={ordre}
+          onClose={() => settForesporsel(false)}
+          vedSending={vedSending}
+          gavekort={gavekort?.kode}
+          kvittering={
+            selgerGavekort ? (
+              <GavekortKvittering kode={kode} beskrivelse={beskriv(hoved)} fra={gave.fra.trim()} hilsen={gave.hilsen.trim()} />
+            ) : undefined
+          }
+        />
+      )}
     </>
   )
 }
@@ -724,6 +864,11 @@ const Send = styled.button`
 
   &:active {
     transform: scale(0.98);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
 `
 
@@ -1129,10 +1274,55 @@ const Bryterknapp = styled(Knappbase)`
   }
 `
 
-const Gaveforklaring = styled.p`
+const Gaveforklaring = styled.p<{ $boks?: boolean }>`
   grid-column: 1 / -1;
   margin: 0;
+  padding: ${({ $boks }) => ($boks ? '1.1rem 1.2rem' : '0')};
+  border-radius: 18px;
+  background: ${({ theme, $boks }) => ($boks ? theme.colors.accentSoft : 'transparent')};
   font-size: ${({ theme }) => theme.fontSizes.sm};
   line-height: 1.6;
   color: ${({ theme }) => theme.colors.accentInk};
+
+  strong {
+    display: block;
+    margin-bottom: 0.2rem;
+    font-size: ${({ theme }) => theme.fontSizes.base};
+  }
+`
+
+/** Gavekortet som løses inn, øverst i panelet. */
+const Gavekortboks = styled.div`
+  display: flex;
+  gap: 1rem;
+  padding: 1.25rem 1.35rem;
+  border-radius: 20px;
+  background: ${({ theme }) => theme.colors.accentSoft};
+  color: ${({ theme }) => theme.colors.accentInk};
+
+  > svg {
+    flex: none;
+    margin-top: 0.25rem;
+    font-size: 1.3rem;
+    color: ${({ theme }) => theme.colors.accent};
+  }
+
+  strong {
+    display: block;
+    font-size: 1.15rem;
+    letter-spacing: -0.02em;
+  }
+
+  span,
+  em,
+  small {
+    display: block;
+    margin-top: 0.25rem;
+  }
+
+  small {
+    margin-top: 0.6rem;
+    font-size: ${({ theme }) => theme.fontSizes.sm};
+    line-height: 1.55;
+  }
 `
