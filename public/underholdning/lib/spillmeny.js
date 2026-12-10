@@ -17,6 +17,7 @@
 
     const SPILL = [
         { href: '/underholdning/tool-servicebil.html', tittel: 'Servicebilen', meta: 'Kjøring · 3–6 min', bilde: '/images/underholdning/servicebil.webp' },
+        { href: '/underholdning/tool-skjegg.html', tittel: 'Røsk i skjegget', meta: 'Tull og tøys · 10 min', bilde: '/images/underholdning/skjegg.webp' },
         { href: '/underholdning/tool-sverm.html', tittel: 'Snekker mot svermen', meta: 'Action · 5 min', bilde: '/images/underholdning/sverm.webp' },
         { href: '/underholdning/tool-ved.html', tittel: 'Vedhoggeren', meta: 'Treffsikkerhet · 75 sek', bilde: '/images/underholdning/ved.webp' },
         { href: '/underholdning/tool-dreiemester.html', tittel: 'Dreiemester', meta: 'Presisjon · 2 min', bilde: '/images/underholdning/dreiemester.webp' },

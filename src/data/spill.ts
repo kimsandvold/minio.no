@@ -38,6 +38,17 @@ export const SPILL: Spill[] = [
     utvalgt: true,
   },
   {
+    href: '/underholdning/tool-skjegg.html',
+    tittel: 'Røsk i skjegget',
+    beskrivelse:
+      'Bjørnar har pause. Det har ikke du. Røsk i skjegget, klyp i kinnet, dask med planka og gi ham fem kopper kaffe – og finn alle de 40 reaksjonene.',
+    ferdighet: 'Tull og tøys',
+    tid: '10 min',
+    maal: '10 reaksjoner',
+    bilde: '/images/underholdning/skjegg.webp',
+    nytt: true,
+  },
+  {
     href: '/underholdning/tool-sverm.html',
     tittel: 'Snekker mot svermen',
     beskrivelse:

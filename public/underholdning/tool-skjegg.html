@@ -1,0 +1,2475 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+    <meta charset="UTF-8"/>
+    <script src="/underholdning/lib/spillmeny.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover, user-scalable=no"/>
+    <title>Røsk i skjegget – Minio Underholdning</title>
+    <meta name="description" content="Bjørnar har pause. Det har ikke du. Røsk i skjegget, dask ham med planka, kile ham med fjær og finn alle de 40 reaksjonene. Finn 10 og vinn 10 % rabattkode fra Minio!"/>
+    <meta name="keywords" content="Minio, spill, røsk i skjegget, snekker, gratis spill, mobilspill, dopause, stressball, rabattkode"/>
+    <meta name="author" content="Minio"/>
+    <meta name="robots" content="index, follow"/>
+    <meta name="theme-color" content="#1a120d"/>
+    <link rel="canonical" href="https://minio.no/underholdning/tool-skjegg.html"/>
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg"/>
+    <link rel="apple-touch-icon" href="/favicon.svg"/>
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-E4J774CTXF"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-E4J774CTXF');
+    </script>
+
+    <meta property="og:type" content="website"/>
+    <meta property="og:url" content="https://minio.no/underholdning/tool-skjegg.html"/>
+    <meta property="og:title" content="Røsk i skjegget – Minio Underholdning"/>
+    <meta property="og:description" content="Bjørnar har pause. Det har ikke du. Røsk i skjegget, dask med planka og finn alle reaksjonene."/>
+    <meta property="og:image" content="https://minio.no/images/underholdning/skjegg.webp"/>
+    <meta property="og:image:alt" content="Røsk i skjegget – et tullespill fra Minio"/>
+    <meta property="og:site_name" content="Minio"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:title" content="Røsk i skjegget – finner du alle 40 reaksjonene?"/>
+    <meta name="twitter:image" content="https://minio.no/images/underholdning/skjegg.webp"/>
+    <meta property="og:locale" content="nb_NO"/>
+
+    <style>
+        :root {
+            --bg: #1a120d;
+            --panel: rgba(32, 24, 19, 0.94);
+            --line: rgba(255, 214, 170, 0.12);
+            --line-strong: rgba(255, 214, 170, 0.26);
+            --text: #f6ede3;
+            --muted: #b8a694;
+            --faint: #7f6f61;
+            --accent: #f2a541;
+            --accent-2: #ffcf7a;
+            --accent-ink: #2a1806;
+            --good: #a6d65a;
+            --font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+            --round: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+            --sat: env(safe-area-inset-top, 0px);
+            --sab: env(safe-area-inset-bottom, 0px);
+            --sal: env(safe-area-inset-left, 0px);
+            --sar: env(safe-area-inset-right, 0px);
+        }
+        * { box-sizing: border-box; }
+        html, body {
+            margin: 0; height: 100%; overflow: hidden;
+            background: var(--bg); color: var(--text); font-family: var(--font);
+            -webkit-font-smoothing: antialiased; touch-action: none; overscroll-behavior: none;
+            -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+        }
+        button { font-family: var(--font); color: inherit; }
+        canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+        .vig { position: fixed; inset: 0; pointer-events: none; z-index: 1;
+            background: radial-gradient(ellipse 120% 90% at 50% 45%, transparent 55%, rgba(10,6,4,.55) 100%); }
+        .flash { position: fixed; inset: 0; z-index: 60; pointer-events: none; background: #fff6ea; opacity: 0; }
+        .flash.on { animation: flash .5s ease-out; }
+        @keyframes flash { 0% { opacity: .95; } 100% { opacity: 0; } }
+
+        /* ---------- Topp ---------- */
+        .back {
+            position: fixed; z-index: 45; top: calc(var(--sat) + 14px); left: calc(var(--sal) + 14px);
+            display: inline-flex; align-items: center; gap: 11px; color: var(--muted); text-decoration: none;
+            font-size: 13px; font-weight: 500; height: 40px; padding: 0 12px 0 9px; border-radius: 12px;
+            background: rgba(20, 15, 12, 0.55); border: 1px solid var(--line);
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: color .2s, border-color .2s;
+        }
+        .back:hover { color: var(--text); border-color: var(--line-strong); }
+        .back svg { width: 16px; height: 16px; flex: none; }
+        .back img { height: 17px; width: auto; display: block; opacity: .95; }
+        .back .sep { width: 1px; height: 16px; background: var(--line-strong); }
+        @media (max-width: 520px) { .back .sep, .back .lbl { display: none; } }
+        .ctrl { position: fixed; z-index: 45; top: calc(var(--sat) + 14px); right: calc(var(--sar) + 14px); display: flex; gap: 8px; }
+        .iconbtn {
+            min-width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px;
+            background: rgba(20, 15, 12, 0.55); border: 1px solid var(--line); color: var(--muted); cursor: pointer; padding: 0;
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: color .2s, border-color .2s;
+        }
+        .iconbtn:hover { color: var(--text); border-color: var(--line-strong); }
+        .iconbtn svg { width: 18px; height: 18px; }
+        .iconbtn.txt { padding: 0 11px; display: inline-flex; gap: 6px; align-items: center; font-size: 13px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+        .iconbtn.txt.pulse { animation: pulse .9s cubic-bezier(.22,1,.36,1); }
+        @keyframes pulse { 0% { transform: scale(1); } 30% { transform: scale(1.18); border-color: var(--accent-2); } 100% { transform: scale(1); } }
+        :focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+
+        /* ---------- Snakkeboble ---------- */
+        .bubble { position: fixed; z-index: 20; max-width: min(250px, 64vw); padding: 10px 14px; border-radius: 18px;
+            background: #fbf3e6; color: #2b1b10; font-family: var(--round); font-size: 16px; font-weight: 700; line-height: 1.25; letter-spacing: -.01em;
+            box-shadow: 0 10px 30px rgba(0,0,0,.35); pointer-events: none; opacity: 0; transform: scale(.85); transform-origin: 20% 100%;
+            transition: opacity .18s ease, transform .25s cubic-bezier(.34,1.56,.64,1); }
+        .bubble.show { opacity: 1; transform: scale(1); }
+        .bubble::after { content: ""; position: absolute; left: 22px; bottom: -9px; width: 18px; height: 18px; background: #fbf3e6; transform: rotate(45deg); border-radius: 3px; }
+        .bubble.loud { font-size: 19px; color: #8a2412; }
+
+        /* ---------- Toast ---------- */
+        .toast { position: fixed; z-index: 35; left: 50%; top: calc(var(--sat) + 66px); transform: translate(-50%, -10px) scale(.96);
+            opacity: 0; pointer-events: none; transition: opacity .25s ease, transform .35s cubic-bezier(.22,1,.36,1);
+            display: flex; align-items: center; gap: 10px; padding: 8px 16px 8px 9px; border-radius: 999px; max-width: 92vw;
+            background: rgba(32,24,19,.94); border: 1px solid rgba(255,207,122,.35); box-shadow: 0 12px 34px rgba(0,0,0,.45); }
+        .toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+        .toast .te { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 19px; background: rgba(255,207,122,.16); flex: none; }
+        .toast .t1 { font-size: 11px; font-weight: 800; letter-spacing: .1em; white-space: nowrap; text-transform: uppercase; color: var(--accent-2); }
+        .toast .t2 { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* ---------- Hint ---------- */
+        .hint { position: fixed; z-index: 25; left: 50%; bottom: calc(var(--sab) + 100px); transform: translateX(-50%) translateY(6px);
+            padding: 7px 14px; border-radius: 999px; font-size: 13px; color: #eadccb; background: rgba(20,15,12,.7); border: 1px solid var(--line);
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
+            opacity: 0; transition: opacity .4s ease, transform .4s ease; pointer-events: none; }
+        .hint.show { opacity: 1; transform: translateX(-50%); }
+
+        /* ---------- Verktøylinje ---------- */
+        .tools { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; display: flex; gap: 7px; overflow-x: auto; overflow-y: hidden;
+            padding: 10px calc(var(--sar) + 12px) calc(var(--sab) + 10px) calc(var(--sal) + 12px); justify-content: safe center;
+            background: linear-gradient(to top, rgba(18,12,9,.94) 40%, rgba(18,12,9,.55)); border-top: 1px solid var(--line);
+            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); scrollbar-width: none; touch-action: pan-x; }
+        .tools::-webkit-scrollbar { display: none; }
+        .tool { position: relative; flex: none; width: 62px; height: 68px; border-radius: 16px; border: 1px solid rgba(255,255,255,.07);
+            background: rgba(255,255,255,.045); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0;
+            transition: transform .15s ease, background .2s, border-color .2s; }
+        .tool .ti { font-size: 27px; line-height: 1; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+        .tool .tn { font-size: 10.5px; font-weight: 650; color: var(--muted); letter-spacing: .01em; }
+        .tool.on { background: linear-gradient(180deg, rgba(255,207,122,.24), rgba(242,165,65,.14)); border-color: rgba(255,207,122,.6); }
+        .tool.on .tn { color: var(--accent-2); }
+        .tool:active { transform: scale(.94); }
+        .tool.locked .ti { filter: grayscale(1) brightness(.5); opacity: .5; }
+        .tool.locked .tn { color: var(--faint); }
+        .tool .lk { position: absolute; top: 4px; right: 5px; font-size: 9px; font-weight: 800; color: var(--faint); }
+        .tool.fresh { animation: fresh 1.2s cubic-bezier(.22,1,.36,1) 2; }
+        @keyframes fresh { 0%,100% { transform: none; } 30% { transform: translateY(-8px) scale(1.08); border-color: var(--accent-2); box-shadow: 0 0 22px rgba(255,207,122,.5); } }
+        .tool.sep { width: 1px; height: 46px; align-self: center; border: 0; background: var(--line); padding: 0; pointer-events: none; border-radius: 0; }
+
+        /* ---------- Overlays ---------- */
+        .overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: calc(var(--sat) + 64px) 16px calc(var(--sab) + 16px);
+            opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s linear .3s; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+        .overlay.show { opacity: 1; visibility: visible; transition: opacity .3s ease; }
+        .overlay.dim { background: rgba(10, 7, 5, .62); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
+        .card { position: relative; width: min(100%, 440px); background: var(--panel); border: 1px solid var(--line); border-radius: 24px; padding: 26px 22px 22px;
+            box-shadow: 0 30px 80px rgba(0,0,0,.55); transform: translateY(10px) scale(.985); transition: transform .4s cubic-bezier(.22,1,.36,1); text-align: center; }
+        .card.wide { width: min(100%, 560px); }
+        .overlay.show .card { transform: none; }
+        .x { position: absolute; top: 14px; right: 14px; width: 36px; height: 36px; border-radius: 11px; border: 1px solid var(--line); background: rgba(255,255,255,.05); color: var(--muted); cursor: pointer; display: grid; place-items: center; padding: 0; }
+        .x svg { width: 16px; height: 16px; }
+        .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+        .title { font-family: var(--round); font-size: clamp(34px, 9vw, 44px); line-height: 1.02; letter-spacing: -.035em; font-weight: 800; margin: 10px 0 8px; }
+        .title em { font-style: normal; background: linear-gradient(90deg, var(--accent-2), #ff8f6b); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .h2 { font-family: var(--round); font-size: 26px; font-weight: 800; letter-spacing: -.03em; margin: 8px 0 4px; }
+        .tagline { margin: 0 auto; color: var(--muted); font-size: 15px; line-height: 1.5; max-width: 34ch; }
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 54px; border: 0; border-radius: 16px;
+            background: linear-gradient(180deg, var(--accent-2), var(--accent)); color: var(--accent-ink); font-size: 17px; font-weight: 750; cursor: pointer;
+            box-shadow: 0 10px 28px rgba(242,165,65,.32), inset 0 1px 0 rgba(255,255,255,.5); transition: transform .15s ease, box-shadow .2s; }
+        .btn:active { transform: translateY(1px); }
+        .btn svg { width: 18px; height: 18px; }
+        .btn.sec { background: rgba(255,255,255,.06); color: var(--text); box-shadow: none; border: 1px solid var(--line); height: 46px; font-size: 15px; font-weight: 600; }
+        .btnrow { display: flex; gap: 8px; margin-top: 10px; }
+        .how { display: grid; gap: 8px; margin: 18px 0 18px; text-align: left; }
+        .how div { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.05); font-size: 14px; line-height: 1.35; color: #e9ddd0; }
+        .how .ic { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 18px; background: rgba(242,165,65,.12); }
+        .reward { display: flex; gap: 10px; align-items: center; text-align: left; margin-top: 14px; padding: 11px 13px; border-radius: 14px;
+            background: rgba(166,214,90,.08); border: 1px solid rgba(166,214,90,.22); font-size: 13px; line-height: 1.4; color: #dfe9cc; }
+        .reward span b { color: #fff3dc; }
+        .reward .gi { flex: none; font-size: 20px; }
+        .prog { margin-top: 14px; text-align: left; }
+        .prog .pl { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+        .prog .bar { height: 8px; border-radius: 8px; background: rgba(255,255,255,.07); overflow: hidden; }
+        .prog .bar i { display: block; height: 100%; width: 0; border-radius: 8px; background: linear-gradient(90deg, #d98b2b, var(--accent-2)); transition: width .8s cubic-bezier(.22,1,.36,1); }
+        .code { margin-top: 14px; padding: 14px; border-radius: 16px; border: 1px dashed rgba(166,214,90,.55); background: rgba(166,214,90,.08); cursor: pointer; }
+        .code .cl { font-size: 12px; font-weight: 700; color: var(--good); }
+        .code .cv { font-family: var(--round); font-size: 30px; font-weight: 800; letter-spacing: .12em; margin: 4px 0; }
+        .code .ch { font-size: 12px; color: var(--muted); }
+        .note { font-size: 12px; color: var(--muted); margin-top: 10px; line-height: 1.45; }
+        .note a { color: var(--accent-2); }
+
+        /* Reaksjonsboka */
+        .stat { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 12px 0 4px; }
+        .stat span { font-size: 12px; color: var(--muted); padding: 4px 9px; border-radius: 999px; background: rgba(255,255,255,.05); }
+        .stat b { color: var(--text); font-variant-numeric: tabular-nums; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 7px; margin-top: 14px; text-align: left; }
+        .rx { padding: 10px 10px 9px; border-radius: 14px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.05); min-height: 84px; }
+        .rx .re { font-size: 22px; line-height: 1; }
+        .rx .rn { font-size: 13px; font-weight: 700; margin-top: 6px; line-height: 1.2; }
+        .rx .rh { font-size: 11px; color: var(--faint); margin-top: 3px; line-height: 1.3; }
+        .rx.got { background: rgba(255,207,122,.08); border-color: rgba(255,207,122,.22); }
+        .rx.got .rh { color: var(--muted); }
+        .rx.lock .re { filter: grayscale(1); opacity: .35; }
+        .rx.lock .rn { color: var(--faint); }
+
+        /* Pynt */
+        .wgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+        .wbtn { border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.04); padding: 12px 6px 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+        .wbtn .we { font-size: 26px; line-height: 1; }
+        .wbtn .wn { font-size: 12px; font-weight: 650; }
+        .wbtn .wl { font-size: 10.5px; color: var(--faint); }
+        .wbtn.on { border-color: rgba(255,207,122,.65); background: rgba(255,207,122,.12); }
+        .wbtn.locked .we { filter: grayscale(1); opacity: .35; }
+        .wbtn.locked .wn { color: var(--faint); }
+        .wsec { text-align: left; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-top: 18px; }
+
+        /* Bilde */
+        .photo { width: 100%; border-radius: 16px; display: block; margin-top: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+
+        @media (prefers-reduced-motion: reduce) {
+            .card, .overlay, .toast, .bubble, .hint { transition: none !important; }
+            .tool.fresh, .iconbtn.txt.pulse { animation: none; }
+        }
+    </style>
+</head>
+
+<body>
+
+<canvas id="c" role="img" aria-label="Snekkeren Bjørnar – røsk i skjegget, klyp i kinnet og dask med planka"></canvas>
+<div class="vig"></div>
+<div class="flash" id="flash"></div>
+
+<a href="/underholdning" class="back" aria-label="Tilbake til alle spill">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    <img src="/images/branding/logo_navbar.svg" alt="Minio" width="62" height="17"/>
+    <span class="sep"></span>
+    <span class="lbl">Alle spill</span>
+</a>
+<div class="ctrl">
+    <button class="iconbtn txt" id="bookBtn" aria-label="Reaksjoner du har funnet" title="Reaksjoner">🏆 <span id="bookN">0/40</span></button>
+    <button class="iconbtn" id="photoBtn" aria-label="Ta bilde av Bjørnar" title="Ta bilde"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg></button>
+    <button class="iconbtn" data-spillmeny aria-label="Bytt spill" title="Bytt spill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg></button>
+    <button class="iconbtn" id="muteBtn" aria-label="Lyd av/på" title="Lyd av/på (M)"></button>
+</div>
+
+<div class="bubble" id="bubble" aria-live="polite"></div>
+<div class="toast" id="toast" role="status"><div class="te" id="toastE">🏆</div><div><div class="t1" id="toastT1">Ny reaksjon</div><div class="t2" id="toastT2"></div></div></div>
+<div class="hint" id="hint"></div>
+<nav class="tools" id="tools" aria-label="Verktøy"></nav>
+
+<!-- Start -->
+<div class="overlay show dim" id="startOv">
+    <div class="card">
+        <div class="eyebrow">Minio verksted · Nytt spill</div>
+        <h1 class="title">Røsk i <em>skjegget</em></h1>
+        <p class="tagline">Bjørnar har pause. Det har ikke du.</p>
+        <div class="how">
+            <div><span class="ic">✋</span><span><b>Dra og klyp</b> – i skjegget, kinnene, nesa og ørene.</span></div>
+            <div><span class="ic">🪵</span><span><b>Dask med planka</b> – men ikke for mye, da finner han fram hjelmen.</span></div>
+            <div><span class="ic">🏆</span><span><b>Finn alle 40 reaksjonene</b> og lås opp nye verktøy underveis.</span></div>
+        </div>
+        <button class="btn" id="startBtn">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z"/></svg>
+            Hils på Bjørnar
+        </button>
+        <div class="reward"><span class="gi">🎁</span><span>Finn <b>10 reaksjoner</b> og lås opp en <b>10 % rabattkode</b> på varmepumpehus.</span></div>
+        <div class="note" id="startNote">Best med lyd på 🔊</div>
+    </div>
+</div>
+
+<!-- Reaksjonsboka -->
+<div class="overlay dim" id="bookOv">
+    <div class="card wide">
+        <button class="x" data-close aria-label="Lukk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        <div class="eyebrow">Reaksjonsjakt</div>
+        <div class="h2" id="bookTitle">0 av 40</div>
+        <div class="prog"><div class="pl"><span id="bookPl">Til rabattkoden</span><span><b id="bookProg">0</b> / 10</span></div><div class="bar"><i id="bookBar"></i></div></div>
+        <div class="code hidden-el" id="bookCode" role="button" tabindex="0" aria-label="Kopier rabattkoden"><div class="cl">Rabattkoden din · 10 % på varmepumpehus</div><div class="cv">VPH10</div><div class="ch">Trykk for å kopiere</div></div>
+        <div class="stat" id="bookStat"></div>
+        <div class="grid" id="bookGrid"></div>
+    </div>
+</div>
+
+<!-- Pynt -->
+<div class="overlay dim" id="wardOv">
+    <div class="card">
+        <button class="x" data-close aria-label="Lukk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        <div class="eyebrow">Garderoben</div>
+        <div class="h2">Pynt Bjørnar</div>
+        <div class="wsec">På hodet</div>
+        <div class="wgrid" id="wHats"></div>
+        <div class="wsec">Briller</div>
+        <div class="wgrid" id="wGlasses"></div>
+    </div>
+</div>
+
+<!-- Rabattkode -->
+<div class="overlay dim" id="codeOv">
+    <div class="card">
+        <div class="eyebrow">10 reaksjoner funnet</div>
+        <div class="h2">Bjørnar gir seg. Nesten.</div>
+        <p class="tagline">Her er rabattkoden din. Den gjelder 10 % på varmepumpehus fra Minio.</p>
+        <div class="code" id="codeBox" role="button" tabindex="0" aria-label="Kopier rabattkoden"><div class="cl">Rabattkode</div><div class="cv">VPH10</div><div class="ch" id="codeHint">Trykk for å kopiere</div></div>
+        <div class="btnrow"><button class="btn" data-close>Fortsett å tulle</button></div>
+        <div class="note">Det er 30 reaksjoner til. Og flere verktøy.</div>
+    </div>
+</div>
+
+<!-- Bilde -->
+<div class="overlay dim" id="photoOv">
+    <div class="card">
+        <button class="x" data-close aria-label="Lukk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        <div class="eyebrow">Pausebilde</div>
+        <img class="photo" id="photoImg" alt="Bilde av Bjørnar"/>
+        <div class="btnrow"><button class="btn" id="shareBtn">Del bildet</button></div>
+        <div class="btnrow"><a class="btn sec" id="dlBtn" download="bjornar.png" href="#">Last ned</a></div>
+    </div>
+</div>
+
+<script>
+(() => {
+    'use strict';
+    const $ = (id) => document.getElementById(id);
+    const cv = $('c'), ctx = cv.getContext('2d');
+    const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const TAU = Math.PI * 2;
+    const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const pick = (arr) => arr[(Math.random() * arr.length) | 0];
+    const approach = (c, t, rate, dt) => c + (t - c) * (1 - Math.exp(-rate * dt));
+    const smooth01 = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+    const track = (name, params) => { try { if (typeof gtag === 'function') gtag('event', name, params || {}); } catch (e) { /* ignorer */ } };
+    let now = 0; // sekunder
+
+    // =========================================================================
+    // Lagring
+    // =========================================================================
+    const SKEY = 'minio:skjegg:v1', MUTE_KEY = 'minio:skjegg:mute';
+    let save = { found: {}, counts: {}, hat: 'caps', glasses: 'ingen', code: false };
+    try { const raw = localStorage.getItem(SKEY); if (raw) save = Object.assign(save, JSON.parse(raw)); } catch (e) { /* ignorer */ }
+    save.found = save.found || {}; save.counts = save.counts || {};
+    let saveTimer = 0;
+    const persist = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem(SKEY, JSON.stringify(save)); } catch (e) { /* ignorer */ } }, 300); };
+    const nFound = () => Object.keys(save.found).length;
+    const cnt = (k, n = 1) => { save.counts[k] = (save.counts[k] || 0) + n; persist(); return save.counts[k]; };
+
+    // =========================================================================
+    // Lyd – alt lages i nettleseren
+    // =========================================================================
+    let muted = false;
+    try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch (e) { /* ignorer */ }
+    const SFX = (() => {
+        let ac = null, master = null, noiseBuf = null;
+        const loops = {};
+        const VOW = { a: [760, 1220, 2550], e: [480, 1850, 2550], i: [310, 2250, 2950], o: [470, 860, 2450], u: [330, 760, 2400], æ: [660, 1650, 2500], ø: [430, 1500, 2400], y: [300, 1900, 2600] };
+
+        function init() {
+            if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            ac = new AC();
+            const comp = ac.createDynamicsCompressor();
+            comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 5; comp.attack.value = 0.003; comp.release.value = 0.2;
+            master = ac.createGain(); master.gain.value = muted ? 0 : 0.85;
+            master.connect(comp); comp.connect(ac.destination);
+            noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+            const d = noiseBuf.getChannelData(0);
+            for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+            makeLoops();
+        }
+        const T = () => ac.currentTime;
+        function gainEnv(t, a, peak, dec, dest) {
+            const g = ac.createGain();
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec);
+            g.connect(dest || master);
+            return g;
+        }
+        function tone(type, f, t, dec, peak, o = {}) {
+            if (!ac) return;
+            const os = ac.createOscillator(); os.type = type;
+            os.frequency.setValueAtTime(f, t);
+            if (o.f2) os.frequency.exponentialRampToValueAtTime(o.f2, t + (o.ft || dec));
+            const g = gainEnv(t, o.a || 0.004, peak, dec, o.dest);
+            os.connect(g); os.start(t); os.stop(t + (o.a || 0.004) + dec + 0.05);
+            return os;
+        }
+        function nz(t, dec, peak, o = {}) {
+            if (!ac) return;
+            const src = ac.createBufferSource(); src.buffer = noiseBuf;
+            const f = ac.createBiquadFilter(); f.type = o.type || 'bandpass';
+            f.frequency.setValueAtTime(o.f || 1000, t); f.Q.value = o.q || 1;
+            if (o.f2) f.frequency.exponentialRampToValueAtTime(o.f2, t + dec);
+            const g = gainEnv(t, o.a || 0.003, peak, dec, o.dest);
+            src.connect(f); f.connect(g);
+            src.start(t, Math.random() * 1.5); src.stop(t + (o.a || 0.003) + dec + 0.05);
+        }
+        function makeLoops() {
+            const mk = (name, build) => { const g = ac.createGain(); g.gain.value = 0; g.connect(master); loops[name] = { g, extra: build(g) }; };
+            const noiseSrc = () => { const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true; s.start(); return s; };
+            mk('rubber', (g) => {
+                const o = ac.createOscillator(); o.type = 'triangle'; o.frequency.value = 260;
+                const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = 1.4;
+                const lfo = ac.createOscillator(); lfo.frequency.value = 11; const lg = ac.createGain(); lg.gain.value = 14; lfo.connect(lg); lg.connect(o.frequency); lfo.start();
+                o.connect(bp); bp.connect(g); o.start(); return { o };
+            });
+            mk('pour', (g) => {
+                const s = noiseSrc(); const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 4800; bp.Q.value = 0.7;
+                const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1500;
+                s.connect(bp); bp.connect(hp); hp.connect(g); return {};
+            });
+            mk('brush', (g) => {
+                const s = noiseSrc(); const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = 1.1;
+                s.connect(bp); bp.connect(g); return { bp };
+            });
+            mk('buzz', (g) => {
+                const o1 = ac.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = 118;
+                const o2 = ac.createOscillator(); o2.type = 'square'; o2.frequency.value = 236.5;
+                const g2 = ac.createGain(); g2.gain.value = 0.35;
+                const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2000;
+                o1.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(g); o1.start(); o2.start(); return { o1, o2 };
+            });
+            mk('whine', (g) => {
+                const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 590;
+                const lfo = ac.createOscillator(); lfo.frequency.value = 8; const lg = ac.createGain(); lg.gain.value = 22; lfo.connect(lg); lg.connect(o.frequency); lfo.start();
+                const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1300; bp.Q.value = 2.5;
+                o.connect(bp); bp.connect(g); o.start(); return { o };
+            });
+        }
+        function loop(name, vol, param) {
+            if (!ac || !loops[name]) return;
+            const L = loops[name];
+            L.g.gain.setTargetAtTime(vol, T(), 0.035);
+            if (param != null) {
+                if (name === 'rubber') L.extra.o.frequency.setTargetAtTime(param, T(), 0.05);
+                if (name === 'whine') L.extra.o.frequency.setTargetAtTime(param, T(), 0.08);
+                if (name === 'brush') L.extra.bp.frequency.setTargetAtTime(param, T(), 0.05);
+                if (name === 'buzz') { L.extra.o1.frequency.setTargetAtTime(param, T(), 0.03); L.extra.o2.frequency.setTargetAtTime(param * 2.005, T(), 0.03); }
+            }
+        }
+        function stopLoops() { for (const k in loops) loops[k].g.gain.setTargetAtTime(0, T(), 0.02); }
+
+        // ---------- Stemme ----------
+        function syl(t, f0, v, dur, peak, o = {}) {
+            const os = ac.createOscillator(); os.type = 'sawtooth';
+            os.frequency.setValueAtTime(f0, t);
+            os.frequency.linearRampToValueAtTime(f0 * (o.glide || 1), t + dur);
+            const lfo = ac.createOscillator(); lfo.frequency.value = 5.5;
+            const lg = ac.createGain(); lg.gain.value = f0 * 0.025; lfo.connect(lg); lg.connect(os.frequency);
+            const g = ac.createGain();
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(peak, t + Math.min(0.025, dur * 0.3));
+            g.gain.setValueAtTime(peak, t + dur * 0.6);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            let out = g;
+            if (o.muffle) { const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520; g.connect(lp); out = lp; }
+            out.connect(master);
+            const F = VOW[v] || VOW.a, QS = [6, 9, 12], GS = [1, 0.5, 0.22];
+            for (let k = 0; k < 3; k++) {
+                const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = F[k] * (o.formant || 1); bp.Q.value = QS[k];
+                const gk = ac.createGain(); gk.gain.value = GS[k] * 2.4;
+                os.connect(bp); bp.connect(gk); gk.connect(g);
+            }
+            os.start(t); os.stop(t + dur + 0.05); lfo.start(t); lfo.stop(t + dur + 0.05);
+            if (o.breath) nz(t, dur * 0.9, peak * o.breath * 0.5, { f: 1600, q: 0.8 });
+        }
+        const VOWELS = 'aeiouyæøå';
+        function vowelsOf(text) {
+            const out = [];
+            for (const ch of text.toLowerCase()) if (VOWELS.includes(ch)) out.push(ch === 'å' ? 'o' : ch);
+            return out.length ? out : ['a', 'e', 'o'];
+        }
+        // Planlegger stavelser og returnerer [start, slutt] i sekunder fra nå – brukes også til munnbevegelsen når lyden er av.
+        function babble(text, o = {}) {
+            const vs = vowelsOf(text);
+            const letters = text.replace(/[^a-zæøå]/gi, '').length;
+            const n = clamp(Math.round(letters / 3.2), 1, o.max || 14);
+            const sp = o.speed || 1, base = o.f0 || 104;
+            const q = /\?\s*$/.test(text), loud = /!/.test(text) || o.loud;
+            const segs = [];
+            let t = 0.03;
+            for (let i = 0; i < n; i++) {
+                const v = vs[i % vs.length];
+                let f = base * (1 + (loud ? 0.2 : 0) + rnd(-0.07, 0.07));
+                if (q && i >= n - 2) f *= 1.12 + (i - (n - 2)) * 0.12;
+                else f *= 1 - (i / n) * 0.12;
+                const dur = rnd(0.085, 0.13) / sp;
+                if (ac && !muted) {
+                    syl(T() + t, f, v, dur, loud ? 0.5 : 0.36, { glide: rnd(0.93, 1.06), muffle: o.muffle, formant: o.formant });
+                    if (Math.random() < 0.4 && !o.muffle) nz(T() + t, 0.025, 0.06, { type: 'highpass', f: 3200 });
+                }
+                segs.push([t, t + dur]);
+                t += dur + rnd(0.018, 0.045) / sp;
+            }
+            return segs;
+        }
+        function laugh(n = 8, hi = 1) {
+            const segs = [];
+            let t = 0.02;
+            for (let i = 0; i < n; i++) {
+                const f = (190 - i * 6) * hi * rnd(0.97, 1.04), dur = rnd(0.09, 0.12);
+                if (ac && !muted) { nz(T() + t, 0.04, 0.08, { f: 1800, q: 0.7 }); syl(T() + t + 0.02, f, i % 3 === 2 ? 'e' : 'a', dur, 0.42, { glide: 0.9, breath: 0.8 }); }
+                segs.push([t, t + dur]);
+                t += dur + rnd(0.04, 0.07);
+            }
+            return segs;
+        }
+        function giggle() {
+            const segs = []; let t = 0.02;
+            for (let i = 0; i < 4; i++) { const dur = 0.07; if (ac && !muted) syl(T() + t, 260 + i * 12, 'i', dur, 0.2, { muffle: true, breath: 1 }); segs.push([t, t + dur]); t += 0.11; }
+            return segs;
+        }
+        const S = {
+            init, loop, stopLoops,
+            get ready() { return !!ac; },
+            setMuted(m) { if (master) master.gain.setTargetAtTime(m ? 0 : 0.85, T(), 0.03); },
+            suspend() { if (ac && ac.state === 'running') ac.suspend(); },
+            resume() { if (ac && ac.state === 'suspended') ac.resume(); },
+            babble, laugh, giggle,
+            ok() { return ac && !muted; },
+            knock(s = 1) { if (!S.ok()) return; const t = T();
+                tone('sine', 170, t, 0.16, 0.9 * s, { f2: 62 });
+                nz(t, 0.07, 0.75 * s, { f: rnd(750, 1000), q: 3.5 });
+                tone('triangle', rnd(560, 680), t, 0.09, 0.35 * s, { f2: 480 });
+                tone('sine', 1250, t, 0.035, 0.22 * s);
+                nz(t + 0.01, 0.12, 0.12 * s, { f: 2600, q: 1.5 });
+            },
+            clonk() { if (!S.ok()) return; const t = T();
+                [[610, 0.9, 0.42], [1460, 0.6, 0.3], [2390, 0.35, 0.16], [3710, 0.22, 0.08]].forEach(([f, d, g]) => tone('sine', f * rnd(0.98, 1.02), t, d, g));
+                nz(t, 0.02, 0.4, { type: 'highpass', f: 2000 });
+            },
+            boing(s = 1) { if (!S.ok()) return; const t = T();
+                const os = ac.createOscillator(); os.type = 'sine';
+                os.frequency.setValueAtTime(150, t); os.frequency.exponentialRampToValueAtTime(520, t + 0.06); os.frequency.exponentialRampToValueAtTime(150, t + 0.75);
+                const lfo = ac.createOscillator(); lfo.frequency.value = 15; const lg = ac.createGain();
+                lg.gain.setValueAtTime(70, t); lg.gain.exponentialRampToValueAtTime(1, t + 0.75); lfo.connect(lg); lg.connect(os.frequency);
+                const g = gainEnv(t, 0.01, 0.65 * s, 0.75); os.connect(g); os.start(t); os.stop(t + 0.85); lfo.start(t); lfo.stop(t + 0.85);
+                tone('sine', 90, t, 0.12, 0.6 * s, { f2: 50 });
+            },
+            flubb(s = 1) { if (!S.ok()) return; const t = T(); tone('sine', 230, t, 0.2, 0.35 * s, { f2: 85 }); tone('triangle', 120, t + 0.03, 0.14, 0.2 * s, { f2: 70 }); },
+            plopp() { if (!S.ok()) return; const t = T(); tone('sine', 1150, t, 0.09, 0.55, { f2: 170, ft: 0.07 }); nz(t, 0.015, 0.25, { type: 'highpass', f: 3000 }); },
+            honk() { if (!S.ok()) return; const t = T();
+                const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1500; const g = gainEnv(t, 0.012, 0.42, 0.22); lp.connect(g);
+                [372, 377].forEach((f) => { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * 0.88, t + 0.23); o.connect(lp); o.start(t); o.stop(t + 0.3); });
+            },
+            creak(s) { if (!S.ok()) return; nz(T(), rnd(0.006, 0.016), 0.05 + 0.12 * s, { f: rnd(2600, 6500), q: 3 }); },
+            whoosh() { if (!S.ok()) return; nz(T(), 0.2, 0.28, { f: 450, f2: 2000, q: 1.2, a: 0.04 }); },
+            pssht() { if (!S.ok()) return; nz(T(), 0.13, 0.32, { type: 'highpass', f: 2800, a: 0.01 }); },
+            pfff() { if (!S.ok()) return; const t = T();
+                const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 92;
+                const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 650;
+                const am = ac.createGain(); am.gain.value = 0.5; const lfo = ac.createOscillator(); lfo.type = 'square'; lfo.frequency.value = 29; const lg = ac.createGain(); lg.gain.value = 0.5; lfo.connect(lg); lg.connect(am.gain);
+                const g = gainEnv(t, 0.02, 0.55, 0.42); o.connect(lp); lp.connect(am); am.connect(g); o.start(t); o.stop(t + 0.5); lfo.start(t); lfo.stop(t + 0.5);
+                nz(t, 0.35, 0.12, { f: 900, q: 0.8 });
+            },
+            drip() { if (!S.ok()) return; tone('sine', rnd(1300, 1700), T(), 0.06, 0.12, { f2: 600, ft: 0.05 }); },
+            snip() { if (!S.ok()) return; const t = T(); nz(t, 0.02, 0.22, { type: 'highpass', f: 5000 }); tone('sine', 3200, t, 0.015, 0.05); },
+            rip() { if (!S.ok()) return; const t = T(); for (let i = 0; i < 14; i++) nz(t + i * 0.022, 0.02, rnd(0.15, 0.4), { f: 900 + i * 180, q: 1.4 }); },
+            slap() { if (!S.ok()) return; const t = T(); nz(t, 0.09, 0.6, { type: 'lowpass', f: 1300 }); tone('sine', 130, t, 0.08, 0.4, { f2: 70 }); },
+            splat() { if (!S.ok()) return; const t = T(); nz(t, 0.07, 0.4, { type: 'lowpass', f: 1000 }); tone('sine', 320, t, 0.06, 0.3, { f2: 80 }); },
+            shutter() { if (!S.ok()) return; const t = T(); nz(t, 0.03, 0.45, { type: 'highpass', f: 2500 }); nz(t + 0.09, 0.04, 0.35, { type: 'highpass', f: 1800 }); },
+            squirt() { if (!S.ok()) return; const t = T(); nz(t, 0.1, 0.25, { f: 1800, q: 1.2 }); tone('sine', 380, t + 0.05, 0.12, 0.25, { f2: 950 }); },
+            sparkle() { if (!S.ok()) return; const t = T(); [1568, 2093, 2637, 3136].forEach((f, i) => tone('triangle', f, t + i * 0.05, 0.35, 0.1)); },
+            jingle() { if (!S.ok()) return; const t = T(); [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { tone('triangle', f, t + i * 0.075, 0.32, 0.22); tone('sine', f * 2, t + i * 0.075, 0.18, 0.05); }); },
+            unlock() { if (!S.ok()) return; const t = T(); [392, 523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone('triangle', f, t + i * 0.06, 0.4, 0.2)); },
+            pop() { if (!S.ok()) return; const t = T(); tone('sine', 480, t, 0.07, 0.35, { f2: 960 }); nz(t, 0.15, 0.18, { f: 600, f2: 1800, q: 1 }); },
+            click() { if (!S.ok()) return; tone('sine', 1500, T(), 0.03, 0.12, { f2: 900 }); },
+            au() { const segs = [[0.02, 0.5]]; if (S.ok()) { const t = T() + 0.02; syl(t, 140, 'a', 0.2, 0.6, { glide: 1.7 }); syl(t + 0.17, 235, 'u', 0.32, 0.55, { glide: 0.55 }); } return segs; },
+            hum() {
+                const notes = [0, 4, 7, 4, 2, 0, 2, 4, 0, -3, 0], segs = []; let t = 0.05;
+                notes.forEach((n, i) => { const dur = i === notes.length - 1 ? 0.5 : (i % 3 === 2 ? 0.34 : 0.22); if (S.ok()) syl(T() + t, 110 * Math.pow(2, n / 12), 'u', dur, 0.3, { muffle: true }); segs.push([t, t + dur]); t += dur + 0.03; });
+                return segs;
+            },
+            yawn() { if (S.ok()) { syl(T() + 0.02, 175, 'a', 1.1, 0.4, { glide: 0.62, breath: 0.6 }); } return [[0.02, 1.1]]; },
+            sneezeBuild() { const segs = []; [150, 175, 205].forEach((f, i) => { const t = 0.02 + i * 0.36; if (S.ok()) syl(T() + t, f, 'a', 0.22, 0.4, { glide: 1.1, breath: 0.6 }); segs.push([t, t + 0.22]); }); return segs; },
+            sneeze() { if (!S.ok()) return; const t = T(); nz(t, 0.38, 1.1, { f: 2600, f2: 900, q: 0.9, a: 0.01 }); syl(t, 230, 'u', 0.18, 0.5, { glide: 0.7 }); tone('sine', 110, t, 0.15, 0.5, { f2: 50 }); },
+            slurp() { if (!S.ok()) return; const t = T();
+                const src = ac.createBufferSource(); src.buffer = noiseBuf; const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 7;
+                bp.frequency.setValueAtTime(380, t); bp.frequency.exponentialRampToValueAtTime(1700, t + 0.55);
+                const am = ac.createGain(); am.gain.value = 0.5; const lfo = ac.createOscillator(); lfo.frequency.value = 23; const lg = ac.createGain(); lg.gain.value = 0.5; lfo.connect(lg); lg.connect(am.gain);
+                const g = gainEnv(t, 0.05, 0.9, 0.55); src.connect(bp); bp.connect(am); am.connect(g); src.start(t, Math.random()); src.stop(t + 0.7); lfo.start(t); lfo.stop(t + 0.7);
+                syl(t + 0.7, 125, 'a', 0.5, 0.3, { glide: 0.85, breath: 1 });
+            },
+            snore() { if (!S.ok()) return; const t = T();
+                nz(t, 1.2, 0.3, { type: 'lowpass', f: 380, a: 0.5 }); tone('sawtooth', 68, t + 0.3, 0.9, 0.06, { a: 0.4 });
+                nz(t + 1.6, 0.7, 0.12, { type: 'highpass', f: 1200, a: 0.1 });
+            },
+            ring() { if (!S.ok()) return; const t = T();
+                for (let b = 0; b < 2; b++) {
+                    const tt = t + b * 0.45;
+                    const o = ac.createOscillator(); o.type = 'square'; o.frequency.value = 1150;
+                    const lfo = ac.createOscillator(); lfo.type = 'square'; lfo.frequency.value = 22; const lg = ac.createGain(); lg.gain.value = 140; lfo.connect(lg); lg.connect(o.frequency);
+                    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400;
+                    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, tt); g.gain.linearRampToValueAtTime(0.07, tt + 0.01); g.gain.setValueAtTime(0.07, tt + 0.33); g.gain.linearRampToValueAtTime(0.0001, tt + 0.36);
+                    o.connect(lp); lp.connect(g); g.connect(master); o.start(tt); o.stop(tt + 0.4); lfo.start(tt); lfo.stop(tt + 0.4);
+                }
+            },
+        };
+        return S;
+    })();
+    const MUTE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>';
+    const MUTE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m22 9-6 6M16 9l6 6"/></svg>';
+    function renderMute() { $('muteBtn').innerHTML = muted ? MUTE_OFF : MUTE_ON; $('muteBtn').setAttribute('aria-pressed', String(muted)); }
+    function toggleMute() { muted = !muted; try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (e) { /* ignorer */ } SFX.setMuted(muted); renderMute(); }
+    renderMute();
+    $('muteBtn').addEventListener('click', toggleMute);
+    const buzz = (ms) => { try { if (!REDUCED && navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* ignorer */ } };
+
+    // =========================================================================
+    // Replikker
+    // =========================================================================
+    const LINES = {
+        hei: ['Hva er det? Jeg har pause.', 'Ja? Det er pause nå.', 'Åh. Du igjen.'],
+        bonk: ['Au!', 'Hva i alle dager?!', 'Den planka var impregnert, altså!', 'Det der står ikke i HMS-permen.', 'Hvem har lært deg å holde en planke?', 'Prøv gran neste gang. Den er lettere.', 'Gjør det igjen. NEI! Ikke gjør det igjen.', 'Det var kvisten! Jeg kjente kvisten!', 'Var det en planke eller en klapp?', 'Kjenner du Vidar? Han slår også sånn.'],
+        svimmel: ['Jeg ser stjerner. Og en elg.', 'Hvem skrudde av tyngdekraften?', 'Mamma? Er det deg?', 'Tre... nei, fire... nei, mange planker.'],
+        skjegg: ['Det der er nytt skjegg!', 'Slipp! Skjegget er bærende!', 'Det tok meg tolv år å gro det der!', 'Forsiktig, det bor et ekorn der inne.', 'Skjegget er ikke med i tilbudet!', 'Aiaiai, ikke dra!'],
+        plukk: ['AU! Der røk fem år.', 'Den dotten skal du betale for.', 'Ta den med hjem og plant den, da.', 'AUUU! ...okei, den var løs fra før.', 'Nå er jeg skjev i skjegget.', 'Den dotten hadde navn!'],
+        bart: ['Ikke barten! Barten er hellig!', 'BARTEN! Den har jeg arva!'],
+        kinn: ['Jeg er ikke bolledeig!', 'Mamma gjorde sånn. Jeg likte det ikke da heller.', 'Kinnet er ikke justerbart!', 'Slipp kinnet, så slipper jeg å bli sur.'],
+        ore: ['Ørene er til hørselvern, ikke til håndtak.', 'Hæ? Nå hører jeg deg dobbelt.', 'Det øret har hørt mye rart.'],
+        tut: ['Det er ei nese, ikke ei tute.', 'Tuuut. Fornøyd?', 'Nesa er ikke et signalhorn.', 'Pling? Nei, TUT.'],
+        nese: ['Nesa mi! Den er ikke til å trekke ut!', 'Nå lukter jeg ting i nabolaget.'],
+        oye: ['Øyet! Jeg trenger det til vaterpasset!', 'Au! Nå ser jeg skjevt.', 'Ikke pirk! Jeg har bare to!'],
+        blyant: ['Hei, den var nyspissa!', 'Den blyanten har tegnet tre terrasser!', 'Der gikk blyanten. Igjen.'],
+        capsav: ['Capsen min! Den er fra 1997!', 'Ikke capsen!', 'Der fløy capsen. Og verdigheten.'],
+        skallet: ['Hei! Ikke se på toppen!', 'Det er ikke skallet. Det er solcellepanel.', 'Glem det du så.'],
+        hatTilbake: ['Sånn. Da er jeg komplett igjen.', 'Capsen er tilbake. Alt er bra.'],
+        klapp: ['Klapp? Okei. Det var faktisk hyggelig.', 'Hm. Takk.', 'Ja ja. Det holder.'],
+        kile: ['Ikke... ikke kile...', 'Jeg er en voksen mann med fagbrev!', 'Pfff... nei... NEI...', 'Det kiler ikke. Det kiler IKKE.', 'Hihi... nei. Slutt.'],
+        ler: ['HAHAHA STOPP!', 'Jeg får krampe i skjegget!', 'Hihihi! Ikke si det til gutta!', 'HAHA! Nei! Jo! NEI!'],
+        nysEtter: ['Unnskyld. Prosit til meg selv.', 'Det var støv. Eller fjær. Eller deg.', 'Puh. Den satt langt inne.'],
+        boing: ['Boing? Sa jeg nettopp BOING?', 'Jeg er ikke en teltplugg!', 'Gummiklubbe? Er jeg en flis nå?'],
+        pannekake: ['Jeg er... flat.', 'Nå passer jeg i postkassa.'],
+        hjelm: ['Nå holder det. Vernehjelm.', 'HMS, kompis.', 'Ha! Prøv nå, du.'],
+        klonk: ['Hæ hæ. Prøv igjen, du.', 'Klonk. Null skade.', 'Hjelmen er godkjent. Det er ikke du.'],
+        hjelmAv: ['Greit. Den kommer av. Men jeg følger med.'],
+        spray: ['Pfft! Jeg er ikke en potteplante!', 'Det var meldt opphold i dag!', 'Takk, nå er jeg vanna.', 'Er det... sprit? Nei. Vann. Puh.'],
+        fontene: ['Bllblblb! Ikke i munnen!', 'Pfffrrt! Det smakte gammel sprayflaske.'],
+        sagflis: ['Furu. Kjenner det på lukta.', 'Nå har jeg spon i ... alt.', 'Hjemmelaget pudder?', 'Det klør. Det klør overalt.'],
+        teip: ['Mmmf!', 'Mmmf mmf mmmf!', 'Mmm-mmm!', 'Mmmmmf...'],
+        riv: ['AU! Der røk barten også!', 'Gaffateip? Seriøst?'],
+        kaffe: ['Ahh. Kaffe nummer én.', 'Nummer to. Nå våkner jeg.', 'Tre kopper! Jeg kan høre fargene.', 'FIRE! Jeg legger terrassen før lunsj!'],
+        turbo: ['JEG BYGGER ET HUS!', 'HVOR ER SKRUENE MINE?!', 'MÅL TO GANGER, KAPP ÉN!', 'JEG KAN SE LYD!', 'KOM IGJEN, VI GÅR!'],
+        krasj: ['Jeg... tar bare... fem minutter...'],
+        vekket: ['Jeg sov ikke! Jeg tenkte!', 'Hæ?! Er det mandag?', 'Hvem er jeg? Hvor er planka?'],
+        trimmer: ['HEI! Ikke skjegget!', 'Hva driver du med?!', 'Det der er ikke en hekk!', 'Nå blir det ujevnt!'],
+        glatt: ['Hvor... hvor er skjegget mitt?', 'Jeg ser ut som en konfirmant!', 'Jeg har ei hake! Hvem visste?'],
+        serum: ['Det klør i haka...', 'Nå vokser det fort, altså.', 'Det kjennes... frodig.'],
+        troll: ['Nå er jeg et troll. Et snekkertroll.', 'Dette skjegget trenger byggetillatelse.'],
+        myggKommer: ['Er det... en mygg? I desember?', 'Det surrer. Hører du det?'],
+        myggStikk: ['Au! Den stakk meg!'],
+        myggDod: ['Takk. Tror jeg.', 'Fikk du den? Fikk du DEN?'],
+        tlf: ['Telefonen! Kan du ta den?', 'Det ringer. Trykk på telefonen, a.'],
+        tlfIgnorert: ['Sikkert sjefen. Han kan vente.'],
+        idle: ['Er vi ferdige? Jeg har en terrasse som venter.', 'Du vet at jeg tar timepris, ikke sant?', 'Jeg burde egentlig vært på jobb.', 'Var det noe mer?', 'Hvor kom denne skruen i lomma fra?', 'Jeg lurer på om jeg skrudde av kaffetrakteren.', 'Hallo? Er du der?'],
+        foto: ['Si «sagflis»!', 'Ta meg fra den gode siden. Venstre.', 'Ikke legg det ut. ...Jo, legg det ut.'],
+        horsel: ['HÆ? SNAKK HØYERE!', 'JEG HØRER IKKE, JEG HAR HØRSELVERN!', 'HVA SA DU? PLANKE?'],
+    };
+    const PHONE = [
+        ['Ja, Bjørnar.', 'Mandag, ja. Nei, ikke DENNE mandagen.', 'En mandag. Ha det.'],
+        ['Hallo? ...Mamma!', 'Jo, jeg spiser grønnsaker. Ketchup er tomat.', 'Ha det, mamma.'],
+        ['Bjørnar her.', 'Terrassen? Den er nesten ferdig. Jeg har kjøpt planker.', 'Ja, planker er en start. Ha det.'],
+        ['Ja?', 'Nei, jeg er ikke opptatt. Noen klyper meg i kinnet.', 'Ja, det er helt normalt. Ha det.'],
+        ['Hallo?', 'Om jeg vil bytte strømavtale? Jeg vil ha fred.', 'Ha det.'],
+    ];
+
+    // =========================================================================
+    // Reaksjoner, verktøy og pynt
+    // =========================================================================
+    const REACTIONS = [
+        { id: 'dask', e: '🪵', n: 'Første dask', h: 'Planka er der av en grunn.', t: 'planke' },
+        { id: 'plopp', e: '💥', n: 'Plopp!', h: 'Røsk i skjegget til det ryker.', t: 'hand' },
+        { id: 'tut', e: '📯', n: 'Tut tut', h: 'Trykk på nesa.', t: 'hand' },
+        { id: 'bolledeig', e: '🥯', n: 'Bolledeig', h: 'Klyp og dra i kinnet.', t: 'hand' },
+        { id: 'stjerner', e: '💫', n: 'Ser stjerner', h: 'Tre dask i rask rekkefølge.', t: 'planke' },
+        { id: 'capsav', e: '🧢', n: 'Capsen ryker', h: 'Sikt på capsen med planka.', t: 'planke' },
+        { id: 'ore', e: '👂', n: 'Elefantøre', h: 'Dra i et øre.', t: 'hand' },
+        { id: 'oye', e: '👁️', n: 'Pirk i øyet', h: 'Trykk på et øye.', t: 'hand' },
+        { id: 'strikk', e: '🧶', n: 'Strikkskjegg', h: 'Strekk skjegget langt ut.', t: 'hand' },
+        { id: 'blyant', e: '✏️', n: 'Blyanttyv', h: 'Han har noe bak øret.', t: 'hand' },
+        { id: 'langnese', e: '👃', n: 'Langnese', h: 'Dra nesa langt ut.', t: 'hand' },
+        { id: 'skallet', e: '🥚', n: 'Blank', h: 'Løft på capsen med hånda.', t: 'hand' },
+        { id: 'bart', e: '🥸', n: 'Bartebrekker', h: 'Barten kan også røskes i.', t: 'hand' },
+        { id: 'kilt', e: '🤭', n: 'Kiler!', h: 'Fingre eller fjær, fram og tilbake.', t: 'hand' },
+        { id: 'tutekonsert', e: '🎺', n: 'Tutekonsert', h: 'Tut seks ganger på rad.', t: 'hand' },
+        { id: 'hjelm', e: '⛑️', n: 'HMS-mannen', h: 'Gjør ham skikkelig sur med planka.', t: 'planke' },
+        { id: 'klonk', e: '🔔', n: 'Klonk', h: 'Slå på hjelmen.', t: 'planke' },
+        { id: 'dotter', e: '🧺', n: 'Dottesamler', h: 'Plukk 15 dotter.', t: 'hand' },
+        { id: 'latterkrampe', e: '😂', n: 'Latterkrampe', h: 'Få ham til å le tre ganger.', t: 'fjaer' },
+        { id: 'nys', e: '🤧', n: 'Atsjo!', h: 'Kitle ham under nesa.', t: 'fjaer' },
+        { id: 'boing', e: '🔨', n: 'Boing', h: 'Prøv gummiklubba.', t: 'klubbe' },
+        { id: 'pannekake', e: '🥞', n: 'Pannekake', h: 'Tre klubbeslag på rad.', t: 'klubbe' },
+        { id: 'dusj', e: '🚿', n: 'Dusj', h: 'Spray ham i fjeset.', t: 'spray' },
+        { id: 'fontene', e: '⛲', n: 'Fontene', h: 'Spray når munnen er åpen.', t: 'spray' },
+        { id: 'sagflis', e: '🪚', n: 'Spon i håret', h: 'Hell sagflis på hodet.', t: 'sagflis' },
+        { id: 'sagnys', e: '🌪️', n: 'Sagflisnys', h: 'Mye sagflis kiler i nesa.', t: 'sagflis' },
+        { id: 'teip', e: '🤐', n: 'Taushetsplikt', h: 'Teip igjen munnen.', t: 'teip' },
+        { id: 'riv', e: '🩹', n: 'Rrritsj', h: 'Riv av teipen med hånda.', t: 'teip' },
+        { id: 'kaffe', e: '☕', n: 'Kaffepause', h: 'Gi ham en kopp.', t: 'kaffe' },
+        { id: 'turbo', e: '⚡', n: 'Turbo-Bjørnar', h: 'Fem kopper ...', t: 'kaffe' },
+        { id: 'vekket', e: '⏰', n: 'Vekket', h: 'Hva skjer etter turboen?', t: 'kaffe' },
+        { id: 'glatt', e: '🪒', n: 'Glattbarbert', h: 'Trim bort nesten alt skjegget.', t: 'trimmer' },
+        { id: 'troll', e: '🧌', n: 'Trollskjegg', h: 'Hårvekst. Mye hårvekst.', t: 'serum' },
+        { id: 'mygg', e: '🦟', n: 'Myggsmekk', h: 'Det surrer noe. Smekk det.', t: 'mygg' },
+        { id: 'telefon', e: '📱', n: 'Han tar den', h: 'Svar når telefonen ringer.', t: 'telefon' },
+        { id: 'nynn', e: '🎵', n: 'Pausesang', h: 'La ham være i fred en stund.', t: 'hand' },
+        { id: 'bilde', e: '📸', n: 'Pausebilde', h: 'Ta et bilde av ham.', t: 'hand' },
+        { id: 'pynt', e: '👕', n: 'Stilig', h: 'Bytt hodeplagg i garderoben.', t: 'pynt' },
+        { id: 'nisse', e: '🎅', n: 'God jul', h: 'Nisselue. Det er jo desember.', t: 'pynt' },
+        { id: 'hae', e: '🎧', n: 'HÆ?', h: 'Han hører dårlig med hørselvern.', t: 'pynt' },
+    ];
+    const RX = Object.fromEntries(REACTIONS.map((r) => [r.id, r]));
+    const GOAL = 10;
+    const TOOLS = [
+        { id: 'hand', ic: '✋', n: 'Hånd', need: 0 },
+        { id: 'planke', ic: '🪵', n: 'Planke', need: 0 },
+        { id: 'fjaer', ic: '🪶', n: 'Fjær', need: 2 },
+        { id: 'klubbe', ic: '🔨', n: 'Klubbe', need: 4 },
+        { id: 'spray', ic: '💦', n: 'Spray', need: 6 },
+        { id: 'sagflis', ic: '🪣', n: 'Sagflis', need: 8 },
+        { id: 'teip', ic: '🩹', n: 'Teip', need: 11 },
+        { id: 'kaffe', ic: '☕', n: 'Kaffe', need: 14 },
+        { id: 'trimmer', ic: '🪒', n: 'Trimmer', need: 17 },
+        { id: 'serum', ic: '🧴', n: 'Hårvekst', need: 17 },
+    ];
+    const PYNT_NEED = 3;
+    const HATS = [
+        { id: 'caps', e: '🧢', n: 'Caps', need: 0 },
+        { id: 'ingen', e: '🥚', n: 'Ingenting', need: 0 },
+        { id: 'nisse', e: '🎅', n: 'Nisselue', need: 3 },
+        { id: 'lue', e: '🧶', n: 'Strikkelue', need: 7 },
+        { id: 'horselvern', e: '🎧', n: 'Hørselvern', need: 12 },
+        { id: 'hjelm', e: '⛑️', n: 'Vernehjelm', need: 'hjelm' },
+    ];
+    const GLASSES = [
+        { id: 'ingen', e: '👀', n: 'Ingen', need: 0 },
+        { id: 'sol', e: '🕶️', n: 'Solbriller', need: 9 },
+        { id: 'verne', e: '🥽', n: 'Vernebriller', need: 15 },
+    ];
+    const isOpen = (need) => typeof need === 'number' ? nFound() >= need : !!save.found[need];
+    const unlockTxt = (need) => typeof need === 'number' ? `Finn ${need}` : 'Finn «' + RX[need].n + '»';
+
+    // =========================================================================
+    // Lerret og koordinater
+    // Ansiktet tegnes i «hvile-koordinater» (ca. 520 x 560 enheter, origo midt i fjeset),
+    // som deformeres av et fjærnett og hodets bevegelse før de skaleres til skjermen.
+    // =========================================================================
+    let W = 0, H = 0, DPR = 1, SC = 1, CX = 0, CY = 0;
+    let bgCache = null;
+    function resize() {
+        DPR = Math.min(2.5, window.devicePixelRatio || 1);
+        W = window.innerWidth; H = window.innerHeight;
+        cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+        const top = 64, bot = 96;
+        const availH = H - top - bot;
+        SC = Math.min(W / 470, availH / 520);
+        CX = W / 2; CY = top + availH / 2 + 8 * SC;
+        bgCache = null;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    const toModel = (x, y) => [(x - CX) / SC, (y - CY) / SC];
+    const toScreen = (m) => [CX + m[0] * SC, CY + m[1] * SC];
+
+    // ---------- Hodet ----------
+    const PIVY = 205;
+    const head = { x: 0, y: 0, vx: 0, vy: 0, r: 0, vr: 0, sq: 0, vs: 0, sqHold: 0, sqHoldUntil: 0, pullX: 0, pullY: 0 };
+    let jx = 0, jy = 0;
+
+    // ---------- Fjærnettet ----------
+    const GX0 = -260, GY0 = -300, GS = 40, GC = 14, GR = 17, GN = GC * GR;
+    const gdx = new Float32Array(GN), gdy = new Float32Array(GN), gvx = new Float32Array(GN), gvy = new Float32Array(GN);
+    const grx = new Float32Array(GN), gry = new Float32Array(GN);
+    for (let k = 0; k < GN; k++) { grx[k] = GX0 + (k % GC) * GS; gry[k] = GY0 + Math.floor(k / GC) * GS; }
+    let DX = 0, DY = 0;
+    function disp(x, y) {
+        let fx = (x - GX0) / GS, fy = (y - GY0) / GS;
+        let i = Math.floor(fx), j = Math.floor(fy);
+        if (i < 0) { i = 0; fx = 0; } else if (i > GC - 2) { i = GC - 2; fx = GC - 1; }
+        if (j < 0) { j = 0; fy = 0; } else if (j > GR - 2) { j = GR - 2; fy = GR - 1; }
+        const u = fx - i, v = fy - j, k = j * GC + i;
+        const a = (1 - u) * (1 - v), b = u * (1 - v), c = (1 - u) * v, d = u * v;
+        DX = gdx[k] * a + gdx[k + 1] * b + gdx[k + GC] * c + gdx[k + GC + 1] * d;
+        DY = gdy[k] * a + gdy[k + 1] * b + gdy[k + GC] * c + gdy[k + GC + 1] * d;
+    }
+    // hvile -> modell
+    function M(x, y) {
+        disp(x, y); x += DX; y += DY;
+        const sq = head.sq;
+        x *= 1 + sq * 0.55; y = PIVY + (y - PIVY) * (1 - sq);
+        const c = Math.cos(head.r), s = Math.sin(head.r), ry = y - PIVY;
+        return [x * c - ry * s + head.x + jx, PIVY + x * s + ry * c + head.y + jy];
+    }
+    // modell -> hvile (uten nettet)
+    function invM(mx, my) {
+        const x = mx - head.x - jx, y = my - head.y - jy - PIVY;
+        const c = Math.cos(-head.r), s = Math.sin(-head.r);
+        const ux = x * c - y * s, uy = x * s + y * c;
+        return [ux / (1 + head.sq * 0.55), PIVY + uy / (1 - head.sq)];
+    }
+
+    const grabs = []; // aktive drag i huden {x,y,dx,dy,sig}
+    function gridPunch(rx, ry, vx, vy, sig) {
+        const s2 = 2 * sig * sig;
+        for (let k = 0; k < GN; k++) {
+            const dx = grx[k] - rx, dy = gry[k] - ry, w = Math.exp(-(dx * dx + dy * dy) / s2);
+            if (w < 0.01) continue;
+            gvx[k] += vx * w; gvy[k] += vy * w;
+        }
+    }
+    let jawDrop = 0;
+    function stepGrid(dt) {
+        const K0 = 70, KC = 90, C = 6.5, KG = 520;
+        for (let k = 0; k < GN; k++) {
+            const rx = grx[k], ry = gry[k];
+            let tx = 0, ty = 0;
+            if (ry > 55 && jawDrop > 0.001) { const s = smooth01((ry - 55) / 55) * Math.max(0, 1 - Math.abs(rx) / 200); ty += jawDrop * 34 * s; }
+            let fx = K0 * (tx - gdx[k]), fy = K0 * (ty - gdy[k]);
+            for (let g = 0; g < grabs.length; g++) {
+                const G = grabs[g], ddx = rx - G.x, ddy = ry - G.y;
+                const w = Math.exp(-(ddx * ddx + ddy * ddy) / (2 * G.sig * G.sig));
+                if (w < 0.01) continue;
+                fx += KG * w * (G.dx * w - gdx[k]); fy += KG * w * (G.dy * w - gdy[k]);
+            }
+            const i = k % GC, j = (k / GC) | 0;
+            let ax = 0, ay = 0, n = 0;
+            if (i > 0) { ax += gdx[k - 1]; ay += gdy[k - 1]; n++; }
+            if (i < GC - 1) { ax += gdx[k + 1]; ay += gdy[k + 1]; n++; }
+            if (j > 0) { ax += gdx[k - GC]; ay += gdy[k - GC]; n++; }
+            if (j < GR - 1) { ax += gdx[k + GC]; ay += gdy[k + GC]; n++; }
+            fx += KC * (ax / n - gdx[k]); fy += KC * (ay / n - gdy[k]);
+            gvx[k] += (fx - C * gvx[k]) * dt; gvy[k] += (fy - C * gvy[k]) * dt;
+        }
+        for (let k = 0; k < GN; k++) { gdx[k] += gvx[k] * dt; gdy[k] += gvy[k] * dt; }
+    }
+    function stepHead(dt) {
+        const tx = head.pullX, ty = head.pullY;
+        head.vx += (-90 * (head.x - tx) - 8 * head.vx) * dt; head.vy += (-90 * (head.y - ty) - 8 * head.vy) * dt;
+        const tr = clamp(head.pullX * 0.0022, -0.25, 0.25);
+        head.vr += (-70 * (head.r - tr) - 6 * head.vr) * dt;
+        const ts = head.sqHoldUntil > now ? head.sqHold : Math.sin(now * 1.7) * 0.008;
+        head.vs += (-170 * (head.sq - ts) - 8 * head.vs) * dt;
+        head.x += head.vx * dt; head.y += head.vy * dt; head.r += head.vr * dt; head.sq += head.vs * dt;
+        head.r = clamp(head.r, -0.7, 0.7); head.sq = clamp(head.sq, -0.35, 0.62);
+    }
+
+    // ---------- Skjegg og bart (verlet-tråder) ----------
+    const NN = 8;
+    const strands = [];
+    const BEARD_COLS = ['#8b4e28', '#7c4423', '#9a5a2f', '#a4652f', '#874a26'];
+    function mkStrand(ax, ay, dx, dy, len, w, col, kind) {
+        const l = Math.hypot(dx, dy);
+        const s = { ax, ay, dx: dx / l, dy: dy / l, base: len, len, w, col, kind, px: new Float32Array(NN), py: new Float32Array(NN), ox: new Float32Array(NN), oy: new Float32Array(NN), grab: -1, curl: rnd(-0.5, 0.5), st: 1 };
+        for (let i = 0; i < NN; i++) { s.px[i] = s.ox[i] = ax + s.dx * len * i / (NN - 1); s.py[i] = s.oy[i] = ay + s.dy * len * i / (NN - 1); }
+        strands.push(s);
+        return s;
+    }
+    (function buildBeard() {
+        // kinnskjegg langs sidene
+        for (let y = -46; y < 24; y += 13) {
+            for (const side of [-1, 1]) {
+                const hw = 148 * Math.sqrt(Math.max(0, 1 - ((y + 15) / 172) ** 2));
+                mkStrand(side * (hw - 9 - rnd(0, 4)), y, side * 0.18, 1, 30 + rnd(-4, 6), 18, pick(BEARD_COLS), 'beard');
+            }
+        }
+        for (let y = 20; y <= 150; y += 14) {
+            const hw = 148 * Math.sqrt(Math.max(0, 1 - ((y + 15) / 172) ** 2)) * 1.02 - 8;
+            for (let x = -hw; x <= hw + 0.1; x += 16.5) {
+                const jx2 = x + rnd(-3, 3), jy2 = y + rnd(-3, 3);
+                const ax = Math.abs(jx2);
+                if (y < 44 && ax < 92) continue;
+                if (y < 58 && ax < 62) continue;
+                if (ax < 50 && y < 104) continue; // munnen
+                const bottom = 214 + 26 * (1 - (jx2 / 150) ** 2);
+                const len = Math.max(28, bottom - jy2) * rnd(0.92, 1.06);
+                mkStrand(jx2, jy2, jx2 / Math.max(60, hw) * 0.32, 1, len, 21, pick(BEARD_COLS), 'beard');
+            }
+        }
+        // bart
+        for (const side of [-1, 1]) {
+            for (let i = 0; i < 7; i++) {
+                mkStrand(side * (6 + i * 8.5), 36 + i * 1.6, side * (0.85 + i * 0.03), 0.42 + i * 0.07, 40 + i * 3.5, 15, i % 2 ? '#a3622f' : '#94562b', 'bart');
+            }
+        }
+        strands.sort((a, b) => (a.kind === 'bart') - (b.kind === 'bart') || a.ay - b.ay);
+    })();
+    let beardGrowth = 1, serumBoost = 0, bRatio = 1;
+
+    function stepStrands() {
+        const c = Math.cos(head.r), s = Math.sin(head.r);
+        for (const st of strands) {
+            const A = M(st.ax, st.ay);
+            const L = Math.max(0.01, st.len), seg = L / (NN - 1);
+            const ddx = st.dx * c - st.dy * s, ddy = st.dx * s + st.dy * c;
+            const ks = st.kind === 'bart' ? 0.3 : 0.12;
+            const grav = st.kind === 'bart' ? 0.05 : 0.18;
+            st.px[0] = st.ox[0] = A[0]; st.py[0] = st.oy[0] = A[1];
+            const g = st.grab;
+            for (let i = 1; i < NN; i++) {
+                if (i === g) continue;
+                const vx = (st.px[i] - st.ox[i]) * 0.9, vy = (st.py[i] - st.oy[i]) * 0.9;
+                st.ox[i] = st.px[i]; st.oy[i] = st.py[i];
+                const bend = st.curl * seg * i * i * 0.035;
+                const tx = A[0] + ddx * seg * i - ddy * bend, ty = A[1] + ddy * seg * i + ddx * bend;
+                const k = g > 0 && i < g ? 0.02 : ks;
+                st.px[i] += vx + (tx - st.px[i]) * k;
+                st.py[i] += vy + (ty - st.py[i]) * k + grav * (L > 80 ? L / 80 : 1);
+            }
+            for (let it = 0; it < 3; it++) {
+                for (let i = 1; i < NN; i++) {
+                    const dx = st.px[i] - st.px[i - 1], dy = st.py[i] - st.py[i - 1];
+                    const d = Math.hypot(dx, dy) || 0.001;
+                    const stiff = g > 0 && i <= g ? 0.25 : 1;
+                    const diff = (d - seg) / d * stiff;
+                    const aFix = i - 1 === 0 || i - 1 === g, bFix = i === g;
+                    if (aFix && bFix) continue;
+                    if (aFix) { st.px[i] -= dx * diff; st.py[i] -= dy * diff; }
+                    else if (bFix) { st.px[i - 1] += dx * diff; st.py[i - 1] += dy * diff; }
+                    else { st.px[i] -= dx * diff * 0.5; st.py[i] -= dy * diff * 0.5; st.px[i - 1] += dx * diff * 0.5; st.py[i - 1] += dy * diff * 0.5; }
+                }
+            }
+        }
+    }
+    function growStrands(dt) {
+        for (const st of strands) {
+            const max = st.base * (st.kind === 'beard' ? beardGrowth : 1);
+            if (st.len < max) st.len = Math.min(max, st.len + (serumBoost > 0 ? st.base * 1.6 : st.base / 55) * dt);
+            else if (st.len > max + 1) st.len = Math.max(max, st.len - st.base * 0.5 * dt);
+        }
+    }
+    function beardRatio() {
+        let a = 0, b = 0;
+        for (const st of strands) if (st.kind === 'beard') { a += st.len; b += st.base; }
+        return a / b;
+    }
+
+    // ---------- Løse dotter, partikler og flygende ting ----------
+    const tufts = [];
+    const parts = [];
+    const dust = []; // sagflis som ligger på ham (hvile-koordinater)
+    function part(o) { if (parts.length < 600) parts.push(Object.assign({ vx: 0, vy: 0, life: 1, max: 1, g: 900, rot: 0, vr: 0, s: 4 }, o)); }
+
+    // =========================================================================
+    // Tilstand
+    // =========================================================================
+    let started = false, tool = 'hand';
+    let irritation = 0, tickle = 0, sneezeMeter = 0, wet = 0, caf = 0, cafDecayAt = 0, laughs = 0;
+    let dizzyUntil = 0, laughUntil = 0, turboUntil = 0, sleeping = false, humming = false;
+    let helmetUntil = 0, hatState = 'on', hatFly = null, hatReturnAt = 0, hatDropT = 1, hatLift = [0, 0];
+    let pencil = { state: 'ear', x: 0, y: 0, vx: 0, vy: 0, a: 0, va: 0, back: 0 };
+    let tape = null; // {a}
+    let cup = null; // {t, x, y}
+    let mygg = null, nextMygg = 0;
+    let phone = null, nextPhone = 0;
+    let sneeze = null; // {t0, src}
+    let lastInteract = 0, nextIdleLine = 0, humStart = 0;
+    let lastFoundAt = 0;
+    const bonks = [], mallets = [], honks = [];
+    let lookX = 0, lookY = 0, lookTX = 0, lookTY = 0, nextLook = 0;
+    let blinkT = 0, nextBlink = 2;
+    let fx = []; // korte effekter: planke, klubbe, smell
+    let red = 0, blush = 0, pop = 1, noseS = 1, earWiggle = 0;
+    const hatType = () => (helmetUntil > now ? 'hjelm' : save.hat);
+    const hatOn = () => hatState === 'on' && hatType() !== 'ingen';
+
+    // ---------- Uttrykk ----------
+    const EX = {
+        grinete: { o: 0.62, ba: 0.22, by: 0, mo: 0, mw: 0.9, mc: -0.35, eye: 'normal' },
+        noytral: { o: 0.85, ba: 0.04, by: -2, mo: 0, mw: 0.9, mc: 0, eye: 'normal' },
+        au: { o: 0, ba: 0.45, by: -4, mo: 0.8, mw: 1.15, mc: -0.6, eye: 'squeeze' },
+        svimmel: { o: 1, ba: -0.2, by: -10, mo: 0.25, mw: 1, mc: 0, eye: 'spiral', mouth: 'wavy' },
+        ler: { o: 1, ba: -0.3, by: -14, mo: 1, mw: 1.3, mc: 0.9, eye: 'happy' },
+        fnis: { o: 0.4, ba: -0.15, by: -8, mo: 0.04, mw: 0.65, mc: 0.55, eye: 'happy' },
+        sjokk: { o: 1.25, ba: -0.35, by: -20, mo: 0.55, mw: 0.55, mc: 0, eye: 'normal' },
+        nys: { o: 0.28, ba: -0.4, by: -18, mo: 0.5, mw: 0.6, mc: 0, eye: 'normal' },
+        sur: { o: 0.55, ba: 0.6, by: 5, mo: 0.06, mw: 0.95, mc: -0.75, eye: 'normal' },
+        smil: { o: 0.72, ba: -0.1, by: -5, mo: 0.12, mw: 1.1, mc: 0.75, eye: 'normal' },
+        smirk: { o: 0.5, ba: 0.12, by: 0, mo: 0.03, mw: 1, mc: 0.55, eye: 'normal' },
+        sove: { o: 0, ba: -0.1, by: 2, mo: 0.14, mw: 0.5, mc: 0, eye: 'closed' },
+        turbo: { o: 1.3, ba: -0.3, by: -18, mo: 0.45, mw: 1.35, mc: 0.9, eye: 'normal' },
+        kvikk: { o: 1.05, ba: -0.1, by: -8, mo: 0.03, mw: 1, mc: 0.2, eye: 'normal' },
+        nynn: { o: 0, ba: -0.15, by: -4, mo: 0.02, mw: 0.55, mc: 0.3, eye: 'closed' },
+        mmf: { o: 1.05, ba: 0.3, by: -6, mo: 0, mw: 0.9, mc: 0, eye: 'normal' },
+        gjesp: { o: 0.15, ba: -0.2, by: -10, mo: 0.95, mw: 0.8, mc: 0, eye: 'normal' },
+        drikk: { o: 0.3, ba: -0.1, by: -6, mo: 0.18, mw: 0.45, mc: 0, eye: 'normal' },
+    };
+    const ex = { o: 0.62, ba: 0.22, by: 0, mo: 0, mw: 0.9, mc: -0.35 };
+    let exName = 'grinete', exUntil = 0, eyeType = 'normal', mouthType = 'normal';
+    function setEx(name, dur) { exName = name; exUntil = now + dur; }
+    function curEx() {
+        if (sleeping) return 'sove';
+        if (exUntil > now) return exName;
+        if (sneeze) return 'nys';
+        if (cup && cup.t > 0.4) return 'drikk';
+        if (turboUntil > now) return 'turbo';
+        if (dizzyUntil > now) return 'svimmel';
+        if (laughUntil > now) return 'ler';
+        if (tape) return 'mmf';
+        if (tickle > 0.3) return 'fnis';
+        if (humming) return 'nynn';
+        if (irritation > 65) return 'sur';
+        if (caf >= 3) return 'kvikk';
+        return 'grinete';
+    }
+
+    // ---------- Tale ----------
+    const bubble = $('bubble');
+    let talk = []; // [start, slutt] i sekunder (now)
+    let speakUntil = 0, bubbleUntil = 0, lastLine = '', speechQueue = [];
+    function speak(text, o = {}) {
+        if (!o.force && speakUntil > now + 0.2 && !o.interrupt) return false;
+        let t = text, muffle = false;
+        if (tape && !o.raw) { t = pick(LINES.teip); muffle = true; }
+        else if (hatState === 'on' && hatType() === 'horselvern' && !o.raw && Math.random() < 0.45) { t = pick(LINES.horsel); found('hae'); }
+        lastLine = t;
+        const turbo = turboUntil > now;
+        const segs = o.segs || SFX.babble(t, { muffle, speed: turbo ? 1.8 : 1 + caf * 0.08, f0: (turbo ? 135 : 104) * (1 + caf * 0.03), loud: o.loud });
+        talk = segs.map(([a, b]) => [now + a, now + b]);
+        const dur = segs.length ? segs[segs.length - 1][1] : 0.5;
+        speakUntil = now + dur;
+        bubble.textContent = t;
+        bubble.classList.toggle('loud', !!o.loud || /!$/.test(t) && t.length < 14 || turbo);
+        bubble.classList.add('show');
+        bubbleUntil = now + Math.max(1.6, dur + 0.9, t.length * 0.055 + 0.8);
+        positionBubble();
+        return true;
+    }
+    function say(cat, prob = 1, o = {}) {
+        if (Math.random() > prob) return false;
+        const arr = LINES[cat]; if (!arr) return false;
+        let t = pick(arr); if (t === lastLine && arr.length > 1) t = pick(arr);
+        return speak(t, o);
+    }
+    function positionBubble() {
+        if (!bubble.classList.contains('show')) return;
+        const top = toScreen(M(40, -235));
+        const bw = bubble.offsetWidth, bh = bubble.offsetHeight;
+        let x = top[0] - 22, y = top[1] - bh - 12;
+        x = clamp(x, 12, W - bw - 12);
+        y = clamp(y, 62, H - bh - 120);
+        bubble.style.left = x + 'px'; bubble.style.top = y + 'px';
+    }
+    function talkOpen() {
+        for (const [a, b] of talk) if (now >= a && now <= b) return Math.sin((now - a) / (b - a) * Math.PI);
+        return 0;
+    }
+
+    // =========================================================================
+    // Reaksjoner
+    // =========================================================================
+    const toastEl = $('toast');
+    let toastQ = [], toastBusy = false;
+    function toast(e, t1, t2) { toastQ.push([e, t1, t2]); if (!toastBusy) nextToast(); }
+    function nextToast() {
+        const it = toastQ.shift(); if (!it) { toastBusy = false; return; }
+        toastBusy = true;
+        $('toastE').textContent = it[0]; $('toastT1').textContent = it[1]; $('toastT2').textContent = it[2];
+        toastEl.classList.add('show');
+        setTimeout(() => { toastEl.classList.remove('show'); setTimeout(nextToast, 260); }, toastQ.length ? 1300 : 2100);
+    }
+    function found(id) {
+        if (save.found[id] || !RX[id]) return;
+        const before = nFound();
+        save.found[id] = Date.now(); persist();
+        const n = nFound();
+        lastFoundAt = now;
+        SFX.jingle(); buzz(18);
+        toast(RX[id].e, `Ny reaksjon ${n}/${REACTIONS.length}`, RX[id].n);
+        track('unlock_achievement', { achievement_id: 'skjegg_' + id });
+        updateBook();
+        const b = $('bookBtn'); b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse');
+        for (const t of TOOLS) if (t.need > before && t.need <= n) { setTimeout(() => { toast(t.ic, 'Nytt verktøy', t.n); SFX.unlock(); }, 400); freshTool = t.id; }
+        if (PYNT_NEED > before && PYNT_NEED <= n) setTimeout(() => toast('👕', 'Ny knapp', 'Pynt Bjørnar'), 500);
+        if (n >= GOAL && !save.code) { save.code = true; persist(); setTimeout(() => { openOv('codeOv'); track('reward_unlocked', { game: 'skjegg' }); }, 900); }
+        renderTools();
+    }
+
+    // =========================================================================
+    // Hendelser
+    // =========================================================================
+    function wake() {
+        if (!sleeping) return;
+        sleeping = false; caf = 0;
+        setEx('sjokk', 1.1); head.vy -= 160; head.vs -= 2;
+        say('vekket', 1, { force: true, loud: true });
+        found('vekket');
+    }
+    function interact() {
+        lastInteract = now; nextIdleLine = now + rnd(14, 20);
+        if (humming) { humming = false; }
+        if (sleeping) wake();
+    }
+    function hitHead(rx, ry) {
+        // er hvilepunktet på hodet (inkl. skjegg og hatt)?
+        if ((rx / 160) ** 2 + ((ry + 15) / 182) ** 2 < 1) return true;
+        const bl = 105 * Math.min(2.4, Math.max(0.3, bRatio * beardGrowth));
+        if (ry > 40 && (rx / 152) ** 2 + ((ry - 60) / (bl + 60)) ** 2 < 1) return true;
+        if (hatOn() && ry < -90 && (rx / 175) ** 2 + ((ry + 110) / 135) ** 2 < 1) return true;
+        if (Math.abs(Math.abs(rx) - 148) < 32 && Math.abs(ry + 8) < 44) return true;
+        return false;
+    }
+    function zoneOf(rx, ry) {
+        if ((rx / 38) ** 2 + ((ry - 8) / 34) ** 2 < 1) return 'nese';
+        for (const s of [-1, 1]) if (((rx - s * 50) / 31) ** 2 + ((ry + 38) / 34) ** 2 < 1) return 'oye';
+        if (Math.abs(Math.abs(rx) - 148) < 30 && Math.abs(ry + 8) < 42) return 'ore';
+        if (hatOn() && ry < -100) return 'hatt';
+        if (Math.abs(rx) > 58 && Math.abs(rx) < 140 && ry > -10 && ry < 70) return 'kinn';
+        if (ry < -60) return 'panne';
+        if (ry > 40) return 'hake';
+        return 'fjes';
+    }
+
+    function bonk(mx, my, str, dirx, diry, kind) {
+        const r = invM(mx, my);
+        const hc = M(0, -20);
+        if (!dirx && !diry) { dirx = hc[0] - mx; diry = hc[1] - my; }
+        let dl = Math.hypot(dirx, diry);
+        if (dl < 1) { dirx = 0; diry = 1; dl = 1; }
+        dirx /= dl; diry /= dl;
+        fx.push({ type: kind, x: mx, y: my, dx: dirx, dy: diry, t: 0 });
+        cnt(kind === 'klubbe' ? 'klubbe' : 'dask');
+        wake();
+        if (mygg && Math.hypot(mygg.x - mx, mygg.y - my) < 60) swatMygg();
+        // hjelm
+        if (hatOn() && hatType() === 'hjelm' && r[1] < -95) {
+            SFX.clonk(); buzz(12);
+            head.vx += dirx * 120 * str; head.vy += diry * 80 * str; head.vs += 1.4 * str;
+            for (let i = 0; i < 8; i++) part({ type: 'spark', x: mx, y: my, vx: rnd(-300, 300), vy: rnd(-380, 40), life: 0.35, max: 0.35, g: 600, s: rnd(2, 4) });
+            setEx('smirk', 1.2);
+            if (kind === 'planke') found('klonk');
+            say('klonk', 0.6);
+            return;
+        }
+        const torque = ((mx - hc[0]) * diry - (my - PIVY) * dirx) / 260;
+        if (kind === 'klubbe') {
+            SFX.boing(str); buzz(25);
+            head.vs += 6.5 * str; head.vy += 220 * str; head.vr += torque * 0.6;
+            pop = 1.55;
+            gridPunch(r[0], r[1], dirx * 500, diry * 500, 70);
+            found('boing');
+            mallets.push(now); while (mallets.length && now - mallets[0] > 1.8) mallets.shift();
+            if (mallets.length >= 3) { mallets.length = 0; head.sqHold = 0.5; head.sqHoldUntil = now + 2.2; setEx('svimmel', 2.4); say('pannekake', 1, { force: true }); found('pannekake'); setTimeout(() => SFX.plopp(), 2250); }
+            else { setEx('au', 0.55); say('boing', 0.5); }
+        } else {
+            SFX.knock(str); buzz(20);
+            head.vx += dirx * 430 * str; head.vy += diry * 300 * str; head.vr += torque * 2.4 * str; head.vs += 2.6 * str;
+            gridPunch(r[0], r[1], dirx * 650 * str, diry * 650 * str, 55);
+            for (let i = 0; i < 7; i++) part({ type: 'splinter', x: mx, y: my, vx: rnd(-280, 280) - dirx * 150, vy: rnd(-420, -60), life: 0.8, max: 0.8, rot: rnd(0, TAU), vr: rnd(-14, 14), s: rnd(5, 11), c: pick(['#c9965a', '#dcb27a', '#a8743e']) });
+            found('dask');
+        }
+        irritation = Math.min(110, irritation + 15 * str);
+        // sagflis faller av
+        for (let i = dust.length - 1; i >= 0; i--) if (Math.random() < 0.35) { const d = dust.splice(i, 1)[0]; const m = M(d.x, d.y); part({ type: 'dust', x: m[0], y: m[1], vx: rnd(-160, 160), vy: rnd(-200, 0), life: 2, max: 2, s: d.s, c: d.c }); }
+        // capsen
+        if (hatOn() && r[1] < -88 && ['caps', 'lue', 'nisse', 'horselvern'].includes(hatType()) && str > 0.55 && Math.random() < 0.6) {
+            knockHat(dirx * 700 + rnd(-100, 100), -500 - rnd(0, 200));
+            if (kind === 'planke' && save.hat === 'caps') found('capsav');
+            say('capsav', 1, { force: true });
+        }
+        bonks.push(now); while (bonks.length && now - bonks[0] > 2.2) bonks.shift();
+        if (bonks.length >= 3 && dizzyUntil < now) {
+            dizzyUntil = now + 3.2; bonks.length = 0;
+            say('svimmel', 1, { force: true }); found('stjerner');
+        } else if (kind !== 'klubbe') {
+            setEx('au', 0.5);
+            if (!say('bonk', 0.5)) { talk = SFX.au().map(([a, b]) => [now + a, now + b]); }
+        }
+        if (irritation >= 100 && helmetUntil < now && save.hat !== 'hjelm') {
+            setTimeout(() => {
+                if (helmetUntil > now) return;
+                helmetUntil = now + 20; hatState = 'on'; hatFly = null; hatDropT = 0; irritation = 40;
+                say('hjelm', 1, { force: true }); found('hjelm'); setEx('smirk', 1.5);
+            }, 650);
+        }
+    }
+    function knockHat(vx, vy) {
+        if (!hatOn()) return;
+        const p = M(0, -150);
+        hatFly = { type: hatType(), x: p[0], y: p[1], vx, vy, a: head.r, va: rnd(-9, 9), held: null };
+        hatState = 'fly'; hatReturnAt = now + 7; hatLift = [0, 0];
+        if (hatFly.type === 'hjelm') helmetUntil = 0;
+        SFX.pop();
+    }
+    function startSneeze(src) {
+        if (sneeze || sleeping) return;
+        sneeze = { t0: now, src };
+        sneezeMeter = 0;
+        const segs = SFX.sneezeBuild();
+        talk = segs.map(([a, b]) => [now + a, now + b]);
+        bubble.textContent = 'A... a... a...'; bubble.classList.add('show'); bubble.classList.remove('loud'); bubbleUntil = now + 1.3; speakUntil = now + 1.3; positionBubble();
+    }
+    function doSneeze() {
+        const src = sneeze.src; sneeze = null;
+        SFX.sneeze(); buzz(40);
+        speak('ATSJO!', { force: true, loud: true, segs: [[0, 0.3]] });
+        setEx('au', 0.5);
+        head.vy += 420; head.vr += rnd(-1, 1); head.vs -= 3;
+        const m = M(0, 60);
+        for (let i = 0; i < 26; i++) part({ type: 'drop', x: m[0], y: m[1], vx: rnd(-420, 420), vy: rnd(-100, 380), life: 0.7, max: 0.7, g: 700, s: rnd(1.5, 3) });
+        for (const d of dust.splice(0)) { const p = M(d.x, d.y); part({ type: 'dust', x: p[0], y: p[1], vx: rnd(-500, 500), vy: rnd(-500, 100), life: 2, max: 2, s: d.s, c: d.c }); }
+        if (tape) { tape = null; SFX.rip(); }
+        if (hatOn() && Math.random() < 0.45) knockHat(rnd(-300, 300), -650);
+        found(src === 'sagflis' ? 'sagnys' : 'nys');
+        setTimeout(() => say('nysEtter', 0.8, { force: true }), 900);
+    }
+    function startLaugh() {
+        laughs++; laughUntil = now + 2.6; tickle = 0.35;
+        const segs = SFX.laugh(9);
+        talk = segs.map(([a, b]) => [now + a, now + b]);
+        speak(pick(LINES.ler), { force: true, segs });
+        found('kilt'); if (laughs >= 3) found('latterkrampe');
+        cnt('latter');
+    }
+    function swatMygg() {
+        if (!mygg) return;
+        SFX.splat(); buzz(15);
+        for (let i = 0; i < 6; i++) part({ type: 'spark', x: mygg.x, y: mygg.y, vx: rnd(-120, 120), vy: rnd(-160, 40), life: 0.4, max: 0.4, g: 500, s: 2, c: '#3a2a20' });
+        mygg = null; SFX.loop('whine', 0);
+        found('mygg');
+        setTimeout(() => say('myggDod', 1, { force: true }), 350);
+        nextMygg = now + rnd(70, 120);
+    }
+
+    // =========================================================================
+    // Input
+    // =========================================================================
+    const ptrs = new Map();
+    let freshTool = null;
+    function strandsNear(mx, my, r) {
+        const out = [];
+        for (const st of strands) {
+            if (st.len < 8) continue;
+            let best = -1, bd = r * r;
+            for (let i = 2; i < NN; i++) { const dx = st.px[i] - mx, dy = st.py[i] - my, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } }
+            if (best > 0) out.push({ st, i: best, d: bd });
+        }
+        out.sort((a, b) => a.d - b.d);
+        return out.slice(0, 9);
+    }
+    function pencilPos() {
+        if (pencil.state === 'ear') { const a = M(150, -78), b = M(120, -24); return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }
+        return [pencil.x, pencil.y];
+    }
+    function phonePos() { return [-150 + head.x * 0.3, 330 + head.y * 0.2]; }
+
+    function onDown(p) {
+        const r = invM(p.x, p.y); p.rx0 = r[0]; p.ry0 = r[1];
+        if (mygg && Math.hypot(mygg.x - p.x, mygg.y - p.y) < 45 && tool !== 'planke' && tool !== 'klubbe') { swatMygg(); p.mode = 'none'; return; }
+        if (phone && phone.state === 'ring') { const pp = phonePos(); if (Math.hypot(pp[0] - p.x, pp[1] - p.y) < 70) { answerPhone(); p.mode = 'none'; return; } }
+        const onH = hitHead(r[0], r[1]);
+        switch (tool) {
+            case 'hand': {
+                const pp = pencilPos();
+                if (pencil.state === 'ear' && Math.hypot(pp[0] - p.x, pp[1] - p.y) < 40) { p.mode = 'pencil'; pencil.state = 'held'; pencil.a = -1.0; found('blyant'); say('blyant', 1, { force: true }); setEx('sjokk', 0.8); SFX.pop(); return; }
+                if (tape && Math.abs(r[0]) < 80 && r[1] > 40 && r[1] < 110) { p.mode = 'tape'; return; }
+                if (hatOn() && r[1] < -112 && (r[0] / 170) ** 2 + ((r[1] + 112) / 125) ** 2 < 1) { p.mode = 'hat'; return; }
+                const ss = strandsNear(p.x, p.y, 24);
+                if (ss.length) {
+                    p.mode = 'beard'; p.grab = [];
+                    const used = new Set();
+                    for (const o of ss) { if (used.has(o.st)) continue; used.add(o.st); o.st.grab = o.i; p.grab.push({ st: o.st, i: o.i, ox: o.st.px[o.i] - p.x, oy: o.st.py[o.i] - p.y }); }
+                    let ax = 0, ay = 0; for (const g of p.grab) { ax += g.st.ax; ay += g.st.ay; }
+                    ax /= p.grab.length; ay /= p.grab.length;
+                    p.g = { x: ax, y: ay, dx: 0, dy: 0, sig: 46 }; grabs.push(p.g);
+                    p.isBart = p.grab.some((g) => g.st.kind === 'bart');
+                    p.stretchMax = 0; p.creakT = 0;
+                    return;
+                }
+                if (onH) { p.mode = 'skin'; p.zone = zoneOf(r[0], r[1]); p.g = { x: r[0], y: r[1], dx: 0, dy: 0, sig: p.zone === 'nese' ? 34 : p.zone === 'ore' ? 34 : 44 }; grabs.push(p.g); p.said = false; return; }
+                p.mode = 'none'; return;
+            }
+            case 'planke': case 'klubbe':
+                p.mode = 'swing';
+                if (onH) { bonk(p.x, p.y, tool === 'klubbe' ? 1 : 0.8, 0, 0, tool); p.lastHit = now; }
+                else { SFX.whoosh(); fx.push({ type: tool, x: p.x, y: p.y, dx: 0, dy: 1, t: 0, miss: true }); if (mygg && Math.hypot(mygg.x - p.x, mygg.y - p.y) < 60) swatMygg(); }
+                return;
+            case 'fjaer': p.mode = 'feather'; return;
+            case 'spray': p.mode = 'spray'; p.nextShot = 0; SFX.pssht(); return;
+            case 'sagflis': p.mode = 'pour'; return;
+            case 'trimmer': p.mode = 'trim'; return;
+            case 'teip':
+                if (!tape && (onH || r[1] > 0)) {
+                    tape = { a: rnd(-0.18, 0.18) }; SFX.slap(); buzz(15); setEx('sjokk', 0.6); found('teip'); cnt('teip');
+                    setTimeout(() => say('teip', 1, { force: true }), 400);
+                }
+                p.mode = 'none'; return;
+            case 'kaffe':
+                if (!cup && !sleeping) { cup = { t: 0, sx: p.x, sy: p.y }; SFX.click(); }
+                p.mode = 'none'; return;
+            case 'serum':
+                if (onH) {
+                    beardGrowth = Math.min(3.2, beardGrowth + 0.5); serumBoost = 1.4; SFX.squirt(); SFX.sparkle(); cnt('serum');
+                    const m = M(0, 140);
+                    for (let i = 0; i < 18; i++) part({ type: 'sparkle', x: m[0] + rnd(-140, 140), y: m[1] + rnd(-90, 90), vx: rnd(-30, 30), vy: rnd(-90, -20), life: 0.9, max: 0.9, g: 0, s: rnd(3, 7) });
+                    if (beardGrowth >= 2.4) { setTimeout(() => { say('troll', 1, { force: true }); found('troll'); }, 1300); }
+                    else say('serum', 0.8);
+                }
+                p.mode = 'none'; return;
+        }
+    }
+    function onMove(p, dt) {
+        const r = invM(p.x, p.y);
+        const sp = Math.hypot(p.vx, p.vy);
+        const onH = hitHead(r[0], r[1]);
+        // kiling: raske frem-og-tilbake-bevegelser på ansiktet
+        if ((p.mode === 'skin' || p.mode === 'feather' || p.mode === 'beard') && onH && sp > 160) {
+            const dot = p.vx * p.pvx + p.vy * p.pvy;
+            const add = (p.mode === 'feather' ? 0.0011 : 0.00025) * sp * dt + (dot < 0 ? (p.mode === 'feather' ? 0.1 : 0.045) : 0);
+            const nose = M(0, 34);
+            if (p.mode === 'feather' && Math.hypot(p.x - nose[0], p.y - nose[1]) < 42) sneezeMeter += add * 1.4;
+            else tickle += add;
+        }
+        switch (p.mode) {
+            case 'skin': {
+                let dx = r[0] - p.rx0, dy = r[1] - p.ry0;
+                const m = Math.hypot(dx, dy), lim = p.zone === 'nese' ? 120 : 105;
+                if (m > 0) { const k = lim * Math.tanh(m / lim) / m; dx *= k; dy *= k; }
+                p.g.dx = dx; p.g.dy = dy; p.stretch = Math.hypot(dx, dy);
+                head.pullX += dx * 0.12; head.pullY += dy * 0.1;
+                if (p.stretch > 35 && !p.said) {
+                    p.said = true;
+                    if (p.zone === 'kinn') say('kinn', 0.8); else if (p.zone === 'ore') say('ore', 0.8); else if (p.zone === 'nese') say('nese', 0.8);
+                    else say('kinn', 0.3);
+                    setEx(p.zone === 'nese' ? 'sjokk' : 'sur', 0.9);
+                }
+                if (p.stretch > 62 && p.zone === 'kinn') found('bolledeig');
+                if (p.stretch > 55 && p.zone === 'ore') found('ore');
+                if (p.stretch > 70 && p.zone === 'nese') found('langnese');
+                if (p.stretch > 50 && p.zone === 'hake') found('bolledeig');
+                break;
+            }
+            case 'beard': {
+                let st2 = 0;
+                for (const g of p.grab) {
+                    g.ox *= 0.9; g.oy *= 0.9;
+                    const st = g.st, tx = p.x + g.ox, ty = p.y + g.oy;
+                    st.px[g.i] = st.ox[g.i] = tx; st.py[g.i] = st.oy[g.i] = ty;
+                    const seg = st.len / (NN - 1);
+                    st2 += Math.hypot(tx - st.px[0], ty - st.py[0]) / Math.max(10, seg * g.i);
+                }
+                st2 /= p.grab.length;
+                const prev = p.stretchNow || 1; p.stretchNow = st2;
+                const am = M(p.g.x, p.g.y);
+                let dx = (p.x - am[0]) * 0.32, dy = (p.y - am[1]) * 0.32;
+                const m = Math.hypot(dx, dy); if (m > 70) { dx *= 70 / m; dy *= 70 / m; }
+                const pull = clamp((st2 - 1) / 1.2, 0, 1);
+                p.g.dx = dx * pull; p.g.dy = dy * pull;
+                head.pullX += dx * 0.5 * pull; head.pullY += dy * 0.3 * pull;
+                if (st2 > 1.35 && !p.said) { p.said = true; say(p.isBart ? 'bart' : 'skjegg', 0.85); setEx('au', 0.7); }
+                if (st2 > 1.3) setEx('au', 0.25);
+                if (st2 > 1.75) found('strikk');
+                if (st2 - prev > 0.01) { p.creakT += (st2 - prev) * 30; while (p.creakT > 1) { p.creakT -= 1; SFX.creak(clamp(st2 - 1, 0, 1)); } }
+                if (st2 > 2.35) pluck(p);
+                break;
+            }
+            case 'hat': {
+                const dx = r[0] - p.rx0, dy = r[1] - p.ry0, m = Math.hypot(dx, dy);
+                hatLift = [dx * 0.6, Math.min(0, dy) * 0.7 + Math.max(0, dy) * 0.15];
+                if (m > 115) {
+                    const hp = M(0, -150);
+                    hatFly = { type: hatType(), x: hp[0] + hatLift[0], y: hp[1] + hatLift[1], vx: 0, vy: 0, a: head.r, va: 0, held: p.id };
+                    if (hatFly.type === 'hjelm') helmetUntil = 0;
+                    hatState = 'fly'; hatLift = [0, 0]; hatReturnAt = now + 1e9; SFX.pop();
+                    setEx('sjokk', 1); say('skallet', 1, { force: true }); found('skallet');
+                    p.mode = 'hatHeld';
+                }
+                break;
+            }
+            case 'hatHeld': if (hatFly) { hatFly.x = approach(hatFly.x, p.x, 25, dt); hatFly.y = approach(hatFly.y, p.y + 40, 25, dt); hatFly.a = clamp(p.vx * 0.0006, -0.6, 0.6); } break;
+            case 'pencil': pencil.x = p.x; pencil.y = p.y; pencil.a = approach(pencil.a, clamp(p.vx * 0.0008, -0.8, 0.8) - 0.6, 10, dt); break;
+            case 'tape': if (Math.hypot(r[0] - p.rx0, r[1] - p.ry0) > 40) { ripTape(p); p.mode = 'none'; } break;
+            case 'swing':
+                if (sp > 1500 && now - (p.lastHit || 0) > 0.28 && onH) { bonk(p.x, p.y, clamp(sp / 2600, 0.7, 1.4), p.vx, p.vy, tool); p.lastHit = now; }
+                break;
+        }
+    }
+    function pluck(p) {
+        SFX.plopp(); buzz(30);
+        const n = p.grab.length;
+        const tuft = { px: [], py: [], ox: [], oy: [], w: 13, cols: [], held: p.id, n: 0 };
+        for (const g of p.grab) {
+            const st = g.st;
+            const t = { px: Float32Array.from(st.px), py: Float32Array.from(st.py), seg: st.len / (NN - 1), col: st.col, w: st.w };
+            t.ox = Float32Array.from(t.px); t.oy = Float32Array.from(t.py);
+            t.offx = st.px[g.i] - p.x; t.offy = st.py[g.i] - p.y; t.gi = g.i;
+            tuft.cols.push(t);
+            st.len = 0; st.grab = -1;
+        }
+        tufts.push(tuft);
+        const gi = grabs.indexOf(p.g); if (gi >= 0) grabs.splice(gi, 1);
+        const am = M(p.g.x, p.g.y);
+        gridPunch(p.g.x, p.g.y, (am[0] - p.x) * 3, (am[1] - p.y) * 3, 50);
+        head.vx += (am[0] - p.x) * 2.5; head.vy += (am[1] - p.y) * 2.5;
+        for (let i = 0; i < 5; i++) part({ type: 'sparkle', x: am[0], y: am[1], vx: rnd(-200, 200), vy: rnd(-250, 50), life: 0.5, max: 0.5, g: 300, s: rnd(3, 6), c: '#ffe2a8' });
+        setEx('au', 0.9);
+        irritation = Math.min(110, irritation + 8);
+        const total = cnt('dotter', 1);
+        found(p.isBart ? 'bart' : 'plopp'); if (p.isBart) found('plopp');
+        if (total >= 15) found('dotter');
+        if (!say(p.isBart ? 'bart' : 'plukk', 1, { force: true })) talk = SFX.au().map(([a, b]) => [now + a, now + b]);
+        p.mode = 'tuft'; p.grab = null; p.g = null;
+        void n;
+    }
+    function ripTape(p) {
+        tape = null; SFX.rip(); buzz(30);
+        setEx('au', 0.9); head.vx += (p ? p.vx * 0.15 : 0); head.vr += rnd(-0.5, 0.5);
+        let k = 0;
+        for (const st of strands) if (st.kind === 'bart' && Math.random() < 0.45 && k < 5) { st.len = 0; k++; }
+        const m = M(0, 75);
+        for (let i = 0; i < 10; i++) part({ type: 'clip', x: m[0] + rnd(-50, 50), y: m[1], vx: rnd(-150, 150), vy: rnd(-200, 0), life: 1.4, max: 1.4, g: 700, rot: rnd(0, TAU), vr: rnd(-10, 10), s: rnd(6, 10), c: '#9c5b2e' });
+        say('riv', 1, { force: true, raw: true, loud: true }); found('riv');
+    }
+    function onUp(p) {
+        const dur = now - p.t0, moved = p.moved;
+        if (p.g) { const gi = grabs.indexOf(p.g); if (gi >= 0) grabs.splice(gi, 1); }
+        switch (p.mode) {
+            case 'skin': {
+                if (moved < 14 && dur < 0.35) tap(p);
+                else if (p.stretch > 25) { SFX.flubb(clamp(p.stretch / 90, 0.3, 1)); gridPunch(p.g.x, p.g.y, -p.g.dx * 2.5, -p.g.dy * 2.5, 40); }
+                break;
+            }
+            case 'beard': for (const g of p.grab) g.st.grab = -1; if (p.stretchNow > 1.3) SFX.flubb(0.5); break;
+            case 'hat': if (moved < 14 && dur < 0.35) { say('klapp', 0.6); } hatLift = [0, 0]; SFX.flubb(0.3); break;
+            case 'hatHeld': if (hatFly) { hatFly.held = null; hatFly.vx = p.vx * 0.7; hatFly.vy = p.vy * 0.7 - 100; hatFly.va = rnd(-6, 6); hatReturnAt = now + 6; } break;
+            case 'pencil': pencil.state = 'fly'; pencil.vx = p.vx * 0.7; pencil.vy = p.vy * 0.7 - 120; pencil.va = rnd(-10, 10); pencil.back = now + 14; break;
+            case 'tuft': for (const t of tufts) if (t.held === p.id) { t.held = null; for (const c of t.cols) for (let i = 0; i < NN; i++) { c.ox[i] = c.px[i] - p.vx / 60 * 0.6; c.oy[i] = c.py[i] - p.vy / 60 * 0.6; } } break;
+        }
+    }
+    function tap(p) {
+        const z = p.zone;
+        if (z === 'nese') {
+            SFX.honk(); noseS = 1.35; buzz(10); cnt('tut');
+            honks.push(now); while (honks.length && now - honks[0] > 4) honks.shift();
+            found('tut');
+            if (honks.length >= 6) { honks.length = 0; found('tutekonsert'); speak('TUT TUT! Nå er det nok tuting!', { force: true, loud: true }); setEx('sur', 1.2); irritation += 20; }
+            else { setEx('sjokk', 0.35); say('tut', 0.35); }
+        } else if (z === 'oye') {
+            setEx('au', 0.7); talk = SFX.au().map(([a, b]) => [now + a, now + b]); found('oye'); say('oye', 0.8, { force: true }); irritation += 10;
+        } else if (z === 'ore') {
+            earWiggle = 1; SFX.boing(0.35); setEx('sjokk', 0.4);
+        } else {
+            gridPunch(p.rx0, p.ry0, 0, 200, 40); SFX.flubb(0.4);
+            if (irritation < 40) { setEx('smil', 1.4); say('klapp', 0.45); blush = Math.max(blush, 0.6); }
+            else say('kinn', 0.3);
+        }
+    }
+
+    cv.addEventListener('pointerdown', (e) => {
+        if (!started) return;
+        e.preventDefault();
+        try { cv.setPointerCapture(e.pointerId); } catch (er) { /* ignorer */ }
+        SFX.init();
+        const m = toModel(e.clientX, e.clientY);
+        const p = { id: e.pointerId, x: m[0], y: m[1], t0: now, lx: m[0], ly: m[1], vx: 0, vy: 0, pvx: 0, pvy: 0, moved: 0, mode: 'none', lt: performance.now() };
+        ptrs.set(e.pointerId, p);
+        interact();
+        onDown(p);
+    });
+    cv.addEventListener('pointermove', (e) => {
+        const p = ptrs.get(e.pointerId); if (!p) return;
+        const m = toModel(e.clientX, e.clientY);
+        const t = performance.now(), dt = Math.max(0.004, (t - p.lt) / 1000); p.lt = t;
+        const vx = (m[0] - p.x) / dt, vy = (m[1] - p.y) / dt;
+        p.pvx = p.vx; p.pvy = p.vy;
+        p.vx = lerp(p.vx, vx, 0.5); p.vy = lerp(p.vy, vy, 0.5);
+        p.moved += Math.hypot(m[0] - p.x, m[1] - p.y);
+        p.x = m[0]; p.y = m[1];
+        lastInteract = now;
+        onMove(p, dt);
+    });
+    const end = (e) => { const p = ptrs.get(e.pointerId); if (!p) return; ptrs.delete(e.pointerId); onUp(p); };
+    cv.addEventListener('pointerup', end);
+    cv.addEventListener('pointercancel', end);
+    cv.addEventListener('contextmenu', (e) => e.preventDefault());
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'm' || e.key === 'M') toggleMute();
+        const n = parseInt(e.key, 10);
+        if (n >= 1 && n <= TOOLS.length) { const t = TOOLS[n - 1]; if (nFound() >= t.need) selectTool(t.id); }
+    });
+
+    // ---------- Telefon ----------
+    function answerPhone() {
+        if (!phone) return;
+        phone.state = 'talk'; phone.t = now; phone.script = pick(PHONE); phone.i = 0;
+        found('telefon'); SFX.click();
+    }
+
+    // =========================================================================
+    // Oppdatering
+    // =========================================================================
+    let acc = 0;
+    function update(dt) {
+        // Hode-trekk tilbakestilles hver frame og bygges av aktive drag
+        head.pullX *= 0.0; head.pullY *= 0.0;
+        for (const p of ptrs.values()) { if (p.mode === 'skin' && p.g) { head.pullX += p.g.dx * 0.12; head.pullY += p.g.dy * 0.1; } if (p.mode === 'beard' && p.g) { head.pullX += p.g.dx * 0.5; head.pullY += p.g.dy * 0.3; } }
+
+        // Fysikk med fast steg
+        acc += dt;
+        let steps = 0;
+        while (acc >= 1 / 60 && steps < 4) {
+            const h = 1 / 60;
+            stepHead(h);
+            stepGrid(h / 2); stepGrid(h / 2);
+            // grep i skjegget holdes på plass før tråd-steget
+            for (const p of ptrs.values()) if (p.mode === 'beard' && p.grab) for (const g of p.grab) { g.st.px[g.i] = g.st.ox[g.i] = p.x + g.ox; g.st.py[g.i] = g.st.oy[g.i] = p.y + g.oy; }
+            stepStrands();
+            acc -= h; steps++;
+        }
+        if (steps === 4) acc = 0;
+        growStrands(dt); bRatio = beardRatio();
+        serumBoost = Math.max(0, serumBoost - dt);
+
+        // Følelser
+        irritation = Math.max(0, irritation - (helmetUntil > now ? 12 : 4.5) * dt);
+        tickle = Math.max(0, tickle - 0.32 * dt);
+        sneezeMeter = Math.max(0, sneezeMeter - 0.3 * dt);
+        wet = Math.max(0, wet - 0.035 * dt);
+        if (tickle > 0.3 && tickle < 1 && laughUntil < now && Math.random() < dt * 1.2 && speakUntil < now) { say('kile', 1); SFX.giggle(); }
+        if (tickle >= 1 && laughUntil < now) startLaugh();
+        if (sneezeMeter >= 1) startSneeze('fjaer');
+        if (dust.length > 70 && !sneeze) startSneeze('sagflis');
+        if (sneeze && now - sneeze.t0 > 1.15) doSneeze();
+        if (helmetUntil && helmetUntil < now && helmetUntil > now - dt * 1.5 && hatState === 'on') say('hjelmAv', 1);
+
+        // Uttrykk
+        const name = curEx(), E = EX[name];
+        eyeType = E.eye; mouthType = E.mouth || 'normal';
+        const r = 16;
+        ex.o = approach(ex.o, E.o, r, dt); ex.ba = approach(ex.ba, E.ba, r, dt); ex.by = approach(ex.by, E.by, r, dt);
+        ex.mo = approach(ex.mo, E.mo, r, dt); ex.mw = approach(ex.mw, E.mw, r, dt); ex.mc = approach(ex.mc, E.mc, r, dt);
+        red = approach(red, clamp((irritation - 35) / 60, 0, 1), 4, dt);
+        blush = approach(blush, tickle > 0.25 || laughUntil > now ? 0.9 : 0, 3, dt);
+        pop = approach(pop, 1, 5, dt); noseS = approach(noseS, 1, 9, dt); earWiggle = Math.max(0, earWiggle - dt * 1.3);
+        const to = talkOpen();
+        jawDrop = clamp(ex.mo + to * 0.38, 0, 1.2);
+
+        // Blunking og blikk
+        if (now > nextBlink) { blinkT = 0.14; nextBlink = now + rnd(2, 5); }
+        blinkT = Math.max(0, blinkT - dt);
+        let lt = null;
+        for (const p of ptrs.values()) { lt = [p.x, p.y]; break; }
+        if (!lt && mygg) lt = [mygg.x, mygg.y];
+        if (!lt && cup) lt = [cup.x || 0, cup.y || 0];
+        if (!lt) { if (now > nextLook) { nextLook = now + rnd(1.2, 3.5); lookTX = rnd(-1, 1) * 0.8; lookTY = rnd(-0.6, 0.6); } }
+        else { const e = M(0, -38); const dx = lt[0] - e[0], dy = lt[1] - e[1], d = Math.hypot(dx, dy) || 1; const k = Math.min(1, d / 160); lookTX = dx / d * k; lookTY = dy / d * k; }
+        lookX = approach(lookX, lookTX, 14, dt); lookY = approach(lookY, lookTY, 14, dt);
+
+        // Koffein-skjelving
+        const turbo = turboUntil > now;
+        const jit = turbo ? 4 : caf >= 3 ? (caf - 2) * 0.9 : 0;
+        jx = jit ? rnd(-jit, jit) : 0; jy = jit ? rnd(-jit, jit) * 0.6 : 0;
+        if (turbo && speakUntil < now - 0.15) say('turbo', 1, { loud: true });
+        if (turboUntil && turboUntil < now && !sleeping) { turboUntil = 0; sleeping = true; speak(LINES.krasj[0], { force: true }); setTimeout(() => SFX.yawn(), 50); }
+        if (sleeping && Math.floor(now / 3.2) !== Math.floor((now - dt) / 3.2)) { SFX.snore(); const m = M(95, -120); part({ type: 'z', x: m[0], y: m[1], vx: 30, vy: -45, life: 2.4, max: 2.4, g: 0, s: rnd(16, 26) }); }
+        if (caf > 0 && !turbo && !sleeping && now > cafDecayAt) { caf = Math.max(0, caf - 1); cafDecayAt = now + 40; }
+
+        // Kaffekoppen
+        if (cup) {
+            cup.t += dt;
+            const mouth = M(10, 78);
+            if (cup.t < 0.45) { const k = smooth01(cup.t / 0.45); cup.x = lerp(cup.sx, mouth[0] + 40, k); cup.y = lerp(cup.sy, mouth[1] + 10, k); cup.a = 0; }
+            else if (cup.t < 1.6) {
+                cup.x = mouth[0] + 40; cup.y = mouth[1] + 10; cup.a = -smooth01((cup.t - 0.45) / 0.4) * 0.9;
+                if (!cup.sl) { cup.sl = true; if (tape) { SFX.splat(); for (let i = 0; i < 16; i++) part({ type: 'drop', x: mouth[0], y: mouth[1], vx: rnd(-200, 200), vy: rnd(-200, 100), life: 1, max: 1, g: 800, s: rnd(2, 4), c: '#6b3f1f' }); say('teip', 1, { force: true }); } else SFX.slurp(); }
+            } else if (cup.t < 2) { const k = smooth01((cup.t - 1.6) / 0.4); cup.x = mouth[0] + 40 + k * 300; cup.y = mouth[1] + 10 + k * 260; cup.a = -0.9 + k; }
+            else {
+                const spilled = !!tape;
+                cup = null;
+                if (!spilled) {
+                    caf += 1; cafDecayAt = now + 40; cnt('kaffe'); found('kaffe');
+                    if (caf >= 5) { turboUntil = now + 9; found('turbo'); speak('KAFFE NUMMER FEM! JEG KJENNER ALT!', { force: true, loud: true }); }
+                    else speak(LINES.kaffe[Math.min(3, caf - 1)], { force: true });
+                }
+            }
+        }
+
+        // Tomgang
+        const idle = now - lastInteract;
+        if (started && idle > 14 && !humming && !sleeping && !sneeze && turboUntil < now && speakUntil < now && phone == null && !mygg) {
+            humming = true; humStart = now;
+            const segs = SFX.hum(); talk = segs.map(([a, b]) => [now + a, now + b]);
+            bubble.textContent = '♪ Hmm hm hmm ♪'; bubble.classList.remove('loud'); bubble.classList.add('show'); bubbleUntil = now + 3.2; speakUntil = now + 3.2; positionBubble();
+            found('nynn');
+        }
+        if (humming && now - humStart > 3.6) { humming = false; lastInteract = now - 2; nextIdleLine = now + rnd(6, 10); }
+        if (started && !humming && idle > 6 && now > nextIdleLine && !sleeping && turboUntil < now && speakUntil < now) {
+            nextIdleLine = now + rnd(10, 16);
+            if (Math.random() < 0.25) { SFX.yawn(); setEx('gjesp', 1.2); } else say('idle', 1);
+        }
+
+        // Mygg
+        if (started && !mygg && nFound() >= 7 && now > nextMygg && !sleeping) {
+            const side = Math.random() < 0.5 ? -1 : 1;
+            mygg = { x: side * 320, y: -260, t: 0, state: 'fly', tx: 0, ty: 0, land: null, nt: 0 };
+            say('myggKommer', 1, { force: true });
+        }
+        if (mygg) {
+            mygg.t += dt;
+            if (mygg.state === 'fly') {
+                if (now > mygg.nt) { mygg.nt = now + rnd(0.4, 0.9); const a = rnd(0, TAU); const c = M(0, -30); mygg.tx = c[0] + Math.cos(a) * rnd(60, 220); mygg.ty = c[1] + Math.sin(a) * rnd(60, 200); }
+                mygg.x = approach(mygg.x, mygg.tx, 3, dt) + rnd(-2, 2); mygg.y = approach(mygg.y, mygg.ty, 3, dt) + rnd(-2, 2);
+                if (mygg.t > 6) { mygg.state = 'land'; mygg.land = pick([[0, -10], [-20, -80], [70, 10], [-60, 0]]); mygg.t = 0; }
+            } else if (mygg.state === 'land') {
+                const p = M(mygg.land[0], mygg.land[1]);
+                mygg.x = approach(mygg.x, p[0], 6, dt); mygg.y = approach(mygg.y, p[1], 6, dt);
+                if (mygg.t > 5) {
+                    setEx('au', 0.8); talk = SFX.au().map(([a, b]) => [now + a, now + b]); say('myggStikk', 1, { force: true });
+                    head.vr += 2; mygg.state = 'leave'; mygg.t = 0; irritation += 15;
+                }
+            } else {
+                mygg.x += 260 * dt; mygg.y -= 200 * dt;
+                if (mygg.t > 2) { mygg = null; nextMygg = now + rnd(60, 100); }
+            }
+            if (mygg) { const c = M(0, -20); const d = Math.hypot(mygg.x - c[0], mygg.y - c[1]); SFX.loop('whine', clamp(0.05 - d / 9000, 0.004, 0.05), 560 + Math.sin(now * 3) * 40); }
+            else SFX.loop('whine', 0);
+        }
+
+        // Telefon
+        if (started && !phone && nFound() >= 10 && now > nextPhone && !sleeping && speakUntil < now) { phone = { state: 'ring', t: now }; say('tlf', 1, { force: true }); }
+        if (phone) {
+            if (phone.state === 'ring') {
+                if (Math.floor((now - phone.t) / 2) !== Math.floor((now - phone.t - dt) / 2)) SFX.ring();
+                if (now - phone.t > 9) { phone = null; nextPhone = now + rnd(90, 150); say('tlfIgnorert', 1, { force: true }); }
+            } else if (phone.state === 'talk') {
+                if (speakUntil < now - 0.6) {
+                    if (phone.i < phone.script.length) { speak(phone.script[phone.i++], { force: true }); }
+                    else { phone = null; nextPhone = now + rnd(100, 160); }
+                }
+            }
+        }
+
+        // Hatten
+        if (hatState === 'fly' && hatFly) {
+            if (hatFly.held == null) { hatFly.vy += 1500 * dt; hatFly.x += hatFly.vx * dt; hatFly.y += hatFly.vy * dt; hatFly.a += hatFly.va * dt; }
+            if (now > hatReturnAt && hatFly.held == null) { hatState = 'on'; hatFly = null; hatDropT = 0; say('hatTilbake', 0.7); }
+        }
+        hatDropT = Math.min(1, hatDropT + dt * 1.6);
+        if (!ptrs.size || ![...ptrs.values()].some((p) => p.mode === 'hat')) { hatLift[0] = approach(hatLift[0], 0, 12, dt); hatLift[1] = approach(hatLift[1], 0, 12, dt); }
+
+        // Blyanten
+        if (pencil.state === 'fly') { pencil.vy += 1500 * dt; pencil.x += pencil.vx * dt; pencil.y += pencil.vy * dt; pencil.a += pencil.va * dt; if (now > pencil.back) { pencil.state = 'ear'; } }
+
+        // Løse dotter
+        for (let ti = tufts.length - 1; ti >= 0; ti--) {
+            const t = tufts[ti];
+            let hp = null; if (t.held != null) { const p = ptrs.get(t.held); if (p) hp = p; else t.held = null; }
+            let alive = false;
+            for (const c of t.cols) {
+                for (let i = 0; i < NN; i++) {
+                    if (hp && i === c.gi) { c.px[i] = c.ox[i] = hp.x + c.offx; c.py[i] = c.oy[i] = hp.y + c.offy; continue; }
+                    const vx = (c.px[i] - c.ox[i]) * 0.97, vy = (c.py[i] - c.oy[i]) * 0.97;
+                    c.ox[i] = c.px[i]; c.oy[i] = c.py[i];
+                    c.px[i] += vx; c.py[i] += vy + 0.45;
+                }
+                for (let it = 0; it < 2; it++) for (let i = 1; i < NN; i++) {
+                    const dx = c.px[i] - c.px[i - 1], dy = c.py[i] - c.py[i - 1], d = Math.hypot(dx, dy) || 0.001, diff = (d - c.seg) / d * 0.5;
+                    const aFix = hp && i - 1 === c.gi, bFix = hp && i === c.gi;
+                    if (aFix) { c.px[i] -= dx * diff * 2; c.py[i] -= dy * diff * 2; }
+                    else if (bFix) { c.px[i - 1] += dx * diff * 2; c.py[i - 1] += dy * diff * 2; }
+                    else { c.px[i] -= dx * diff; c.py[i] -= dy * diff; c.px[i - 1] += dx * diff; c.py[i - 1] += dy * diff; }
+                }
+                if (c.py[0] < H / SC + 200) alive = true;
+            }
+            if (!alive) tufts.splice(ti, 1);
+        }
+        while (tufts.length > 14) tufts.shift();
+
+        // Kontinuerlige verktøy
+        let pour = 0, buzzing = 0, rubber = 0, rubberF = 260, brush = 0;
+        for (const p of ptrs.values()) {
+            const sp = Math.hypot(p.vx, p.vy);
+            if (p.mode === 'skin' && p.stretch) { rubber = Math.max(rubber, clamp(sp / 2500, 0, 0.16) * clamp(p.stretch / 40, 0, 1)); rubberF = 200 + p.stretch * 3.5 + sp * 0.04; }
+            if (p.mode === 'feather') { const r2 = invM(p.x, p.y); if (hitHead(r2[0], r2[1])) brush = Math.max(brush, clamp(sp / 1800, 0, 0.22)); }
+            if (p.mode === 'pour') {
+                pour = 0.12;
+                for (let i = 0; i < 3; i++) part({ type: 'dust', x: p.x + rnd(-10, 10), y: p.y + rnd(-4, 4), vx: rnd(-25, 25) + p.vx * 0.05, vy: rnd(40, 120), life: 3, max: 3, s: rnd(2.6, 4.6), c: pick(['#e4c08a', '#d6ab6d', '#f0d3a2', '#c99a5c']), stick: true });
+            }
+            if (p.mode === 'spray' && now > (p.nextShot || 0)) {
+                p.nextShot = now + 0.07;
+                const c = M(0, -10); let dx = c[0] - p.x, dy = c[1] - p.y; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+                const sx = p.x - dx * 60, sy = p.y - dy * 60;
+                for (let i = 0; i < 6; i++) { const a = Math.atan2(dy, dx) + rnd(-0.16, 0.16), v = rnd(800, 1100); part({ type: 'drop', x: sx, y: sy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.6, max: 0.6, g: 300, s: rnd(1.8, 3.2), hit: true }); }
+                if (Math.random() < 0.5) SFX.pssht();
+            }
+            if (p.mode === 'trim') {
+                buzzing = 0.09;
+                let cut = 0;
+                for (const st of strands) {
+                    if (st.len < 4) continue;
+                    for (let i = 1; i < NN; i++) {
+                        if (Math.hypot(st.px[i] - p.x, st.py[i] - p.y) < 20) {
+                            const nl = st.len * (i - 1) / (NN - 1);
+                            if (nl < st.len - 2) {
+                                const piece = st.len - nl;
+                                st.len = nl; cut++;
+                                for (let q = 0; q < Math.min(3, 1 + piece / 30); q++) part({ type: 'clip', x: st.px[i] + rnd(-6, 6), y: st.py[i] + rnd(-6, 6), vx: rnd(-90, 90), vy: rnd(-120, 30), life: 2, max: 2, g: 900, rot: rnd(0, TAU), vr: rnd(-12, 12), s: rnd(5, 10), c: st.col });
+                            }
+                            break;
+                        }
+                    }
+                }
+                if (cut) {
+                    if (Math.random() < 0.5) SFX.snip();
+                    cnt('trim', cut);
+                    if (!p.saidTrim) { p.saidTrim = true; setEx('sjokk', 1); say('trimmer', 1, { force: true }); }
+                    if (beardRatio() < 0.22) { found('glatt'); if (!p.saidGlatt) { p.saidGlatt = true; setTimeout(() => say('glatt', 1, { force: true }), 500); beardGrowth = 1; } }
+                }
+            }
+        }
+        SFX.loop('pour', pour); SFX.loop('buzz', buzzing, 118 + (buzzing ? rnd(-3, 3) : 0)); SFX.loop('rubber', rubber, rubberF); SFX.loop('brush', brush, 2400 + brush * 4000);
+        if (pour && Math.random() < 0.4) SFX.creak(0.1);
+
+        // Partikler
+        for (let i = parts.length - 1; i >= 0; i--) {
+            const q = parts[i];
+            q.life -= dt;
+            if (q.life <= 0) { parts.splice(i, 1); continue; }
+            q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vr * dt;
+            if (q.type === 'steam') { q.s += 26 * dt; q.vx *= 0.98; }
+            if (q.stick) {
+                const r2 = invM(q.x, q.y);
+                if (hitHead(r2[0], r2[1]) && r2[1] < 260) {
+                    parts.splice(i, 1);
+                    if (dust.length < 240) dust.push({ x: r2[0], y: r2[1], s: q.s, c: q.c });
+                    if (dust.length === 12) { found('sagflis'); say('sagflis', 1, { force: true }); setEx('sjokk', 0.8); }
+                    else if (Math.random() < 0.01) say('sagflis', 1);
+                    continue;
+                }
+            }
+            if (q.hit) {
+                const r2 = invM(q.x, q.y);
+                if (hitHead(r2[0], r2[1])) {
+                    parts.splice(i, 1);
+                    wet = Math.min(1, wet + 0.012);
+                    for (let k = 0; k < 2; k++) part({ type: 'drop', x: q.x, y: q.y, vx: rnd(-140, 140), vy: rnd(-160, 0), life: 0.35, max: 0.35, g: 900, s: rnd(1, 2) });
+                    const sinceSpray = now - (window.__lastSprayReact || 0);
+                    if (sinceSpray > 1.1) {
+                        window.__lastSprayReact = now;
+                        if (ex.mo > 0.4 && Math.abs(r2[0]) < 60 && r2[1] > 40 && r2[1] < 140 && !tape) {
+                            const m = M(0, 80);
+                            for (let k = 0; k < 40; k++) part({ type: 'drop', x: m[0], y: m[1], vx: rnd(-160, 160), vy: rnd(-900, -500), life: 1.2, max: 1.2, g: 1300, s: rnd(2, 4) });
+                            SFX.pfff(); speak(pick(LINES.fontene), { force: true, raw: true }); found('fontene'); setEx('sjokk', 0.8);
+                        } else {
+                            SFX.pfff(); setEx('au', 0.6); blinkT = 0.3; found('dusj'); say('spray', 0.55);
+                        }
+                    }
+                    continue;
+                }
+            }
+        }
+        // Drypp fra vått skjegg
+        if (wet > 0.15 && Math.random() < wet * dt * 6) {
+            const st = pick(strands); if (st.len > 10) { part({ type: 'drop', x: st.px[NN - 1], y: st.py[NN - 1], vx: 0, vy: 30, life: 1.2, max: 1.2, g: 1000, s: 2.4, dripSound: true }); if (Math.random() < 0.5) SFX.drip(); }
+        }
+        // Damp når han er sur
+        if (red > 0.55 && Math.random() < dt * 8 * red) for (const s of [-1, 1]) { const m = M(s * 150, -40); part({ type: 'steam', x: m[0], y: m[1], vx: s * rnd(20, 60), vy: rnd(-140, -80), life: 0.9, max: 0.9, g: 0, s: rnd(6, 10) }); }
+        // Tårer når han ler
+        if (laughUntil > now && Math.random() < dt * 9) { const s = Math.random() < 0.5 ? -1 : 1; const m = M(s * 76, -30); part({ type: 'drop', x: m[0], y: m[1], vx: s * rnd(90, 200), vy: rnd(-260, -120), life: 0.9, max: 0.9, g: 1100, s: rnd(2.5, 4), c: '#9fd3ff' }); }
+        // Svette i turbo
+        if (turbo && Math.random() < dt * 5) { const m = M(rnd(-90, 90), -95); part({ type: 'drop', x: m[0], y: m[1], vx: rnd(-40, 40), vy: 10, life: 1, max: 1, g: 700, s: 3.5, c: '#bfe3ff' }); }
+
+        // Effekter
+        for (let i = fx.length - 1; i >= 0; i--) { fx[i].t += dt; if (fx[i].t > 0.32) fx.splice(i, 1); }
+
+        // Hint
+        updateHint();
+        // Boble
+        if (bubble.classList.contains('show')) { if (now > bubbleUntil) bubble.classList.remove('show'); else positionBubble(); }
+    }
+
+    // =========================================================================
+    // Tegning
+    // =========================================================================
+    const SKIN = '#f0c39f', SKIN_D = '#dc9f7d', INK = '#4a2a1a', BROW = '#6a3a1d';
+    function pts(arr) { ctx.beginPath(); for (let i = 0; i < arr.length; i++) { const p = M(arr[i][0], arr[i][1]); if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); } }
+    function ellA(cx, cy, rx, ry, n = 40, a0 = 0, a1 = TAU) { const o = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; o.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]); } return o; }
+    function ellM(cx, cy, rx, ry, n) { pts(ellA(cx, cy, rx, ry, n)); ctx.closePath(); }
+    function qcurve(a, c, b, n = 12) { const o = []; for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t; o.push([u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]]); } return o; }
+    function fillStroke(fill, stroke, lw) { if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 4; ctx.lineJoin = 'round'; ctx.stroke(); } }
+    function mixHex(a, b, t) {
+        const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+        const r = Math.round(lerp(pa >> 16, pb >> 16, t)), g = Math.round(lerp((pa >> 8) & 255, (pb >> 8) & 255, t)), bl = Math.round(lerp(pa & 255, pb & 255, t));
+        return `rgb(${r},${g},${bl})`;
+    }
+
+    function drawBackground() {
+        if (!bgCache) {
+            bgCache = document.createElement('canvas');
+            bgCache.width = cv.width; bgCache.height = cv.height;
+            const b = bgCache.getContext('2d');
+            const g = b.createLinearGradient(0, 0, 0, cv.height);
+            g.addColorStop(0, '#5a3f2c'); g.addColorStop(1, '#2a1c13');
+            b.fillStyle = g; b.fillRect(0, 0, cv.width, cv.height);
+            // Panelvegg
+            const pw = 120 * DPR;
+            for (let x = 0; x < cv.width + pw; x += pw) {
+                b.fillStyle = 'rgba(0,0,0,.12)'; b.fillRect(x, 0, 2 * DPR, cv.height);
+                b.fillStyle = 'rgba(255,220,180,.04)'; b.fillRect(x + 2 * DPR, 0, 2 * DPR, cv.height);
+                b.strokeStyle = 'rgba(40,22,10,.10)'; b.lineWidth = 1.5 * DPR;
+                for (let k = 0; k < 5; k++) { b.beginPath(); const ox = x + rnd(15, pw - 15) * 1; b.moveTo(ox, 0); for (let y = 0; y < cv.height; y += 40 * DPR) b.lineTo(ox + Math.sin(y / (90 * DPR) + k) * 6 * DPR, y); b.stroke(); }
+            }
+            const sg = b.createRadialGradient(cv.width / 2, CY * DPR - 60 * DPR, 20 * DPR, cv.width / 2, CY * DPR, Math.max(cv.width, cv.height) * 0.62);
+            sg.addColorStop(0, 'rgba(255,214,160,.32)'); sg.addColorStop(0.5, 'rgba(255,190,120,.08)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
+            b.fillStyle = sg; b.fillRect(0, 0, cv.width, cv.height);
+        }
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(bgCache, 0, 0);
+    }
+
+    function drawBody() {
+        ctx.save();
+        ctx.translate(head.x * 0.3, head.y * 0.22);
+        ctx.translate(0, 700); ctx.rotate(head.r * 0.1); ctx.translate(0, -700);
+        // hals
+        ctx.fillStyle = SKIN_D; ctx.beginPath(); ctx.moveTo(-70, 110); ctx.lineTo(70, 110); ctx.lineTo(78, 260); ctx.lineTo(-78, 260); ctx.closePath(); ctx.fill();
+        // skjorte (flanell)
+        ctx.beginPath();
+        ctx.moveTo(-300, 760); ctx.lineTo(-290, 330); ctx.quadraticCurveTo(-272, 262, -170, 240); ctx.lineTo(-64, 220); ctx.lineTo(0, 268); ctx.lineTo(64, 220); ctx.lineTo(170, 240); ctx.quadraticCurveTo(272, 262, 290, 330); ctx.lineTo(300, 760); ctx.closePath();
+        ctx.fillStyle = '#a23d2c'; ctx.fill();
+        ctx.save(); ctx.clip();
+        ctx.fillStyle = 'rgba(45,14,10,.32)';
+        for (let x = -320; x < 320; x += 52) ctx.fillRect(x, 200, 20, 600);
+        for (let y = 220; y < 800; y += 52) ctx.fillRect(-320, y, 640, 20);
+        ctx.fillStyle = 'rgba(255,225,190,.10)';
+        for (let x = -300; x < 320; x += 52) ctx.fillRect(x + 32, 200, 3, 600);
+        for (let y = 240; y < 800; y += 52) ctx.fillRect(-320, y + 30, 640, 3);
+        ctx.restore();
+        ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke();
+        // krage
+        ctx.fillStyle = '#8e3325';
+        ctx.beginPath(); ctx.moveTo(-64, 220); ctx.lineTo(-128, 236); ctx.lineTo(-52, 300); ctx.lineTo(0, 268); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(64, 220); ctx.lineTo(128, 236); ctx.lineTo(52, 300); ctx.lineTo(0, 268); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // snekkerbukse-seler og smekk
+        ctx.fillStyle = '#3e4c5e';
+        ctx.beginPath(); ctx.moveTo(-150, 250); ctx.lineTo(-112, 250); ctx.lineTo(-100, 420); ctx.lineTo(-140, 420); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(150, 250); ctx.lineTo(112, 250); ctx.lineTo(100, 420); ctx.lineTo(140, 420); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-145, 410); ctx.lineTo(145, 410); ctx.lineTo(150, 760); ctx.lineTo(-150, 760); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = 'rgba(230,200,150,.35)'; ctx.setLineDash([7, 6]); ctx.lineWidth = 2;
+        ctx.strokeRect(-130, 425, 260, 330); ctx.setLineDash([]);
+        ctx.fillStyle = '#d8a94a'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
+        for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(s * 120, 428, 10, 0, TAU); ctx.fill(); ctx.stroke(); }
+        // tommestokk i lomma
+        ctx.save(); ctx.translate(70, 450); ctx.rotate(-0.12);
+        ctx.fillStyle = '#f0c63c'; ctx.fillRect(-10, -60, 22, 70); ctx.strokeRect(-10, -60, 22, 70);
+        ctx.strokeStyle = 'rgba(60,40,10,.6)'; ctx.lineWidth = 1.5; for (let y = -55; y < 0; y += 8) { ctx.beginPath(); ctx.moveTo(-10, y); ctx.lineTo(-2, y); ctx.stroke(); }
+        ctx.restore();
+        ctx.fillStyle = '#35424f'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(20, 455); ctx.lineTo(120, 455); ctx.lineTo(115, 540); ctx.lineTo(25, 540); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // telefon i brystlomma
+        if (phone && phone.state === 'ring') {
+            const sh = Math.sin(now * 60) * 3;
+            ctx.save(); ctx.translate(-150 + sh, 330); ctx.rotate(-0.1 + Math.sin(now * 45) * 0.06);
+            ctx.fillStyle = '#22272e'; roundRect(-24, -44, 48, 84, 9); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = `rgba(120,200,255,${0.6 + Math.sin(now * 12) * 0.3})`; roundRect(-18, -37, 36, 62, 5); ctx.fill();
+            ctx.restore();
+            ctx.strokeStyle = 'rgba(255,230,170,.8)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+            for (let k = 1; k <= 2; k++) { const rr = 50 + k * 14 + Math.sin(now * 14) * 3; ctx.beginPath(); ctx.arc(-150, 320, rr, -2.6, -2.0); ctx.stroke(); ctx.beginPath(); ctx.arc(-150, 320, rr, -1.1, -0.5); ctx.stroke(); }
+        }
+        ctx.fillStyle = '#7a2b20'; ctx.beginPath(); ctx.moveTo(-200, 300); ctx.lineTo(-100, 300); ctx.lineTo(-104, 372); ctx.lineTo(-196, 372); ctx.closePath(); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
+        ctx.restore();
+    }
+    function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+    function headPts() {
+        const o = [];
+        for (let i = 0; i <= 56; i++) {
+            const a = i / 56 * TAU, s = Math.sin(a);
+            o.push([Math.cos(a) * 148 * (s > 0 ? 1 + 0.06 * s : 1), -15 + s * 172]);
+        }
+        return o;
+    }
+    function drawEars() {
+        for (const s of [-1, 1]) {
+            const wig = Math.sin(now * 30) * earWiggle * 10;
+            const e = ellA(s * 147, -8 + wig * s * 0.3, 26, 38, 26);
+            pts(e); ctx.closePath(); fillStroke(SKIN_D, INK, 4);
+            pts(qcurve([s * 142, -30], [s * 160, -8], [s * 144, 18], 8)); ctx.strokeStyle = 'rgba(120,60,40,.6)'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.stroke();
+        }
+    }
+    function drawHeadSkin() {
+        const hp = headPts();
+        pts(hp); ctx.closePath();
+        const c = M(-40, -80);
+        const g = ctx.createRadialGradient(c[0], c[1], 20, c[0], c[1], 280);
+        const base = red > 0.02 ? mixHex(SKIN, '#ee8a74', red * 0.8) : SKIN;
+        g.addColorStop(0, red > 0.02 ? mixHex('#f8d6b8', '#f4a48e', red * 0.7) : '#f8d6b8'); g.addColorStop(0.6, base); g.addColorStop(1, red > 0.02 ? mixHex(SKIN_D, '#d86a58', red) : SKIN_D);
+        ctx.fillStyle = g; ctx.fill();
+        ctx.strokeStyle = INK; ctx.lineWidth = 4.5; ctx.stroke();
+        // vått: glans
+        if (wet > 0.05) {
+            ctx.globalAlpha = wet * 0.6; ctx.fillStyle = '#ffffff';
+            for (const [x, y, rx, ry] of [[-70, -100, 30, 10], [80, -20, 16, 8], [-95, 10, 12, 6]]) { ellM(x, y, rx, ry, 14); ctx.fill(); }
+            ctx.globalAlpha = 1;
+        }
+        // blankt hode (vises når hatten er av)
+        if (!hatOn() || hatType() === 'horselvern') {
+            ctx.globalAlpha = 0.45; ctx.fillStyle = '#fff3e4'; ellM(-45, -150, 42, 16, 18); ctx.fill(); ctx.globalAlpha = 1;
+            ctx.strokeStyle = '#6a3a1d'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+            for (let k = 0; k < 3; k++) { pts(qcurve([-90 + k * 8, -150 + k * 10], [-10, -205 + k * 8 + Math.sin(now * 3 + k) * 3], [80 - k * 10, -160 + k * 12], 10)); ctx.stroke(); }
+        }
+        // hår på sidene
+        for (const s of [-1, 1]) {
+            const o = [[s * 122, -122]];
+            for (let i = 0; i <= 6; i++) { const t = i / 6, y = -122 + t * 92; o.push([s * (150 + Math.sin(t * Math.PI) * 6 + (i % 2 ? 9 : 0)), y]); }
+            o.push([s * 132, -26], [s * 124, -70]);
+            ctx.beginPath();
+            const pp = o.map((q) => M(q[0], q[1]));
+            ctx.moveTo(pp[0][0], pp[0][1]);
+            for (let i = 1; i < pp.length; i++) { const a = pp[i - 1], b = pp[i]; ctx.quadraticCurveTo(a[0] + (b[0] - a[0]) * 0.5 + s * 6, a[1] + (b[1] - a[1]) * 0.5, b[0], b[1]); }
+            ctx.closePath(); fillStroke('#7a4323', INK, 3.5);
+            ctx.strokeStyle = 'rgba(200,130,80,.35)'; ctx.lineWidth = 2.5;
+            for (let k = 0; k < 3; k++) { pts([[s * (130 + k * 6), -110 + k * 8], [s * (140 + k * 5), -50 + k * 6]]); ctx.stroke(); }
+        }
+        // kinnrødme
+        if (blush > 0.03) { ctx.globalAlpha = blush * 0.55; ctx.fillStyle = '#ff8a7a'; for (const s of [-1, 1]) { ellM(s * 92, 22, 28, 15, 18); ctx.fill(); } ctx.globalAlpha = 1; }
+    }
+    function strandPath(px, py, n) {
+        ctx.beginPath(); ctx.moveTo(px[0], py[0]);
+        for (let i = 1; i < n - 1; i++) ctx.quadraticCurveTo(px[i], py[i], (px[i] + px[i + 1]) / 2, (py[i] + py[i + 1]) / 2);
+        ctx.lineTo(px[n - 1], py[n - 1]);
+    }
+    function drawStrands(kind) {
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        const list = strands.filter((s) => s.kind === kind && s.len > 3);
+        ctx.strokeStyle = '#3b2213';
+        for (const st of list) { const w = st.w / Math.sqrt(Math.max(1, st.grab > 0 ? 1.6 : 1)); ctx.lineWidth = w + 5; strandPath(st.px, st.py, NN); ctx.stroke(); }
+        for (const st of list) { ctx.strokeStyle = st.col; ctx.lineWidth = st.w; strandPath(st.px, st.py, NN); ctx.stroke(); }
+        ctx.globalAlpha = 0.28; ctx.strokeStyle = '#e9a868';
+        for (let i = 0; i < list.length; i += 2) { const st = list[i]; ctx.lineWidth = st.w * 0.16; ctx.beginPath(); ctx.moveTo(st.px[1] - 3, st.py[1]); for (let k = 2; k < NN - 1; k++) ctx.lineTo(st.px[k] - 3, st.py[k]); ctx.stroke(); }
+        ctx.globalAlpha = 1;
+        if (wet > 0.1) { ctx.globalAlpha = wet * 0.35; ctx.strokeStyle = '#d7ecff'; ctx.lineWidth = 2; for (let i = 0; i < list.length; i += 4) { const st = list[i]; ctx.beginPath(); ctx.moveTo(st.px[2], st.py[2]); ctx.lineTo(st.px[4], st.py[4]); ctx.stroke(); } ctx.globalAlpha = 1; }
+    }
+    function drawMouth() {
+        const to = talkOpen();
+        const mo = clamp(ex.mo + to * 0.45, 0, 1.15);
+        const w = 44 * ex.mw, c = ex.mc;
+        if (mouthType === 'wavy') {
+            const o = []; for (let i = 0; i <= 16; i++) { const t = i / 16; o.push([-w + 2 * w * t, 76 + Math.sin(t * TAU * 2 + now * 8) * 5 + mo * 10]); }
+            pts(o); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.stroke(); return;
+        }
+        if (mo < 0.06) {
+            pts(qcurve([-w, 72 - c * 10], [0, 72 + c * 14], [w, 72 - c * 10], 14)); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.stroke(); return;
+        }
+        const top = 66 - c * 2, cy = top + 4 + mo * 34 + Math.max(0, c) * 8;
+        const up = qcurve([-w, 70 - c * 10], [0, top - 6], [w, 70 - c * 10], 14);
+        const lo = qcurve([w, 70 - c * 10], [0, cy + mo * 30], [-w, 70 - c * 10], 14);
+        const shape = up.concat(lo);
+        pts(shape); ctx.closePath(); ctx.fillStyle = '#5a1f18'; ctx.fill();
+        ctx.save(); ctx.clip();
+        pts([[-w, 60], [w, 60], [w, top + 4], [-w, top + 4]]); ctx.closePath(); ctx.fillStyle = '#fbf1e2'; ctx.fill();
+        if (mo > 0.3) { ellM(0, cy + mo * 22, w * 0.6, 16 + mo * 6, 18); ctx.fillStyle = '#e46a6a'; ctx.fill(); }
+        ctx.restore();
+        pts(shape); ctx.closePath(); ctx.strokeStyle = INK; ctx.lineWidth = 4.5; ctx.stroke();
+    }
+    function drawNose() {
+        const s = noseS;
+        ellM(0, 10, 34 * s, 30 * s, 30);
+        const c = M(-10, 0);
+        const g = ctx.createRadialGradient(c[0], c[1], 4, c[0], c[1], 44 * s);
+        g.addColorStop(0, '#f6b69b'); g.addColorStop(1, red > 0.1 ? mixHex('#e0876c', '#d8584a', red) : '#e0876c');
+        ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 4.5; ctx.stroke();
+        ctx.globalAlpha = 0.6; ctx.fillStyle = '#fff1e2'; ellM(-12, -2, 9 * s, 6 * s, 12); ctx.fill(); ctx.globalAlpha = 1;
+        ctx.fillStyle = '#7a3a2a'; for (const k of [-1, 1]) { ellM(k * 11 * s, 28 * s, 5, 3.4, 10); ctx.fill(); }
+    }
+    function drawEye(side) {
+        const cx = 50 * side, cy = -38, rx = 28 * pop, ry = 32 * pop;
+        const blink = blinkT > 0 && eyeType === 'normal';
+        const o = blink ? 0 : ex.o;
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        if (eyeType === 'happy') { pts(qcurve([cx - 20, cy + 6], [cx, cy - 22], [cx + 20, cy + 6], 12)); ctx.strokeStyle = INK; ctx.lineWidth = 6.5; ctx.stroke(); return; }
+        if (eyeType === 'squeeze') { pts([[cx - 18 * side, cy - 14], [cx + 14 * side, cy], [cx - 18 * side, cy + 14]]); ctx.strokeStyle = INK; ctx.lineWidth = 6.5; ctx.stroke(); return; }
+        if (eyeType === 'closed') { pts(qcurve([cx - 22, cy + 2], [cx, cy + 14], [cx + 22, cy + 2], 12)); ctx.strokeStyle = INK; ctx.lineWidth = 5.5; ctx.stroke(); return; }
+        ellM(cx, cy, rx, ry, 30); fillStroke('#fbf3e6', INK, 4);
+        if (eyeType === 'spiral') {
+            const sp = []; const rot = now * 9 * side;
+            for (let i = 0; i <= 40; i++) { const t = i / 40, a = rot + t * TAU * 2.6, rr = 2 + t * 21; sp.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]); }
+            pts(sp); ctx.strokeStyle = INK; ctx.lineWidth = 3.5; ctx.stroke(); return;
+        }
+        ctx.save(); ellM(cx, cy, rx, ry, 30); ctx.clip();
+        let px = cx + lookX * 12, py = cy + lookY * 12;
+        if (mygg && mygg.state === 'land' && mygg.land[1] > -30 && Math.abs(mygg.land[0]) < 30) px = cx - side * 11;
+        const pr = (turboUntil > now ? 7 : 11) * (o > 1.1 ? 0.85 : 1);
+        ellM(px, py, pr, pr, 16); ctx.fillStyle = '#2c1d13'; ctx.fill();
+        ellM(px - 4, py - 4, 3.6, 3.6, 8); ctx.fillStyle = '#fff6ea'; ctx.fill();
+        if (o < 1) {
+            const lidY = cy - ry - 4 + (2 * ry + 8) * (1 - clamp(o, 0, 1));
+            const tilt = ex.ba * side * 20;
+            const lid = [[cx - rx - 6, cy - ry - 12], [cx + rx + 6, cy - ry - 12], [cx + rx + 6, lidY + tilt], [cx - rx - 6, lidY - tilt]];
+            pts(lid); ctx.closePath(); ctx.fillStyle = red > 0.05 ? mixHex('#e8ae8b', '#e48772', red) : '#e8ae8b'; ctx.fill();
+            pts([[cx - rx - 6, lidY - tilt], [cx + rx + 6, lidY + tilt]]); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke();
+        }
+        ctx.restore();
+        ellM(cx, cy, rx, ry, 30); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke();
+    }
+    function drawBrows() {
+        ctx.lineCap = 'round';
+        for (const s of [-1, 1]) {
+            const cx = 52 * s, cy = -84 + ex.by, a = ex.ba * s, L = 34;
+            const ca = Math.cos(a), sa = Math.sin(a);
+            const p0 = [cx - L * ca, cy - L * sa], p1 = [cx + L * ca, cy + L * sa], pm = [cx - 4 * sa, cy - 8 + 4 * ca * 0];
+            const curve = qcurve(p0, pm, p1, 10);
+            pts(curve); ctx.strokeStyle = INK; ctx.lineWidth = 21; ctx.stroke();
+            pts(curve); ctx.strokeStyle = BROW; ctx.lineWidth = 15; ctx.stroke();
+            ctx.strokeStyle = '#8a5230'; ctx.lineWidth = 3;
+            for (let k = 1; k < 9; k += 2) { const q = curve[k]; pts([[q[0] - 3, q[1] + 4], [q[0] + 4 * s, q[1] - 9]]); ctx.stroke(); }
+        }
+    }
+    function drawGlasses() {
+        const g = save.glasses;
+        if (g === 'sol') {
+            ctx.lineJoin = 'round';
+            pts([[-20, -48], [20, -48]]); ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.stroke();
+            for (const s of [-1, 1]) {
+                pts([[s * 14, -66], [s * 88, -66], [s * 84, -22], [s * 52, -10], [s * 20, -22]]); ctx.closePath();
+                ctx.fillStyle = '#1e262d'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke();
+                ctx.globalAlpha = 0.35; pts([[s * 30, -60], [s * 50, -60], [s * 30, -30]]); ctx.closePath(); ctx.fillStyle = '#9fd0ff'; ctx.fill(); ctx.globalAlpha = 1;
+                pts([[s * 88, -60], [s * 140, -40]]); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.stroke();
+            }
+        } else if (g === 'verne') {
+            pts([[-140, -40], [-100, -50]]); ctx.strokeStyle = '#3e6b84'; ctx.lineWidth = 10; ctx.stroke();
+            pts([[140, -40], [100, -50]]); ctx.stroke();
+            pts([[-102, -78], [102, -78], [100, -6], [20, 0], [0, -10], [-20, 0], [-100, -6]]); ctx.closePath();
+            ctx.fillStyle = 'rgba(190,230,245,.22)'; ctx.fill(); ctx.strokeStyle = '#4f87a6'; ctx.lineWidth = 6; ctx.stroke();
+            ctx.globalAlpha = 0.55; pts([[-80, -70], [-40, -70], [-80, -30]]); ctx.closePath(); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.globalAlpha = 1;
+        }
+    }
+
+    // ---------- Hodeplagg (mp: hvile -> modell) ----------
+    function hatMapper() {
+        if (hatState === 'on') {
+            const drop = (1 - easeOutBounce(hatDropT)) * -420;
+            return (x, y) => { const p = M(x + hatLift[0], y + hatLift[1]); p[1] += drop; return p; };
+        }
+        if (hatFly) { const c = Math.cos(hatFly.a), s = Math.sin(hatFly.a); return (x, y) => { const dx = x, dy = y + 150; return [hatFly.x + dx * c - dy * s, hatFly.y + dx * s + dy * c]; }; }
+        return null;
+    }
+    function easeOutBounce(t) { const n = 7.5625, d = 2.75; if (t < 1 / d) return n * t * t; if (t < 2 / d) return n * (t -= 1.5 / d) * t + 0.75; if (t < 2.5 / d) return n * (t -= 2.25 / d) * t + 0.9375; return n * (t -= 2.625 / d) * t + 0.984375; }
+    function mpPts(mp, arr) { ctx.beginPath(); for (let i = 0; i < arr.length; i++) { const p = mp(arr[i][0], arr[i][1]); if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); } }
+    function drawHat(type, mp) {
+        ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+        if (type === 'caps') {
+            const crown = ellA(0, -112, 156, 112, 32, Math.PI, TAU);
+            mpPts(mp, crown); ctx.closePath(); fillStroke('#c4512f', INK, 4.5);
+            ctx.globalAlpha = 0.18; mpPts(mp, ellA(40, -112, 116, 104, 20, Math.PI * 1.55, TAU).concat([[40, -112]])); ctx.closePath(); ctx.fillStyle = '#000'; ctx.fill(); ctx.globalAlpha = 1;
+            ctx.strokeStyle = 'rgba(70,20,10,.55)'; ctx.lineWidth = 3;
+            for (const s of [-1, 1]) { mpPts(mp, qcurve([0, -222], [s * 40, -170], [s * 70, -112], 10)); ctx.stroke(); }
+            mpPts(mp, ellA(0, -222, 9, 7, 12)); ctx.closePath(); fillStroke('#a8401f', INK, 3);
+            // merke
+            mpPts(mp, [[-34, -182], [34, -182], [34, -142], [-34, -142]]); ctx.closePath(); fillStroke('#efe2cc', INK, 3);
+            mpPts(mp, [[-14, -150], [10, -174]]); ctx.strokeStyle = '#7b4a26'; ctx.lineWidth = 5; ctx.stroke();
+            mpPts(mp, [[4, -180], [18, -166]]); ctx.strokeStyle = '#4a5662'; ctx.lineWidth = 8; ctx.stroke();
+            // skygge på panna
+            ctx.globalAlpha = 0.16; mpPts(mp, qcurve([-140, -104], [0, -60], [140, -104], 16)); ctx.closePath(); ctx.fillStyle = '#000'; ctx.fill(); ctx.globalAlpha = 1;
+            // skjerm
+            const brim = [];
+            for (let i = 0; i <= 18; i++) { const x = -162 + 324 * i / 18; brim.push([x, -114 + 8 * (1 - (x / 162) ** 2)]); }
+            for (let i = 18; i >= 0; i--) { const x = -166 + 332 * i / 18; brim.push([x, -112 + 40 * (1 - (x / 166) ** 2)]); }
+            mpPts(mp, brim); ctx.closePath(); fillStroke('#a8401f', INK, 4.5);
+            ctx.setLineDash([6, 6]); ctx.strokeStyle = 'rgba(255,220,190,.4)'; ctx.lineWidth = 2;
+            mpPts(mp, qcurve([-140, -100], [0, -66], [140, -100], 14)); ctx.stroke(); ctx.setLineDash([]);
+        } else if (type === 'hjelm') {
+            mpPts(mp, ellA(0, -108, 170, 126, 32, Math.PI, TAU)); ctx.closePath(); fillStroke('#f2b632', INK, 4.5);
+            mpPts(mp, [[-18, -232], [18, -232], [22, -108], [-22, -108]]); ctx.closePath(); fillStroke('#ffd162', INK, 3);
+            ctx.globalAlpha = 0.5; mpPts(mp, ellA(-70, -170, 26, 14, 14)); ctx.closePath(); ctx.fillStyle = '#fff6d8'; ctx.fill(); ctx.globalAlpha = 1;
+            const brim = [];
+            for (let i = 0; i <= 18; i++) { const x = -186 + 372 * i / 18; brim.push([x, -112 + 4 * (1 - (x / 186) ** 2)]); }
+            for (let i = 18; i >= 0; i--) { const x = -190 + 380 * i / 18; brim.push([x, -98 + 22 * (1 - (x / 190) ** 2)]); }
+            mpPts(mp, brim); ctx.closePath(); fillStroke('#e0a21f', INK, 4.5);
+            mpPts(mp, [[60, -160], [92, -160], [92, -132], [60, -132]]); ctx.closePath(); fillStroke('#3f8f4f', INK, 2.5);
+            mpPts(mp, [[76, -156], [76, -136]]); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.stroke(); mpPts(mp, [[66, -146], [86, -146]]); ctx.stroke();
+        } else if (type === 'nisse') {
+            const tip = nisseTip(mp);
+            ctx.beginPath();
+            const a = mp(-150, -118), b = mp(-70, -330), c = mp(150, -118), d = mp(120, -300);
+            ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(b[0], b[1], tip[0], tip[1]); ctx.quadraticCurveTo(d[0], d[1], c[0], c[1]); ctx.closePath();
+            fillStroke('#c8372b', INK, 4.5);
+            ctx.globalAlpha = 0.15; ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.quadraticCurveTo(d[0], d[1], tip[0], tip[1]); ctx.lineTo(mp(40, -130)[0], mp(40, -130)[1]); ctx.closePath(); ctx.fillStyle = '#000'; ctx.fill(); ctx.globalAlpha = 1;
+            const band = [];
+            for (let i = 0; i <= 20; i++) { const x = -164 + 328 * i / 20; band.push([x, -140 + (i % 2 ? -5 : 0)]); }
+            for (let i = 20; i >= 0; i--) { const x = -168 + 336 * i / 20; band.push([x, -96 + (i % 2 ? 5 : 0)]); }
+            mpPts(mp, band); ctx.closePath(); fillStroke('#f3eadb', INK, 4);
+            ctx.beginPath(); ctx.arc(tip[0], tip[1], 22, 0, TAU); fillStroke('#f3eadb', INK, 4);
+        } else if (type === 'lue') {
+            mpPts(mp, ellA(0, -114, 158, 118, 32, Math.PI, TAU)); ctx.closePath(); fillStroke('#3f6b4f', INK, 4.5);
+            ctx.strokeStyle = 'rgba(20,45,30,.5)'; ctx.lineWidth = 3;
+            for (let k = -4; k <= 4; k++) { mpPts(mp, qcurve([k * 8, -228], [k * 26, -180], [k * 36, -130], 10)); ctx.stroke(); }
+            const band = [[-164, -142], [164, -142], [168, -96], [-168, -96]];
+            mpPts(mp, band); ctx.closePath(); fillStroke('#335a41', INK, 4.5);
+            ctx.strokeStyle = 'rgba(15,35,22,.5)'; ctx.lineWidth = 3; for (let x = -150; x <= 150; x += 15) { mpPts(mp, [[x, -138], [x, -100]]); ctx.stroke(); }
+            const top = mp(0, -236), bob = pompom;
+            ctx.fillStyle = '#e8dcc6'; ctx.strokeStyle = INK; ctx.lineWidth = 3.5;
+            for (let k = 0; k < 7; k++) { const a = k / 7 * TAU; ctx.beginPath(); ctx.arc(top[0] + bob.x + Math.cos(a) * 14, top[1] + bob.y - 18 + Math.sin(a) * 14, 14, 0, TAU); ctx.fill(); ctx.stroke(); }
+            ctx.beginPath(); ctx.arc(top[0] + bob.x, top[1] + bob.y - 18, 18, 0, TAU); ctx.fill();
+        } else if (type === 'horselvern') {
+            mpPts(mp, ellA(0, -20, 160, 196, 30, Math.PI * 1.02, Math.PI * 1.98)); ctx.strokeStyle = INK; ctx.lineWidth = 26; ctx.stroke();
+            mpPts(mp, ellA(0, -20, 160, 196, 30, Math.PI * 1.02, Math.PI * 1.98)); ctx.strokeStyle = '#3a3f47'; ctx.lineWidth = 18; ctx.stroke();
+            mpPts(mp, ellA(0, -20, 160, 196, 30, Math.PI * 1.1, Math.PI * 1.9)); ctx.strokeStyle = '#d9472f'; ctx.lineWidth = 4; ctx.stroke();
+            for (const s of [-1, 1]) {
+                mpPts(mp, [[s * 128, -62], [s * 186, -62], [s * 190, 40], [s * 124, 40]]); ctx.closePath(); fillStroke('#d9472f', INK, 4.5);
+                mpPts(mp, [[s * 124, -50], [s * 134, -50], [s * 134, 28], [s * 124, 28]]); ctx.closePath(); fillStroke('#2b2f35', INK, 3);
+            }
+        }
+    }
+    // nisselue-tupp og lue-dusk: små fjærer
+    const nisse = { x: 0, y: 0, vx: 0, vy: 0, init: false };
+    const pompom = { x: 0, y: 0, vx: 0, vy: 0 };
+    let lastHeadX = 0, lastHeadY = 0;
+    function stepAccessories(dt) {
+        const ax = (head.x - lastHeadX) / Math.max(dt, 0.001), ay = (head.y - lastHeadY) / Math.max(dt, 0.001);
+        lastHeadX = head.x; lastHeadY = head.y;
+        pompom.vx += (-140 * pompom.x - 5 * pompom.vx) * dt - ax * dt * 0.8; pompom.vy += (-140 * pompom.y - 5 * pompom.vy) * dt - ay * dt * 0.8;
+        pompom.x += pompom.vx * dt; pompom.y += pompom.vy * dt;
+        pompom.x = clamp(pompom.x, -40, 40); pompom.y = clamp(pompom.y, -40, 40);
+        nisse.vx += (-60 * nisse.x - 3 * nisse.vx) * dt - ax * dt; nisse.vy += (-60 * nisse.y - 3 * nisse.vy) * dt - ay * dt;
+        nisse.x += nisse.vx * dt; nisse.y += nisse.vy * dt;
+        nisse.x = clamp(nisse.x, -90, 90); nisse.y = clamp(nisse.y, -90, 90);
+    }
+    function nisseTip(mp) { const b = mp(205, -205); return [b[0] + nisse.x, b[1] + nisse.y]; }
+
+    function drawPencil() {
+        let x, y, a;
+        if (pencil.state === 'ear') { const p = M(138, -52); x = p[0]; y = p[1]; a = -1.15 + head.r; }
+        else if (pencil.state === 'held' || pencil.state === 'fly') { x = pencil.x; y = pencil.y; a = pencil.a; }
+        else return;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+        ctx.lineJoin = 'round';
+        ctx.fillStyle = '#f2c23b'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.rect(-50, -8, 84, 16); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#e7a8a0'; ctx.beginPath(); ctx.rect(-64, -8, 14, 16); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#c9c4bb'; ctx.fillRect(-52, -8, 5, 16);
+        ctx.fillStyle = '#efd2a6'; ctx.beginPath(); ctx.moveTo(34, -8); ctx.lineTo(56, 0); ctx.lineTo(34, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#3a3a3a'; ctx.beginPath(); ctx.moveTo(49, -2.5); ctx.lineTo(56, 0); ctx.lineTo(49, 2.5); ctx.closePath(); ctx.fill();
+        ctx.restore();
+    }
+    function drawTape() {
+        if (!tape) return;
+        const a = tape.a, c = Math.cos(a), s = Math.sin(a);
+        const r = (x, y) => [x * c - (y - 72) * s, 72 + x * s + (y - 72) * c];
+        pts([r(-78, 52), r(78, 52), r(80, 94), r(-80, 94)]); ctx.closePath();
+        ctx.fillStyle = '#9aa1a8'; ctx.fill(); ctx.strokeStyle = '#4b5056'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 2;
+        for (let x = -70; x < 76; x += 9) { pts([r(x, 54), r(x + 4, 92)]); ctx.stroke(); }
+    }
+    function drawDust() {
+        for (const d of dust) { const p = M(d.x, d.y); ctx.fillStyle = d.c; ctx.fillRect(p[0] - d.s / 2, p[1] - d.s / 2, d.s, d.s * 0.7); }
+    }
+    function drawStars() {
+        if (dizzyUntil < now && head.sqHoldUntil < now) return;
+        const c = M(0, -240);
+        for (let i = 0; i < 5; i++) {
+            const a = now * 4 + i / 5 * TAU, x = c[0] + Math.cos(a) * 130, y = c[1] + Math.sin(a) * 26;
+            star(x, y, 13 + Math.sin(a) * 3, a);
+        }
+    }
+    function star(x, y, r, rot) {
+        ctx.beginPath();
+        for (let k = 0; k < 10; k++) { const a = rot + k / 10 * TAU, rr = k % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+        ctx.closePath(); ctx.fillStyle = '#ffd35a'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
+    }
+    function drawParts() {
+        for (const q of parts) {
+            const a = clamp(q.life / q.max * 1.6, 0, 1);
+            ctx.globalAlpha = a;
+            if (q.type === 'dust') { ctx.fillStyle = q.c; ctx.fillRect(q.x - q.s / 2, q.y - q.s / 2, q.s, q.s * 0.7); }
+            else if (q.type === 'drop') { ctx.fillStyle = q.c || '#a9dcff'; ctx.beginPath(); ctx.ellipse(q.x, q.y, q.s, q.s * 1.4, Math.atan2(q.vy, q.vx) + Math.PI / 2, 0, TAU); ctx.fill(); }
+            else if (q.type === 'splinter' || q.type === 'clip') { ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot); ctx.strokeStyle = q.c; ctx.lineWidth = q.type === 'clip' ? 3 : 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-q.s, 0); ctx.lineTo(q.s, 0); ctx.stroke(); ctx.restore(); }
+            else if (q.type === 'spark') { ctx.fillStyle = q.c || '#ffe9a8'; ctx.beginPath(); ctx.arc(q.x, q.y, q.s, 0, TAU); ctx.fill(); }
+            else if (q.type === 'sparkle') { star(q.x, q.y, q.s, now * 3); }
+            else if (q.type === 'steam') { ctx.globalAlpha = a * 0.5; ctx.fillStyle = '#f4efe8'; ctx.beginPath(); ctx.arc(q.x, q.y, q.s, 0, TAU); ctx.fill(); }
+            else if (q.type === 'z') { ctx.fillStyle = '#f6ede3'; ctx.font = `800 ${q.s}px ui-rounded, -apple-system, sans-serif`; ctx.fillText('z', q.x, q.y); }
+        }
+        ctx.globalAlpha = 1;
+    }
+    function drawTufts() {
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        for (const t of tufts) for (const c of t.cols) { ctx.strokeStyle = '#3b2213'; ctx.lineWidth = c.w + 6; strandPath(c.px, c.py, NN); ctx.stroke(); }
+        for (const t of tufts) for (const c of t.cols) { ctx.strokeStyle = c.col; ctx.lineWidth = c.w; strandPath(c.px, c.py, NN); ctx.stroke(); }
+    }
+    function drawFx() {
+        for (const f of fx) {
+            const k = f.t / 0.32;
+            if (f.type === 'planke') {
+                // planka svinges inn mot treffpunktet
+                const ang = Math.atan2(f.dy, f.dx);
+                const sw = (1 - smooth01(k * 2.2)) * 0.9 + (k > 0.5 ? (k - 0.5) * 0.6 : 0);
+                ctx.save(); ctx.globalAlpha = k > 0.6 ? (1 - k) / 0.4 : 1;
+                ctx.translate(f.x, f.y); ctx.rotate(ang + Math.PI / 2 - sw * (f.dx >= 0 ? 1 : -1));
+                const L = 280;
+                ctx.fillStyle = '#d3a46a'; ctx.strokeStyle = INK; ctx.lineWidth = 4;
+                ctx.beginPath(); ctx.rect(f.dx >= 0 ? -L : 0, -20, L, 40); ctx.fill(); ctx.stroke();
+                ctx.strokeStyle = 'rgba(120,70,30,.45)'; ctx.lineWidth = 2;
+                for (let y = -12; y <= 12; y += 8) { ctx.beginPath(); ctx.moveTo(f.dx >= 0 ? -L + 10 : 10, y); ctx.bezierCurveTo(-L * 0.3, y + 6, -L * 0.6, y - 6, f.dx >= 0 ? -10 : L - 10, y); ctx.stroke(); }
+                ctx.fillStyle = '#7a4a22'; ctx.beginPath(); ctx.ellipse(f.dx >= 0 ? -L * 0.45 : L * 0.45, 2, 7, 5, 0, 0, TAU); ctx.fill();
+                ctx.restore();
+                if (!f.miss && k < 0.35) { ctx.save(); ctx.globalAlpha = 1 - k / 0.35; star(f.x, f.y, 44 + k * 80, 0.3); ctx.restore(); }
+            } else if (f.type === 'klubbe') {
+                const y = f.y - (1 - smooth01(k * 3)) * 160 - 30;
+                ctx.save(); ctx.globalAlpha = k > 0.6 ? (1 - k) / 0.4 : 1;
+                ctx.translate(f.x, y);
+                ctx.fillStyle = '#c99a5c'; ctx.strokeStyle = INK; ctx.lineWidth = 4;
+                ctx.beginPath(); ctx.rect(-8, -170, 16, 150); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#2f3338'; roundRect(-62, -36, 124, 64, 14); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = 'rgba(255,255,255,.12)'; roundRect(-54, -30, 108, 14, 7); ctx.fill();
+                ctx.restore();
+            }
+        }
+    }
+    function drawToolCursor() {
+        for (const p of ptrs.values()) {
+            if (p.mode === 'feather') {
+                ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(-0.7 + Math.sin(now * 20) * 0.15 + clamp(p.vx * 0.0004, -0.5, 0.5));
+                ctx.fillStyle = '#f5efe6'; ctx.strokeStyle = '#7b6a58'; ctx.lineWidth = 2.5;
+                ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(34, -40, 10, -130); ctx.quadraticCurveTo(-24, -60, 0, 0); ctx.fill(); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(6, -60, 10, -128); ctx.stroke();
+                ctx.strokeStyle = 'rgba(123,106,88,.5)'; ctx.lineWidth = 1.5;
+                for (let k = 1; k < 8; k++) { const t = k / 8; ctx.beginPath(); ctx.moveTo(6 * t + 0, -128 * t); ctx.lineTo(20 - t * 4, -128 * t + 10); ctx.moveTo(6 * t, -128 * t); ctx.lineTo(-12 + t * 6, -128 * t + 10); ctx.stroke(); }
+                ctx.restore();
+            } else if (p.mode === 'spray') {
+                const c = M(0, -10); const a = Math.atan2(c[1] - p.y, c[0] - p.x);
+                ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(a);
+                ctx.fillStyle = '#4aa3d9'; ctx.strokeStyle = INK; ctx.lineWidth = 3.5;
+                roundRect(-110, -26, 80, 52, 12); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#ece6dc'; ctx.beginPath(); ctx.rect(-34, -14, 34, 22); ctx.fill(); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(-26, 8); ctx.lineTo(-30, 34); ctx.lineTo(-18, 34); ctx.lineTo(-14, 8); ctx.fill(); ctx.stroke();
+                ctx.restore();
+            } else if (p.mode === 'pour') {
+                ctx.save(); ctx.translate(p.x, p.y - 30); ctx.rotate(0.9);
+                ctx.fillStyle = '#7d8a95'; ctx.strokeStyle = INK; ctx.lineWidth = 3.5;
+                ctx.beginPath(); ctx.moveTo(-40, -50); ctx.lineTo(40, -50); ctx.lineTo(32, 40); ctx.lineTo(-32, 40); ctx.closePath(); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#e1bf88'; ctx.beginPath(); ctx.ellipse(0, -50, 40, 9, 0, 0, TAU); ctx.fill(); ctx.stroke();
+                ctx.restore();
+            } else if (p.mode === 'trim') {
+                ctx.save(); ctx.translate(p.x + rnd(-1.5, 1.5), p.y + rnd(-1.5, 1.5)); ctx.rotate(-0.5);
+                ctx.fillStyle = '#2e3238'; ctx.strokeStyle = INK; ctx.lineWidth = 3.5;
+                roundRect(-16, 0, 32, 110, 12); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#c8ccd2'; ctx.beginPath(); ctx.rect(-20, -12, 40, 14); ctx.fill(); ctx.stroke();
+                ctx.strokeStyle = '#5b6068'; ctx.lineWidth = 2; for (let x = -16; x <= 16; x += 5) { ctx.beginPath(); ctx.moveTo(x, -12); ctx.lineTo(x, -18); ctx.stroke(); }
+                ctx.fillStyle = '#7ed957'; ctx.beginPath(); ctx.arc(0, 30, 4, 0, TAU); ctx.fill();
+                ctx.restore();
+            }
+        }
+        if (cup) {
+            ctx.save(); ctx.translate(cup.x, cup.y); ctx.rotate(cup.a || 0);
+            ctx.fillStyle = '#eee5d6'; ctx.strokeStyle = INK; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.moveTo(-26, -30); ctx.lineTo(26, -30); ctx.lineTo(22, 30); ctx.lineTo(-22, 30); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.arc(30, 0, 13, -1.3, 1.3); ctx.lineWidth = 6; ctx.stroke(); ctx.strokeStyle = '#eee5d6'; ctx.lineWidth = 2.5; ctx.stroke();
+            ctx.fillStyle = '#c4512f'; ctx.fillRect(-24, -8, 48, 10);
+            ctx.restore();
+            if (cup.t < 0.5) { ctx.strokeStyle = 'rgba(245,235,220,.5)'; ctx.lineWidth = 3; for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(cup.x + k * 10, cup.y - 40); ctx.quadraticCurveTo(cup.x + k * 10 + 8, cup.y - 55, cup.x + k * 10, cup.y - 70 - Math.sin(now * 6 + k) * 4); ctx.stroke(); } }
+        }
+    }
+    function drawPhoneAtEar() {
+        if (!phone || phone.state !== 'talk') return;
+        const p = M(150, -6);
+        ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(0.25 + head.r);
+        ctx.fillStyle = '#22272e'; ctx.strokeStyle = INK; ctx.lineWidth = 3.5;
+        roundRect(-22, -48, 44, 92, 9); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(120,200,255,.55)'; roundRect(-16, -40, 32, 66, 5); ctx.fill();
+        ctx.restore();
+        // hånda som holder telefonen
+        ctx.fillStyle = SKIN_D; ctx.strokeStyle = INK; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.ellipse(p[0] + 18, p[1] + 34, 30, 22, 0.5, 0, TAU); ctx.fill(); ctx.stroke();
+    }
+    function drawMygg() {
+        if (!mygg) return;
+        ctx.save(); ctx.translate(mygg.x, mygg.y);
+        ctx.fillStyle = 'rgba(220,235,245,.55)';
+        const fl = Math.sin(now * 90) * 0.5;
+        ctx.beginPath(); ctx.ellipse(-6, -8, 12, 5, -0.6 + fl, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(6, -8, 12, 5, 0.6 - fl, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#2b2119'; ctx.beginPath(); ctx.ellipse(0, 0, 4, 9, 0.3, 0, TAU); ctx.fill();
+        ctx.strokeStyle = '#2b2119'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(2, -8); ctx.lineTo(10, -18); ctx.stroke();
+        for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(0, 2); ctx.lineTo(k * 10, 14); ctx.stroke(); }
+        ctx.restore();
+    }
+
+    function draw() {
+        drawBackground();
+        ctx.setTransform(DPR * SC, 0, 0, DPR * SC, DPR * CX, DPR * CY);
+        drawBody();
+        drawEars();
+        drawHeadSkin();
+        drawStrands('beard');
+        drawMouth();
+        drawStrands('bart');
+        drawTape();
+        drawNose();
+        drawEye(-1); drawEye(1);
+        drawGlasses();
+        drawBrows();
+        drawDust();
+        const mp = hatMapper();
+        if (hatState === 'on' && hatType() !== 'ingen' && mp) drawHat(hatType(), mp);
+        drawPencil();
+        drawStars();
+        if (hatState === 'fly' && hatFly && mp) drawHat(hatFly.type, mp);
+        drawTufts();
+        drawParts();
+        drawFx();
+        drawPhoneAtEar();
+        drawMygg();
+        drawToolCursor();
+    }
+
+    // =========================================================================
+    // Grensesnitt
+    // =========================================================================
+    const toolsEl = $('tools');
+    function renderTools() {
+        const n = nFound();
+        let html = '';
+        for (const t of TOOLS) {
+            const open = n >= t.need;
+            html += `<button class="tool${tool === t.id ? ' on' : ''}${open ? '' : ' locked'}${freshTool === t.id ? ' fresh' : ''}" data-tool="${t.id}" aria-label="${t.n}${open ? '' : ' – låst'}" aria-pressed="${tool === t.id}"><span class="ti">${t.ic}</span><span class="tn">${t.n}</span>${open ? '' : `<span class="lk">🔒${t.need}</span>`}</button>`;
+        }
+        html += '<span class="tool sep"></span>';
+        const po = n >= PYNT_NEED;
+        html += `<button class="tool${po ? '' : ' locked'}${freshTool === 'pynt' ? ' fresh' : ''}" data-pynt aria-label="Pynt Bjørnar"><span class="ti">👕</span><span class="tn">Pynt</span>${po ? '' : `<span class="lk">🔒${PYNT_NEED}</span>`}</button>`;
+        toolsEl.innerHTML = html;
+        if (freshTool) setTimeout(() => { freshTool = null; }, 2600);
+        $('bookN').textContent = `${n}/${REACTIONS.length}`;
+    }
+    function selectTool(id) { tool = id; renderTools(); SFX.click(); }
+    toolsEl.addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        SFX.init();
+        if (b.hasAttribute('data-pynt')) { if (nFound() >= PYNT_NEED) { renderWardrobe(); openOv('wardOv'); } else toast('🔒', 'Låst', `Finn ${PYNT_NEED} reaksjoner for å pynte Bjørnar`); return; }
+        const t = TOOLS.find((x) => x.id === b.dataset.tool); if (!t) return;
+        if (nFound() < t.need) { toast('🔒', 'Låst', `Finn ${t.need} reaksjoner for å låse opp ${t.n.toLowerCase()}`); return; }
+        selectTool(t.id);
+    });
+    function renderWardrobe() {
+        const mk = (arr, cur, attr) => arr.map((h) => {
+            const open = isOpen(h.need);
+            return `<button class="wbtn${cur === h.id ? ' on' : ''}${open ? '' : ' locked'}" data-${attr}="${h.id}"><span class="we">${h.e}</span><span class="wn">${h.n}</span>${open ? '' : `<span class="wl">${unlockTxt(h.need)}</span>`}</button>`;
+        }).join('');
+        $('wHats').innerHTML = mk(HATS, save.hat, 'hat');
+        $('wGlasses').innerHTML = mk(GLASSES, save.glasses, 'gl');
+    }
+    $('wardOv').addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.hat) {
+            const h = HATS.find((x) => x.id === b.dataset.hat); if (!isOpen(h.need)) return;
+            if (save.hat !== h.id) {
+                save.hat = h.id; persist(); helmetUntil = 0; hatState = 'on'; hatFly = null; hatDropT = 0; SFX.pop();
+                found('pynt');
+                const L = { caps: 'Klassisk.', ingen: 'Hei! Ikke se på toppen!', nisse: 'Ho ho ho. Nei, jeg tar ikke ned juletreet.', lue: 'Varm i toppen. Kald i hjertet. Nei da.', horselvern: 'HÆ?', hjelm: 'Endelig noen som tenker sikkerhet.' };
+                speak(L[h.id], { force: true, raw: true });
+                if (h.id === 'nisse') found('nisse');
+                if (h.id === 'horselvern') found('hae');
+            }
+            renderWardrobe();
+        } else if (b.dataset.gl) {
+            const g = GLASSES.find((x) => x.id === b.dataset.gl); if (!isOpen(g.need)) return;
+            if (save.glasses !== g.id) { save.glasses = g.id; persist(); SFX.pop(); found('pynt'); speak({ ingen: 'Sånn. Nå ser jeg deg igjen.', sol: 'Kul i trynet.', verne: 'Nå ser jeg sponen før den kommer.' }[g.id], { force: true, raw: true }); }
+            renderWardrobe();
+        }
+    });
+    function updateBook() {
+        const n = nFound();
+        $('bookN').textContent = `${n}/${REACTIONS.length}`;
+        $('bookTitle').textContent = `${n} av ${REACTIONS.length} reaksjoner`;
+        $('bookProg').textContent = Math.min(n, GOAL);
+        $('bookBar').style.width = Math.min(100, n / GOAL * 100) + '%';
+        $('bookCode').classList.toggle('hidden-el', !save.code);
+        $('bookPl').textContent = save.code ? 'Rabattkoden er låst opp' : 'Til rabattkoden';
+        const c = save.counts;
+        $('bookStat').innerHTML = [['Dask', c.dask], ['Dotter', c.dotter], ['Tut', c.tut], ['Latterkuler', c.latter], ['Kaffe', c.kaffe]].filter(([, v]) => v).map(([k, v]) => `<span>${k} <b>${v}</b></span>`).join('');
+        $('bookGrid').innerHTML = REACTIONS.map((r) => {
+            const got = !!save.found[r.id];
+            return `<div class="rx ${got ? 'got' : 'lock'}"><div class="re">${got ? r.e : '❔'}</div><div class="rn">${got ? r.n : '???'}</div><div class="rh">${r.h}</div></div>`;
+        }).join('');
+    }
+    function openOv(id) { $(id).classList.add('show'); if (id === 'bookOv') updateBook(); }
+    document.querySelectorAll('.overlay').forEach((ov) => {
+        ov.addEventListener('click', (e) => { if (ov.id === 'startOv') return; if (e.target === ov || e.target.closest('[data-close]')) ov.classList.remove('show'); });
+    });
+    $('bookBtn').addEventListener('click', () => { SFX.init(); openOv('bookOv'); });
+    const copyCode = (hintEl) => {
+        const done = () => { if (hintEl) hintEl.textContent = 'Kopiert!'; };
+        try { navigator.clipboard.writeText('VPH10').then(done, () => { if (hintEl) hintEl.textContent = 'Koden er VPH10'; }); } catch (e) { if (hintEl) hintEl.textContent = 'Koden er VPH10'; }
+        track('copy_code', { game: 'skjegg' });
+    };
+    $('codeBox').addEventListener('click', () => copyCode($('codeHint')));
+    $('bookCode').addEventListener('click', () => copyCode($('bookCode').querySelector('.ch')));
+
+    // Hint
+    const hintEl = $('hint');
+    let hintText = '';
+    function updateHint() {
+        let t = '';
+        if (now - lastFoundAt > 22 && now - lastInteract < 30) {
+            const n = nFound();
+            const avail = (tid) => { const T2 = TOOLS.find((x) => x.id === tid); if (T2) return n >= T2.need; if (tid === 'pynt') return n >= PYNT_NEED; if (tid === 'mygg') return n >= 7; if (tid === 'telefon') return n >= 10; return true; };
+            const r = REACTIONS.find((x) => !save.found[x.id] && avail(x.t));
+            if (r) t = '💡 ' + r.h;
+        }
+        if (t !== hintText) { hintText = t; if (t) { hintEl.textContent = t; hintEl.classList.add('show'); } else hintEl.classList.remove('show'); }
+    }
+
+    // Bilde
+    let photoBlob = null;
+    $('photoBtn').addEventListener('click', () => {
+        if (!started) return;
+        SFX.init(); SFX.shutter();
+        const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
+        blinkT = 0; nextBlink = now + 3; if (!sleeping) setEx('smil', 1.4);
+        say('foto', 1, { force: true });
+        found('bilde');
+        setTimeout(makePhoto, 140);
+    });
+    function makePhoto() {
+        const out = document.createElement('canvas');
+        out.width = 1080; out.height = 1350;
+        const o = out.getContext('2d');
+        const top = toScreen([0, -300]), bot = toScreen([0, 330]);
+        const hpx = (bot[1] - top[1]) * DPR, wpx = hpx * 0.8;
+        const sx = CX * DPR - wpx / 2, sy = top[1] * DPR;
+        o.fillStyle = '#2a1c13'; o.fillRect(0, 0, 1080, 1350);
+        o.drawImage(cv, sx, sy, wpx, hpx, 0, 0, 1080, 1350);
+        const g = o.createLinearGradient(0, 1100, 0, 1350); g.addColorStop(0, 'rgba(26,18,13,0)'); g.addColorStop(1, 'rgba(26,18,13,.92)');
+        o.fillStyle = g; o.fillRect(0, 1050, 1080, 300);
+        o.fillStyle = '#fbf3e6'; o.font = '800 64px ui-rounded, -apple-system, "Segoe UI", sans-serif'; o.textAlign = 'center';
+        o.fillText('Bjørnar på pause', 540, 1240);
+        o.fillStyle = '#ffcf7a'; o.font = '600 34px -apple-system, "Segoe UI", sans-serif';
+        o.fillText('Røsk i skjegget · minio.no', 540, 1295);
+        const url = out.toDataURL('image/png');
+        $('photoImg').src = url; $('dlBtn').href = url;
+        out.toBlob((b) => { photoBlob = b; }, 'image/png');
+        setTimeout(() => openOv('photoOv'), 450);
+    }
+    $('shareBtn').addEventListener('click', async () => {
+        const url = 'https://minio.no/underholdning/tool-skjegg.html?utm_source=deling&utm_medium=spill&utm_campaign=skjegg';
+        const text = `Jeg har funnet ${nFound()} av ${REACTIONS.length} reaksjoner hos Bjørnar. Røsk i skjegget du også:`;
+        try {
+            const file = photoBlob ? new File([photoBlob], 'bjornar.png', { type: 'image/png' }) : null;
+            if (file && navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: 'Røsk i skjegget', text: text + ' ' + url });
+            else if (navigator.share) await navigator.share({ title: 'Røsk i skjegget', text, url });
+            else { await navigator.clipboard.writeText(text + '\n' + url); $('shareBtn').textContent = 'Lenke kopiert!'; setTimeout(() => { $('shareBtn').textContent = 'Del bildet'; }, 1800); }
+            track('share', { content_type: 'spill', item_id: 'skjegg' });
+        } catch (e) { /* avbrutt */ }
+    });
+
+    // Start
+    $('startBtn').addEventListener('click', () => {
+        SFX.init();
+        $('startOv').classList.remove('show');
+        started = true; lastInteract = now; nextIdleLine = now + 12; lastFoundAt = now;
+        nextMygg = now + rnd(25, 45); nextPhone = now + rnd(40, 70);
+        setTimeout(() => { say('hei', 1, { force: true }); setEx('noytral', 1.5); }, 250);
+        track('game_start', { game: 'skjegg' });
+    });
+    if (nFound()) $('startNote').textContent = `Du har funnet ${nFound()} av ${REACTIONS.length} reaksjoner så langt.`;
+    window.SpillMeny && window.SpillMeny.register({ busy: () => false, pause: () => {} });
+
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { SFX.stopLoops(); SFX.suspend(); } else SFX.resume(); });
+
+    // =========================================================================
+    // Løkke
+    // =========================================================================
+    let last = performance.now();
+    function frame(t) {
+        const dt = Math.min(0.05, (t - last) / 1000); last = t;
+        now += dt;
+        update(dt);
+        stepAccessories(dt);
+        draw();
+        requestAnimationFrame(frame);
+    }
+    renderTools();
+    updateBook();
+    // la strengene finne roen før første bilde
+    for (let i = 0; i < 40; i++) stepStrands();
+    requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
