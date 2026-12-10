@@ -26,6 +26,18 @@ export interface Spill {
 
 export const SPILL: Spill[] = [
   {
+    href: '/underholdning/tool-servicebil.html',
+    tittel: 'Servicebilen',
+    beskrivelse:
+      'Lekke kraner, skjeve dører og kunder som tripper i vinduet. Kjør servicebilen gjennom byen, hent materialer, drift rundt hjørnene – og rist av deg Velforeningen i golfbil.',
+    ferdighet: 'Kjøring',
+    tid: '3–6 min',
+    maal: '15 000 kr',
+    bilde: '/images/underholdning/servicebil.webp',
+    nytt: true,
+    utvalgt: true,
+  },
+  {
     href: '/underholdning/tool-sverm.html',
     tittel: 'Snekker mot svermen',
     beskrivelse:
@@ -35,7 +47,6 @@ export const SPILL: Spill[] = [
     maal: 'Hold ut i 3 min',
     bilde: '/images/underholdning/sverm.webp',
     nytt: true,
-    utvalgt: true,
   },
   {
     href: '/underholdning/tool-ved.html',

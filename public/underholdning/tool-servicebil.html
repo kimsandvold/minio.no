@@ -1,0 +1,2318 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+    <meta charset="UTF-8"/>
+    <script src="/underholdning/lib/spillmeny.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover, user-scalable=no"/>
+    <title>Servicebilen – Minio Underholdning</title>
+    <meta name="description" content="Lekke kraner, skjeve dører og kunder som tripper. Kjør servicebilen gjennom byen, hent materialer, drift rundt hjørnene og hold deg unna Velforeningen. Tjen 15 000 kr på ett skift og vinn 10% rabattkode fra Minio!"/>
+    <meta name="keywords" content="Minio, spill, servicebil, kjørespill, håndverker, oppdrag, gratis spill, mobilspill, rabattkode"/>
+    <meta name="author" content="Minio"/>
+    <meta name="robots" content="index, follow"/>
+    <meta name="theme-color" content="#11100e"/>
+    <link rel="canonical" href="https://minio.no/underholdning/tool-servicebil.html"/>
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg"/>
+    <link rel="apple-touch-icon" href="/favicon.svg"/>
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-E4J774CTXF"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-E4J774CTXF');
+    </script>
+
+    <meta property="og:type" content="website"/>
+    <meta property="og:url" content="https://minio.no/underholdning/tool-servicebil.html"/>
+    <meta property="og:title" content="Servicebilen – Minio Underholdning"/>
+    <meta property="og:description" content="Byen er full av oppdrag og skiftet tikker. Kjør, drift, reparer – og rist av deg Velforeningen."/>
+    <meta property="og:image" content="https://minio.no/images/underholdning/servicebil.webp"/>
+    <meta property="og:image:alt" content="Servicebilen – et kjørespill fra Minio"/>
+    <meta property="og:site_name" content="Minio"/>
+    <meta property="og:locale" content="nb_NO"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:title" content="Servicebilen – hvor mye fakturerer du før fyraften?"/>
+    <meta name="twitter:description" content="Byen er full av oppdrag og skiftet tikker. Kjør, drift, reparer – og rist av deg Velforeningen."/>
+    <meta name="twitter:image" content="https://minio.no/images/underholdning/servicebil.webp"/>
+
+    <style>
+        :root {
+            --bg: #11100e;
+            --panel: rgba(28, 25, 22, 0.93);
+            --line: rgba(255, 226, 190, 0.12);
+            --line-strong: rgba(255, 226, 190, 0.26);
+            --text: #f4eee6;
+            --muted: #b5aa9d;
+            --faint: #7f766c;
+            --accent: #f2a541;
+            --accent-2: #ffcf7a;
+            --accent-ink: #2a1806;
+            --good: #a6d65a;
+            --bad: #ff6b57;
+            --xp: #7cc7ff;
+            --gold: #ffd24a;
+            --font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+            --round: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+            --sat: env(safe-area-inset-top, 0px);
+            --sab: env(safe-area-inset-bottom, 0px);
+            --sal: env(safe-area-inset-left, 0px);
+            --sar: env(safe-area-inset-right, 0px);
+        }
+        * { box-sizing: border-box; }
+        html, body {
+            margin: 0; height: 100%; overflow: hidden;
+            background: var(--bg); color: var(--text); font-family: var(--font);
+            -webkit-font-smoothing: antialiased; touch-action: none; overscroll-behavior: none;
+            -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+        }
+        button { font-family: var(--font); color: inherit; }
+        canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+        .vig { position: fixed; inset: 0; pointer-events: none; z-index: 1;
+            background: radial-gradient(ellipse 125% 100% at 50% 50%, transparent 60%, rgba(10,8,6,.55) 100%); }
+        .hurt { position: fixed; inset: 0; pointer-events: none; z-index: 2; opacity: 0; transition: opacity .3s ease;
+            background: radial-gradient(ellipse 100% 100% at 50% 50%, transparent 52%, rgba(255,60,40,.38) 100%); }
+        .hurt.on { opacity: 1; transition: none; }
+        .siren { position: fixed; inset: 0; pointer-events: none; z-index: 2; opacity: 0; transition: opacity .6s ease;
+            box-shadow: inset 0 0 90px rgba(255,190,60,.35); }
+        .siren.on { opacity: 1; animation: siren 1s steps(2) infinite; }
+        @keyframes siren { 50% { box-shadow: inset 0 0 90px rgba(120,190,255,.32); } }
+
+        /* ---------- Topp ---------- */
+        .back {
+            position: fixed; z-index: 45; top: calc(var(--sat) + 14px); left: calc(var(--sal) + 14px);
+            display: inline-flex; align-items: center; gap: 11px; color: var(--muted); text-decoration: none;
+            font-size: 13px; font-weight: 500; height: 40px; padding: 0 12px 0 9px; border-radius: 12px;
+            background: rgba(20, 17, 14, 0.55); border: 1px solid var(--line);
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: color .2s, border-color .2s;
+        }
+        .back:hover { color: var(--text); border-color: var(--line-strong); }
+        .back svg { width: 16px; height: 16px; flex: none; }
+        .back img { height: 17px; width: auto; display: block; opacity: .95; }
+        .back .sep { width: 1px; height: 16px; background: var(--line-strong); }
+        @media (max-width: 420px) { .back .sep, .back .lbl { display: none; } }
+        .back[hidden] { display: none; }
+        .ctrl { position: fixed; z-index: 45; top: calc(var(--sat) + 14px); right: calc(var(--sar) + 14px); display: flex; gap: 8px; }
+        .iconbtn {
+            width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px;
+            background: rgba(20, 17, 14, 0.55); border: 1px solid var(--line); color: var(--muted); cursor: pointer; padding: 0;
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: color .2s, border-color .2s;
+        }
+        .iconbtn:hover { color: var(--text); border-color: var(--line-strong); }
+        .iconbtn svg { width: 18px; height: 18px; }
+        .iconbtn[hidden] { display: none; }
+        :focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+
+        /* ---------- HUD ---------- */
+        .hud { position: fixed; z-index: 30; top: calc(var(--sat) + 14px); left: calc(var(--sal) + 14px);
+            display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; transition: opacity .3s; }
+        .hud.off { opacity: 0; }
+        .hud.off .job { pointer-events: none; }
+        .pane { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 13px; border-radius: 12px;
+            background: rgba(20,17,14,.6); border: 1px solid var(--line); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+            font-family: var(--round); font-variant-numeric: tabular-nums; position: relative; }
+        .row { display: flex; gap: 6px; align-items: center; }
+        .clock b { font-size: 21px; font-weight: 800; letter-spacing: -.02em; min-width: 46px; }
+        .clock span { font-size: 11px; color: var(--muted); font-weight: 600; }
+        .clock.low b { color: var(--bad); animation: pulse .8s ease-in-out infinite; }
+        @keyframes pulse { 50% { opacity: .45; } }
+        .plus { position: absolute; left: 100%; margin-left: 8px; top: 50%; transform: translateY(-50%); font-size: 15px; font-weight: 800; color: var(--good);
+            opacity: 0; white-space: nowrap; text-shadow: 0 1px 8px rgba(0,0,0,.7); }
+        .plus.go { animation: plusgo 1.3s ease forwards; }
+        @keyframes plusgo { 0% { opacity: 0; transform: translate(-6px,-50%); } 15% { opacity: 1; transform: translate(0,-50%); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(8px,-50%); } }
+        .money b { font-size: 21px; font-weight: 800; color: var(--accent-2); letter-spacing: -.02em; }
+        .money span { font-size: 11px; color: var(--muted); font-weight: 600; }
+        .money.bump { animation: bump .35s cubic-bezier(.22,1,.36,1); }
+        @keyframes bump { 40% { transform: scale(1.12); } }
+        .chip { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 999px;
+            font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text);
+            background: rgba(20,17,14,.6); border: 1px solid var(--line); }
+        .chip[hidden] { display: none; }
+        .chip.combo { color: #ffb36b; border-color: rgba(255,150,80,.45); }
+        .chip.drift { color: var(--xp); border-color: rgba(124,199,255,.4); }
+        .chip.turbo { color: #ffd36b; border-color: rgba(255,211,107,.45); }
+        .heat { display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 10px; border-radius: 999px;
+            background: rgba(90,22,14,.62); border: 1px solid rgba(255,107,87,.45); font-size: 11px; font-weight: 750; letter-spacing: .04em; color: #ffd2c8; text-transform: uppercase; }
+        .heat[hidden] { display: none; }
+        .heat .st { display: flex; gap: 2px; font-size: 13px; letter-spacing: 0; }
+        .heat .st i { font-style: normal; opacity: .22; filter: grayscale(1); transition: opacity .2s; }
+        .heat .st i.on { opacity: 1; filter: none; }
+        .heat.flash { animation: bump .4s ease; }
+        .dmg { display: flex; align-items: center; gap: 7px; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 11px; font-weight: 650; color: var(--muted); background: rgba(20,17,14,.6); border: 1px solid var(--line); }
+        .dmg i { display: block; width: 92px; height: 6px; border-radius: 6px; background: rgba(255,255,255,.1); overflow: hidden; }
+        .dmg i b { display: block; height: 100%; width: 100%; border-radius: 6px; background: linear-gradient(90deg, #7fbf3f, var(--good)); transition: width .25s ease; }
+        .dmg.warn i b { background: linear-gradient(90deg, #e08a2e, #ffb24a); }
+        .dmg.crit i b { background: linear-gradient(90deg, #d23a2a, var(--bad)); }
+        .dmg.crit { color: var(--bad); }
+
+        .jobs { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+        .job { position: relative; display: grid; grid-template-columns: 30px 1fr; gap: 8px; align-items: center; width: 222px; padding: 7px 10px 9px 8px;
+            border-radius: 13px; background: rgba(20,17,14,.66); border: 1px solid var(--line); text-align: left; cursor: pointer; overflow: hidden;
+            pointer-events: auto; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: border-color .2s, background .2s, transform .2s;
+            animation: jobIn .45s cubic-bezier(.22,1,.36,1); }
+        @keyframes jobIn { from { opacity: 0; transform: translateX(-14px); } }
+        .job:hover { border-color: var(--line-strong); }
+        .job.focus { border-color: rgba(242,165,65,.75); background: rgba(52,36,18,.72); box-shadow: 0 0 0 1px rgba(242,165,65,.25), 0 8px 24px rgba(0,0,0,.35); }
+        .job.urgent { border-color: rgba(255,210,74,.6); }
+        .job.urgent.focus { border-color: var(--gold); }
+        .job .ic { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 17px; background: rgba(255,255,255,.07); }
+        .job.urgent .ic { background: rgba(255,210,74,.18); }
+        .job .tx { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+        .job b { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.01em; }
+        .job small { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+        .job .need { font-size: 11px; font-weight: 650; color: var(--xp); }
+        .job .need.ok { color: var(--good); }
+        .job .tl { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--good); transform-origin: left; }
+        .job.urgent .tl { background: var(--gold); }
+        .job.late .tl { background: var(--bad); }
+        .job.late .ic { animation: pulse .6s ease-in-out infinite; }
+        @media (max-width: 560px) {
+            .job { width: 178px; grid-template-columns: 26px 1fr; padding: 6px 8px 8px 7px; }
+            .job .ic { width: 26px; height: 26px; font-size: 15px; }
+            .job b { font-size: 12px; }
+        }
+
+        .mini { position: fixed; z-index: 30; top: calc(var(--sat) + 62px); right: calc(var(--sar) + 14px); width: 132px; height: 132px;
+            border-radius: 18px; border: 1px solid var(--line-strong); box-shadow: 0 10px 30px rgba(0,0,0,.45); background: #1b1d18; transition: opacity .3s; pointer-events: none; }
+        .mini.off { opacity: 0; }
+        @media (max-width: 560px) { .mini { width: 104px; height: 104px; border-radius: 15px; } }
+
+        .toast { position: fixed; z-index: 35; left: 50%; top: 24%; transform: translate(-50%, -8px) scale(.96);
+            opacity: 0; pointer-events: none; text-align: center; transition: opacity .25s ease, transform .35s cubic-bezier(.22,1,.36,1); width: min(84vw, 460px); }
+        .toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+        @media (max-width: 560px) { .toast { top: 38%; } .toast .t1 { font-size: 22px; } }
+        .toast .t1 { font-family: var(--round); font-size: 25px; font-weight: 800; letter-spacing: -.02em; text-shadow: 0 2px 18px rgba(0,0,0,.8); }
+        .toast .t2 { font-size: 13px; color: #e2d8cc; margin-top: 4px; text-shadow: 0 1px 8px rgba(0,0,0,.9); line-height: 1.4; }
+        .toast.bad .t1 { color: #ff8f6b; }
+        .toast.gold .t1 { color: var(--gold); }
+        .toast.good .t1 { color: var(--good); }
+
+        /* ---------- Touch ---------- */
+        .touch { position: fixed; z-index: 31; right: calc(var(--sar) + 18px); bottom: calc(var(--sab) + 24px); display: flex; flex-direction: column; align-items: center; gap: 12px; transition: opacity .3s; }
+        .touch.off { opacity: 0; pointer-events: none; }
+        .touch button { width: 82px; height: 82px; border-radius: 50%; border: 1px solid var(--line-strong); background: rgba(20,17,14,.5); color: var(--text);
+            font-size: 12px; font-weight: 800; letter-spacing: .1em; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); touch-action: none; cursor: pointer;
+            display: grid; place-items: center; padding: 0; }
+        .touch button.on { background: rgba(124,199,255,.35); border-color: rgba(124,199,255,.8); transform: scale(.96); }
+        .touch #hornBtn { width: 54px; height: 54px; font-size: 20px; letter-spacing: 0; }
+        .touch #hornBtn.on { background: rgba(242,165,65,.4); border-color: var(--accent); }
+        .touch .lbl { display: block; font-size: 9px; color: var(--muted); letter-spacing: .08em; margin-top: 2px; font-weight: 700; }
+        @media (hover: hover) and (pointer: fine) { .touch { display: none; } }
+
+        /* ---------- Arbeid ---------- */
+        .work { position: fixed; z-index: 36; left: 50%; bottom: calc(var(--sab) + 26px); width: min(92vw, 420px); transform: translate(-50%, 24px);
+            opacity: 0; pointer-events: none; transition: opacity .25s ease, transform .4s cubic-bezier(.22,1,.36,1);
+            background: var(--panel); border: 1px solid var(--line-strong); border-radius: 24px; padding: 16px 18px 16px; text-align: center;
+            box-shadow: 0 24px 70px rgba(0,0,0,.6); touch-action: none; cursor: pointer; }
+        .work.show { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+        .wtop { display: flex; align-items: center; gap: 12px; text-align: left; }
+        .wic { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 25px; background: rgba(242,165,65,.14); }
+        .wt { font-family: var(--round); font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
+        .ws { font-size: 12px; color: var(--muted); margin-top: 1px; }
+        .wbar { position: relative; height: 46px; border-radius: 14px; background: rgba(255,255,255,.06); margin: 14px 0 12px; overflow: hidden;
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+        .wbar::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 9.5%, rgba(255,255,255,.05) 9.5% 10%); }
+        .wzone { position: absolute; top: 0; bottom: 0; background: rgba(166,214,90,.2); border-left: 2px solid rgba(166,214,90,.7); border-right: 2px solid rgba(166,214,90,.7); transition: left .18s ease, width .18s ease; }
+        .wzone i { position: absolute; top: 0; bottom: 0; left: 50%; transform: translateX(-50%); width: 36%; background: rgba(166,214,90,.45); }
+        .wneedle { position: absolute; top: 3px; bottom: 3px; width: 5px; margin-left: -2.5px; border-radius: 3px; background: var(--accent-2); box-shadow: 0 0 14px rgba(255,190,90,.9); }
+        .wfx { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--round); font-size: 22px; font-weight: 900; letter-spacing: .02em; opacity: 0; pointer-events: none; text-shadow: 0 2px 10px rgba(0,0,0,.7); }
+        .wfx.go { animation: wfx .55s ease forwards; }
+        @keyframes wfx { 0% { opacity: 0; transform: scale(.7); } 25% { opacity: 1; transform: scale(1.08); } 100% { opacity: 0; transform: scale(1); } }
+        .wpips { display: flex; justify-content: center; gap: 8px; }
+        .wpips span { width: 40px; height: 7px; border-radius: 4px; background: rgba(255,255,255,.12); transition: background .2s; }
+        .wpips span.p { background: var(--good); box-shadow: 0 0 10px rgba(166,214,90,.6); }
+        .wpips span.g { background: #e5cf5a; }
+        .wpips span.m { background: var(--bad); }
+        .whint { font-size: 12px; color: var(--faint); margin-top: 10px; }
+
+        /* ---------- Overlays ---------- */
+        .overlay { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: calc(var(--sat) + 64px) 16px calc(var(--sab) + 16px);
+            opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s linear .3s; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+        .overlay.show { opacity: 1; visibility: visible; transition: opacity .3s ease; }
+        .overlay.dim { background: rgba(12, 10, 8, .5); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+        .card { width: min(100%, 440px); background: var(--panel); border: 1px solid var(--line); border-radius: 26px; padding: 26px 22px 22px;
+            box-shadow: 0 30px 80px rgba(0,0,0,.55); transform: translateY(10px) scale(.985); transition: transform .4s cubic-bezier(.22,1,.36,1); text-align: center; }
+        .overlay.show .card { transform: none; }
+        .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+        .title { font-family: var(--round); font-size: clamp(36px, 10vw, 48px); line-height: 1.02; letter-spacing: -.035em; font-weight: 850; margin: 10px 0 8px; }
+        .title em { font-style: normal; background: linear-gradient(90deg, var(--accent-2), #ff8f6b); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .tagline { margin: 0 auto; color: var(--muted); font-size: 15px; line-height: 1.5; max-width: 34ch; }
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 54px; border: 0; border-radius: 16px;
+            background: linear-gradient(180deg, var(--accent-2), var(--accent)); color: var(--accent-ink); font-size: 17px; font-weight: 750; cursor: pointer;
+            box-shadow: 0 10px 28px rgba(242,165,65,.32), inset 0 1px 0 rgba(255,255,255,.5); transition: transform .15s ease, box-shadow .2s; }
+        .btn:hover { transform: translateY(-1px); box-shadow: 0 14px 32px rgba(242,165,65,.4), inset 0 1px 0 rgba(255,255,255,.5); }
+        .btn:active { transform: translateY(1px); }
+        .btn svg { width: 18px; height: 18px; }
+        .btn.sec { background: rgba(255,255,255,.06); color: var(--text); box-shadow: none; border: 1px solid var(--line); height: 46px; font-size: 15px; font-weight: 600; }
+        .btn.sec:hover { border-color: var(--line-strong); }
+        .btnrow { display: flex; gap: 8px; margin-top: 8px; }
+        .how { display: grid; gap: 8px; margin: 18px 0 18px; text-align: left; }
+        .how div { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.05); font-size: 14px; line-height: 1.35; color: #e9ddd0; }
+        .how .ic { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 18px; background: rgba(242,165,65,.12); }
+        .best { display: flex; justify-content: center; gap: 22px; margin: 14px 0 2px; font-size: 12px; color: var(--muted); }
+        .best b { display: block; font-family: var(--round); font-size: 20px; color: var(--text); font-variant-numeric: tabular-nums; margin-top: 2px; }
+        .reward { display: flex; gap: 10px; align-items: center; text-align: left; margin-top: 14px; padding: 11px 13px; border-radius: 14px;
+            background: rgba(166,214,90,.08); border: 1px solid rgba(166,214,90,.22); font-size: 13px; line-height: 1.4; color: #dfe9cc; }
+        .reward svg { flex: none; width: 22px; height: 22px; color: var(--good); }
+        .keys { margin-top: 12px; font-size: 12px; color: var(--faint); line-height: 1.9; }
+        .keys kbd { font-family: var(--font); font-size: 11px; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--line-strong); color: var(--muted); }
+        @media (hover: none) { .keys { display: none; } }
+
+        .lb { margin-top: 14px; text-align: left; border-radius: 16px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.06); padding: 12px 12px 8px; }
+        .lbh { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+        .tabs { display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: rgba(255,255,255,.05); }
+        .tabs button { border: 0; background: none; font-size: 12px; font-weight: 600; color: var(--muted); padding: 4px 9px; border-radius: 7px; cursor: pointer; }
+        .tabs button.on { background: rgba(255,255,255,.1); color: var(--text); }
+        .lbl-list { list-style: none; margin: 0; padding: 0; }
+        .lbl-list li { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; padding: 6px 4px; font-size: 14px; border-top: 1px solid rgba(255,255,255,.05); }
+        .lbl-list li:first-child { border-top: 0; }
+        .lbl-list li .n { color: var(--faint); font-variant-numeric: tabular-nums; font-size: 12px; }
+        .lbl-list li .p { font-weight: 700; font-variant-numeric: tabular-nums; }
+        .lbl-list li .o { color: var(--faint); font-size: 12px; }
+        .lbl-list li.me { color: var(--accent-2); }
+        .lbl-list li.lbl-empty { display: block; color: var(--faint); font-size: 13px; text-align: center; padding: 10px 0; }
+
+        .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 16px 0 4px; }
+        .stats div { padding: 9px 4px; border-radius: 12px; background: rgba(255,255,255,.04); font-size: 11px; color: var(--muted); }
+        .stats b { display: block; font-family: var(--round); font-size: 19px; color: var(--text); margin-bottom: 2px; font-variant-numeric: tabular-nums; }
+        .final { font-family: var(--round); font-size: 54px; font-weight: 850; letter-spacing: -.04em; line-height: 1; margin-top: 6px; font-variant-numeric: tabular-nums; }
+        .final-l { font-size: 12px; color: var(--muted); margin-top: 4px; }
+        .newbest { display: inline-block; margin-top: 8px; font-size: 12px; font-weight: 700; color: var(--accent-ink); background: var(--accent-2); padding: 3px 10px; border-radius: 999px; }
+        .prog { margin-top: 14px; text-align: left; }
+        .prog .pl { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+        .prog .bar { height: 8px; border-radius: 8px; background: rgba(255,255,255,.07); overflow: hidden; }
+        .prog .bar i { display: block; height: 100%; width: 0; border-radius: 8px; background: linear-gradient(90deg, #7fbf3f, var(--good)); transition: width .8s cubic-bezier(.22,1,.36,1); }
+        .code { margin-top: 14px; padding: 14px; border-radius: 16px; border: 1px dashed rgba(166,214,90,.55); background: rgba(166,214,90,.08); cursor: pointer; }
+        .code .cl { font-size: 12px; font-weight: 700; color: var(--good); }
+        .code .cv { font-family: var(--round); font-size: 30px; font-weight: 800; letter-spacing: .12em; margin: 4px 0; }
+        .code .ch { font-size: 12px; color: var(--muted); }
+        .namebox { display: flex; gap: 8px; margin-top: 10px; }
+        .namebox input { flex: 1; min-width: 0; height: 44px; border-radius: 12px; border: 1px solid var(--line-strong); background: rgba(0,0,0,.25); color: var(--text); padding: 0 12px; font-size: 16px; font-family: var(--font); }
+        .namebox input:focus { outline: none; border-color: var(--accent); }
+        .namebox button { flex: none; width: auto; padding: 0 16px; height: 44px; }
+        .nerr { font-size: 12px; color: var(--bad); margin-top: 6px; }
+        .hidden-el { display: none !important; }
+        .note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .card, .overlay, .toast, .work, .job { transition: none !important; animation: none !important; }
+            .siren.on { animation: none; }
+        }
+    </style>
+</head>
+
+<body>
+
+<canvas id="c" aria-label="Servicebilen – byen sett ovenfra"></canvas>
+<div class="vig"></div>
+<div class="siren" id="siren"></div>
+<div class="hurt" id="hurt"></div>
+
+<a href="/underholdning" class="back" id="backLink" aria-label="Tilbake til alle spill">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    <img src="/images/branding/logo_navbar.svg" alt="Minio" width="62" height="17"/>
+    <span class="sep"></span>
+    <span class="lbl">Alle spill</span>
+</a>
+<div class="ctrl">
+    <button class="iconbtn" id="pauseBtn" aria-label="Pause" title="Pause (P)" hidden>
+        <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>
+    </button>
+    <button class="iconbtn" data-spillmeny aria-label="Bytt spill" title="Bytt spill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg></button>
+    <button class="iconbtn" id="muteBtn" aria-label="Lyd av/på" title="Lyd av/på (M)"></button>
+</div>
+
+<canvas id="mini" class="mini off" aria-hidden="true"></canvas>
+
+<div class="hud off" id="hud" aria-live="off">
+    <div class="row">
+        <div class="pane clock" id="clock"><b id="hTime">2:00</b><span>til fyraften</span><span class="plus" id="hPlus"></span></div>
+    </div>
+    <div class="row">
+        <div class="pane money" id="money"><b id="hKr">0</b><span>kr</span></div>
+    </div>
+    <div class="row">
+        <span class="chip combo" id="hCombo" hidden></span>
+        <span class="chip drift" id="hDrift" hidden></span>
+        <span class="chip turbo" id="hTurbo" hidden>☕ Turbo</span>
+    </div>
+    <div class="heat" id="hHeat" hidden>Velforeningen <span class="st" id="hStars"><i>🏡</i><i>🏡</i><i>🏡</i></span></div>
+    <div class="dmg" id="dmgBox">Bilen <i><b id="hDmg"></b></i></div>
+    <div class="jobs" id="jobs"></div>
+</div>
+
+<div class="touch off" id="touch">
+    <button id="hornBtn" aria-label="Tut">📯</button>
+    <button id="hbBtn" aria-label="Håndbrekk og drift">DRIFT<span class="lbl">HÅNDBREKK</span></button>
+</div>
+
+<div class="toast" id="toast" role="status"><div class="t1" id="toastT1"></div><div class="t2" id="toastT2"></div></div>
+
+<div class="work" id="work" role="dialog" aria-labelledby="wTitle">
+    <div class="wtop">
+        <div class="wic" id="wIc">🔧</div>
+        <div><div class="wt" id="wTitle">Gjør jobben</div><div class="ws" id="wSub"></div></div>
+    </div>
+    <div class="wbar"><div class="wzone" id="wZone"><i></i></div><div class="wneedle" id="wNeedle"></div><div class="wfx" id="wFx"></div></div>
+    <div class="wpips" id="wPips"><span></span><span></span><span></span></div>
+    <div class="whint">Trykk når nålen er i det grønne · midten gir perfekt</div>
+</div>
+
+<!-- Start -->
+<div class="overlay show dim" id="startOv">
+    <div class="card">
+        <div class="eyebrow">Minio verksted · Nytt spill</div>
+        <h1 class="title">Service<em>bilen</em></h1>
+        <p class="tagline">Lekke kraner, skjeve dører og kunder som tripper i vinduet. Du har en varebil, en kaffekopp og et skift som tikker.</p>
+        <div class="how">
+            <div><span class="ic">🚐</span><span><b>Kjør</b> med tommelen eller piltastene. Hold <b>DRIFT</b> for å skli rundt hjørnene – det gir tips.</span></div>
+            <div><span class="ic">📍</span><span><b>Følg den oransje linja</b> til kunden, stopp, og treff det grønne for å gjøre jobben.</span></div>
+            <div><span class="ic">📦</span><span>Noen jobber trenger <b>materialer</b> – hent dem på Byggevarehuset eller verkstedet først.</span></div>
+            <div><span class="ic">🏡</span><span>Kjører du som en bølle, kommer <b>Velforeningen</b> etter deg i golfbil. Rist dem av deg.</span></div>
+        </div>
+        <button class="btn" id="startBtn">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z"/></svg>
+            Start skiftet
+        </button>
+        <div class="best"><span>Rekord<b id="bestScore">–</b></span><span>Flest oppdrag<b id="bestJobs">–</b></span></div>
+        <div class="reward">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1.5S9.5 8 12 8zm0 0c2-4 6-4 6-1.5S14.5 8 12 8z"/></svg>
+            <span>Fakturer <b>15 000 kr</b> på ett skift og lås opp en <b>10% rabattkode</b> på varmepumpehus.</span>
+        </div>
+        <div class="lb" id="startLb">
+            <div class="lbh"><span class="eyebrow">Topp 5</span><div class="tabs" id="startTabs"><button data-r="dag" class="on">I dag</button><button data-r="uke">Uka</button></div></div>
+            <ol class="lbl-list" id="startLbList"><li class="lbl-empty">Henter topplista …</li></ol>
+        </div>
+        <div class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / piltaster kjører · <kbd>Mellomrom</kbd> drift · <kbd>E</kbd> gjør jobben · <kbd>Tab</kbd> bytt mål · <kbd>H</kbd> tut · <kbd>P</kbd> pause</div>
+    </div>
+</div>
+
+<!-- Pause -->
+<div class="overlay dim" id="pauseOv" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+    <div class="card">
+        <div class="eyebrow">Pause</div>
+        <h2 class="title" style="font-size:34px" id="pauseTitle">Matpakke i bilen</h2>
+        <p class="tagline">Kundene venter. Klokka står – men kaffen blir kald.</p>
+        <button class="btn" id="resumeBtn" style="margin-top:18px"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z"/></svg>Kjør videre</button>
+        <div class="btnrow">
+            <button class="btn sec" id="restartBtn">Start på nytt</button>
+            <button class="btn sec" id="quitBtn">Avslutt skiftet</button>
+        </div>
+    </div>
+</div>
+
+<!-- Slutt -->
+<div class="overlay dim" id="overOv" role="dialog" aria-modal="true" aria-labelledby="overTitle">
+    <div class="card">
+        <div class="eyebrow" id="overEyebrow">Fyraften</div>
+        <h2 class="title" style="font-size:34px" id="overTitle">Godt skift!</h2>
+        <div class="final" id="finalScore">0</div>
+        <div class="final-l">kroner fakturert</div>
+        <div id="newBest" class="newbest hidden-el">Ny rekord!</div>
+        <div class="stats">
+            <div><b id="sJobs">0</b>oppdrag</div>
+            <div><b id="sStars">–</b>snitt ⭐</div>
+            <div><b id="sCombo">0</b>beste serie</div>
+            <div><b id="sDrift">0</b>drift-tips</div>
+        </div>
+        <div class="prog" id="progBox">
+            <div class="pl"><span>Til rabattkoden</span><span><b id="progVal">0</b> / 15 000 kr</span></div>
+            <div class="bar"><i id="progFill"></i></div>
+        </div>
+        <div class="code hidden-el" id="codeBox" role="button" tabindex="0" aria-label="Kopier rabattkoden">
+            <div class="cl">Mesterbrev! Rabattkoden er din</div>
+            <div class="cv">VPH10</div>
+            <div class="ch" id="codeHint">Trykk for å kopiere · 10% på varmepumpehus</div>
+        </div>
+        <button class="btn" id="againBtn" style="margin-top:16px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Ett skift til</button>
+        <div class="btnrow">
+            <button class="btn sec" id="shareBtn">Del resultatet</button>
+            <button class="btn sec" id="menuBtn">Meny</button>
+        </div>
+        <div class="lb" id="overLb">
+            <div class="lbh"><span class="eyebrow" id="overLbTitle">Dagens topp</span><div class="tabs" id="overTabs"><button data-r="dag" class="on">I dag</button><button data-r="uke">Uka</button></div></div>
+            <ol class="lbl-list" id="overLbList"></ol>
+            <form class="namebox hidden-el" id="nameBox" autocomplete="off">
+                <input id="nameIn" maxlength="16" placeholder="Navnet ditt på topplista" aria-label="Navn til topplista" enterkeyhint="send"/>
+                <button class="btn" type="submit" id="nameBtn">Lagre</button>
+            </form>
+            <div class="nerr" id="nameErr"></div>
+            <div class="note hidden-el" id="sentNote">Lagret på topplista ✓</div>
+        </div>
+    </div>
+</div>
+
+<script>
+(() => {
+    'use strict';
+
+    // =========================================================================
+    //  Oppsett
+    // =========================================================================
+    const $ = (id) => document.getElementById(id);
+    const cv = $('c');
+    const ctx = cv.getContext('2d', { alpha: false });
+    const mini = $('mini');
+    const mctx = mini.getContext('2d');
+    const R = Math.random;
+    const TAU = Math.PI * 2;
+    const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const wrapA = (a) => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
+    const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    const REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const FS_PROJECT = 'minio-7738e';
+    const SKEY = 'minio_servicebil_v1', NAME_KEY = 'minio_servicebil_navn', MUTE_KEY = 'minio_servicebil_lyd';
+    const SHIFT_START = 120;      // sekunder ved start
+    const REWARD = 15000;         // kroner for rabattkoden
+    const CODE = 'VPH10';
+    const fmt = (n) => Math.round(n).toLocaleString('nb-NO');
+    const fmtTime = (s) => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const pick = (arr, r = R) => arr[(r() * arr.length) | 0];
+
+    let stats = { best: 0, bestJobs: 0, runs: 0, jobs: 0, unlocked: false };
+    try { Object.assign(stats, JSON.parse(localStorage.getItem(SKEY) || '{}')); } catch (e) { /* ignorer */ }
+    function saveStats() { try { localStorage.setItem(SKEY, JSON.stringify(stats)); } catch (e) { /* ignorer */ } }
+
+    function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+    const S = mulberry(20261210);
+
+    let VW = 0, VH = 0, DPR = 1;
+    function resize() {
+        DPR = Math.min(2, window.devicePixelRatio || 1);
+        VW = window.innerWidth; VH = window.innerHeight;
+        cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR);
+        const mw = mini.clientWidth || 132;
+        mini.width = Math.round(mw * DPR); mini.height = Math.round(mw * DPR);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // =========================================================================
+    //  Byen
+    // =========================================================================
+    const T = 48;              // flisstørrelse i px
+    const P = 9;               // vei + kvartal
+    const NB = 6;              // kvartaler hver vei
+    const N = NB * P + 2;      // fliser hver vei
+    const WPX = N * T;
+    const isRoadI = (i) => i % P === 0 || i % P === 1;
+    const GR = 0, RD = 1, PV = 2, WA = 3, LOT = 4;
+    const tiles = new Uint8Array(N * N);
+    const rects = [], circs = [], buildings = [], trees = [], houses = [], props = [], drives = [], parks = [];
+    const SPOT = {};
+    let lake = null;
+    const HNAMES = ['Storgata', 'Kirkegata', 'Bakkeveien', 'Elvegata', 'Skolegata', 'Fjellveien', 'Sjøgata'];
+    const VNAMES = ['Granveien', 'Bjørkeveien', 'Furuveien', 'Eikeveien', 'Lindeveien', 'Rognveien', 'Asketunet'];
+    const SPEC = { '1,1': 'verksted', '4,3': 'bygg', '2,4': 'kafe', '3,2': 'park', '0,4': 'park', '5,0': 'lake', '5,5': 'park' };
+    const WALLS = ['#c9b79c', '#a8473b', '#d9cfbe', '#6f8190', '#cf9f4c', '#8a6a4f', '#b4bfae', '#9c5c46'];
+    const ROOFS = ['#3f3a37', '#74392d', '#525d68', '#66493a', '#4b5a42', '#5d4f63', '#7b6a55'];
+
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) tiles[y * N + x] = (isRoadI(x) || isRoadI(y)) ? RD : GR;
+    function fillTiles(x0, y0, w, h, v) { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) tiles[y * N + x] = v; }
+    function addBuilding(x0, y0, x1, y1, o) { const b = Object.assign({ x0, y0, x1, y1 }, o); buildings.push(b); rects.push({ t: 0, x0, y0, x1, y1 }); return b; }
+    function addTree(x, y, r) { trees.push({ x, y, r, h: 22 + r * 0.9, c: S() }); circs.push({ t: 1, x, y, r: 7 }); }
+
+    for (let by = 0; by < NB; by++) for (let bx = 0; bx < NB; bx++) {
+        const tx = bx * P + 2, ty = by * P + 2, X0 = tx * T, Y0 = ty * T, SZ = 7 * T;
+        const kind = SPEC[bx + ',' + by] || 'hus';
+        if (kind === 'park') {
+            const cx = X0 + SZ / 2, cy = Y0 + SZ / 2;
+            parks.push({ X0, Y0, SZ, cx, cy });
+            circs.push({ t: 1, x: cx, y: cy, r: 31 });
+            let n = 0, tries = 0;
+            while (n < 15 && tries++ < 200) {
+                const x = X0 + 22 + S() * (SZ - 44), y = Y0 + 22 + S() * (SZ - 44);
+                if (Math.abs(x - cx) < 34 || Math.abs(y - cy) < 34) continue;
+                if (trees.some((t) => Math.hypot(t.x - x, t.y - y) < 40)) continue;
+                addTree(x, y, 15 + S() * 9); n++;
+            }
+            continue;
+        }
+        if (kind === 'lake') {
+            fillTiles(tx + 1, ty + 1, 5, 5, WA);
+            lake = { x0: X0 + T, y0: Y0 + T, x1: X0 + 6 * T, y1: Y0 + 6 * T };
+            rects.push({ t: 0, x0: X0 + T + 10, y0: Y0 + T + 10, x1: X0 + 6 * T - 10, y1: Y0 + 6 * T - 10 });
+            for (let i = 0; i < 9; i++) {
+                const side = i % 4, f = 0.12 + S() * 0.76;
+                const x = side < 2 ? X0 + f * SZ : side === 2 ? X0 + 20 : X0 + SZ - 20;
+                const y = side === 0 ? Y0 + 20 : side === 1 ? Y0 + SZ - 20 : Y0 + f * SZ;
+                addTree(x, y, 13 + S() * 7);
+            }
+            continue;
+        }
+        fillTiles(tx, ty, 7, 1, PV); fillTiles(tx, ty + 6, 7, 1, PV); fillTiles(tx, ty, 1, 7, PV); fillTiles(tx + 6, ty, 1, 7, PV);
+        if (kind === 'hus') {
+            for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
+                const lx = X0 + T + i * 120, ly = Y0 + T + j * 120;
+                const w = (64 + S() * 34) | 0, h = (58 + S() * 32) | 0;
+                const cx = lx + 60 + (S() - 0.5) * 14, cy = ly + 60 + (S() - 0.5) * 14;
+                const b = addBuilding(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2,
+                    { h: 18 + S() * 16, wall: pick(WALLS, S), roof: pick(ROOFS, S), ridge: w >= h ? 'h' : 'v', kind: 'hus' });
+                const horiz = S() < 0.5;
+                let zx, zy, road, side;
+                if (horiz) {
+                    zy = cy;
+                    if (i === 0) { zx = X0 - T * 0.5; side = 'w'; road = VNAMES[bx]; }
+                    else { zx = X0 + SZ + T * 0.5; side = 'e'; road = VNAMES[bx + 1]; }
+                } else {
+                    zx = cx;
+                    if (j === 0) { zy = Y0 - T * 0.5; side = 'n'; road = HNAMES[by]; }
+                    else { zy = Y0 + SZ + T * 0.5; side = 's'; road = HNAMES[by + 1]; }
+                }
+                houses.push({ b, x: zx, y: zy, side, addr: road + ' ' + (1 + ((S() * 90) | 0)), cx, cy });
+                if (side === 'n') drives.push([cx - 9, Y0, 18, b.y0 - Y0]);
+                else if (side === 's') drives.push([cx - 9, b.y1, 18, Y0 + SZ - b.y1]);
+                else if (side === 'w') drives.push([X0, cy - 9, b.x0 - X0, 18]);
+                else drives.push([b.x1, cy - 9, X0 + SZ - b.x1, 18]);
+                const corners = [[lx + 16, ly + 16], [lx + 104, ly + 16], [lx + 16, ly + 104], [lx + 104, ly + 104]];
+                for (const [qx, qy] of corners) {
+                    if (S() < 0.42 && (qx < b.x0 - 16 || qx > b.x1 + 16 || qy < b.y0 - 16 || qy > b.y1 + 16)) addTree(qx, qy, 13 + S() * 8);
+                }
+                // Søppeldunk ved innkjørselen
+                const o = 26 * (S() < 0.5 ? -1 : 1);
+                const bp = side === 'n' ? [cx + o, Y0 + T * 0.5] : side === 's' ? [cx + o, Y0 + SZ - T * 0.5] : side === 'w' ? [X0 + T * 0.5, cy + o] : [X0 + SZ - T * 0.5, cy + o];
+                props.push({ kind: 'bin', x0: bp[0], y0: bp[1], r: 8, col: pick(['#3f6b4a', '#4a5560', '#7a5a3a'], S) });
+            }
+        } else {
+            fillTiles(tx + 1, ty + 1, 5, 5, LOT);
+            if (kind === 'verksted') {
+                addBuilding(X0 + T * 0.7, Y0 + T * 0.7, X0 + SZ - T * 0.7, Y0 + T * 3.3, { h: 32, wall: '#d4ccbf', roof: '#454a52', ridge: 'h', kind: 'verksted', label: 'MINIO' });
+                SPOT.verksted = { x: X0 + SZ / 2, y: Y0 + T * 5, r: 58, ic: '🔧', navn: 'Verkstedet', col: '#f2a541' };
+            } else if (kind === 'bygg') {
+                addBuilding(X0 + T * 0.6, Y0 + T * 0.6, X0 + SZ - T * 0.6, Y0 + T * 3.4, { h: 38, wall: '#bfc6cc', roof: '#5a6b7b', ridge: 'flat', kind: 'bygg', label: 'BYGGEVARE' });
+                addBuilding(X0 + T * 1.1, Y0 + T * 4.1, X0 + T * 1.1 + 40, Y0 + T * 5.9, { h: 9, wall: '#a07a4c', roof: '#c49a62', ridge: 'planks', kind: 'planks' });
+                addBuilding(X0 + SZ - T * 1.1 - 40, Y0 + T * 4.1, X0 + SZ - T * 1.1, Y0 + T * 5.9, { h: 11, wall: '#a07a4c', roof: '#bf9257', ridge: 'planks', kind: 'planks' });
+                SPOT.bygg = { x: X0 + SZ / 2, y: Y0 + T * 5.1, r: 56, ic: '📦', navn: 'Byggevarehuset', col: '#7cc7ff' };
+            } else if (kind === 'kafe') {
+                addBuilding(X0 + SZ / 2 - 78, Y0 + T * 1.2, X0 + SZ / 2 + 78, Y0 + T * 3.3, { h: 22, wall: '#e0cfae', roof: '#8c4a3a', ridge: 'h', kind: 'kafe', label: 'KAFÉ' });
+                addTree(X0 + 40, Y0 + 52, 15); addTree(X0 + SZ - 40, Y0 + 52, 15);
+                SPOT.kafe = { x: X0 + SZ / 2, y: Y0 + T * 5, r: 50, ic: '☕', navn: 'Kaféen', col: '#ffcf7a' };
+            }
+        }
+    }
+
+    // Veiarbeid: kjegler ute i kjørebanen
+    for (let i = 0; i < 16; i++) {
+        const kx = 1 + ((S() * (NB - 1)) | 0), ky = 1 + ((S() * (NB - 1)) | 0);
+        const horiz = S() < 0.5, after = S() < 0.5;
+        const lane = S() < 0.5 ? 0.5 : 1.5;
+        for (let c = 0; c < 4; c++) {
+            const along = (after ? (kx * P + 3.2) : (kx * P - 1.2)) * T + c * 16;
+            const acr = (ky * P + lane) * T + (c - 1.5) * 6;
+            if (horiz) props.push({ kind: 'cone', x0: along, y0: acr, r: 6 });
+            else props.push({ kind: 'cone', x0: (kx * P + lane) * T + (c - 1.5) * 6, y0: (after ? (ky * P + 3.2) : (ky * P - 1.2)) * T + c * 16, r: 6 });
+        }
+    }
+    props.forEach((p) => { p.x = p.x0; p.y = p.y0; p.vx = 0; p.vy = 0; p.a = 0; p.va = 0; p.cd = 0; p.down = false; });
+
+    // Kollisjonsceller
+    const cells = Array.from({ length: N * N }, () => []);
+    for (const o of rects) {
+        for (let y = Math.floor(o.y0 / T); y <= Math.floor(o.y1 / T); y++) for (let x = Math.floor(o.x0 / T); x <= Math.floor(o.x1 / T); x++) if (x >= 0 && y >= 0 && x < N && y < N) cells[y * N + x].push(o);
+    }
+    for (const o of circs) {
+        for (let y = Math.floor((o.y - o.r) / T); y <= Math.floor((o.y + o.r) / T); y++) for (let x = Math.floor((o.x - o.r) / T); x <= Math.floor((o.x + o.r) / T); x++) if (x >= 0 && y >= 0 && x < N && y < N) cells[y * N + x].push(o);
+    }
+    // Kostnad per flis for veisøk (GPS og golfbilene)
+    const cost = new Float32Array(N * N);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const i = y * N + x, px = (x + 0.5) * T, py = (y + 0.5) * T;
+        let blocked = tiles[i] === WA;
+        for (const o of cells[i]) {
+            if (o.t === 0 && px > o.x0 - 8 && px < o.x1 + 8 && py > o.y0 - 8 && py < o.y1 + 8) blocked = true;
+            if (o.t === 1 && Math.hypot(px - o.x, py - o.y) < o.r + 10) blocked = true;
+        }
+        cost[i] = blocked ? Infinity : tiles[i] === RD ? 1 : tiles[i] === GR ? 3.2 : 1.6;
+    }
+    const tileOf = (x, y) => clamp(Math.floor(y / T), 0, N - 1) * N + clamp(Math.floor(x / T), 0, N - 1);
+
+    // Dijkstra fra én flis (liten binærheap)
+    const hI = new Int32Array(N * N * 4), hD = new Float32Array(N * N * 4);
+    function field(out, x, y) {
+        out.fill(1e9);
+        let n = 0;
+        const push = (i, d) => {
+            let k = n++; hI[k] = i; hD[k] = d;
+            while (k > 0) { const p = (k - 1) >> 1; if (hD[p] <= hD[k]) break; const ti = hI[p], td = hD[p]; hI[p] = hI[k]; hD[p] = hD[k]; hI[k] = ti; hD[k] = td; k = p; }
+        };
+        const pop = () => {
+            const top = hI[0]; n--; hI[0] = hI[n]; hD[0] = hD[n];
+            let k = 0;
+            for (;;) { const l = k * 2 + 1, r = l + 1; let m = k; if (l < n && hD[l] < hD[m]) m = l; if (r < n && hD[r] < hD[m]) m = r; if (m === k) break; const ti = hI[m], td = hD[m]; hI[m] = hI[k]; hD[m] = hD[k]; hI[k] = ti; hD[k] = td; k = m; }
+            return top;
+        };
+        const s = tileOf(x, y);
+        out[s] = 0; push(s, 0);
+        while (n > 0) {
+            const d0 = hD[0], i = pop();
+            if (d0 > out[i]) continue;
+            const ix = i % N, iy = (i / N) | 0;
+            for (let k = 0; k < 4; k++) {
+                const nx = ix + (k === 0 ? 1 : k === 1 ? -1 : 0), ny = iy + (k === 2 ? 1 : k === 3 ? -1 : 0);
+                if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
+                const ni = ny * N + nx, c = cost[ni];
+                if (c === Infinity) continue;
+                const nd = d0 + c;
+                if (nd < out[ni] && n < hI.length - 1) { out[ni] = nd; push(ni, nd); }
+            }
+        }
+    }
+    function stepDown(f, i) {
+        const ix = i % N, iy = (i / N) | 0;
+        let best = i, bv = f[i];
+        if (ix + 1 < N && f[i + 1] < bv) { best = i + 1; bv = f[i + 1]; }
+        if (ix > 0 && f[i - 1] < bv) { best = i - 1; bv = f[i - 1]; }
+        if (iy + 1 < N && f[i + N] < bv) { best = i + N; bv = f[i + N]; }
+        if (iy > 0 && f[i - N] < bv) { best = i - N; bv = f[i - N]; }
+        return best;
+    }
+    const fieldT = new Float32Array(N * N), fieldP = new Float32Array(N * N);
+
+    // =========================================================================
+    //  Bakken (tegnes én gang)
+    // =========================================================================
+    const ground = document.createElement('canvas');
+    ground.width = WPX; ground.height = WPX;
+    (function buildGround() {
+        const g = ground.getContext('2d');
+        const r = mulberry(7);
+        g.fillStyle = '#56713f'; g.fillRect(0, 0, WPX, WPX);
+        for (let i = 0; i < 16000; i++) {
+            g.fillStyle = r() < 0.5 ? 'rgba(28,48,20,.12)' : 'rgba(160,190,100,.08)';
+            const s = 2 + r() * 5; g.fillRect(r() * WPX, r() * WPX, s, s);
+        }
+        // hager med klippestriper
+        for (let by = 0; by < NB; by++) for (let bx = 0; bx < NB; bx++) {
+            if (SPEC[bx + ',' + by]) continue;
+            const X0 = (bx * P + 3) * T, Y0 = (by * P + 3) * T;
+            g.fillStyle = '#5c7a43'; g.fillRect(X0, Y0, 5 * T, 5 * T);
+            g.fillStyle = 'rgba(255,255,240,.045)';
+            for (let s = 0; s < 5 * T; s += 30) g.fillRect(X0 + s, Y0, 15, 5 * T);
+        }
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+            const t = tiles[y * N + x], px = x * T, py = y * T;
+            if (t === RD) {
+                g.fillStyle = '#3d3b38'; g.fillRect(px, py, T, T);
+                for (let k = 0; k < 10; k++) { g.fillStyle = r() < 0.5 ? 'rgba(0,0,0,.14)' : 'rgba(255,255,255,.035)'; g.fillRect(px + r() * T, py + r() * T, 2 + r() * 3, 2 + r() * 3); }
+            } else if (t === PV) {
+                g.fillStyle = '#9d958a'; g.fillRect(px, py, T, T);
+                g.fillStyle = 'rgba(0,0,0,.07)';
+                g.fillRect(px, py + T / 2 - 0.5, T, 1); g.fillRect(px, py, T, 1);
+                g.fillRect(px + ((y % 2) ? T / 4 : T * 3 / 4), py, 1, T / 2); g.fillRect(px + ((y % 2) ? T * 3 / 4 : T / 4), py + T / 2, 1, T / 2);
+            } else if (t === LOT) {
+                g.fillStyle = '#6f6c68'; g.fillRect(px, py, T, T);
+                for (let k = 0; k < 6; k++) { g.fillStyle = 'rgba(0,0,0,.1)'; g.fillRect(px + r() * T, py + r() * T, 2 + r() * 3, 2); }
+            }
+        }
+        // kantstein mot veien
+        g.fillStyle = '#c3b9ab';
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+            const t = tiles[y * N + x]; if (t === RD || t === WA) continue;
+            const px = x * T, py = y * T;
+            if (x > 0 && tiles[y * N + x - 1] === RD) g.fillRect(px, py, 3, T);
+            if (x < N - 1 && tiles[y * N + x + 1] === RD) g.fillRect(px + T - 3, py, 3, T);
+            if (y > 0 && tiles[(y - 1) * N + x] === RD) g.fillRect(px, py, T, 3);
+            if (y < N - 1 && tiles[(y + 1) * N + x] === RD) g.fillRect(px, py + T - 3, T, 3);
+        }
+        // midtlinjer
+        g.fillStyle = 'rgba(232,196,104,.8)';
+        for (let k = 0; k <= NB; k++) {
+            const c = (k * P + 1) * T;
+            for (let s = 0; s < WPX; s += 34) {
+                const ti = Math.floor((s + 9) / T);
+                if (isRoadI(ti) || isRoadI(Math.floor((s + 18) / T))) continue;
+                g.fillRect(s, c - 1.5, 18, 3);
+                g.fillRect(c - 1.5, s, 3, 18);
+            }
+        }
+        // fotgjengeroverganger
+        g.fillStyle = 'rgba(232,226,214,.72)';
+        for (let ky = 0; ky <= NB; ky++) for (let kx = 0; kx <= NB; kx++) {
+            const X = kx * P * T, Y = ky * P * T;
+            if (kx < NB) for (let s = 6; s < 2 * T - 4; s += 12) g.fillRect(X + 2 * T + 5, Y + s, 16, 6);
+            if (kx > 0) for (let s = 6; s < 2 * T - 4; s += 12) g.fillRect(X - 21, Y + s, 16, 6);
+            if (ky < NB) for (let s = 6; s < 2 * T - 4; s += 12) g.fillRect(X + s, Y + 2 * T + 5, 6, 16);
+            if (ky > 0) for (let s = 6; s < 2 * T - 4; s += 12) g.fillRect(X + s, Y - 21, 6, 16);
+        }
+        // innkjørsler
+        g.fillStyle = '#a69d90';
+        for (const d of drives) g.fillRect(d[0], d[1], d[2], d[3]);
+        // parker
+        for (const p of parks) {
+            g.fillStyle = '#5f8046'; g.fillRect(p.X0, p.Y0, p.SZ, p.SZ);
+            g.fillStyle = '#b6a585';
+            g.fillRect(p.cx - 13, p.Y0, 26, p.SZ); g.fillRect(p.X0, p.cy - 13, p.SZ, 26);
+            g.fillStyle = '#9e958a'; g.beginPath(); g.arc(p.cx, p.cy, 36, 0, TAU); g.fill();
+            g.fillStyle = '#4b88a6'; g.beginPath(); g.arc(p.cx, p.cy, 27, 0, TAU); g.fill();
+            g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(p.cx, p.cy, 7, 0, TAU); g.fill();
+            for (let i = 0; i < 40; i++) { g.fillStyle = pick(['#e8c74f', '#d9775a', '#e6e0f0', '#b07ad0'], r); g.fillRect(p.X0 + 10 + r() * (p.SZ - 20), p.Y0 + 10 + r() * (p.SZ - 20), 3, 3); }
+        }
+        // vannet
+        if (lake) {
+            g.fillStyle = '#cbb98f'; g.beginPath(); rr(g, lake.x0 - 6, lake.y0 - 6, lake.x1 - lake.x0 + 12, lake.y1 - lake.y0 + 12, 40); g.fill();
+            const gr = g.createLinearGradient(lake.x0, lake.y0, lake.x1, lake.y1);
+            gr.addColorStop(0, '#3a7f9c'); gr.addColorStop(1, '#25586f');
+            g.fillStyle = gr; g.beginPath(); rr(g, lake.x0, lake.y0, lake.x1 - lake.x0, lake.y1 - lake.y0, 36); g.fill();
+            g.fillStyle = '#7a6a4a'; g.fillRect(lake.x0 + 60, lake.y1 - 4, 14, 40); // brygge
+        }
+        // parkeringsplasser
+        g.strokeStyle = 'rgba(232,226,214,.55)'; g.lineWidth = 2;
+        for (const k of ['verksted', 'bygg']) {
+            const s = SPOT[k];
+            for (let i = -3; i <= 3; i++) { if (Math.abs(i) < 2) continue; g.beginPath(); g.moveTo(s.x + i * 38, s.y - 40); g.lineTo(s.x + i * 38, s.y + 6); g.stroke(); }
+        }
+        g.fillStyle = 'rgba(242,165,65,.2)';
+        g.font = '800 30px ui-rounded, -apple-system, sans-serif'; g.textAlign = 'center';
+        g.fillText('MINIO', SPOT.verksted.x, SPOT.verksted.y + 64);
+    })();
+
+    // Minikart-grunnlag
+    const mbase = document.createElement('canvas');
+    mbase.width = N * 4; mbase.height = N * 4;
+    (function buildMini() {
+        const m = mbase.getContext('2d');
+        const col = { [GR]: '#3d5631', [RD]: '#7a746c', [PV]: '#59544d', [WA]: '#3b7a99', [LOT]: '#59544d' };
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { m.fillStyle = col[tiles[y * N + x]]; m.fillRect(x * 4, y * 4, 4, 4); }
+        const k = 4 / T;
+        m.fillStyle = '#2a2622';
+        for (const b of buildings) m.fillRect(b.x0 * k, b.y0 * k, (b.x1 - b.x0) * k, (b.y1 - b.y0) * k);
+        m.fillStyle = '#f2a541';
+        const v = buildings.find((b) => b.kind === 'verksted'); m.fillRect(v.x0 * k, v.y0 * k, (v.x1 - v.x0) * k, (v.y1 - v.y0) * k);
+        m.fillStyle = '#5a8fb8';
+        const bg = buildings.find((b) => b.kind === 'bygg'); m.fillRect(bg.x0 * k, bg.y0 * k, (bg.x1 - bg.x0) * k, (bg.y1 - bg.y0) * k);
+    })();
+
+    function rr(c, x, y, w, h, r) {
+        r = Math.min(r, w / 2, h / 2);
+        c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+    }
+
+    // =========================================================================
+    //  Trafikk
+    // =========================================================================
+    const TCOLS = ['#7d8f9e', '#a04a3c', '#c9b48a', '#3e5566', '#8a8f84', '#b86b3a', '#5c6b4f', '#d2cabd', '#4a4a52', '#6b5a7a'];
+    function makeLoop(c0, c1, r0, r1, cw) {
+        const L = (c0 * P + 1) * T, Rr = (c1 * P + 1) * T, Tp = (r0 * P + 1) * T, B = (r1 * P + 1) * T;
+        const o = cw ? T * 0.5 : -T * 0.5;
+        const l = L + o, r = Rr - o, t = Tp + o, b = B - o;
+        const pts = cw ? [[l, t], [r, t], [r, b], [l, b]] : [[l, t], [l, b], [r, b], [r, t]];
+        const seg = pts.map((p, i) => { const q = pts[(i + 1) % 4]; return { x: p[0], y: p[1], dx: q[0] - p[0], dy: q[1] - p[1], len: Math.hypot(q[0] - p[0], q[1] - p[1]) }; });
+        return { seg, total: seg.reduce((s, x) => s + x.len, 0) };
+    }
+    const traffic = [];
+    for (let i = 0; i < 24; i++) {
+        const w = 1 + ((R() * 3) | 0), h = 1 + ((R() * 3) | 0);
+        const c0 = (R() * (NB + 1 - w)) | 0, r0 = (R() * (NB + 1 - h)) | 0;
+        const loop = makeLoop(c0, c0 + w, r0, r0 + h, R() < 0.5);
+        const kind = R() < 0.12 ? 'truck' : 'car';
+        traffic.push({ loop, s: R() * loop.total, sp: 0, cruise: 130 + R() * 70, col: pick(TCOLS), kind, x: 0, y: 0, a: 0, ha: null, ox: 0, oy: 0, stun: 0, wait: 0, ghost: 0, hitCd: 0, nmCd: 0, vx: 0, vy: 0, brake: false });
+    }
+    function placeTraffic(c) {
+        const L = c.loop; let s = ((c.s % L.total) + L.total) % L.total;
+        for (const g of L.seg) {
+            if (s <= g.len) { const f = s / g.len; c.px = g.x + g.dx * f; c.py = g.y + g.dy * f; c.a = Math.atan2(g.dy, g.dx); return; }
+            s -= g.len;
+        }
+    }
+    traffic.forEach((c) => { placeTraffic(c); c.x = c.px; c.y = c.py; c.ha = c.a; });
+
+    // =========================================================================
+    //  Biler (fysikk)
+    // =========================================================================
+    function makeCar(x, y, a, kind) {
+        const van = kind === 'van';
+        return { x, y, a, vx: 0, vy: 0, av: 0, kind, top: van ? 410 : 330, acc: van ? 440 : 420, brakeF: 900, turn: van ? 3.15 : 3.5, grip: van ? 9.5 : 11, thr: 0, steer: 0, hb: false, slip: 0, vf: 0 };
+    }
+    function drive(c, inp, dt, topMul) {
+        const fx = Math.cos(c.a), fy = Math.sin(c.a), rx = -fy, ry = fx;
+        let vf = c.vx * fx + c.vy * fy, vl = c.vx * rx + c.vy * ry;
+        const top = c.top * topMul;
+        const acc = c.acc * (topMul > 1.05 ? 1.3 : 1);
+        if (inp.thr > 0) {
+            if (vf < 0) vf = Math.min(0, vf + c.brakeF * dt);
+            else if (vf < top) vf = Math.min(top, vf + acc * inp.thr * dt * (1 - 0.55 * vf / top));
+            else vf = lerp(vf, top, 1 - Math.exp(-2 * dt));
+        } else if (inp.thr < 0) {
+            if (vf > 15) vf = Math.max(0, vf - c.brakeF * -inp.thr * dt);
+            else if (vf > -top * 0.38) vf -= acc * 0.65 * -inp.thr * dt;
+        } else {
+            vf *= Math.exp(-0.85 * dt);
+            if (Math.abs(vf) < 8) vf = 0;
+        }
+        if (topMul < 0.9) vf *= Math.exp(-0.6 * dt);
+        const sp = Math.abs(vf);
+        const auth = clamp(sp / 110, 0, 1) * (1 - 0.3 * clamp((sp - 260) / 260, 0, 1));
+        c.a += inp.steer * c.turn * auth * (inp.hb ? 1.45 : 1) * (vf >= 0 ? 1 : -1) * dt;
+        const grip = inp.hb ? 1.5 : c.grip * (topMul < 0.9 ? 0.6 : 1);
+        vl *= Math.exp(-grip * dt);
+        if (inp.hb) vf *= Math.exp(-0.75 * dt);
+        c.vx = fx * vf + rx * vl; c.vy = fy * vf + ry * vl;
+        c.a += c.av * dt; c.av *= Math.exp(-5 * dt);
+        c.x += c.vx * dt; c.y += c.vy * dt;
+        c.vf = vf; c.slip = vl;
+    }
+    function collideCar(c) {
+        let impact = 0;
+        const ca = Math.cos(c.a), sa = Math.sin(c.a);
+        const r = c.kind === 'van' ? 12 : 10, off = c.kind === 'van' ? 11 : 7;
+        for (let k = -1; k <= 1; k += 2) {
+            let px = c.x + ca * off * k, py = c.y + sa * off * k;
+            const tx0 = Math.floor((px - r) / T), tx1 = Math.floor((px + r) / T), ty0 = Math.floor((py - r) / T), ty1 = Math.floor((py + r) / T);
+            for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+                if (tx < 0 || ty < 0 || tx >= N || ty >= N) continue;
+                for (const o of cells[ty * N + tx]) {
+                    let nx, ny, pen;
+                    if (o.t === 0) {
+                        const qx = clamp(px, o.x0, o.x1), qy = clamp(py, o.y0, o.y1);
+                        const dx = px - qx, dy = py - qy, d2 = dx * dx + dy * dy;
+                        if (d2 >= r * r) continue;
+                        if (d2 < 1e-6) {
+                            const l = px - o.x0, rgt = o.x1 - px, u = py - o.y0, dn = o.y1 - py, m = Math.min(l, rgt, u, dn);
+                            if (m === l) { nx = -1; ny = 0; pen = l + r; } else if (m === rgt) { nx = 1; ny = 0; pen = rgt + r; } else if (m === u) { nx = 0; ny = -1; pen = u + r; } else { nx = 0; ny = 1; pen = dn + r; }
+                        } else { const d = Math.sqrt(d2); nx = dx / d; ny = dy / d; pen = r - d; }
+                    } else {
+                        const dx = px - o.x, dy = py - o.y, d = Math.hypot(dx, dy), rr2 = r + o.r;
+                        if (d >= rr2) continue;
+                        nx = d ? dx / d : 1; ny = d ? dy / d : 0; pen = rr2 - d;
+                    }
+                    c.x += nx * pen; c.y += ny * pen; px += nx * pen; py += ny * pen;
+                    const vn = c.vx * nx + c.vy * ny;
+                    if (vn < 0) {
+                        c.vx -= 1.32 * vn * nx; c.vy -= 1.32 * vn * ny;
+                        c.vx *= 0.9; c.vy *= 0.9;
+                        impact = Math.max(impact, -vn);
+                        c.av += k * (ca * ny - sa * nx) * -vn * 0.011;
+                    }
+                }
+            }
+        }
+        const m = 14;
+        if (c.x < m) { impact = Math.max(impact, -c.vx); c.x = m; c.vx = Math.abs(c.vx) * 0.3; }
+        if (c.y < m) { impact = Math.max(impact, -c.vy); c.y = m; c.vy = Math.abs(c.vy) * 0.3; }
+        if (c.x > WPX - m) { impact = Math.max(impact, c.vx); c.x = WPX - m; c.vx = -Math.abs(c.vx) * 0.3; }
+        if (c.y > WPX - m) { impact = Math.max(impact, c.vy); c.y = WPX - m; c.vy = -Math.abs(c.vy) * 0.3; }
+        return impact;
+    }
+    const surfaceAt = (x, y) => tiles[tileOf(x, y)];
+
+    // =========================================================================
+    //  Oppdrag
+    // =========================================================================
+    const JOBS = [
+        { navn: 'Lekk kran', ic: '💧', verb: 'Tett lekkasjen', pay: [650, 1000] },
+        { navn: 'Skjev dør', ic: '🚪', verb: 'Juster hengslene', pay: [600, 950] },
+        { navn: 'Tett takrenne', ic: '🍂', verb: 'Rens renna', pay: [500, 850] },
+        { navn: 'Heng opp hyller', ic: '📚', verb: 'Bor og plugg', pay: [600, 950] },
+        { navn: 'Knirkete trapp', ic: '🪜', verb: 'Skru fast trinnene', pay: [650, 1000] },
+        { navn: 'Råtne terrassebord', ic: '🪵', verb: 'Skift bordene', pay: [1300, 1900], need: 'bygg' },
+        { navn: 'Gjerdet blåste ned', ic: '🚧', verb: 'Sett opp stolpene', pay: [1200, 1750], need: 'bygg' },
+        { navn: 'Listverk i stua', ic: '📐', verb: 'Gjær hjørnene', pay: [1000, 1500], need: 'bygg' },
+        { navn: 'Levér postkassestativ', ic: '📮', verb: 'Monter stativet', pay: [1250, 1800], need: 'verksted' },
+        { navn: 'Levér plantekasser', ic: '🌱', verb: 'Sett dem på plass', pay: [1100, 1600], need: 'verksted' },
+        { navn: 'Levér varmepumpehus', ic: '❄️', verb: 'Monter huset', pay: [1500, 2200], need: 'verksted' },
+    ];
+    const CUSTOMERS = ['Fru Hansen', 'Bjørnar', 'Ingrid i 2. etasje', 'Familien Berg', 'Tor-Egil', 'Sølvi', 'Rektor Dahl', 'Pål og Kari', 'Gamle Olsen', 'Mona', 'Arne på hjørnet', 'Lise'];
+    const QUOTES = {
+        top: ['Fantastisk!', 'Raskere enn lovet!', 'Det kaller jeg fagfolk.', 'Kaffe til deg neste gang!', 'Skal anbefale dere til naboen!', 'Endelig!'],
+        mid: ['Greit nok.', 'Det holder.', 'Litt skjevt, men ok.', 'Tok sin tid, men fint.'],
+        low: ['Hmm …', 'Det glipper fortsatt.', 'Nabogutten kunne gjort det.', 'Jeg ringer en annen neste gang.'],
+    };
+
+    // =========================================================================
+    //  Lyd
+    // =========================================================================
+    let AC = null, master = null, eng = null, muted = false;
+    try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch (e) { /* ignorer */ }
+    function ac() {
+        if (!AC) {
+            try {
+                AC = new (window.AudioContext || window.webkitAudioContext)();
+                master = AC.createGain(); master.gain.value = muted ? 0 : 0.5; master.connect(AC.destination);
+                const o1 = AC.createOscillator(); o1.type = 'sawtooth';
+                const o2 = AC.createOscillator(); o2.type = 'square';
+                const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 400; f.Q.value = 3;
+                const g = AC.createGain(); g.gain.value = 0;
+                o1.connect(f); o2.connect(f); f.connect(g); g.connect(master); o1.start(); o2.start();
+                const buf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = buf.getChannelData(0);
+                for (let i = 0; i < d.length; i++) d[i] = R() * 2 - 1;
+                const n = AC.createBufferSource(); n.buffer = buf; n.loop = true;
+                const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1200; bp.Q.value = 1.6;
+                const ng = AC.createGain(); ng.gain.value = 0;
+                n.connect(bp); bp.connect(ng); ng.connect(master); n.start();
+                eng = { o1, o2, f, g, ng, buf };
+            } catch (e) { AC = null; }
+        }
+        if (AC && AC.state === 'suspended') AC.resume();
+    }
+    function engineTick(speed, thr, drifting, on) {
+        if (!eng) return;
+        const t = AC.currentTime, sp = clamp(speed / 420, 0, 1.3);
+        const fq = 40 + sp * 90 + (thr > 0 ? 10 : 0);
+        eng.o1.frequency.setTargetAtTime(fq, t, 0.08);
+        eng.o2.frequency.setTargetAtTime(fq * 0.5, t, 0.08);
+        eng.f.frequency.setTargetAtTime(320 + sp * 900 + (thr > 0 ? 260 : 0), t, 0.1);
+        eng.g.gain.setTargetAtTime(on ? 0.04 + sp * 0.035 : 0, t, 0.12);
+        eng.ng.gain.setTargetAtTime(on && drifting ? 0.075 : 0, t, 0.05);
+    }
+    function tone(f, dur, type = 'sine', vol = 0.2, slide = 0, delay = 0) {
+        if (!AC || muted) return;
+        const t = AC.currentTime + delay;
+        const o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t);
+        if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f * slide), t + dur);
+        const g = AC.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+    }
+    function noise(dur, vol, freq = 800, delay = 0) {
+        if (!AC || muted || !eng) return;
+        const t = AC.currentTime + delay;
+        const s = AC.createBufferSource(); s.buffer = eng.buf;
+        const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq;
+        const g = AC.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        s.connect(f); f.connect(g); g.connect(master); s.start(t, R() * 0.5); s.stop(t + dur + 0.05);
+    }
+    const SFX = {
+        crash: (k) => { noise(0.4, 0.2 + 0.35 * k, 700); tone(85, 0.28, 'square', 0.04 + 0.1 * k, 0.5); },
+        thud: () => noise(0.12, 0.1, 380),
+        cone: () => { tone(560, 0.08, 'triangle', 0.07, 0.7); noise(0.07, 0.05, 2600); },
+        bin: () => { tone(170, 0.2, 'square', 0.06, 0.6); noise(0.22, 0.12, 1600); },
+        coin: () => { tone(988, 0.07, 'square', 0.045); tone(1319, 0.14, 'square', 0.045, 1, 0.06); },
+        job: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, 'triangle', 0.11, 1, i * 0.07)); tone(2093, 0.3, 'sine', 0.04, 1, 0.3); },
+        phone: () => { tone(1480, 0.06, 'sine', 0.07); tone(1480, 0.06, 'sine', 0.07, 1, 0.1); },
+        urgent: () => { [880, 1175, 880, 1175].forEach((f, i) => tone(f, 0.09, 'square', 0.045, 1, i * 0.1)); },
+        pickup: () => { tone(440, 0.1, 'triangle', 0.1); tone(660, 0.16, 'triangle', 0.1, 1, 0.08); },
+        hit: (q) => { if (q === 1) { tone(1175, 0.12, 'triangle', 0.12); tone(1568, 0.18, 'triangle', 0.1, 1, 0.05); } else if (q > 0) tone(880, 0.1, 'triangle', 0.1); else tone(160, 0.22, 'sawtooth', 0.07, 0.6); noise(0.05, 0.12, 3200); },
+        horn: () => { tone(370, 0.34, 'square', 0.05); tone(466, 0.34, 'square', 0.04); },
+        honk: (v) => { tone(415, 0.16, 'square', 0.03 * v); tone(523, 0.16, 'square', 0.022 * v); },
+        busted: () => { [660, 520, 410, 300].forEach((f, i) => tone(f, 0.22, 'square', 0.07, 1, i * 0.13)); },
+        turbo: () => { tone(260, 0.55, 'sawtooth', 0.06, 3.2); },
+        fail: () => { tone(300, 0.25, 'triangle', 0.1, 0.6); tone(220, 0.35, 'triangle', 0.1, 0.6, 0.15); },
+        cart: () => { tone(1250, 0.07, 'square', 0.022); tone(940, 0.07, 'square', 0.022, 1, 0.09); },
+        tick: () => tone(1800, 0.04, 'square', 0.03),
+        splash: () => noise(0.5, 0.2, 900),
+        click: () => tone(900, 0.05, 'triangle', 0.05),
+        end: () => { [784, 659, 523, 659, 784, 1047].forEach((f, i) => tone(f, 0.2, 'triangle', 0.09, 1, i * 0.11)); },
+    };
+    const ICON_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>';
+    const ICON_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg>';
+    function renderMute() { $('muteBtn').innerHTML = muted ? ICON_OFF : ICON_ON; }
+    function toggleMute() {
+        muted = !muted; renderMute();
+        try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (e) { /* ignorer */ }
+        if (master) master.gain.value = muted ? 0 : 0.5;
+    }
+    renderMute();
+    $('muteBtn').addEventListener('click', () => { ac(); toggleMute(); });
+
+    // =========================================================================
+    //  Spilltilstand
+    // =========================================================================
+    let state = 'start', G = null, player = null, W = null;
+    const parts = [], floats = [], chasers = [];
+    const SKID_MAX = 1600;
+    const skid = new Float32Array(SKID_MAX * 5); let skidN = 0, skidI = 0;
+    const cam = { x: SPOT.verksted.x, y: SPOT.verksted.y + 200, z: 1, shake: 0 };
+    let stick = { on: false, id: -1, ox: 0, oy: 0, dx: 0, dy: 0, mag: 0 };
+    const keys = {};
+    let hbTouch = false;
+    let fieldTimer = 0, gps = [], gpsKey = '';
+
+    function newGame() {
+        G = {
+            t: 0, clock: SHIFT_START, money: 0, jobsDone: 0, combo: 0, bestCombo: 0, stars: [], drift: 0, driftT: 0, driftTotal: 0,
+            heat: 0, lastStars: 0, dmg: 0, turbo: 0, coffeeCd: 0, jobs: [], nextJob: 0, jobSeq: 0, focus: null, lost: 0, fines: 0,
+            needCd: 0, repairMsg: 0, lowTick: 0, cartBeep: 0, hornCd: 0, hintStep: 0, perfects: 0, chaseT: 0,
+        };
+        player = makeCar(SPOT.verksted.x, SPOT.verksted.y, Math.PI / 2, 'van');
+        chasers.length = 0; parts.length = 0; floats.length = 0; skidN = 0; skidI = 0;
+        for (const p of props) { p.x = p.x0; p.y = p.y0; p.vx = p.vy = 0; p.a = 0; p.va = 0; p.down = false; p.cd = 0; }
+        cam.x = player.x; cam.y = player.y; cam.shake = 0;
+        spawnJob(true); spawnJob(false, true);
+        G.nextJob = 7;
+        gpsKey = ''; fieldTimer = 0;
+        renderJobs();
+    }
+
+    function spawnJob(first, easy) {
+        const used = new Set(G.jobs.map((j) => j.house));
+        const lo = first ? 300 : 480, hi = first ? 820 : easy ? 1200 : 2100;
+        let cand = houses.filter((h) => !used.has(h) && dist(h, player) > lo && dist(h, player) < hi);
+        if (!cand.length) cand = houses.filter((h) => !used.has(h) && dist(h, player) > 300);
+        if (!cand.length) return;
+        const h = pick(cand);
+        const urgent = !first && !easy && G.t > 25 && R() < 0.22;
+        let pool = JOBS;
+        if (first || urgent || (easy && G.t < 5)) pool = JOBS.filter((j) => !j.need);
+        else if (R() < 0.5) pool = JOBS.filter((j) => j.need);
+        const inUse = new Set(G.jobs.map((x) => x.type));
+        const fresh = pool.filter((x) => !inUse.has(x));
+        const type = pick(fresh.length ? fresh : pool);
+        const spot = type.need ? SPOT[type.need] : null;
+        const d = spot ? dist(player, spot) + dist(spot, h) : dist(player, h);
+        const ease = Math.max(0.72, 1 - G.t / 700);
+        const time = urgent ? 13 + d / 260 : (20 + d / 200 + (spot ? 8 : 0)) * ease;
+        const pay = Math.round((type.pay[0] + R() * (type.pay[1] - type.pay[0])) * (urgent ? 1.8 : 1) / 10) * 10;
+        const j = { id: ++G.jobSeq, house: h, x: h.x, y: h.y, type, need: type.need || null, loaded: false, urgent, pay, time, left: time, cust: pick(CUSTOMERS) };
+        G.jobs.push(j);
+        if (!G.focus || urgent) G.focus = j.id;
+        if (state === 'play' || state === 'work') {
+            if (urgent) { toast('🚨 Hasteoppdrag!', `${type.ic} ${type.navn} · ${h.addr} · ${fmt(pay)} kr`, 'gold'); SFX.urgent(); }
+            else { toast('📱 Ny jobb', `${type.ic} ${type.navn} · ${h.addr} · ${fmt(pay)} kr`); SFX.phone(); }
+        }
+        renderJobs();
+    }
+    const focusJob = () => G && G.jobs.find((j) => j.id === G.focus) || null;
+    function targetOf(j) { return j.need && !j.loaded ? SPOT[j.need] : j; }
+    function autoFocus() {
+        if (focusJob() || !G.jobs.length) return;
+        let best = null, bv = Infinity;
+        for (const j of G.jobs) { const v = dist(player, targetOf(j)) / 300 - j.left * 0.15; if (v < bv) { bv = v; best = j; } }
+        G.focus = best.id; renderJobs();
+    }
+    function setFocus(id) { if (!G) return; G.focus = id; renderJobs(); SFX.click(); gpsKey = ''; }
+
+    let jobEls = {};
+    function renderJobs() {
+        const el = $('jobs');
+        if (!G) { el.innerHTML = ''; return; }
+        el.innerHTML = G.jobs.map((j) => {
+            const need = j.need ? `<span class="need${j.loaded ? ' ok' : ''}">${j.loaded ? '✓ Materialer i bilen' : j.need === 'bygg' ? '📦 Hent på Byggevare' : '🔧 Hent på verkstedet'}</span>` : '';
+            return `<button class="job${j.urgent ? ' urgent' : ''}${j.id === G.focus ? ' focus' : ''}" data-id="${j.id}"><span class="ic">${j.type.ic}</span><span class="tx"><b>${esc(j.type.navn)}</b><small>${esc(j.house.addr)} · ${fmt(j.pay)} kr</small>${need}</span><i class="tl"></i></button>`;
+        }).join('');
+        jobEls = {};
+        el.querySelectorAll('.job').forEach((b) => { jobEls[b.dataset.id] = { b, tl: b.querySelector('.tl') }; });
+    }
+    $('jobs').addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+    $('jobs').addEventListener('click', (e) => { const b = e.target.closest('.job'); if (b) setFocus(+b.dataset.id); });
+
+    // ---------- Partikler og tekst ----------
+    function puff(x, y, vx, vy, life, size, col, kind = 'smoke') { if (parts.length > 500) return; parts.push({ x, y, vx, vy, life, max: life, size, col, kind, a: R() * TAU, va: (R() - 0.5) * 8 }); }
+    function sparks(x, y, n, col = '#ffd27a') { for (let i = 0; i < n; i++) { const a = R() * TAU, s = 80 + R() * 260; puff(x, y, Math.cos(a) * s, Math.sin(a) * s, 0.25 + R() * 0.3, 2 + R() * 2, col, 'spark'); } }
+    function confetti(x, y, n) { for (let i = 0; i < n; i++) { const a = R() * TAU, s = 60 + R() * 220; puff(x, y, Math.cos(a) * s, Math.sin(a) * s - 60, 0.9 + R() * 0.8, 4 + R() * 3, pick(['#ffcf7a', '#a6d65a', '#7cc7ff', '#ff8f6b', '#f4eee6']), 'conf'); } }
+    function float(x, y, text, col = '#ffcf7a', size = 20) { floats.push({ x, y, text, col, size, t: 0, life: 1.4 }); }
+    function addSkid(x1, y1, x2, y2, a) { const k = skidI * 5; skid[k] = x1; skid[k + 1] = y1; skid[k + 2] = x2; skid[k + 3] = y2; skid[k + 4] = a; skidI = (skidI + 1) % SKID_MAX; skidN = Math.min(SKID_MAX, skidN + 1); }
+
+    let toastTO = 0;
+    function toast(a, b, cls = '') {
+        $('toastT1').textContent = a; $('toastT2').textContent = b || '';
+        const t = $('toast'); t.className = 'toast show ' + cls;
+        clearTimeout(toastTO); toastTO = setTimeout(() => t.classList.remove('show'), 2300);
+    }
+    function plusTime(s) { const p = $('hPlus'); p.textContent = '+' + s + ' s'; p.classList.remove('go'); void p.offsetWidth; p.classList.add('go'); }
+    function bumpMoney() { const m = $('money'); m.classList.remove('bump'); void m.offsetWidth; m.classList.add('bump'); }
+    function hurt() { const h = $('hurt'); h.classList.add('on'); setTimeout(() => h.classList.remove('on'), 90); }
+    function addMoney(v) { G.money = Math.max(0, G.money + v); bumpMoney(); }
+
+    // =========================================================================
+    //  Input → styring
+    // =========================================================================
+    function readInput() {
+        let thr = 0, steer = 0, hb = !!(keys.Space || hbTouch);
+        if (keys.ArrowUp || keys.KeyW) thr += 1;
+        if (keys.ArrowDown || keys.KeyS) thr -= 1;
+        if (keys.ArrowLeft || keys.KeyA) steer -= 1;
+        if (keys.ArrowRight || keys.KeyD) steer += 1;
+        if (stick.on && stick.mag > 0.08) {
+            const des = Math.atan2(stick.dy, stick.dx);
+            const diff = wrapA(des - player.a);
+            const vf = player.vf;
+            if (Math.abs(diff) < 2.25) {
+                steer = clamp(diff * 2.6, -1, 1);
+                thr = stick.mag * (Math.abs(diff) > 1.2 && vf > 170 ? 0.25 : 1);
+            } else if (vf > 60) {
+                thr = -1; steer = clamp(diff * 2, -1, 1);
+            } else {
+                const d2 = wrapA(des - (player.a + Math.PI));
+                thr = -stick.mag; steer = clamp(-d2 * 2.6, -1, 1);
+            }
+        }
+        return { thr, steer, hb };
+    }
+
+    // =========================================================================
+    //  Oppdatering
+    // =========================================================================
+    function update(dt) {
+        G.t += dt;
+        G.clock -= dt;
+        const working = state === 'work';
+        const inp = working ? { thr: 0, steer: 0, hb: false } : readInput();
+        player.thr = inp.thr; player.hb = inp.hb;
+
+        // Kjøring
+        const surf = surfaceAt(player.x, player.y);
+        let topMul = surf === GR ? 0.72 : 1;
+        if (G.turbo > 0) { G.turbo -= dt; topMul *= 1.28; }
+        if (G.dmg > 70) topMul *= 0.86;
+        if (working) { player.vx *= Math.exp(-10 * dt); player.vy *= Math.exp(-10 * dt); player.x += player.vx * dt; player.y += player.vy * dt; player.vf *= Math.exp(-10 * dt); player.slip = 0; }
+        else drive(player, inp, dt, topMul);
+        const imp = collideCar(player);
+        const speed = Math.hypot(player.vx, player.vy);
+        if (imp > 105) crash(imp, player.x + Math.cos(player.a) * 20, player.y + Math.sin(player.a) * 20);
+        else if (imp > 45) SFX.thud();
+
+        // Drift
+        const slip = Math.abs(player.slip);
+        const drifting = !working && speed > 160 && slip > 80;
+        const ca = Math.cos(player.a), sa = Math.sin(player.a);
+        const rearX = player.x - ca * 15, rearY = player.y - sa * 15;
+        if (drifting || (inp.thr < 0 && player.vf > 220)) {
+            const wx = -sa * 10, wy = ca * 10;
+            if (player.lastRear) {
+                addSkid(player.lastRear[0] + wx, player.lastRear[1] + wy, rearX + wx, rearY + wy, clamp(slip / 300, 0.25, 0.6));
+                addSkid(player.lastRear[0] - wx, player.lastRear[1] - wy, rearX - wx, rearY - wy, clamp(slip / 300, 0.25, 0.6));
+            }
+            player.lastRear = [rearX, rearY];
+            if (R() < 0.6) puff(rearX + (R() - 0.5) * 16, rearY + (R() - 0.5) * 16, -player.vx * 0.1 + (R() - 0.5) * 30, -player.vy * 0.1 + (R() - 0.5) * 30, 0.7 + R() * 0.5, 8 + R() * 8, surf === GR ? 'rgba(110,90,60,' : 'rgba(225,220,212,');
+        } else player.lastRear = null;
+        if (drifting) {
+            G.drift += slip * dt * 0.42 * (1 + Math.min(1, G.combo * 0.08));
+            G.driftT = 0.55;
+        } else if (G.drift > 0) {
+            G.driftT -= dt;
+            if (G.driftT <= 0) bankDrift();
+        }
+        if (G.turbo > 0 && inp.thr > 0 && R() < 0.5) puff(rearX, rearY, -ca * 120 + (R() - 0.5) * 40, -sa * 120 + (R() - 0.5) * 40, 0.25, 5, 'rgba(255,170,70,', 'flame');
+        if (G.dmg > 60 && R() < (G.dmg - 50) / 120) puff(player.x + ca * 16, player.y + sa * 16, (R() - 0.5) * 20, -30 - R() * 20, 1.2, 8, G.dmg > 85 ? 'rgba(50,45,42,' : 'rgba(150,145,140,');
+        if (surf === GR && speed > 120 && R() < 0.4) puff(rearX, rearY, (R() - 0.5) * 40, (R() - 0.5) * 40, 0.5, 5, 'rgba(95,80,50,');
+
+        updateProps(dt);
+        updateTraffic(dt, true);
+        updateChasers(dt, working);
+        updateJobs(dt, working, speed);
+        updateSpots(dt, speed, working);
+
+        // Varme
+        const near = chasers.reduce((m, c) => c.leave ? m : Math.min(m, dist(c, player)), Infinity);
+        G.heat = Math.max(0, G.heat - (near > 560 ? 0.11 : 0.02) * dt);
+        const st = Math.min(3, Math.floor(G.heat));
+        if (st > G.lastStars) {
+            $('hHeat').classList.remove('flash'); void $('hHeat').offsetWidth; $('hHeat').classList.add('flash');
+            if (G.lastStars === 0) toast('🏡 Velforeningen har ringt', 'En golfbil er på vei. Rist den av deg – stopper den deg, blir det bot.', 'bad');
+            else toast(st === 3 ? '🏡🏡🏡 Hele styret er ute!' : '🏡🏡 Nabovarsel!', 'Flere golfbiler på jakt.', 'bad');
+        }
+        G.lastStars = st;
+
+        // Partikler
+        for (let i = parts.length - 1; i >= 0; i--) {
+            const p = parts[i]; p.life -= dt;
+            if (p.life <= 0) { parts.splice(i, 1); continue; }
+            const dr = p.kind === 'conf' ? 1.6 : p.kind === 'spark' ? 3 : 2.2;
+            p.vx *= Math.exp(-dr * dt); p.vy *= Math.exp(-dr * dt);
+            if (p.kind === 'conf') p.vy += 160 * dt;
+            p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt;
+        }
+        for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; f.t += dt; if (f.t > f.life) floats.splice(i, 1); }
+
+        // Klokke
+        if (G.clock < 10.5 && G.clock > 0) { const s = Math.ceil(G.clock); if (s !== G.lowTick) { G.lowTick = s; SFX.tick(); } }
+        cam.shake *= Math.exp(-8 * dt);
+        engineTick(speed, inp.thr, drifting, true);
+        hints();
+
+        if (G.dmg >= 100) { endGame('havari'); return; }
+        if (G.clock <= 0) { endGame('tid'); }
+    }
+
+    function crash(imp, x, y) {
+        const k = clamp((imp - 105) / 300, 0, 1);
+        G.dmg = Math.min(100, G.dmg + (imp - 105) * 0.05);
+        cam.shake = Math.min(14, cam.shake + 3 + k * 10);
+        sparks(x, y, 6 + (k * 14) | 0);
+        SFX.crash(k); hurt();
+        if (G.drift > 40) { float(player.x, player.y - 30, 'Drift tapt', '#ff8f6b', 16); }
+        G.drift = 0; G.driftT = 0;
+        if (navigator.vibrate && imp > 200) try { navigator.vibrate(30); } catch (e) { /* ignorer */ }
+    }
+    function bankDrift() {
+        const v = Math.round(G.drift / 10) * 10;
+        if (v >= 30) { addMoney(v); G.driftTotal += v; float(player.x, player.y - 34, `Drift +${fmt(v)} kr`, '#7cc7ff', v > 300 ? 22 : 17); SFX.coin(); }
+        G.drift = 0; G.driftT = 0;
+    }
+
+    function updateProps(dt) {
+        for (const p of props) {
+            if (p.cd > 0) p.cd -= dt;
+            if (p.vx || p.vy) {
+                p.x += p.vx * dt; p.y += p.vy * dt;
+                p.vx *= Math.exp(-2.6 * dt); p.vy *= Math.exp(-2.6 * dt);
+                if (Math.abs(p.vx) + Math.abs(p.vy) < 4) { p.vx = 0; p.vy = 0; }
+                p.a += p.va * dt; p.va *= Math.exp(-2.2 * dt);
+                const ti = tileOf(p.x, p.y);
+                for (const o of cells[ti]) {
+                    if (o.t === 0 && p.x > o.x0 - p.r && p.x < o.x1 + p.r && p.y > o.y0 - p.r && p.y < o.y1 + p.r) { p.x -= p.vx * dt * 1.5; p.y -= p.vy * dt * 1.5; p.vx *= -0.4; p.vy *= -0.4; }
+                }
+                p.x = clamp(p.x, 4, WPX - 4); p.y = clamp(p.y, 4, WPX - 4);
+            }
+            hitProp(p, player, true);
+            for (const c of chasers) hitProp(p, c, false);
+        }
+    }
+    function hitProp(p, c, isPlayer) {
+        const dx = p.x - c.x, dy = p.y - c.y, d = Math.hypot(dx, dy), rr2 = p.r + 16;
+        if (d >= rr2 || d === 0) return;
+        const nx = dx / d, ny = dy / d;
+        p.x += nx * (rr2 - d); p.y += ny * (rr2 - d);
+        const sp = Math.hypot(c.vx, c.vy);
+        p.vx = c.vx * 1.15 + nx * (60 + sp * 0.3); p.vy = c.vy * 1.15 + ny * (60 + sp * 0.3);
+        p.va = (R() - 0.5) * 24;
+        if (sp > 90 && p.cd <= 0) {
+            p.cd = 1.2;
+            if (!p.down) { p.down = true; if (p.kind === 'bin') for (let i = 0; i < 6; i++) puff(p.x, p.y, nx * 80 + (R() - 0.5) * 120, ny * 80 + (R() - 0.5) * 120, 3 + R() * 3, 3, pick(['#d8cbb0', '#8a9a6a', '#c27a4a']), 'trash'); }
+            if (isPlayer) {
+                G.heat = Math.min(3.99, G.heat + (p.kind === 'bin' ? 0.3 : 0.2));
+                c.vx *= 0.95; c.vy *= 0.95;
+                p.kind === 'bin' ? SFX.bin() : SFX.cone();
+            }
+        }
+    }
+
+    function updateTraffic(dt, live) {
+        for (const c of traffic) {
+            if (c.hitCd > 0) c.hitCd -= dt;
+            if (c.nmCd > 0) c.nmCd -= dt;
+            if (c.ghost > 0) c.ghost -= dt;
+            const fx = Math.cos(c.a), fy = Math.sin(c.a);
+            let target = c.cruise;
+            let blockedBy = null;
+            if (c.ghost <= 0) {
+                for (const o of traffic) {
+                    if (o === c) continue;
+                    const dx = o.x - c.x, dy = o.y - c.y, al = dx * fx + dy * fy;
+                    if (al > 0 && al < 66 && Math.abs(-dx * fy + dy * fx) < 22) { target = Math.min(target, Math.max(0, (al - 36) * 5)); blockedBy = o; }
+                }
+            }
+            if (live && player) {
+                for (const o of [player, ...chasers]) {
+                    const dx = o.x - c.x, dy = o.y - c.y, al = dx * fx + dy * fy;
+                    if (al > 0 && al < 90 && Math.abs(-dx * fy + dy * fx) < 30) { target = Math.min(target, Math.max(0, (al - 44) * 5)); if (o === player) blockedBy = player; }
+                }
+            }
+            if (c.stun > 0) { c.stun -= dt; target = 0; }
+            if (target < 5 && c.stun <= 0) {
+                c.wait += dt;
+                if (blockedBy === player && c.wait > 1.3 && R() < dt * 0.9) { const dd = dist(c, player); if (dd < 500) SFX.honk(1 - dd / 500); float(c.x, c.y - 22, pick(['TUUT!', 'Kjør da!', '😤', 'Hallo?']), '#f4eee6', 13); c.wait = 0.4; }
+                if (c.wait > 3.5 && blockedBy !== player) { c.ghost = 1.6; c.wait = 0; }
+            } else c.wait = 0;
+            c.brake = target < c.sp - 10;
+            c.sp += clamp(target - c.sp, -520 * dt, 150 * dt);
+            c.s += c.sp * dt;
+            placeTraffic(c);
+            c.ox *= Math.exp(-1.6 * dt); c.oy *= Math.exp(-1.6 * dt);
+            const nx = c.px + c.ox, ny = c.py + c.oy;
+            c.vx = (nx - c.x) / Math.max(dt, 1e-3); c.vy = (ny - c.y) / Math.max(dt, 1e-3);
+            c.x = nx; c.y = ny;
+            c.ha = c.ha === null ? c.a : c.ha + wrapA(c.a - c.ha) * (1 - Math.exp(-9 * dt)) + (c.spin || 0) * dt;
+            if (c.spin) c.spin *= Math.exp(-3 * dt);
+            if (live && player) collideTraffic(c);
+        }
+    }
+    function collideTraffic(c) {
+        const dx = player.x - c.x, dy = player.y - c.y, d = Math.hypot(dx, dy);
+        const rr2 = c.kind === 'truck' ? 34 : 30;
+        if (d < rr2 && d > 0) {
+            const nx = dx / d, ny = dy / d, pen = rr2 - d;
+            player.x += nx * pen * 0.85; player.y += ny * pen * 0.85;
+            c.ox -= nx * pen * 0.15; c.oy -= ny * pen * 0.15;
+            const vn = (player.vx - c.vx * 0.5) * nx + (player.vy - c.vy * 0.5) * ny;
+            if (vn < 0) {
+                player.vx -= 1.4 * vn * nx; player.vy -= 1.4 * vn * ny;
+                player.vx *= 0.85; player.vy *= 0.85;
+                const imp = -vn;
+                c.ox -= nx * Math.min(30, imp * 0.08); c.oy -= ny * Math.min(30, imp * 0.08);
+                c.spin = (R() - 0.5) * imp * 0.02;
+                c.stun = Math.max(c.stun, 1.4);
+                if (imp > 70 && c.hitCd <= 0) {
+                    c.hitCd = 1;
+                    G.heat = Math.min(3.99, G.heat + 0.45);
+                    if (imp > 110) crash(imp, (player.x + c.x) / 2, (player.y + c.y) / 2); else SFX.thud();
+                    float(c.x, c.y - 24, pick(['Bulk!', 'Hei!', 'Forsikring!', '😡']), '#ff8f6b', 15);
+                }
+            }
+        } else if (d < rr2 + 18 && c.nmCd <= 0 && state === 'play') {
+            const sp = Math.hypot(player.vx, player.vy);
+            if (sp > 300) { c.nmCd = 3; addMoney(50); float(player.x, player.y - 30, 'Nesten! +50', '#ffcf7a', 15); SFX.coin(); }
+        }
+    }
+
+    function spawnChaser() {
+        for (let tries = 0; tries < 60; tries++) {
+            const tx = (R() * N) | 0, ty = (R() * N) | 0;
+            if (tiles[ty * N + tx] !== RD) continue;
+            const x = (tx + 0.5) * T, y = (ty + 0.5) * T, d = Math.hypot(x - player.x, y - player.y);
+            if (d < 650 || d > 1150) continue;
+            const c = makeCar(x, y, Math.atan2(player.y - y, player.x - x), 'cart');
+            Object.assign(c, { bust: 0, leave: false, stuck: 0, rev: 0, blink: R() * 2, hitCd: 0 });
+            c.top = 320 + Math.min(3, Math.floor(G.heat)) * 35;
+            chasers.push(c);
+            SFX.cart();
+            return;
+        }
+    }
+    function updateChasers(dt, frozen) {
+        const want = Math.min(3, Math.floor(G.heat));
+        const active = chasers.filter((c) => !c.leave);
+        if (active.length < want) { G.chaseT -= dt; if (G.chaseT <= 0) { spawnChaser(); G.chaseT = 1.6; } }
+        else if (active.length > want) active[active.length - 1].leave = true;
+        if (chasers.length && !frozen) {
+            fieldTimer -= dt;
+            if (fieldTimer <= 0) { field(fieldP, player.x, player.y); fieldTimer = 0.3; }
+        }
+        let anyNear = false;
+        for (let i = chasers.length - 1; i >= 0; i--) {
+            const c = chasers[i];
+            c.blink += dt;
+            if (c.hitCd > 0) c.hitCd -= dt;
+            if (frozen) { c.vx *= Math.exp(-6 * dt); c.vy *= Math.exp(-6 * dt); continue; }
+            let tx, ty;
+            const d = dist(c, player);
+            if (c.leave) {
+                tx = c.x + (c.x - player.x); ty = c.y + (c.y - player.y);
+                if (d > 1250) { chasers.splice(i, 1); continue; }
+            } else {
+                if (d < 500) anyNear = true;
+                const ci = tileOf(c.x, c.y);
+                if (fieldP[ci] < 4 || fieldP[ci] > 1e8) { tx = player.x + player.vx * 0.25; ty = player.y + player.vy * 0.25; }
+                else { let k = ci; for (let s = 0; s < 2; s++) k = stepDown(fieldP, k); tx = (k % N + 0.5) * T; ty = (((k / N) | 0) + 0.5) * T; }
+            }
+            const des = Math.atan2(ty - c.y, tx - c.x);
+            const diff = wrapA(des - c.a);
+            const inp = { thr: 1, steer: clamp(diff * 2.4, -1, 1), hb: false };
+            if (Math.abs(diff) > 1.1 && c.vf > 170) inp.thr = -0.6;
+            if (c.rev > 0) { c.rev -= dt; inp.thr = -1; inp.steer = -Math.sign(diff || 1); }
+            else if (Math.hypot(c.vx, c.vy) < 25) { c.stuck += dt; if (c.stuck > 0.9) { c.rev = 0.7; c.stuck = 0; } }
+            else c.stuck = 0;
+            drive(c, inp, dt, surfaceAt(c.x, c.y) === GR ? 0.8 : 1);
+            collideCar(c);
+            // mot spilleren
+            const dx = player.x - c.x, dy = player.y - c.y, dd = Math.hypot(dx, dy);
+            if (dd < 34 && dd > 0) {
+                const nx = dx / dd, ny = dy / dd, pen = 34 - dd;
+                player.x += nx * pen * 0.6; player.y += ny * pen * 0.6; c.x -= nx * pen * 0.4; c.y -= ny * pen * 0.4;
+                const vn = (player.vx - c.vx) * nx + (player.vy - c.vy) * ny;
+                if (vn < 0) {
+                    player.vx -= 0.8 * vn * nx; player.vy -= 0.8 * vn * ny; c.vx += 0.8 * vn * nx; c.vy += 0.8 * vn * ny;
+                    if (-vn > 150 && c.hitCd <= 0) { c.hitCd = 0.8; G.dmg = Math.min(100, G.dmg + (-vn - 150) * 0.03); SFX.thud(); sparks((player.x + c.x) / 2, (player.y + c.y) / 2, 5); }
+                }
+            }
+            if (!c.leave) {
+                const psp = Math.hypot(player.vx, player.vy);
+                if (dd < 46 && psp < 95) c.bust += dt; else c.bust = Math.max(0, c.bust - dt * 1.5);
+                if (c.bust > 1.5) { busted(); return; }
+            }
+        }
+        if (anyNear) { G.cartBeep -= dt; if (G.cartBeep <= 0) { SFX.cart(); G.cartBeep = 0.9; } }
+        $('siren').classList.toggle('on', anyNear && state === 'play');
+    }
+    function busted() {
+        const fine = 800 + 400 * Math.min(3, Math.floor(G.heat));
+        const before = G.money;
+        addMoney(-fine);
+        G.fines += before - G.money;
+        G.heat = 0; G.lastStars = 0; G.combo = 0;
+        chasers.forEach((c) => { c.leave = true; c.bust = 0; });
+        player.vx = player.vy = 0;
+        cam.shake = 10;
+        toast('🏡 Velforeningen tok deg!', `Bot for råkjøring i boligfeltet: −${fmt(fine)} kr`, 'bad');
+        float(player.x, player.y - 36, `−${fmt(fine)} kr`, '#ff6b57', 24);
+        SFX.busted();
+    }
+
+    function updateJobs(dt, working, speed) {
+        if (G.needCd > 0) G.needCd -= dt;
+        const maxJobs = G.t > 80 ? 4 : 3;
+        G.nextJob -= dt;
+        if (G.jobs.length < maxJobs && G.nextJob <= 0) { spawnJob(false); G.nextJob = 5 + R() * 4; }
+        if (G.jobs.length === 0 && G.nextJob > 1.5) G.nextJob = 1.5;
+        let changed = false;
+        for (let i = G.jobs.length - 1; i >= 0; i--) {
+            const j = G.jobs[i];
+            if (W && W.j === j) continue;
+            j.left -= dt;
+            if (j.left <= 0) {
+                G.jobs.splice(i, 1); G.lost++; G.combo = 0; changed = true;
+                toast('😤 Kunden ga opp', `${j.type.navn} · ${j.house.addr}`, 'bad'); SFX.fail();
+                if (G.focus === j.id) G.focus = null;
+            }
+        }
+        if (changed) { renderJobs(); gpsKey = ''; }
+        autoFocus();
+        if (working) return;
+        for (const j of G.jobs) {
+            const d = dist(player, j);
+            if (d < 46 && speed < 80) {
+                if (j.need && !j.loaded) {
+                    if (G.needCd <= 0) { G.needCd = 3; toast('📦 Mangler materialer', j.need === 'bygg' ? 'Hent dem på Byggevarehuset først.' : 'Varene står på Minio-verkstedet.', 'bad'); SFX.fail(); if (G.focus !== j.id) setFocus(j.id); }
+                } else { startWork(j); return; }
+            }
+        }
+    }
+    function updateSpots(dt, speed, working) {
+        if (G.coffeeCd > 0) G.coffeeCd -= dt;
+        if (working) return;
+        for (const k of ['verksted', 'bygg', 'kafe']) {
+            const s = SPOT[k];
+            if (dist(player, s) > s.r || speed > 110) continue;
+            if (k === 'kafe') {
+                if (G.coffeeCd <= 0) { G.turbo = 10; G.coffeeCd = 24; toast('☕ Kaffe!', 'Turbo i 10 sekunder.', 'gold'); SFX.turbo(); float(s.x, s.y - 30, '☕ TURBO', '#ffcf7a', 20); }
+                continue;
+            }
+            const load = G.jobs.filter((j) => j.need === k && !j.loaded);
+            if (load.length) {
+                load.forEach((j) => { j.loaded = true; });
+                toast('📦 Lastet opp', `${load.length} ${load.length > 1 ? 'jobber' : 'jobb'} klar til levering – kjør!`, 'good');
+                SFX.pickup(); float(s.x, s.y - 30, `+${load.length} 📦`, '#a6d65a', 20);
+                renderJobs(); gpsKey = '';
+            }
+            if (k === 'verksted' && G.dmg > 0 && speed < 70) {
+                G.dmg = Math.max(0, G.dmg - 34 * dt);
+                if (R() < 0.3) sparks(player.x + (R() - 0.5) * 30, player.y + (R() - 0.5) * 20, 1, '#ffe7a0');
+                if (G.repairMsg <= 0) { toast('🔧 Reparerer bilen', 'Stå stille et øyeblikk.'); G.repairMsg = 4; }
+            }
+        }
+        if (G.repairMsg > 0) G.repairMsg -= dt;
+    }
+
+    function hints() {
+        if (stats.runs > 2) return;
+        if (G.hintStep === 0 && G.t > 0.8) { G.hintStep = 1; toast('Følg den oransje linja', 'Kjør til kunden og stopp i ringen.'); }
+        else if (G.hintStep === 1 && G.t > 9 && G.jobsDone === 0) { G.hintStep = 2; toast('Tips: hold DRIFT i svingene', 'Sklir du lenge nok, får du drift-tips.'); }
+    }
+
+    // =========================================================================
+    //  Arbeid (minispill)
+    // =========================================================================
+    function startWork(j) {
+        state = 'work';
+        W = { j, hits: [], p: 0.02, dir: 1, sp: 0.95 + Math.min(0.9, G.combo * 0.07) + (j.urgent ? 0.25 : 0), zc: 0.3 + R() * 0.45, zw: 0.2, wait: 0, done: false };
+        if (G.drift > 0) bankDrift();
+        $('wIc').textContent = j.type.ic;
+        $('wTitle').textContent = j.type.verb;
+        $('wSub').textContent = `${j.type.navn} · ${j.cust} · ${j.house.addr}`;
+        $('wPips').querySelectorAll('span').forEach((s) => { s.className = ''; });
+        setZone();
+        $('work').classList.add('show');
+        stick.on = false; stick.mag = 0;
+        SFX.click();
+    }
+    function setZone() { const z = $('wZone'); z.style.left = ((W.zc - W.zw / 2) * 100) + '%'; z.style.width = (W.zw * 100) + '%'; }
+    function updateWork(dt) {
+        if (!W) return;
+        if (W.wait > 0) { W.wait -= dt; if (W.wait <= 0 && W.done) finishWork(); return; }
+        W.p += W.dir * W.sp * dt;
+        if (W.p > 1) { W.p = 2 - W.p; W.dir = -1; }
+        if (W.p < 0) { W.p = -W.p; W.dir = 1; }
+        $('wNeedle').style.left = (W.p * 100) + '%';
+    }
+    function workHit() {
+        if (!W || W.wait > 0 || W.done) return;
+        const d = Math.abs(W.p - W.zc);
+        let q, label, col;
+        if (d < W.zw * 0.18) { q = 1; label = 'PERFEKT!'; col = '#a6d65a'; }
+        else if (d < W.zw / 2 + 0.01) { q = 0.65; label = 'BRA'; col = '#e5cf5a'; }
+        else { q = 0; label = 'BOM'; col = '#ff6b57'; }
+        W.hits.push(q);
+        const pip = $('wPips').children[W.hits.length - 1];
+        pip.className = q === 1 ? 'p' : q > 0 ? 'g' : 'm';
+        const fx = $('wFx'); fx.textContent = label; fx.style.color = col; fx.classList.remove('go'); void fx.offsetWidth; fx.classList.add('go');
+        SFX.hit(q);
+        sparks(W.j.house.cx, W.j.house.cy, q === 1 ? 10 : 4, q ? '#ffe7a0' : '#ff8f6b');
+        if (W.hits.length >= 3) { W.done = true; W.wait = 0.5; }
+        else { W.wait = 0.22; W.zc = 0.15 + R() * 0.7; W.sp *= 1.12; W.zw = Math.max(0.13, W.zw * 0.9); setZone(); }
+    }
+    function finishWork() {
+        const j = W.j;
+        const q = W.hits.reduce((a, b) => a + b, 0) / 3;
+        const perfect = W.hits.every((h) => h === 1);
+        const timeF = clamp(j.left / j.time, 0, 1);
+        G.combo = q > 0 ? G.combo + 1 : 0;
+        G.bestCombo = Math.max(G.bestCombo, G.combo);
+        const mult = 1 + Math.min(1.5, Math.max(0, G.combo - 1) * 0.15);
+        let pay = j.pay * (0.4 + 0.7 * q) * (1 + 0.5 * timeF) * mult;
+        if (perfect) { pay *= 1.25; G.perfects++; }
+        pay = Math.round(pay / 10) * 10;
+        addMoney(pay); G.jobsDone++;
+        const bonus = (j.urgent ? 20 : 14) + (perfect ? 4 : 0);
+        G.clock += bonus; plusTime(bonus);
+        const stars = clamp(Math.round(1 + 4 * q * (0.55 + 0.45 * timeF)), 1, 5);
+        G.stars.push(stars);
+        G.jobs = G.jobs.filter((x) => x !== j);
+        if (G.focus === j.id) G.focus = null;
+        W = null; $('work').classList.remove('show');
+        state = 'play';
+        const quote = pick(stars >= 4 ? QUOTES.top : stars >= 3 ? QUOTES.mid : QUOTES.low);
+        toast(perfect ? '🏆 Mesterverk!' : '⭐'.repeat(stars), `«${quote}» – ${j.cust}${G.combo > 1 ? ` · serie x${G.combo}` : ''}`, perfect ? 'gold' : 'good');
+        float(j.house.cx, j.house.cy - 30, `+${fmt(pay)} kr`, '#ffcf7a', 26);
+        confetti(j.house.cx, j.house.cy, perfect ? 60 : 30);
+        SFX.job();
+        if (G.jobs.length < 2) G.nextJob = Math.min(G.nextJob, 1.2);
+        renderJobs(); gpsKey = '';
+        last = performance.now();
+    }
+    $('work').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); workHit(); });
+
+    // =========================================================================
+    //  Tegning
+    // =========================================================================
+    const shade = (hex, k) => {
+        const n = parseInt(hex.slice(1), 16);
+        const r = clamp(Math.round(((n >> 16) & 255) * k), 0, 255), g = clamp(Math.round(((n >> 8) & 255) * k), 0, 255), b = clamp(Math.round((n & 255) * k), 0, 255);
+        return `rgb(${r},${g},${b})`;
+    };
+    buildings.forEach((b) => { b.wallX = shade(b.wall, 0.7); b.wallY = shade(b.wall, 0.86); b.roofD = shade(b.roof, 0.78); b.roofL = shade(b.roof, 1.12); b.cx = (b.x0 + b.x1) / 2; b.cy = (b.y0 + b.y1) / 2; });
+
+    let view = { x0: 0, y0: 0, x1: 0, y1: 0 };
+    function render(now) {
+        const t = now / 1000;
+        const z = cam.z;
+        const sx = cam.shake ? (R() - 0.5) * cam.shake : 0, sy = cam.shake ? (R() - 0.5) * cam.shake : 0;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = '#34482a'; ctx.fillRect(0, 0, cv.width, cv.height);
+        const vw = VW / z, vh = VH / z;
+        view = { x0: cam.x - vw / 2, y0: cam.y - vh / 2, x1: cam.x + vw / 2, y1: cam.y + vh / 2 };
+        ctx.setTransform(DPR * z, 0, 0, DPR * z, DPR * (VW / 2 - cam.x * z + sx), DPR * (VH / 2 - cam.y * z + sy));
+        // bakke
+        const gx0 = clamp(Math.floor(view.x0) - 2, 0, WPX), gy0 = clamp(Math.floor(view.y0) - 2, 0, WPX);
+        const gx1 = clamp(Math.ceil(view.x1) + 2, 0, WPX), gy1 = clamp(Math.ceil(view.y1) + 2, 0, WPX);
+        if (gx1 > gx0 && gy1 > gy0) ctx.drawImage(ground, gx0, gy0, gx1 - gx0, gy1 - gy0, gx0, gy0, gx1 - gx0, gy1 - gy0);
+        // glitter på vannet
+        if (lake && lake.x1 > view.x0 && lake.x0 < view.x1 && lake.y1 > view.y0 && lake.y0 < view.y1) {
+            ctx.strokeStyle = 'rgba(220,240,255,.18)'; ctx.lineWidth = 2;
+            for (let i = 0; i < 14; i++) {
+                const x = lake.x0 + 30 + ((i * 53 + t * 9) % (lake.x1 - lake.x0 - 60)), y = lake.y0 + 30 + ((i * 97) % (lake.y1 - lake.y0 - 60));
+                ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 10 + Math.sin(t * 2 + i) * 4, y); ctx.stroke();
+            }
+        }
+        // bremsespor
+        if (skidN) {
+            ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+            ctx.strokeStyle = 'rgba(22,20,18,.32)';
+            ctx.beginPath();
+            for (let i = 0; i < skidN; i++) {
+                const k = i * 5;
+                if (skid[k] < view.x0 - 20 || skid[k] > view.x1 + 20 || skid[k + 1] < view.y0 - 20 || skid[k + 1] > view.y1 + 20) continue;
+                ctx.moveTo(skid[k], skid[k + 1]); ctx.lineTo(skid[k + 2], skid[k + 3]);
+            }
+            ctx.stroke();
+        }
+        // skygger
+        ctx.fillStyle = 'rgba(15,20,10,.26)';
+        for (const b of buildings) {
+            if (b.x1 + 40 < view.x0 || b.x0 > view.x1 || b.y1 + 40 < view.y0 || b.y0 > view.y1) continue;
+            const ox = b.h * 0.42, oy = b.h * 0.62;
+            ctx.beginPath(); ctx.moveTo(b.x1, b.y0); ctx.lineTo(b.x1 + ox, b.y0 + oy); ctx.lineTo(b.x1 + ox, b.y1 + oy); ctx.lineTo(b.x0 + ox, b.y1 + oy); ctx.lineTo(b.x0, b.y1); ctx.lineTo(b.x1, b.y1); ctx.closePath(); ctx.fill();
+        }
+        for (const tr of trees) {
+            if (tr.x + 60 < view.x0 || tr.x - 30 > view.x1 || tr.y + 60 < view.y0 || tr.y - 30 > view.y1) continue;
+            ctx.beginPath(); ctx.ellipse(tr.x + tr.h * 0.35, tr.y + tr.h * 0.5, tr.r * 1.02, tr.r * 0.9, 0, 0, TAU); ctx.fill();
+        }
+        // steder og oppdrag på bakken
+        if (G) {
+            drawGps(t);
+            for (const k of ['verksted', 'bygg', 'kafe']) {
+                const s = SPOT[k];
+                const need = k !== 'kafe' && G.jobs.some((j) => j.need === k && !j.loaded);
+                const active = k === 'kafe' ? G.coffeeCd <= 0 : (need || (k === 'verksted' && G.dmg > 25));
+                drawZone(s.x, s.y, s.r, s.col, t, active, need);
+            }
+            for (const j of G.jobs) {
+                const ready = !j.need || j.loaded;
+                drawZone(j.x, j.y, 40, j.urgent ? '#ffd24a' : ready ? '#f2a541' : '#8f8a84', t, ready, j.id === G.focus);
+            }
+        }
+        // kjegler og dunker
+        for (const p of props) {
+            if (p.x < view.x0 - 20 || p.x > view.x1 + 20 || p.y < view.y0 - 20 || p.y > view.y1 + 20) continue;
+            drawProp(p);
+        }
+        // biler
+        for (const c of traffic) { if (c.x > view.x0 - 40 && c.x < view.x1 + 40 && c.y > view.y0 - 40 && c.y < view.y1 + 40) drawTraffic(c); }
+        if (G) {
+            for (const c of chasers) if (c.x > view.x0 - 40 && c.x < view.x1 + 40 && c.y > view.y0 - 40 && c.y < view.y1 + 40) drawCart(c, t);
+            drawVan(player, t);
+        } else drawVan(idleVan, t);
+        // partikler (røyk under tak)
+        for (const p of parts) {
+            if (p.kind === 'conf' || p.kind === 'spark') continue;
+            const k = p.life / p.max;
+            if (p.kind === 'trash') { ctx.fillStyle = p.col; ctx.fillRect(p.x - 1.5, p.y - 1.5, p.size, p.size); continue; }
+            ctx.fillStyle = p.col + (p.kind === 'flame' ? (0.7 * k).toFixed(3) : (0.35 * k).toFixed(3)) + ')';
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (p.kind === 'flame' ? k : 1.6 - k * 0.6), 0, TAU); ctx.fill();
+        }
+        // hus og trær
+        for (const b of buildings) {
+            if (b.x1 + 40 < view.x0 || b.x0 - 40 > view.x1 || b.y1 + 40 < view.y0 || b.y0 - 40 > view.y1) continue;
+            drawBuilding(b);
+        }
+        for (const tr of trees) {
+            if (tr.x + 40 < view.x0 || tr.x - 40 > view.x1 || tr.y + 40 < view.y0 || tr.y - 40 > view.y1) continue;
+            drawTree(tr);
+        }
+        for (const p of parts) {
+            if (p.kind !== 'conf' && p.kind !== 'spark') continue;
+            const k = p.life / p.max;
+            ctx.globalAlpha = Math.min(1, k * 2);
+            ctx.fillStyle = p.col;
+            if (p.kind === 'spark') { ctx.fillRect(p.x - 1, p.y - 1, p.size, p.size); }
+            else { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2); ctx.restore(); }
+        }
+        ctx.globalAlpha = 1;
+        if (G) {
+            drawPins(t);
+            for (const f of floats) {
+                const k = f.t / f.life;
+                ctx.globalAlpha = k < 0.75 ? 1 : 1 - (k - 0.75) / 0.25;
+                ctx.font = `800 ${f.size}px ui-rounded, -apple-system, sans-serif`; ctx.textAlign = 'center';
+                ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(15,12,10,.75)';
+                const y = f.y - k * 40 - (k < 0.15 ? (0.15 - k) * 40 : 0);
+                ctx.strokeText(f.text, f.x, y); ctx.fillStyle = f.col; ctx.fillText(f.text, f.x, y);
+            }
+            ctx.globalAlpha = 1;
+            if (state === 'play') drawArrow(t);
+        }
+        // skjermlag
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        if (G && (state === 'play' || state === 'work')) {
+            drawEdgeMarkers(t);
+            if (stick.on && state === 'play') {
+                ctx.strokeStyle = 'rgba(244,238,230,.25)'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.arc(stick.ox, stick.oy, 52, 0, TAU); ctx.stroke();
+                ctx.fillStyle = 'rgba(244,238,230,.22)';
+                ctx.beginPath(); ctx.arc(stick.ox + stick.dx * 52, stick.oy + stick.dy * 52, 22, 0, TAU); ctx.fill();
+            }
+        }
+        if (G) drawMini(t);
+    }
+
+    function drawZone(x, y, r, col, t, active, focus) {
+        if (x + r < view.x0 || x - r > view.x1 || y + r < view.y0 || y - r > view.y1) return;
+        ctx.save();
+        ctx.globalAlpha = active ? 1 : 0.45;
+        const g = ctx.createRadialGradient(x, y, r * 0.2, x, y, r);
+        g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, hexA(col, focus ? 0.32 : 0.18));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+        ctx.strokeStyle = col; ctx.lineWidth = focus ? 4 : 3;
+        ctx.setLineDash([10, 8]); ctx.lineDashOffset = -t * 30;
+        ctx.beginPath(); ctx.arc(x, y, r - 2 + (active ? Math.sin(t * 4) * 2 : 0), 0, TAU); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+    }
+    function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; }
+
+    function drawPins(t) {
+        const pin = (x, y, ic, col, big, label) => {
+            if (x < view.x0 - 40 || x > view.x1 + 40 || y < view.y0 - 80 || y > view.y1 + 40) return;
+            const bob = Math.sin(t * 3 + x) * 3;
+            const py = y - 46 + bob, r = big ? 19 : 15;
+            ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, y + 2, 10, 4, 0, 0, TAU); ctx.fill();
+            ctx.fillStyle = 'rgba(28,25,22,.92)'; ctx.strokeStyle = col; ctx.lineWidth = big ? 3 : 2;
+            ctx.beginPath(); ctx.arc(x, py, r, 0, TAU); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(x - 6, py + r - 2); ctx.lineTo(x, py + r + 8); ctx.lineTo(x + 6, py + r - 2); ctx.fillStyle = col; ctx.fill();
+            ctx.font = `${big ? 20 : 16}px "Apple Color Emoji","Segoe UI Emoji",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(ic, x, py + 1);
+            if (label) { ctx.font = '700 11px ui-sans-serif, -apple-system, sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(15,12,10,.8)'; ctx.strokeText(label, x, py - r - 9); ctx.fillStyle = '#f4eee6'; ctx.fillText(label, x, py - r - 9); }
+            ctx.textBaseline = 'alphabetic';
+        };
+        for (const k of ['verksted', 'bygg', 'kafe']) {
+            const s = SPOT[k];
+            const need = k !== 'kafe' && G.jobs.some((j) => j.need === k && !j.loaded);
+            if (k === 'kafe' && G.coffeeCd > 0) continue;
+            pin(s.x, s.y, s.ic, s.col, need, need ? 'Hent her' : s.navn);
+        }
+        for (const j of G.jobs) {
+            const ready = !j.need || j.loaded;
+            const lbl = j.urgent ? fmtTime(j.left) + ' !' : fmtTime(j.left);
+            pin(j.x, j.y, ready ? j.type.ic : '🔒', j.urgent ? '#ffd24a' : ready ? '#f2a541' : '#8f8a84', j.id === G.focus, lbl);
+        }
+    }
+
+    function drawGps(t) {
+        const j = focusJob(); if (!j) { gps = []; return; }
+        const tg = targetOf(j);
+        const key = j.id + ':' + (j.loaded ? 1 : 0);
+        if (key !== gpsKey) { field(fieldT, tg.x, tg.y); gpsKey = key; }
+        let i = tileOf(player.x, player.y);
+        gps = [[player.x, player.y]];
+        for (let s = 0; s < 160; s++) {
+            if (fieldT[i] <= 0 || fieldT[i] > 1e8) break;
+            const n = stepDown(fieldT, i); if (n === i) break; i = n;
+            gps.push([(i % N + 0.5) * T, (((i / N) | 0) + 0.5) * T]);
+        }
+        gps.push([tg.x, tg.y]);
+        if (gps.length < 3 || dist(player, tg) < 60) return;
+        ctx.save();
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.strokeStyle = j.urgent ? 'rgba(255,210,74,.55)' : 'rgba(242,165,65,.5)';
+        ctx.lineWidth = 9; ctx.setLineDash([2, 16]); ctx.lineDashOffset = -t * 60;
+        ctx.beginPath(); ctx.moveTo(gps[0][0], gps[0][1]);
+        for (let k = 1; k < gps.length - 1; k++) { const mx = (gps[k][0] + gps[k + 1][0]) / 2, my = (gps[k][1] + gps[k + 1][1]) / 2; ctx.quadraticCurveTo(gps[k][0], gps[k][1], mx, my); }
+        ctx.lineTo(gps[gps.length - 1][0], gps[gps.length - 1][1]);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    function drawArrow(t) {
+        const j = focusJob(); if (!j) return;
+        const tg = targetOf(j);
+        const d = dist(player, tg);
+        if (d < 120) return;
+        const a = Math.atan2(tg.y - player.y, tg.x - player.x);
+        const R0 = 50 + Math.sin(t * 6) * 3;
+        const x = player.x + Math.cos(a) * R0, y = player.y + Math.sin(a) * R0;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+        ctx.fillStyle = j.urgent ? '#ffd24a' : '#f2a541'; ctx.strokeStyle = 'rgba(20,15,10,.7)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-6, -8); ctx.lineTo(-2, 0); ctx.lineTo(-6, 8); ctx.closePath(); ctx.stroke(); ctx.fill();
+        ctx.restore();
+        ctx.font = '700 11px ui-sans-serif, -apple-system, sans-serif'; ctx.textAlign = 'center';
+        const lx = player.x + Math.cos(a) * (R0 + 18), ly = player.y + Math.sin(a) * (R0 + 18) + 4;
+        const txt = Math.round(d / 12) + ' m';
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(15,12,10,.75)'; ctx.strokeText(txt, lx, ly); ctx.fillStyle = '#f4eee6'; ctx.fillText(txt, lx, ly);
+    }
+
+    function drawEdgeMarkers(t) {
+        const z = cam.z;
+        const toS = (x, y) => [(x - cam.x) * z + VW / 2, (y - cam.y) * z + VH / 2];
+        const list = G.jobs.map((j) => ({ p: targetOf(j), col: j.urgent ? '#ffd24a' : '#f2a541', ic: (!j.need || j.loaded) ? j.type.ic : (j.need === 'bygg' ? '📦' : '🔧'), focus: j.id === G.focus }));
+        const m = 34;
+        for (const it of list) {
+            const [sx, sy] = toS(it.p.x, it.p.y);
+            if (sx > m && sx < VW - m && sy > m + 40 && sy < VH - m) continue;
+            const cx = VW / 2, cy = VH / 2, dx = sx - cx, dy = sy - cy;
+            const k = Math.min((VW / 2 - m) / Math.abs(dx || 1e-3), (VH / 2 - m) / Math.abs(dy || 1e-3));
+            const ex = cx + dx * k, ey = cy + dy * k, a = Math.atan2(dy, dx);
+            ctx.globalAlpha = it.focus ? 1 : 0.7;
+            ctx.save(); ctx.translate(ex, ey); ctx.rotate(a);
+            ctx.fillStyle = it.col; ctx.beginPath(); ctx.moveTo(20, 0); ctx.lineTo(8, -9); ctx.lineTo(8, 9); ctx.closePath(); ctx.fill();
+            ctx.restore();
+            ctx.fillStyle = 'rgba(28,25,22,.9)'; ctx.strokeStyle = it.col; ctx.lineWidth = it.focus ? 2.5 : 1.5;
+            ctx.beginPath(); ctx.arc(ex, ey, 14, 0, TAU); ctx.fill(); ctx.stroke();
+            ctx.font = '14px "Apple Color Emoji","Segoe UI Emoji",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(it.ic, ex, ey + 1); ctx.textBaseline = 'alphabetic';
+            ctx.globalAlpha = 1;
+        }
+    }
+
+    function drawBuilding(b) {
+        const k = 0.0017 * b.h;
+        let dx = (b.cx - cam.x) * k, dy = (b.cy - cam.y) * k;
+        const lim = b.h * 0.9;
+        dx = clamp(dx, -lim, lim); dy = clamp(dy, -lim, lim);
+        const x0 = b.x0, y0 = b.y0, x1 = b.x1, y1 = b.y1;
+        // vegger mot midten av skjermen
+        if (dx > 0) { ctx.fillStyle = b.wallX; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + dx, y0 + dy); ctx.lineTo(x0 + dx, y1 + dy); ctx.lineTo(x0, y1); ctx.closePath(); ctx.fill(); }
+        else if (dx < 0) { ctx.fillStyle = b.wallX; ctx.beginPath(); ctx.moveTo(x1, y0); ctx.lineTo(x1 + dx, y0 + dy); ctx.lineTo(x1 + dx, y1 + dy); ctx.lineTo(x1, y1); ctx.closePath(); ctx.fill(); }
+        if (dy > 0) { ctx.fillStyle = b.wallY; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + dx, y0 + dy); ctx.lineTo(x1 + dx, y0 + dy); ctx.lineTo(x1, y0); ctx.closePath(); ctx.fill(); }
+        else if (dy < 0) {
+            ctx.fillStyle = b.wallY; ctx.beginPath(); ctx.moveTo(x0, y1); ctx.lineTo(x0 + dx, y1 + dy); ctx.lineTo(x1 + dx, y1 + dy); ctx.lineTo(x1, y1); ctx.closePath(); ctx.fill();
+            if (b.kind === 'hus' && b.h > 18) {
+                // vinduer på synlig fasade
+                ctx.fillStyle = 'rgba(255,226,160,.5)';
+                const n = Math.max(1, Math.floor((x1 - x0) / 26));
+                for (let i = 0; i < n; i++) { const wx = x0 + (i + 0.5) * (x1 - x0) / n + dx * 0.5 - 4, wy = y1 + dy * 0.5 - 3; ctx.fillRect(wx, wy, 8, 6); }
+            }
+        }
+        const rx0 = x0 + dx, ry0 = y0 + dy, rw = x1 - x0, rh = y1 - y0;
+        ctx.fillStyle = b.roof; ctx.fillRect(rx0, ry0, rw, rh);
+        if (b.ridge === 'h') {
+            ctx.fillStyle = b.roofD; ctx.fillRect(rx0, ry0 + rh / 2, rw, rh / 2);
+            ctx.fillStyle = b.roofL; ctx.fillRect(rx0, ry0, rw, 3);
+            ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(rx0 + 3, ry0 + rh / 2); ctx.lineTo(rx0 + rw - 3, ry0 + rh / 2); ctx.stroke();
+        } else if (b.ridge === 'v') {
+            ctx.fillStyle = b.roofD; ctx.fillRect(rx0 + rw / 2, ry0, rw / 2, rh);
+            ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(rx0 + rw / 2, ry0 + 3); ctx.lineTo(rx0 + rw / 2, ry0 + rh - 3); ctx.stroke();
+        } else if (b.ridge === 'flat') {
+            ctx.fillStyle = b.roofL; ctx.fillRect(rx0 + 6, ry0 + 6, rw - 12, rh - 12);
+            ctx.fillStyle = b.roofD;
+            for (let i = 0; i < 4; i++) ctx.fillRect(rx0 + 24 + i * (rw - 60) / 3, ry0 + rh - 30, 14, 10);
+        } else if (b.ridge === 'planks') {
+            ctx.strokeStyle = 'rgba(80,50,20,.45)'; ctx.lineWidth = 1;
+            for (let x = rx0 + 6; x < rx0 + rw; x += 7) { ctx.beginPath(); ctx.moveTo(x, ry0 + 2); ctx.lineTo(x, ry0 + rh - 2); ctx.stroke(); }
+        }
+        ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = 1.5; ctx.strokeRect(rx0, ry0, rw, rh);
+        if (b.kind === 'hus' && b.c === undefined) b.c = R();
+        if (b.kind === 'hus' && b.c > 0.6) { ctx.fillStyle = shade(b.roof, 0.6); ctx.fillRect(rx0 + rw * 0.7, ry0 + rh * 0.18, 7, 7); }
+        if (b.kind === 'verksted') { ctx.fillStyle = '#f2a541'; ctx.fillRect(rx0, ry0 + rh / 2 - 4, rw, 8); }
+        if (b.label) {
+            ctx.font = `800 ${b.kind === 'kafe' ? 18 : 22}px ui-rounded, -apple-system, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillStyle = b.kind === 'verksted' ? '#2a1806' : 'rgba(244,238,230,.85)';
+            const ly = b.kind === 'verksted' ? ry0 + rh / 2 + 1 : ry0 + rh * 0.3;
+            if (b.kind === 'verksted') { ctx.fillStyle = '#f2a541'; ctx.fillRect(rx0 + rw / 2 - 52, ry0 + rh / 2 - 14, 104, 28); ctx.fillStyle = '#2a1806'; }
+            ctx.fillText(b.label, rx0 + rw / 2, ly);
+            ctx.textBaseline = 'alphabetic';
+        }
+    }
+    const TREE_C = ['#3f6a33', '#4a7638', '#365e2f', '#55803c', '#6b7f37'];
+    function drawTree(tr) {
+        const k = 0.0017 * tr.h;
+        const dx = clamp((tr.x - cam.x) * k, -tr.h, tr.h), dy = clamp((tr.y - cam.y) * k, -tr.h, tr.h);
+        const x = tr.x + dx, y = tr.y + dy;
+        ctx.fillStyle = '#5a4532'; ctx.beginPath(); ctx.moveTo(tr.x - 3, tr.y); ctx.lineTo(x - 2, y); ctx.lineTo(x + 2, y); ctx.lineTo(tr.x + 3, tr.y); ctx.fill();
+        ctx.fillStyle = TREE_C[(tr.c * TREE_C.length) | 0];
+        ctx.beginPath(); ctx.arc(x, y, tr.r, 0, TAU); ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.beginPath(); ctx.arc(x + tr.r * 0.25, y + tr.r * 0.25, tr.r * 0.8, 0, TAU); ctx.fill();
+        ctx.fillStyle = 'rgba(190,220,130,.22)'; ctx.beginPath(); ctx.arc(x - tr.r * 0.3, y - tr.r * 0.3, tr.r * 0.55, 0, TAU); ctx.fill();
+    }
+    function drawProp(p) {
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a);
+        if (p.kind === 'cone') {
+            ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.arc(2, 3, 7, 0, TAU); ctx.fill();
+            if (p.down) { ctx.fillStyle = '#e8702a'; ctx.beginPath(); ctx.moveTo(-8, -4); ctx.lineTo(7, 0); ctx.lineTo(-8, 4); ctx.fill(); ctx.fillStyle = '#efe6d8'; ctx.fillRect(-3, -2.5, 3, 5); }
+            else { ctx.fillStyle = '#3a2f28'; ctx.fillRect(-7, -7, 14, 14); ctx.fillStyle = '#ef7a2c'; ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, TAU); ctx.fill(); ctx.fillStyle = '#efe6d8'; ctx.beginPath(); ctx.arc(0, 0, 3, 0, TAU); ctx.fill(); ctx.fillStyle = '#ef7a2c'; ctx.beginPath(); ctx.arc(0, 0, 1.6, 0, TAU); ctx.fill(); }
+        } else {
+            ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(-6, -5, 15, 13);
+            if (p.down) { ctx.fillStyle = p.col; ctx.fillRect(-10, -6, 18, 12); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(6, -6, 3, 12); }
+            else { ctx.fillStyle = p.col; ctx.fillRect(-8, -8, 16, 16); ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(-8, -8, 16, 5); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(-8, 6, 16, 2); }
+        }
+        ctx.restore();
+    }
+    function body(x, y, w, h, r, col) { ctx.fillStyle = col; ctx.beginPath(); rr(ctx, x, y, w, h, r); ctx.fill(); }
+    function drawTraffic(c) {
+        const truck = c.kind === 'truck';
+        const L = truck ? 52 : 38, Wd = truck ? 24 : 20;
+        ctx.save(); ctx.translate(c.x + 3, c.y + 5); ctx.rotate(c.ha); body(-L / 2, -Wd / 2, L, Wd, 6, 'rgba(10,10,8,.3)'); ctx.restore();
+        ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.ha);
+        ctx.fillStyle = '#1c1b1a';
+        ctx.fillRect(-L / 2 + 6, -Wd / 2 - 1.5, 8, 3); ctx.fillRect(L / 2 - 14, -Wd / 2 - 1.5, 8, 3); ctx.fillRect(-L / 2 + 6, Wd / 2 - 1.5, 8, 3); ctx.fillRect(L / 2 - 14, Wd / 2 - 1.5, 8, 3);
+        if (truck) {
+            body(-L / 2, -Wd / 2, L - 14, Wd, 3, '#d9d2c4');
+            ctx.fillStyle = 'rgba(0,0,0,.08)'; for (let i = 0; i < 5; i++) ctx.fillRect(-L / 2 + 4 + i * 7, -Wd / 2 + 2, 1.5, Wd - 4);
+            body(L / 2 - 13, -Wd / 2 + 1, 13, Wd - 2, 4, c.col);
+            ctx.fillStyle = '#28333c'; ctx.fillRect(L / 2 - 6, -Wd / 2 + 3, 4, Wd - 6);
+        } else {
+            body(-L / 2, -Wd / 2, L, Wd, 6, c.col);
+            body(-8, -Wd / 2 + 2.5, 18, Wd - 5, 4, 'rgba(255,255,255,.12)');
+            ctx.fillStyle = '#26313a'; ctx.fillRect(8, -Wd / 2 + 3, 5, Wd - 6); ctx.fillRect(-12, -Wd / 2 + 3.5, 4, Wd - 7);
+        }
+        ctx.fillStyle = 'rgba(255,240,200,.9)'; ctx.fillRect(L / 2 - 2, -Wd / 2 + 2, 2, 4); ctx.fillRect(L / 2 - 2, Wd / 2 - 6, 2, 4);
+        ctx.fillStyle = c.brake || c.sp < 5 ? '#ff4a3a' : '#9a2a22'; ctx.fillRect(-L / 2, -Wd / 2 + 2, 2, 4); ctx.fillRect(-L / 2, Wd / 2 - 6, 2, 4);
+        ctx.restore();
+    }
+    function drawVan(c, t) {
+        ctx.save(); ctx.translate(c.x + 4, c.y + 6); ctx.rotate(c.a); body(-24, -12.5, 48, 25, 7, 'rgba(10,10,8,.32)'); ctx.restore();
+        ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.a);
+        // lyskjegle
+        const g = ctx.createRadialGradient(24, 0, 4, 24, 0, 110);
+        g.addColorStop(0, 'rgba(255,236,190,.16)'); g.addColorStop(1, 'rgba(255,236,190,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(22, -9); ctx.lineTo(120, -48); ctx.lineTo(120, 48); ctx.lineTo(22, 9); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#1c1b1a';
+        ctx.fillRect(-17, -13.5, 9, 3.5); ctx.fillRect(10, -13.5, 9, 3.5); ctx.fillRect(-17, 10, 9, 3.5); ctx.fillRect(10, 10, 9, 3.5);
+        body(-23, -12, 46, 24, 6, '#e6dfd3');
+        ctx.fillStyle = '#f2a541'; ctx.fillRect(-23, -12, 46, 3); ctx.fillRect(-23, 9, 46, 3);
+        body(-21, -9.5, 28, 19, 3, '#efe9df');
+        ctx.strokeStyle = '#8f979e'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(-19, -5); ctx.lineTo(4, -5); ctx.moveTo(-19, 5); ctx.lineTo(4, 5); ctx.stroke();
+        ctx.lineWidth = 1.2; ctx.beginPath(); for (let x = -17; x <= 3; x += 4) { ctx.moveTo(x, -5); ctx.lineTo(x, 5); } ctx.stroke();
+        body(9, -10, 7, 20, 2, '#2b3640');
+        ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(10, -9, 2, 7);
+        ctx.fillStyle = '#d9d2c5'; ctx.fillRect(10, -14, 4, 2.5); ctx.fillRect(10, 11.5, 4, 2.5);
+        ctx.fillStyle = 'rgba(255,244,210,.95)'; ctx.fillRect(21.5, -10, 2, 5); ctx.fillRect(21.5, 5, 2, 5);
+        ctx.fillStyle = c.thr < 0 && c.vf > 5 ? '#ff4a3a' : '#a02a22'; ctx.fillRect(-23, -10, 2, 5); ctx.fillRect(-23, 5, 2, 5);
+        if (G && G.turbo > 0) { ctx.fillStyle = `rgba(255,200,90,${0.5 + Math.sin(t * 30) * 0.3})`; ctx.beginPath(); ctx.arc(-25, 0, 3, 0, TAU); ctx.fill(); }
+        ctx.restore();
+    }
+    function drawCart(c, t) {
+        ctx.save(); ctx.translate(c.x + 3, c.y + 4); ctx.rotate(c.a); body(-15, -10, 30, 20, 5, 'rgba(10,10,8,.3)'); ctx.restore();
+        ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.a);
+        ctx.fillStyle = '#1c1b1a'; ctx.fillRect(-12, -11, 7, 3); ctx.fillRect(6, -11, 7, 3); ctx.fillRect(-12, 8, 7, 3); ctx.fillRect(6, 8, 7, 3);
+        body(-15, -9, 30, 18, 5, '#e9e5dc');
+        body(-11, -9.5, 17, 19, 4, '#3f7d4e');
+        ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(-10, -8, 15, 3);
+        const on = Math.floor(c.blink * 5) % 2 === 0;
+        if (!c.leave) {
+            ctx.fillStyle = on ? 'rgba(255,190,60,.35)' : 'rgba(120,190,255,.3)'; ctx.beginPath(); ctx.arc(-3, 0, 16, 0, TAU); ctx.fill();
+            ctx.fillStyle = on ? '#ffc23c' : '#7cc7ff'; ctx.beginPath(); ctx.arc(-3, 0, 4, 0, TAU); ctx.fill();
+        }
+        ctx.restore();
+        if (!c.leave && c.bust > 0.05) {
+            ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.arc(player.x, player.y, 34, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(c.bust / 1.5, 0, 1)); ctx.stroke();
+        }
+    }
+    function drawMini(t) {
+        const w = mini.width, h = mini.height;
+        mctx.setTransform(1, 0, 0, 1, 0, 0);
+        mctx.fillStyle = '#1b1d18'; mctx.fillRect(0, 0, w, h);
+        // zoomet utsnitt rundt spilleren
+        const span = 1500;
+        const k = w / span;
+        const ox = player.x - span / 2, oy = player.y - span / 2;
+        mctx.imageSmoothingEnabled = false;
+        const s = mbase.width / WPX;
+        mctx.drawImage(mbase, ox * s, oy * s, span * s, span * s, 0, 0, w, h);
+        const P2 = (x, y) => [(x - ox) * k, (y - oy) * k];
+        const dot = (x, y, r, col, ring) => {
+            let [px, py] = P2(x, y);
+            const out = px < 6 || py < 6 || px > w - 6 || py > h - 6;
+            px = clamp(px, 6 * DPR, w - 6 * DPR); py = clamp(py, 6 * DPR, h - 6 * DPR);
+            mctx.fillStyle = col; mctx.beginPath(); mctx.arc(px, py, r * DPR * (out ? 0.8 : 1), 0, TAU); mctx.fill();
+            if (ring) { mctx.strokeStyle = 'rgba(255,255,255,.85)'; mctx.lineWidth = 1.5 * DPR; mctx.stroke(); }
+        };
+        if (gps.length > 2) {
+            mctx.strokeStyle = 'rgba(242,165,65,.85)'; mctx.lineWidth = 2 * DPR; mctx.beginPath();
+            gps.forEach((p, i) => { const [x, y] = P2(p[0], p[1]); i ? mctx.lineTo(x, y) : mctx.moveTo(x, y); }); mctx.stroke();
+        }
+        for (const k2 of ['verksted', 'bygg', 'kafe']) { const sp = SPOT[k2]; dot(sp.x, sp.y, 3.2, sp.col, G.jobs.some((j) => j.need === k2 && !j.loaded)); }
+        for (const j of G.jobs) dot(j.x, j.y, j.id === G.focus ? 4.5 : 3.4, j.urgent ? '#ffd24a' : (!j.need || j.loaded) ? '#f2a541' : '#9a948c', j.id === G.focus && Math.sin(t * 8) > 0);
+        for (const c of chasers) if (!c.leave) dot(c.x, c.y, 3.2, Math.sin(t * 12) > 0 ? '#ff6b57' : '#7cc7ff');
+        const [px, py] = P2(player.x, player.y);
+        mctx.save(); mctx.translate(px, py); mctx.rotate(player.a);
+        mctx.fillStyle = '#f4eee6'; mctx.beginPath(); mctx.moveTo(6 * DPR, 0); mctx.lineTo(-4 * DPR, -4 * DPR); mctx.lineTo(-4 * DPR, 4 * DPR); mctx.closePath(); mctx.fill();
+        mctx.restore();
+    }
+
+    // =========================================================================
+    //  HUD
+    // =========================================================================
+    let hudCache = {};
+    function setText(id, v) { if (hudCache[id] !== v) { hudCache[id] = v; $(id).textContent = v; } }
+    function renderHud() {
+        setText('hTime', fmtTime(G.clock));
+        $('clock').classList.toggle('low', G.clock < 15);
+        setText('hKr', fmt(G.money));
+        const cb = $('hCombo'); cb.hidden = G.combo < 2; if (G.combo >= 2) setText('hCombo', `🔥 Serie x${G.combo}`);
+        const dr = $('hDrift'); dr.hidden = G.drift < 20; if (G.drift >= 20) setText('hDrift', `🌀 Drift ${fmt(Math.round(G.drift / 10) * 10)}`);
+        $('hTurbo').hidden = !(G.turbo > 0);
+        const hh = $('hHeat'); hh.hidden = G.heat < 0.25;
+        const st = Math.min(3, Math.floor(G.heat));
+        $('hStars').querySelectorAll('i').forEach((el, i) => el.classList.toggle('on', i < st));
+        const left = 100 - G.dmg;
+        $('hDmg').style.width = left + '%';
+        $('dmgBox').className = 'dmg' + (left < 25 ? ' crit' : left < 55 ? ' warn' : '');
+        for (const j of G.jobs) {
+            const e = jobEls[j.id]; if (!e) continue;
+            const f = clamp(j.left / j.time, 0, 1);
+            e.tl.style.transform = `scaleX(${f})`;
+            e.b.classList.toggle('late', j.left < 8);
+        }
+    }
+
+    // =========================================================================
+    //  Flyt
+    // =========================================================================
+    function show(id) { $(id).classList.add('show'); }
+    function hide(id) { $(id).classList.remove('show'); }
+    function setPlayingUi(on) {
+        $('hud').classList.toggle('off', !on);
+        mini.classList.toggle('off', !on);
+        $('touch').classList.toggle('off', !on);
+        $('pauseBtn').hidden = !on;
+        $('backLink').hidden = on;
+        if (!on) $('siren').classList.remove('on');
+    }
+    function startGame() {
+        ac();
+        stats.runs++; saveStats();
+        newGame();
+        ['startOv', 'overOv', 'pauseOv'].forEach(hide);
+        $('work').classList.remove('show'); W = null;
+        state = 'play';
+        setPlayingUi(true);
+        hudCache = {}; renderHud();
+        resize();
+        toast('Skiftet starter', 'Første kunde venter – følg linja!');
+        last = performance.now();
+        try { if (typeof gtag === 'function') gtag('event', 'spill_start', { content_type: 'spill', item_id: 'servicebil' }); } catch (e) { /* ignorer */ }
+    }
+    let pausedFrom = 'play';
+    function pauseGame() {
+        if (state !== 'play' && state !== 'work') return;
+        pausedFrom = state; state = 'pause'; show('pauseOv'); stick.on = false; hbTouch = false;
+        engineTick(0, 0, false, false);
+    }
+    function resume() { if (state !== 'pause') return; hide('pauseOv'); state = pausedFrom; last = performance.now(); }
+    let lastSummary = null;
+    function endGame(reason) {
+        if (state === 'over') return;
+        if (G.drift > 0) bankDrift();
+        state = 'over';
+        W = null; $('work').classList.remove('show');
+        stick.on = false; hbTouch = false;
+        setPlayingUi(false);
+        engineTick(0, 0, false, false);
+        const score = Math.round(G.money);
+        const newBest = score > stats.best;
+        if (newBest) stats.best = score;
+        stats.bestJobs = Math.max(stats.bestJobs, G.jobsDone);
+        stats.jobs += G.jobsDone;
+        const unlockedNow = score >= REWARD && !stats.unlocked;
+        if (score >= REWARD) stats.unlocked = true;
+        saveStats(); renderBest();
+        lastSummary = { score, oppdrag: G.jobsDone };
+        const avg = G.stars.length ? G.stars.reduce((a, b) => a + b, 0) / G.stars.length : 0;
+        $('overEyebrow').textContent = reason === 'havari' ? 'Bilen havarerte' : 'Kl. 16.00 – fyraften';
+        $('overTitle').textContent = reason === 'havari' ? 'Servicebilen ga opp' : score === 0 ? 'Ingen fakturerte timer' : score < 5000 ? 'Lærlingskift' : score < REWARD ? 'Godt skift!' : score < 30000 ? 'Svennebrev i kjøring' : 'Mesterbrev!';
+        $('finalScore').textContent = fmt(score);
+        $('newBest').classList.toggle('hidden-el', !newBest || stats.runs <= 1);
+        $('sJobs').textContent = G.jobsDone;
+        $('sStars').textContent = avg ? avg.toFixed(1).replace('.', ',') : '–';
+        $('sCombo').textContent = G.bestCombo ? 'x' + G.bestCombo : '–';
+        $('sDrift').textContent = fmt(G.driftTotal);
+        $('progVal').textContent = fmt(Math.min(score, REWARD));
+        $('progFill').style.width = '0%';
+        setTimeout(() => { $('progFill').style.width = Math.min(100, score / REWARD * 100) + '%'; }, 120);
+        $('progBox').classList.toggle('hidden-el', score >= REWARD);
+        $('codeBox').classList.toggle('hidden-el', !stats.unlocked);
+        $('codeBox').querySelector('.cl').textContent = unlockedNow || score >= REWARD ? 'Mesterbrev! Rabattkoden er din' : 'Rabattkoden din';
+        $('toast').classList.remove('show');
+        show('overOv');
+        SFX.end();
+        loadOverLb();
+        try { if (typeof gtag === 'function') gtag('event', 'spill_slutt', { content_type: 'spill', item_id: 'servicebil', value: score, oppdrag: G.jobsDone }); } catch (e) { /* ignorer */ }
+    }
+    function toMenu() {
+        ['overOv', 'pauseOv'].forEach(hide);
+        state = 'start'; G = null; setPlayingUi(false); show('startOv'); loadStartLb(); renderJobs();
+    }
+    function renderBest() {
+        $('bestScore').textContent = stats.best ? fmt(stats.best) + ' kr' : '–';
+        $('bestJobs').textContent = stats.bestJobs || '–';
+    }
+    renderBest();
+
+    $('startBtn').addEventListener('click', startGame);
+    $('againBtn').addEventListener('click', startGame);
+    $('menuBtn').addEventListener('click', toMenu);
+    $('pauseBtn').addEventListener('click', pauseGame);
+    $('resumeBtn').addEventListener('click', resume);
+    $('restartBtn').addEventListener('click', startGame);
+    $('quitBtn').addEventListener('click', () => { if (G) { state = pausedFrom; hide('pauseOv'); endGame('tid'); } });
+    function copyCode() {
+        const done = () => { $('codeHint').textContent = 'Kopiert! Lim inn koden i kassen.'; SFX.click(); };
+        try { navigator.clipboard.writeText(CODE).then(done, () => { $('codeHint').textContent = 'Koden er ' + CODE; }); } catch (e) { $('codeHint').textContent = 'Koden er ' + CODE; }
+    }
+    $('codeBox').addEventListener('click', copyCode);
+    $('codeBox').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); copyCode(); } });
+    $('shareBtn').addEventListener('click', async () => {
+        const s = lastSummary; if (!s) return;
+        const text = `Jeg fakturerte ${fmt(s.score)} kr og fikk unna ${s.oppdrag} oppdrag i Servicebilen 🚐🔧 Slår du meg før fyraften?`;
+        const url = 'https://minio.no/underholdning/tool-servicebil.html?utm_source=deling&utm_medium=spill&utm_campaign=servicebil';
+        try {
+            if (navigator.share) await navigator.share({ title: 'Servicebilen', text, url });
+            else { await navigator.clipboard.writeText(text + '\n' + url); $('shareBtn').textContent = 'Kopiert!'; setTimeout(() => { $('shareBtn').textContent = 'Del resultatet'; }, 1800); }
+            try { if (typeof gtag === 'function') gtag('event', 'share', { content_type: 'spill', item_id: 'servicebil' }); } catch (e) { /* ignorer */ }
+        } catch (e) { /* avbrutt */ }
+    });
+
+    // =========================================================================
+    //  Input
+    // =========================================================================
+    function cycleFocus() {
+        if (!G || !G.jobs.length) return;
+        const i = G.jobs.findIndex((j) => j.id === G.focus);
+        setFocus(G.jobs[(i + 1) % G.jobs.length].id);
+    }
+    function horn() {
+        if (!G || G.hornCd > 0) return;
+        SFX.horn(); G.hornCd = 0.4; setTimeout(() => { if (G) G.hornCd = 0; }, 400);
+        float(player.x, player.y - 28, pick(['TUUT!', 'BÆÆP!', 'Unna!']), '#ffcf7a', 15);
+    }
+    window.addEventListener('keydown', (e) => {
+        if (e.target && e.target.tagName === 'INPUT') return;
+        keys[e.code] = true;
+        if (e.code === 'KeyP' || e.code === 'Escape') { if (state === 'play' || state === 'work') pauseGame(); else if (state === 'pause') resume(); }
+        if (e.code === 'KeyM') toggleMute();
+        if (state === 'work' && (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE') && !e.repeat) { e.preventDefault(); workHit(); }
+        if (state === 'play' && e.code === 'Tab') { e.preventDefault(); cycleFocus(); }
+        if (state === 'play' && e.code === 'KeyH') horn();
+        if ((e.code === 'Enter' || e.code === 'Space') && state === 'start' && document.activeElement === document.body) { e.preventDefault(); startGame(); }
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'].includes(e.code) && (state === 'play' || state === 'work')) e.preventDefault();
+    });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+    window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; pauseGame(); });
+    cv.addEventListener('pointerdown', (e) => {
+        ac();
+        if (state === 'work') { workHit(); return; }
+        if (state !== 'play') return;
+        stick.on = true; stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; stick.dx = 0; stick.dy = 0; stick.mag = 0;
+        try { cv.setPointerCapture(e.pointerId); } catch (er) { /* ignorer */ }
+    });
+    cv.addEventListener('pointermove', (e) => {
+        if (!stick.on || e.pointerId !== stick.id) return;
+        let dx = e.clientX - stick.ox, dy = e.clientY - stick.oy;
+        const d = Math.hypot(dx, dy), max = 52;
+        if (d > max * 1.5) { stick.ox += dx / d * (d - max * 1.5); stick.oy += dy / d * (d - max * 1.5); dx = e.clientX - stick.ox; dy = e.clientY - stick.oy; }
+        const dd = Math.hypot(dx, dy);
+        const k = dd < 8 ? 0 : Math.min(1, dd / max);
+        stick.dx = dd ? dx / dd * k : 0; stick.dy = dd ? dy / dd * k : 0; stick.mag = k;
+    });
+    const endStick = (e) => { if (e.pointerId === stick.id) { stick.on = false; stick.dx = 0; stick.dy = 0; stick.mag = 0; } };
+    cv.addEventListener('pointerup', endStick);
+    cv.addEventListener('pointercancel', endStick);
+    const hb = $('hbBtn');
+    hb.addEventListener('pointerdown', (e) => { e.preventDefault(); ac(); if (state === 'work') { workHit(); return; } hbTouch = true; hb.classList.add('on'); try { hb.setPointerCapture(e.pointerId); } catch (er) { /* ignorer */ } });
+    const hbUp = () => { hbTouch = false; hb.classList.remove('on'); };
+    hb.addEventListener('pointerup', hbUp); hb.addEventListener('pointercancel', hbUp); hb.addEventListener('lostpointercapture', hbUp);
+    $('hornBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); ac(); if (state === 'work') { workHit(); return; } horn(); const b = $('hornBtn'); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 200); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
+    if (window.SpillMeny) window.SpillMeny.register({ busy: () => state === 'play' || state === 'work' || state === 'pause', pause: () => pauseGame() });
+
+    // =========================================================================
+    //  Løkke
+    // =========================================================================
+    const idleVan = makeCar(SPOT.verksted.x, SPOT.verksted.y, -Math.PI / 2, 'van');
+    let last = performance.now();
+    function frame(now) {
+        requestAnimationFrame(frame);
+        let dt = (now - last) / 1000; last = now;
+        if (dt > 0.05) dt = 0.05;
+        if (dt <= 0) dt = 0.001;
+        if (state === 'play' || state === 'work') {
+            update(dt);
+            if (state === 'work') updateWork(dt);
+            if (G && player) {
+                const sp = Math.hypot(player.vx, player.vy);
+                const look = 0.34;
+                cam.x = lerp(cam.x, player.x + player.vx * look, 1 - Math.exp(-4.5 * dt));
+                cam.y = lerp(cam.y, player.y + player.vy * look, 1 - Math.exp(-4.5 * dt));
+                const base = clamp(Math.min(VW, VH) / (T * (VW < 560 ? 9.5 : 10.5)), 0.5, 1.3) * (VW < 560 ? 0.88 : 1);
+                const zt = base * (1 - 0.16 * clamp(sp / 420, 0, 1)) * (state === 'work' ? 1.12 : 1);
+                cam.z = lerp(cam.z, zt, 1 - Math.exp(-2 * dt));
+            }
+        } else if (state === 'start' || state === 'over') {
+            updateTraffic(dt, false);
+            for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.life -= dt; if (p.life <= 0) parts.splice(i, 1); }
+            const tt = now / 1000;
+            if (state === 'start') {
+                cam.x = WPX / 2 + Math.cos(tt * 0.05) * WPX * 0.28;
+                cam.y = WPX / 2 + Math.sin(tt * 0.07) * WPX * 0.28;
+                cam.z = lerp(cam.z, clamp(Math.min(VW, VH) / (T * 13), 0.45, 1.1), 1 - Math.exp(-2 * dt));
+            }
+        }
+        render(now);
+        if (G && (state === 'play' || state === 'work')) renderHud();
+    }
+    requestAnimationFrame(frame);
+
+    // =========================================================================
+    //  Toppliste (Firestore REST – feiler stille)
+    // =========================================================================
+    const FS_BASE = `https://firestore.googleapis.com/v1/projects/${FS_PROJECT}/databases/(default)/documents`;
+    const FS_COLL = 'servicebilScores';
+    const MODE = 'skift';
+    const TODAY = (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
+    function weekDates(day) {
+        const [y, m, d] = day.split('-').map(Number); const base = new Date(y, m - 1, d); const out = [];
+        for (let i = 0; i < 7; i++) { const x = new Date(base); x.setDate(base.getDate() - i); out.push(x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0')); }
+        return out;
+    }
+    let lbDisabled = false, noIndex = false;
+    const lbCache = {};
+    async function fsFetch(url, body) {
+        const ctl = window.AbortController ? new AbortController() : null;
+        const to = setTimeout(() => ctl && ctl.abort(), 7000);
+        try { return await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined }); }
+        finally { clearTimeout(to); }
+    }
+    const eq = (f, v) => ({ fieldFilter: { field: { fieldPath: f }, op: 'EQUAL', value: { stringValue: v } } });
+    function parseDocs(arr) {
+        const out = [];
+        (arr || []).forEach((r) => { const f = r.document && r.document.fields; if (!f) return; out.push({ navn: (f.navn && f.navn.stringValue) || '?', poeng: +((f.poeng && f.poeng.integerValue) || 0), oppdrag: +((f.oppdrag && f.oppdrag.integerValue) || 0) }); });
+        return out;
+    }
+    async function fsTop(range) {
+        const c = lbCache[range];
+        if (c && Date.now() - c.t < 45000) return c.rows;
+        if (lbDisabled) throw new Error('av');
+        const dayF = range === 'dag' ? eq('dag', TODAY) : { fieldFilter: { field: { fieldPath: 'dag' }, op: 'IN', value: { arrayValue: { values: weekDates(TODAY).map((d) => ({ stringValue: d })) } } } };
+        const where = { compositeFilter: { op: 'AND', filters: [eq('modus', MODE), dayF] } };
+        const from = [{ collectionId: FS_COLL }];
+        let res = noIndex ? null : await fsFetch(FS_BASE + ':runQuery', { structuredQuery: { from, where, orderBy: [{ field: { fieldPath: 'poeng' }, direction: 'DESCENDING' }], limit: 10 } });
+        let rows;
+        if (res && res.ok) rows = parseDocs(await res.json());
+        else if (!res || res.status === 400) {
+            noIndex = true;
+            res = await fsFetch(FS_BASE + ':runQuery', { structuredQuery: { from, where, limit: 400 } });
+            if (!res.ok) throw new Error('lb ' + res.status);
+            rows = parseDocs(await res.json());
+        } else throw new Error('lb ' + res.status);
+        rows.sort((a, b) => b.poeng - a.poeng); rows = rows.slice(0, 10);
+        lbCache[range] = { t: Date.now(), rows };
+        return rows;
+    }
+    function randomId() {
+        const a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'; let s = '';
+        const buf = new Uint8Array(20); try { crypto.getRandomValues(buf); } catch (e) { for (let i = 0; i < 20; i++) buf[i] = Math.floor(R() * 256); }
+        for (let i = 0; i < 20; i++) s += a[buf[i] % a.length];
+        return s;
+    }
+    async function fsSubmit(entry) {
+        const name = `projects/${FS_PROJECT}/databases/(default)/documents/${FS_COLL}/${randomId()}`;
+        const body = { writes: [{ update: { name, fields: { navn: { stringValue: entry.navn }, poeng: { integerValue: String(entry.poeng) }, modus: { stringValue: MODE }, dag: { stringValue: TODAY }, oppdrag: { integerValue: String(entry.oppdrag) } } }, currentDocument: { exists: false }, updateTransforms: [{ fieldPath: 'opprettet', setToServerValue: 'REQUEST_TIME' }] }] };
+        const res = await fsFetch(FS_BASE + ':commit', body);
+        if (!res.ok) throw new Error('submit ' + res.status);
+        Object.keys(lbCache).forEach((k) => delete lbCache[k]);
+    }
+    const BAD = ['fitte', 'kuk', 'pikk', 'hore', 'neger', 'nigg', 'fuck', 'cunt', 'fagg', 'rasshøl', 'jævl', 'helvet', 'nazi', 'hitler', 'porn', 'penis', 'dick', 'pussy', 'whore', 'bitch', 'slut', 'shit', 'satan', 'sex'];
+    function cleanName(raw) {
+        const s = String(raw || '').replace(/\s+/g, ' ').trim();
+        if (s.length < 2 || s.length > 16) return { err: 'Navnet må være 2–16 tegn.' };
+        const low = s.toLowerCase();
+        if (/https?|www|\.(no|com|net|org|io|ly|me)\b|[<>@/\\:]/.test(low)) return { err: 'Ingen lenker, takk.' };
+        if (BAD.some((w) => low.replace(/[^a-zæøå]/g, '').includes(w))) return { err: 'Hold det rent i servicebilen 😉' };
+        try { if (!/^[\p{L}\p{N} _.'\-]+$/u.test(s)) return { err: 'Bruk bokstaver og tall.' }; } catch (e) { /* gamle nettlesere */ }
+        return { name: s };
+    }
+    function renderList(el, rows, me, limit) {
+        if (!rows.length) { el.innerHTML = '<li class="lbl-empty">Ingen på lista ennå – bli den første!</li>'; return; }
+        el.innerHTML = rows.slice(0, limit).map((r, i) => `<li class="${me && r.navn === me.navn && r.poeng === me.poeng ? 'me' : ''}"><span class="n">${i + 1}</span><span>${esc(r.navn)} <span class="o">· ${r.oppdrag} oppdrag</span></span><span class="p">${fmt(r.poeng)} kr</span></li>`).join('');
+    }
+    let startRange = 'dag', overRange = 'dag', myEntry = null, sent = false;
+    async function loadStartLb() {
+        const el = $('startLbList');
+        try { renderList(el, await fsTop(startRange), null, 5); }
+        catch (e) { lbDisabled = true; $('startLb').classList.add('hidden-el'); }
+    }
+    async function loadOverLb() {
+        const el = $('overLbList');
+        $('nameErr').textContent = '';
+        $('sentNote').classList.add('hidden-el');
+        sent = false; myEntry = null;
+        if (lbDisabled) { $('overLb').classList.add('hidden-el'); return; }
+        el.innerHTML = '<li class="lbl-empty">Henter topplista …</li>';
+        $('overLbTitle').textContent = overRange === 'dag' ? 'Dagens topp' : 'Ukens topp';
+        try {
+            const rows = await fsTop(overRange);
+            renderList(el, rows, myEntry, 5);
+            const s = lastSummary;
+            const qualifies = s && s.score > 0 && (rows.length < 10 || s.score > rows[rows.length - 1].poeng);
+            $('nameBox').classList.toggle('hidden-el', !qualifies);
+            if (qualifies) { try { $('nameIn').value = localStorage.getItem(NAME_KEY) || ''; } catch (e) { /* ignorer */ } }
+        } catch (e) { $('overLb').classList.add('hidden-el'); }
+    }
+    $('nameBox').addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        if (sent || !lastSummary) return;
+        const c = cleanName($('nameIn').value);
+        if (c.err) { $('nameErr').textContent = c.err; return; }
+        $('nameErr').textContent = ''; $('nameBtn').disabled = true;
+        try {
+            await fsSubmit({ navn: c.name, poeng: Math.min(1000000, lastSummary.score), oppdrag: Math.min(300, lastSummary.oppdrag) });
+            sent = true;
+            try { localStorage.setItem(NAME_KEY, c.name); } catch (e) { /* ignorer */ }
+            myEntry = { navn: c.name, poeng: lastSummary.score };
+            $('nameBox').classList.add('hidden-el'); $('sentNote').classList.remove('hidden-el');
+            renderList($('overLbList'), await fsTop(overRange), myEntry, 5);
+        } catch (e) { $('nameErr').textContent = 'Fikk ikke lagret – prøv igjen om litt.'; }
+        finally { $('nameBtn').disabled = false; }
+    });
+    const tabs = (id, set, load) => $(id).addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        $(id).querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+        set(b.dataset.r); load();
+    });
+    tabs('startTabs', (r) => { startRange = r; }, loadStartLb);
+    tabs('overTabs', (r) => { overRange = r; }, async () => { const el = $('overLbList'); try { $('overLbTitle').textContent = overRange === 'dag' ? 'Dagens topp' : 'Ukens topp'; renderList(el, await fsTop(overRange), myEntry, 5); } catch (e) { /* ignorer */ } });
+    loadStartLb();
+
+    // For testing i nettleser-konsollen
+    window.__servicebil = {
+        get G() { return G; }, get state() { return state; }, get player() { return player; }, get chasers() { return chasers; },
+        start: startGame, end: (r) => endGame(r || 'tid'), spot: SPOT, houses, cam,
+        heat: (v) => { G.heat = v; },
+    };
+})();
+</script>
+</body>
+</html>
