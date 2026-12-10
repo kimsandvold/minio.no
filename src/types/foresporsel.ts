@@ -12,7 +12,8 @@ import type { Oppfolging } from './oppfolging'
  * Kunden Vippser manuelt, og admin sender koden fra /admin/foresporsler.
  */
 export type ForesporselType = 'ferdig' | 'materialpakke' | 'byggeplan'
-export type ForesporselStatus = 'ny' | 'besvart' | 'lukket'
+/** `akseptert` = kunden har godtatt tilbudet, og jobben kan planlegges. */
+export type ForesporselStatus = 'ny' | 'besvart' | 'akseptert' | 'lukket'
 
 export interface DesignForesporsel extends Oppfolging {
   id?: string
@@ -70,5 +71,6 @@ export const foresporselTypeLabel: Record<ForesporselType, string> = {
 export const foresporselStatusLabel: Record<ForesporselStatus, string> = {
   ny: 'Ny',
   besvart: 'Besvart',
+  akseptert: 'Akseptert',
   lukket: 'Lukket',
 }

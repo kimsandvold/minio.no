@@ -752,6 +752,23 @@ export const graveringSymbolKategorier = [
 /** Tillegg per tekstlinje utover den første. */
 export const PRIS_EKSTRA_LINJE = 40
 
+/**
+ * Klargjøring av kundens eget motiv: sjekke fila, rette den om nødvendig og
+ * sette den opp for laseren. Arbeidet gjøres én gang per motiv, så gebyret
+ * tas én gang per ulike motiv i bestillingen – ti fjøler med samme logo
+ * betaler det én gang. Ligger derfor ikke i `prisFor` (som er per enhet),
+ * men i `ordreSum`.
+ */
+export const PRIS_EGET_MOTIV = 149
+
+/** Motivgebyret for et sett valg: 149 kr per ulike opplastede motiv. */
+export function motivgebyr(valg: Valg[]): number {
+  const unike = new Set(
+    valg.filter((v) => v.symbol === 'eget' && v.egetMotiv).map((v) => v.egetMotiv!.path),
+  )
+  return unike.size * PRIS_EGET_MOTIV
+}
+
 export interface Valg {
   produkt: ProduktId
   flate: string
@@ -767,7 +784,14 @@ export interface Valg {
   loddrett?: 'auto' | 'topp' | 'midt' | 'bunn'
   linjer: [string, string, string]
   font: string
+  /** Symbol-id fra `designerSymbols`, eller `'eget'` for kundens opplastede motiv. */
   symbol: string | null
+  /**
+   * Kundens eget motiv, lest fra en opplastet SVG. Gjelder bare når
+   * `symbol === 'eget'`; ellers blir det liggende i tilfelle kunden bytter
+   * tilbake, men strippes før bestillingen lagres.
+   */
+  egetMotiv?: EgetMotiv
   /**
    * Dyret et minne er til, f.eks. «Katt». Bare kister og minneskilt bruker det;
    * det står i bestillingen så verkstedet ser hva størrelsen er valgt etter.
@@ -780,6 +804,23 @@ export interface Valg {
   gave?: Gave
   /** Varen er betalt med dette gavekortet (koden) – mottakerens bestilling. */
   gavekort?: string
+}
+
+/**
+ * Et opplastet motiv, normalisert til samme 100 × 100-rutenett som de
+ * innebygde symbolene – da virker oppsett, forhåndsvisning og produksjonsfil
+ * uten særbehandling. Se `egetMotiv.ts`.
+ */
+export interface EgetMotiv {
+  /** Filnavnet kunden lastet opp – så verkstedet kjenner det igjen. */
+  navn: string
+  /** Hele motivet som én path, absolutte koordinater i 0–100. */
+  path: string
+  /**
+   * `evenodd` når fila selv bruker det, eller når hvite felt er gjort om til
+   * hull. Ellers `nonzero`, slik at overlappende former ikke lager hull.
+   */
+  evenodd: boolean
 }
 
 export interface Gave {
@@ -884,7 +925,7 @@ export interface Ordrelinje {
 }
 
 export function ordreSum(ordre: Ordrelinje[]): number {
-  return ordre.reduce((n, l) => n + l.sum * l.antall, 0)
+  return ordre.reduce((n, l) => n + l.sum * l.antall, 0) + motivgebyr(ordre.map((l) => l.valg))
 }
 
 export function ordreAntall(ordre: Ordrelinje[]): number {

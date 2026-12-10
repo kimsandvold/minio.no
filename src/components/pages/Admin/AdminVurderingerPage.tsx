@@ -20,9 +20,9 @@ type Filter = 'alle' | 'venter' | 'besvart' | 'publisert'
 const FILTRE: Array<[Filter, string]> = [['alle', 'Alle'], ['besvart', 'Besvart'], ['venter', 'Venter på svar'], ['publisert', 'Publisert']]
 
 const KILDE_LENKE: Record<Vurdering['kilde'], string> = {
-  orders: '/admin/bestillinger',
-  graveringBestillinger: '/admin/graveringer',
-  designForesporsler: '/admin/foresporsler',
+  orders: '/admin/innboks?type=bestilling&vis=alle',
+  graveringBestillinger: '/admin/innboks?type=gravering&vis=alle',
+  designForesporsler: '/admin/innboks?type=foresporsel&vis=alle',
 }
 
 function Stjerner({ n }: { n?: number }) {

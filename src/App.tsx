@@ -35,14 +35,10 @@ import { LAZY_ROUTES } from './routes'
 // Admin er bare for innlogget admin – holdes helt utenfor den offentlige bunten.
 const AdminLayout = lazy(() => import('./components/pages/Admin/AdminLayout'))
 const AdminDashboardPage = lazy(() => import('./components/pages/Admin/AdminDashboardPage'))
-const AdminBestillingerPage = lazy(() => import('./components/pages/Admin/AdminBestillingerPage'))
+const AdminInnboksPage = lazy(() => import('./components/pages/Admin/AdminInnboksPage'))
+const AdminKalenderPage = lazy(() => import('./components/pages/Admin/AdminKalenderPage'))
 const AdminSalgPage = lazy(() => import('./components/pages/Admin/AdminSalgPage'))
 const AdminVurderingerPage = lazy(() => import('./components/pages/Admin/AdminVurderingerPage'))
-const AdminForesporslerPage = lazy(() => import('./components/pages/Admin/AdminForesporslerPage'))
-const AdminHenvendelserPage = lazy(() => import('./components/pages/Admin/AdminHenvendelserPage'))
-const AdminProsjektIdeerPage = lazy(() => import('./components/pages/Admin/AdminProsjektIdeerPage'))
-const AdminGraveringerPage = lazy(() => import('./components/pages/Admin/AdminGraveringerPage'))
-const AdminGavekortPage = lazy(() => import('./components/pages/Admin/AdminGavekortPage'))
 const AdminPollsPage = lazy(() => import('./components/pages/Admin/AdminPollsPage'))
 const AdminKontakterPage = lazy(() => import('./components/pages/Admin/AdminKontakterPage'))
 const AdminInnloggingerPage = lazy(() => import('./components/pages/Admin/AdminInnloggingerPage'))
@@ -180,14 +176,17 @@ export default function App() {
                 <Route path="/diy-guider" element={<Navigate to="/byggeguider" replace />} />
                 <Route path="/admin" element={<Suspense fallback={null}><AdminLayout /></Suspense>}>
                   <Route index element={<Suspense fallback={null}><AdminDashboardPage /></Suspense>} />
-                  <Route path="bestillinger" element={<Suspense fallback={null}><AdminBestillingerPage /></Suspense>} />
+                  <Route path="innboks" element={<Suspense fallback={null}><AdminInnboksPage /></Suspense>} />
+                  <Route path="kalender" element={<Suspense fallback={null}><AdminKalenderPage /></Suspense>} />
                   <Route path="salg" element={<Suspense fallback={null}><AdminSalgPage /></Suspense>} />
-                  <Route path="foresporsler" element={<Suspense fallback={null}><AdminForesporslerPage /></Suspense>} />
-                  <Route path="graveringer" element={<Suspense fallback={null}><AdminGraveringerPage /></Suspense>} />
-                  <Route path="gavekort" element={<Suspense fallback={null}><AdminGavekortPage /></Suspense>} />
                   <Route path="vurderinger" element={<Suspense fallback={null}><AdminVurderingerPage /></Suspense>} />
-                  <Route path="henvendelser" element={<Suspense fallback={null}><AdminHenvendelserPage /></Suspense>} />
-                  <Route path="prosjektideer" element={<Suspense fallback={null}><AdminProsjektIdeerPage /></Suspense>} />
+                  {/* De gamle enkeltsidene er samlet i innboksen. Adressene lever videre – også i e-postvarslene. */}
+                  <Route path="bestillinger" element={<Navigate to="/admin/innboks?type=bestilling" replace />} />
+                  <Route path="graveringer" element={<Navigate to="/admin/innboks?type=gravering" replace />} />
+                  <Route path="foresporsler" element={<Navigate to="/admin/innboks?type=foresporsel" replace />} />
+                  <Route path="henvendelser" element={<Navigate to="/admin/innboks?type=henvendelse" replace />} />
+                  <Route path="prosjektideer" element={<Navigate to="/admin/innboks?type=prosjektide" replace />} />
+                  <Route path="gavekort" element={<Navigate to="/admin/innboks?type=gavekort" replace />} />
                   <Route path="kontakter" element={<Suspense fallback={null}><AdminKontakterPage /></Suspense>} />
                   <Route path="kontakter/innlogginger" element={<Suspense fallback={null}><AdminInnloggingerPage /></Suspense>} />
                   <Route path="kontakter/nyhetsbrev" element={<Suspense fallback={null}><AdminNyhetsbrevPage /></Suspense>} />

@@ -85,9 +85,9 @@ const ExpandIcon = styled.span<{ $expanded: boolean }>`
   transform: rotate(${({ $expanded }) => ($expanded ? '180deg' : '0')});
 `
 
-const Details = styled.div`
-  border-top: 1px solid #efe9e0;
-  padding: 1.5rem;
+const Details = styled.div<{ $innfelt?: boolean }>`
+  border-top: ${({ $innfelt }) => ($innfelt ? 'none' : '1px solid #efe9e0')};
+  padding: ${({ $innfelt }) => ($innfelt ? '0' : '1.5rem')};
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
@@ -371,8 +371,16 @@ interface AdminOrderCardProps {
   onOppfolgingChange: (orderId: string, endring: Oppfolging) => void
 }
 
-export default function AdminOrderCard({ order, onStatusChange, onOppfolgingChange }: AdminOrderCardProps) {
-  const [expanded, setExpanded] = useState(false)
+/**
+ * Det utfoldede innholdet: kunde, varer med skisse, status og oppfølging.
+ * Brukes både av kortet og av innboksen.
+ */
+export function OrdreDetaljer({
+  order,
+  onStatusChange,
+  onOppfolgingChange,
+  innfelt,
+}: AdminOrderCardProps & { innfelt?: boolean }) {
   const [newStatus, setNewStatus] = useState<OrderStatus>(order.status)
   const [saving, setSaving] = useState(false)
 
@@ -394,6 +402,76 @@ export default function AdminOrderCard({ order, onStatusChange, onOppfolgingChan
   }
 
   return (
+    <Details $innfelt={innfelt}>
+      <DetailSection>
+        <h4>Kundeinformasjon</h4>
+        <InfoGrid>
+          <dt>Navn</dt><dd>{order.customerName}</dd>
+          <dt>E-post</dt><dd>{order.customerEmail}</dd>
+          <dt>Telefon</dt><dd>{order.customerPhone}</dd>
+          {order.customerAddress && (
+            <><dt>Adresse</dt><dd>{order.customerAddress}, {order.customerPostnr} {order.customerPoststed}</dd></>
+          )}
+          <dt>Konto</dt><dd>{order.userEmail}</dd>
+        </InfoGrid>
+      </DetailSection>
+
+      <DetailSection>
+        <h4>Varer</h4>
+        <ItemList>
+          {order.items.map((item, i) => (
+            <VareKort key={i}>
+              <VareSkisse item={item} />
+              <div>
+                <VareTopp>
+                  <span>{item.type}{item.quantity > 1 ? ` (${item.quantity} stk)` : ''}</span>
+                  <span>{item.price}</span>
+                </VareTopp>
+                <MaalVisning item={item} />
+                <InfoGrid>
+                  {vareValg(item).map(([etikett, verdi]) => (
+                    <Fragment key={etikett}><dt>{etikett}</dt><dd>{verdi}</dd></Fragment>
+                  ))}
+                </InfoGrid>
+              </div>
+            </VareKort>
+          ))}
+        </ItemList>
+      </DetailSection>
+
+      {order.notes && (
+        <DetailSection>
+          <h4>Tilleggsinformasjon</h4>
+          <NotesBox>{order.notes}</NotesBox>
+        </DetailSection>
+      )}
+
+      <DetailSection>
+        <h4>Oppdater status</h4>
+        <StatusControl>
+          <StatusSelect value={newStatus} onChange={e => setNewStatus(e.target.value as OrderStatus)}>
+            {allStatuses.map(s => (
+              <option key={s} value={s}>{orderStatusLabels[s]}</option>
+            ))}
+          </StatusSelect>
+          <SaveBtn onClick={handleSaveStatus} disabled={saving || newStatus === order.status}>
+            {saving ? 'Lagrer...' : 'Lagre'}
+          </SaveBtn>
+        </StatusControl>
+      </DetailSection>
+
+      <DetailSection>
+        <h4>Oppfølging</h4>
+        <AdminOppfolging verdi={order} onLagre={handleOppfolging} vurdering={kildeFraOrder(order)} />
+      </DetailSection>
+    </Details>
+  )
+}
+
+export default function AdminOrderCard({ order, onStatusChange, onOppfolgingChange }: AdminOrderCardProps) {
+  const [expanded, setExpanded] = useState(false)
+
+  return (
     <Card>
       <CardHeader $clickable onClick={() => setExpanded(!expanded)}>
         <HeaderLeft>
@@ -413,69 +491,7 @@ export default function AdminOrderCard({ order, onStatusChange, onOppfolgingChan
       </CardHeader>
 
       {expanded && (
-        <Details>
-          <DetailSection>
-            <h4>Kundeinformasjon</h4>
-            <InfoGrid>
-              <dt>Navn</dt><dd>{order.customerName}</dd>
-              <dt>E-post</dt><dd>{order.customerEmail}</dd>
-              <dt>Telefon</dt><dd>{order.customerPhone}</dd>
-              {order.customerAddress && (
-                <><dt>Adresse</dt><dd>{order.customerAddress}, {order.customerPostnr} {order.customerPoststed}</dd></>
-              )}
-              <dt>Konto</dt><dd>{order.userEmail}</dd>
-            </InfoGrid>
-          </DetailSection>
-
-          <DetailSection>
-            <h4>Varer</h4>
-            <ItemList>
-              {order.items.map((item, i) => (
-                <VareKort key={i}>
-                  <VareSkisse item={item} />
-                  <div>
-                    <VareTopp>
-                      <span>{item.type}{item.quantity > 1 ? ` (${item.quantity} stk)` : ''}</span>
-                      <span>{item.price}</span>
-                    </VareTopp>
-                    <MaalVisning item={item} />
-                    <InfoGrid>
-                      {vareValg(item).map(([etikett, verdi]) => (
-                        <Fragment key={etikett}><dt>{etikett}</dt><dd>{verdi}</dd></Fragment>
-                      ))}
-                    </InfoGrid>
-                  </div>
-                </VareKort>
-              ))}
-            </ItemList>
-          </DetailSection>
-
-          {order.notes && (
-            <DetailSection>
-              <h4>Tilleggsinformasjon</h4>
-              <NotesBox>{order.notes}</NotesBox>
-            </DetailSection>
-          )}
-
-          <DetailSection>
-            <h4>Oppdater status</h4>
-            <StatusControl>
-              <StatusSelect value={newStatus} onChange={e => setNewStatus(e.target.value as OrderStatus)}>
-                {allStatuses.map(s => (
-                  <option key={s} value={s}>{orderStatusLabels[s]}</option>
-                ))}
-              </StatusSelect>
-              <SaveBtn onClick={handleSaveStatus} disabled={saving || newStatus === order.status}>
-                {saving ? 'Lagrer...' : 'Lagre'}
-              </SaveBtn>
-            </StatusControl>
-          </DetailSection>
-
-          <DetailSection>
-            <h4>Oppfølging</h4>
-            <AdminOppfolging verdi={order} onLagre={handleOppfolging} vurdering={kildeFraOrder(order)} />
-          </DetailSection>
-        </Details>
+        <OrdreDetaljer order={order} onStatusChange={onStatusChange} onOppfolgingChange={onOppfolgingChange} />
       )}
     </Card>
   )

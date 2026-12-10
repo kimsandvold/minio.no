@@ -1,4 +1,4 @@
-import { designerSymbols } from '../../../data/designerSymbols'
+import { symbolFor } from './egetMotiv'
 import { produkt, type Valg } from '../../../data/gravering'
 import { graveringGeometri, motivFelt, type Primitiv } from './graveringGeometri'
 import { byggMotiv, type MotivElement } from './graveringMotiv'
@@ -218,6 +218,7 @@ function motivTilPaths(
   font: Font,
   motiv: MotivElement[],
   rentFyll = false,
+  evenodd = true,
 ): { fylt: string[]; strek: string[]; tegning: string[] } {
   const fylt: string[] = []
   const strek: string[] = []
@@ -242,7 +243,8 @@ function motivTilPaths(
         // banen kan være titusenvis av tegn.
         tegning.push(
           `<g transform="translate(${rund(el.x)} ${rund(el.y)}) scale(${rund(skala)})">` +
-            `<path d="${el.path}" />` +
+            // Laget har evenodd; et opplastet motiv kan trenge nonzero.
+            `<path d="${el.path}"${evenodd ? '' : ' fill-rule="nonzero"'} />` +
             '</g>',
         )
         continue
@@ -290,7 +292,7 @@ export async function byggGraveringSvg(valg: Valg): Promise<GraveringSvg> {
   const variant = p.varianter.find((v) => v.id === valg.variant) ?? p.varianter[0]
   const flate = p.flater.find((f) => f.id === valg.flate) ?? p.flater[0]
   const geo = graveringGeometri(p.form, variant.bredde, variant.hoyde)
-  const symbol = valg.symbol ? designerSymbols.find((s) => s.id === valg.symbol) : undefined
+  const symbol = symbolFor(valg)
 
   const font = await hentFont(valg.font)
 
@@ -309,7 +311,7 @@ export async function byggGraveringSvg(valg: Valg): Promise<GraveringSvg> {
     maal: (tekst, px) => tekstbredde(font, tekst, px),
   })
 
-  const { fylt, strek, tegning } = motivTilPaths(font, motiv, symbol?.rentFyll ?? false)
+  const { fylt, strek, tegning } = motivTilPaths(font, motiv, symbol?.rentFyll ?? false, symbol?.evenodd ?? true)
 
   const tekstlinjer = valg.linjer.slice(0, p.maksLinjer).filter((l) => l.trim())
   const beskrivelse = [

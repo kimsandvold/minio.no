@@ -33,6 +33,8 @@ service cloud.firestore {
       allow read: if request.auth != null
                   && resource.data.userId == request.auth.uid;
       allow read, update: if erAdmin();
+      // Bare admin kan slette – for å rydde bort testbestillinger.
+      allow delete: if erAdmin();
     }
 
     match /designs/{designId} {
@@ -227,7 +229,9 @@ service cloud.firestore {
                     && request.resource.data.antall is int
                     && request.resource.data.antall >= 1
                     && request.resource.data.antall <= 100
-                    && request.resource.data.status == 'ny';
+                    // Akseptert fra start: kunden har sett endelig pris og design.
+                    // 'ny' godtas fortsatt for klienter fra før dette.
+                    && request.resource.data.status in ['ny', 'akseptert'];
       allow read, update: if erAdmin();
     }
 

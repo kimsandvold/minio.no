@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo } from 'react'
-import { designerSymbols } from '../../../data/designerSymbols'
+import { symbolFor } from './egetMotiv'
 import { loadDesignerFont } from '../../../data/designerFonts'
 import { produkt, type Valg } from '../../../data/gravering'
 import { aarer, borsting, graveringGeometri, motivFelt, narv, type Primitiv } from './graveringGeometri'
@@ -88,7 +88,7 @@ export default function GraveringPreview({ valg, dekorativ, visOmriss, utenSkygg
   }, [flate.tekstur, geo.bredde, geo.hoyde])
 
   const synlige = valg.linjer.slice(0, p.maksLinjer).map((l) => l.trim())
-  const symbol = valg.symbol ? designerSymbols.find((s) => s.id === valg.symbol) : undefined
+  const symbol = symbolFor(valg)
 
   // Kjevla tegnes i det utbrettede sylinderplanet; andre produkter i flaten.
   const motivfelt = motivFelt(geo, valg.oppsett)
@@ -388,7 +388,7 @@ export default function GraveringPreview({ valg, dekorativ, visOmriss, utenSkygg
                     {symbol?.rentFyll ? (
                       // Detaljert illustrasjon: rent fyll med evenodd, ingen
                       // strek. Streken ville tettet hullene i tegningen.
-                      <path d={el.path} fillRule="evenodd" stroke="none" />
+                      <path d={el.path} fillRule={symbol.evenodd ? 'evenodd' : 'nonzero'} stroke="none" />
                     ) : (
                       <path
                         d={el.path}

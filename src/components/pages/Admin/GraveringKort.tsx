@@ -25,6 +25,8 @@ interface Props {
   onOppfolging: (endring: Oppfolging) => Promise<void>
   onLastNed: () => void
   svarLenke: string
+  /** Inne i en innboksrad: uten egen ramme, og uten navnet som står i raden. */
+  innfelt?: boolean
 }
 
 /**
@@ -48,6 +50,7 @@ export default function GraveringKort({
   onOppfolging,
   onLastNed,
   svarLenke,
+  innfelt,
 }: Props) {
   const dato = datoTekst(b.createdAt)
   /**
@@ -61,7 +64,7 @@ export default function GraveringKort({
   const visKode = (k: string) => `${k.slice(0, 4)}-${k.slice(4)}`
 
   return (
-    <Kort>
+    <Kort $innfelt={innfelt}>
       <Visning>
         <GraveringPreview dekorativ valg={b.valg} />
       </Visning>
@@ -104,7 +107,7 @@ export default function GraveringKort({
               <strong>Gavekort {visKode(solgtGavekort.kode)} – ikke lag noe ennå</strong>
               <span>
                 Fakturer {b.navn} for {kr(b.prisSum)} pluss frakt. Når fakturaen er betalt:{' '}
-                <Link to="/admin/gavekort">aktiver gavekortet</Link>. Mottakeren lager minnet selv når kortet løses
+                <Link to="/admin/innboks?type=gavekort">aktiver gavekortet</Link>. Mottakeren lager minnet selv når kortet løses
                 inn. Fra «{solgtGavekort.fra}»{solgtGavekort.hilsen ? `: «${solgtGavekort.hilsen}»` : ''}.
               </span>
             </div>
@@ -117,7 +120,7 @@ export default function GraveringKort({
               <strong>Betalt med gavekort {visKode(innlostKode)} – skal ikke faktureres</strong>
               <span>
                 Giveren har betalt både varen og frakten. Lag og send til adressen under.{' '}
-                <Link to="/admin/gavekort">Se gavekortet</Link>
+                <Link to="/admin/innboks?type=gavekort">Se gavekortet</Link>
               </span>
             </div>
           </Gavebanner>
@@ -208,15 +211,15 @@ export default function GraveringKort({
   )
 }
 
-const Kort = styled.div`
+const Kort = styled.div<{ $innfelt?: boolean }>`
   display: grid;
   grid-template-columns: 190px minmax(0, 1fr);
   gap: 1.4rem;
-  padding: 1.1rem;
-  border: 1px solid ${t.kant};
+  padding: ${({ $innfelt }) => ($innfelt ? '0' : '1.1rem')};
+  border: ${({ $innfelt }) => ($innfelt ? 'none' : `1px solid ${t.kant}`)};
   border-radius: ${t.radius};
-  background: ${t.flate};
-  box-shadow: ${t.skygge};
+  background: ${({ $innfelt }) => ($innfelt ? 'transparent' : t.flate)};
+  box-shadow: ${({ $innfelt }) => ($innfelt ? 'none' : t.skygge)};
 
   @media (max-width: ${bp.mobil}) {
     grid-template-columns: minmax(0, 1fr);

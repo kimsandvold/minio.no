@@ -27,7 +27,7 @@ import {
   faFilter, faTableList, faAddressBook, faFileExport, faUsers, faBan,
   faHeading, faImage, faAlignLeft, faQuoteLeft, faTableColumns, faGripVertical, faEllipsis,
   faShapes, faSwatchbook, faScroll, faTags, faSliders, faCartShopping,
-  faGift, faHeart,
+  faGift, faHeart, faUpload, faCalendarDays,
 } from '@fortawesome/free-solid-svg-icons'
 import { faFacebookF, faInstagram, faGoogle } from '@fortawesome/free-brands-svg-icons'
 
@@ -59,7 +59,7 @@ const iconMap: Record<string, IconProp> = {
   faFilter, faTableList, faAddressBook, faFileExport, faUsers, faBan,
   faHeading, faImage, faAlignLeft, faQuoteLeft, faTableColumns, faGripVertical, faEllipsis,
   faShapes, faSwatchbook, faScroll, faTags, faSliders, faCartShopping,
-  faGift, faHeart,
+  faGift, faHeart, faUpload, faCalendarDays,
 }
 
 interface IconProps {

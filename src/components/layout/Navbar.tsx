@@ -713,11 +713,11 @@ export default function Navbar() {
                         <DropdownLink to="/admin" onClick={() => setUserMenuOpen(false)}>
                           <Icon name="faGaugeHigh" /> Dashbord
                         </DropdownLink>
-                        <DropdownLink to="/admin/bestillinger" onClick={() => setUserMenuOpen(false)}>
-                          <Icon name="faUserShield" /> Bestillinger
+                        <DropdownLink to="/admin/innboks" onClick={() => setUserMenuOpen(false)}>
+                          <Icon name="faUserShield" /> Innboks
                         </DropdownLink>
-                        <DropdownLink to="/admin/foresporsler" onClick={() => setUserMenuOpen(false)}>
-                          <Icon name="faHammer" /> Forespørsler
+                        <DropdownLink to="/admin/kalender" onClick={() => setUserMenuOpen(false)}>
+                          <Icon name="faCalendarDays" /> Kalender
                         </DropdownLink>
                         <DropdownLink to="/admin/avstemninger" onClick={() => setUserMenuOpen(false)}>
                           <Icon name="faChartBar" /> Avstemninger

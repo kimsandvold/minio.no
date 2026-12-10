@@ -32,7 +32,11 @@ import type { Oppfolging } from '../types/oppfolging'
 
 const COLLECTION = 'graveringBestillinger'
 
-export type GraveringStatus = 'ny' | 'besvart' | 'lukket'
+/**
+ * `besvart` = tilbud og korrektur er sendt. `akseptert` = kunden har godtatt,
+ * og jobben kan planlegges og graveres.
+ */
+export type GraveringStatus = 'ny' | 'besvart' | 'akseptert' | 'lukket'
 
 export interface GraveringBestilling extends Oppfolging {
   id?: string
@@ -69,19 +73,32 @@ export interface GraveringBestilling extends Oppfolging {
 export const graveringStatusLabel: Record<GraveringStatus, string> = {
   ny: 'Ny',
   besvart: 'Besvart',
+  akseptert: 'Akseptert',
   lukket: 'Lukket',
 }
 
 type NyBestilling = Omit<GraveringBestilling, 'id' | 'status' | 'createdAt'>
 
-/** Lagrer bestillingen med SVG-en. Returnerer dokument-id-en. */
+/**
+ * Lagrer bestillingen med SVG-en. Returnerer dokument-id-en.
+ *
+ * En graveringsbestilling er akseptert fra start: kunden har sett ferdig
+ * design og endelig pris i konfiguratoren, så det er ikke noe tilbud å vente
+ * på. Den kan planlegges med én gang.
+ *
+ * Reglene i firestore.rules godtar `akseptert` ved opprettelse. Er de ikke
+ * publisert ennå, avvises den – da lagres bestillingen som `ny` i stedet, så
+ * ingen bestilling går tapt mens reglene og koden er i utakt.
+ */
 export async function lagreGravering(b: NyBestilling): Promise<string> {
-  const ref = await addDoc(collection(db, COLLECTION), {
-    ...b,
-    status: 'ny' as GraveringStatus,
-    createdAt: serverTimestamp(),
-  })
-  return ref.id
+  const lagre = (status: GraveringStatus) =>
+    addDoc(collection(db, COLLECTION), { ...b, status, createdAt: serverTimestamp() })
+  try {
+    return (await lagre('akseptert')).id
+  } catch (feil) {
+    if ((feil as { code?: string })?.code !== 'permission-denied') throw feil
+    return (await lagre('ny')).id
+  }
 }
 
 /** Alle graveringsbestillinger (admin). Nyeste først. */

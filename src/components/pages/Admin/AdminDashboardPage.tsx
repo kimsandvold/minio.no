@@ -53,26 +53,26 @@ export default function AdminDashboardPage() {
 
       <Stats>
         <Stat icon="faChartBar" tone="green" label="Digitalt salg 30 d" value={formatKr(salg30Kr)} under={`${salg30.length} salg`} onClick={() => navigate('/admin/salg')} />
-        <Stat icon="faBoxOpen" tone="amber" label="Nye bestillinger" value={nyeOrdre} onClick={() => navigate('/admin/bestillinger')} />
-        <Stat icon="faLayerGroup" label="Bestillinger totalt" value={orders.length} onClick={() => navigate('/admin/bestillinger')} />
-        <Stat icon="faHammer" tone="green" label="Nye forespørsler" value={nyeForesp} onClick={() => navigate('/admin/foresporsler')} />
-        <Stat icon="faEnvelopeOpenText" label="Forespørsler totalt" value={foresp.length} onClick={() => navigate('/admin/foresporsler')} />
-        {/* Teller på tvers av alle tre listene, og lenker derfor ikke til én av dem. */}
-        <Stat icon="faFileInvoice" tone="amber" label="Ikke fakturert" value={ufakturert} />
+        <Stat icon="faBoxOpen" tone="amber" label="Nye bestillinger" value={nyeOrdre} onClick={() => navigate('/admin/innboks?type=bestilling')} />
+        <Stat icon="faLayerGroup" label="Bestillinger totalt" value={orders.length} onClick={() => navigate('/admin/innboks?type=bestilling')} />
+        <Stat icon="faHammer" tone="green" label="Nye forespørsler" value={nyeForesp} onClick={() => navigate('/admin/innboks?type=foresporsel')} />
+        <Stat icon="faEnvelopeOpenText" label="Forespørsler totalt" value={foresp.length} onClick={() => navigate('/admin/innboks?type=foresporsel')} />
+        {/* Teller på tvers av alle tre listene – lenker til samme utsnitt i innboksen. */}
+        <Stat icon="faFileInvoice" tone="amber" label="Ikke fakturert" value={ufakturert} onClick={() => navigate('/admin/innboks?vis=ufakturert')} />
       </Stats>
 
       <Grid>
         <Card>
           <PanelHead>
             <h2>Siste forespørsler</h2>
-            <Link onClick={() => navigate('/admin/foresporsler')}>Se alle <Icon name="faChevronRight" /></Link>
+            <Link onClick={() => navigate('/admin/innboks?type=foresporsel')}>Se alle <Icon name="faChevronRight" /></Link>
           </PanelHead>
           {foresp.length === 0 ? (
             <Tom>Ingen forespørsler ennå.</Tom>
           ) : (
             <List>
               {foresp.slice(0, 6).map((f) => (
-                <Rad key={f.id} onClick={() => navigate('/admin/foresporsler')}>
+                <Rad key={f.id} onClick={() => navigate('/admin/innboks?type=foresporsel')}>
                   <Dot $ny={f.status === 'ny'} />
                   <div className="m">
                     <strong>{f.designNavn}</strong>
@@ -88,14 +88,14 @@ export default function AdminDashboardPage() {
         <Card>
           <PanelHead>
             <h2>Siste bestillinger</h2>
-            <Link onClick={() => navigate('/admin/bestillinger')}>Se alle <Icon name="faChevronRight" /></Link>
+            <Link onClick={() => navigate('/admin/innboks?type=bestilling')}>Se alle <Icon name="faChevronRight" /></Link>
           </PanelHead>
           {orders.length === 0 ? (
             <Tom>Ingen bestillinger ennå.</Tom>
           ) : (
             <List>
               {orders.slice(0, 6).map((o) => (
-                <Rad key={o.id} onClick={() => navigate('/admin/bestillinger')}>
+                <Rad key={o.id} onClick={() => navigate('/admin/innboks?type=bestilling')}>
                   <Dot $ny={o.status === 'ny'} />
                   <div className="m">
                     <strong>{o.customerName || o.userName || 'Kunde'}</strong>

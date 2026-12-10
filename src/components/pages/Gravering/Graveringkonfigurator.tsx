@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import styled from 'styled-components'
 import { useAuthContext } from '../../../context/AuthContext'
@@ -15,6 +15,8 @@ import {
   ordreSum,
   graveringOppsett,
   graveringSymbolKategorier,
+  motivgebyr,
+  PRIS_EGET_MOTIV,
   prisFor,
   produkt,
   PRIS_ER_ENDELIG,
@@ -31,6 +33,7 @@ import GraveringForesporselModal from './GraveringForesporselModal'
 import { byggGraveringSvg, lastNedSvg } from './graveringSvg'
 import { standardPlassering } from './graveringMotiv'
 import { sokSymboler } from './symbolsok'
+import { EGET_SYMBOL, lesEgetMotiv } from './egetMotiv'
 import { fyllLinjer, usePersonligTekst } from './usePersonligTekst'
 
 /**
@@ -191,6 +194,12 @@ export default function Graveringkonfigurator() {
   const [symbolsok, settSymbolsok] = useState('')
   const [symbolkategori, settSymbolkategori] = useState<string | null>(null)
   const [fane, settFane] = useState<FaneId>('motiv')
+  /** Opplasting av eget motiv: feilen eller merknadene til sist leste fil. */
+  const [opplasting, settOpplasting] = useState<
+    { status: 'idle' } | { status: 'leser' } | { status: 'feil'; feil: string } | { status: 'ok'; merknader: string[] }
+  >({ status: 'idle' })
+  const [visKrav, settVisKrav] = useState(false)
+  const filvelger = useRef<HTMLInputElement>(null)
   /**
    * Bestillingen. Konfiguratoren viser én vare om gangen, men folk kjøper
    * gjerne to gaver – og fri frakt-terskelen er uoppnåelig uten. Listen ligger
@@ -230,7 +239,7 @@ export default function Graveringkonfigurator() {
   const geo = graveringGeometri(p.form, variant.bredde, variant.hoyde)
   const pris = prisFor(aktivt, geo.maal)
   // Står noe i bestillingen, er det den som gjelder for frakt og sum.
-  const varesum = ordre.length ? ordreSum(ordre) : pris.sum
+  const varesum = ordre.length ? ordreSum(ordre) : pris.sum + motivgebyr([aktivt])
   const frakt = fraktFor(varesum)
 
   const sett = <K extends keyof Valg>(nokkel: K, verdi: Valg[K]) =>
@@ -270,6 +279,7 @@ export default function Graveringkonfigurator() {
         ...startValg(id),
         linjer,
         font: v.font,
+        egetMotiv: v.egetMotiv,
         oppsett,
         // Mønsteroppsettene trenger et symbol for å ha noe å gjenta.
         symbol: v.symbol ?? ((oppsett === 'monster' || oppsett === 'monstertekst') ? ny.start.symbol : null),
@@ -291,6 +301,30 @@ export default function Graveringkonfigurator() {
     } catch (feil) {
       console.error('Kunne ikke bygge produksjonsfila', feil)
       settFilstatus('feil')
+    }
+  }
+
+  /**
+   * Leser kundens SVG og gjør den til det valgte symbolet. Fila leses helt i
+   * nettleseren – den sendes ingen steder før bestillingen.
+   */
+  const lastOppMotiv = async (fil: File | undefined) => {
+    if (!fil) return
+    settOpplasting({ status: 'leser' })
+    try {
+      const svar = await lesEgetMotiv(fil)
+      if (!svar.ok) {
+        settOpplasting({ status: 'feil', feil: svar.feil })
+        return
+      }
+      settValg((v) => ({ ...v, symbol: EGET_SYMBOL, egetMotiv: svar.motiv }))
+      settOpplasting({ status: 'ok', merknader: svar.merknader })
+    } catch (feil) {
+      console.error('Kunne ikke lese SVG-en', feil)
+      settOpplasting({ status: 'feil', feil: 'Fila kunne ikke leses. Prøv å eksportere den på nytt som SVG.' })
+    } finally {
+      // Samme fil skal kunne velges igjen etter en rettelse.
+      if (filvelger.current) filvelger.current.value = ''
     }
   }
 
@@ -426,6 +460,12 @@ export default function Graveringkonfigurator() {
             <span>{kr(l.kroner)}</span>
           </li>
         ))}
+        {aktivt.symbol === EGET_SYMBOL && aktivt.egetMotiv && (
+          <li>
+            <span>Klargjøring av eget motiv (én gang per bestilling)</span>
+            <span>{kr(PRIS_EGET_MOTIV)}</span>
+          </li>
+        )}
         <Fraktlinje $gratis={frakt.gratis}>
           <span>Frakt</span>
           <span>{frakt.gratis ? 'fri frakt' : kr(frakt.kroner)}</span>
@@ -668,6 +708,83 @@ export default function Graveringkonfigurator() {
 
             {fane === 'symbol' && (
               <>
+                <Opplasting>
+                  <input
+                    ref={filvelger}
+                    type="file"
+                    accept=".svg,image/svg+xml"
+                    hidden
+                    onChange={(e) => lastOppMotiv(e.target.files?.[0])}
+                  />
+                  <OpplastKnapp
+                    type="button"
+                    onClick={() => filvelger.current?.click()}
+                    disabled={opplasting.status === 'leser'}
+                  >
+                    <Icon name="faUpload" />
+                    {opplasting.status === 'leser' ? 'Leser fila …' : 'Last opp eget motiv (SVG)'}
+                  </OpplastKnapp>
+                  <KravLenke type="button" aria-expanded={visKrav} onClick={() => settVisKrav((v) => !v)}>
+                    {visKrav ? 'Skjul krav til fila' : 'Hva må fila oppfylle?'}
+                  </KravLenke>
+                  {visKrav && (
+                    <Krav>
+                      <p>
+                        Laseren graverer i én tone: alt som har farge blir gravert, resten står urørt. Fila bør
+                        derfor være en ren vektortegning:
+                      </p>
+                      <ul>
+                        <li>
+                          <strong>Gjennomsiktig bakgrunn.</strong> Ingen hvit eller farget firkant bak motivet – den
+                          blir gravert som en hel flate.
+                        </li>
+                        <li>
+                          <strong>Vektor, ikke bilde.</strong> En PNG eller JPG som er lagret som SVG virker ikke.
+                          Bruk originalfila til logoen.
+                        </li>
+                        <li>
+                          <strong>Tekst gjort om til kurver.</strong> «Create Outlines» i Illustrator, «Object to Path»
+                          i Inkscape, «Outline stroke/Flatten» i Figma.
+                        </li>
+                        <li>
+                          <strong>Én farge.</strong> Alle farger graveres likt, og fargeoverganger blir helt fylte.
+                          Hvite felt inne i motivet blir hull.
+                        </li>
+                        <li>
+                          <strong>Fylte flater, ikke streker.</strong> Gjør streker om til flater («Outline Stroke»).
+                          Hårfine linjer forsvinner i tre.
+                        </li>
+                        <li>
+                          <strong>Ikke for detaljert.</strong> Maks 2 MB. Små detaljer under ca. 0,5 mm på ferdig
+                          gravering blir ikke med.
+                        </li>
+                      </ul>
+                      <p>
+                        Fila leses her i nettleseren, og du ser resultatet på produktet før du bestiller. Ser noe
+                        feil ut, kan du også sende oss fila i meldingsfeltet når du bestiller.
+                      </p>
+                      <p>
+                        Vi går gjennom fila og setter den opp for laseren før vi graverer. Det koster{' '}
+                        {kr(PRIS_EGET_MOTIV)} én gang per motiv – bestiller du flere med samme motiv, betaler du det
+                        bare én gang.
+                      </p>
+                    </Krav>
+                  )}
+                  {opplasting.status === 'feil' && <Opplastfeil role="alert">{opplasting.feil}</Opplastfeil>}
+                  {opplasting.status === 'ok' && valg.symbol === EGET_SYMBOL && (
+                    <Opplastmerknad role="status">
+                      <strong>Motivet er lagt inn.</strong> Sjekk forhåndsvisningen – den viser nøyaktig hva som
+                      blir gravert. Klargjøring av motivet ({kr(PRIS_EGET_MOTIV)}) er lagt til prisen.
+                      {opplasting.merknader.length > 0 && (
+                        <ul>
+                          {opplasting.merknader.map((m) => (
+                            <li key={m}>{m}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </Opplastmerknad>
+                  )}
+                </Opplasting>
                 <Sokefelt>
                   <Icon name="faSearch" />
                   <input
@@ -706,8 +823,26 @@ export default function Graveringkonfigurator() {
                     </Kategorifane>
                   ))}
                 </Kategorier>
-                {symboltreff.length ? (
+                {symboltreff.length || valg.egetMotiv ? (
                   <Symbolrute>
+                    {valg.egetMotiv && (
+                      <SymbolKnapp
+                        type="button"
+                        $valgt={valg.symbol === EGET_SYMBOL}
+                        title={`Ditt motiv: ${valg.egetMotiv.navn}`}
+                        aria-label={`Ditt motiv: ${valg.egetMotiv.navn}`}
+                        aria-pressed={valg.symbol === EGET_SYMBOL}
+                        onClick={() => sett('symbol', valg.symbol === EGET_SYMBOL ? null : EGET_SYMBOL)}
+                      >
+                        <svg viewBox="0 0 100 100" aria-hidden="true">
+                          <path
+                            d={valg.egetMotiv.path}
+                            fillRule={valg.egetMotiv.evenodd ? 'evenodd' : 'nonzero'}
+                            stroke="none"
+                          />
+                        </svg>
+                      </SymbolKnapp>
+                    )}
                     {symboltreff.map((sym) => (
                       <SymbolKnapp
                         key={sym.id}
@@ -983,6 +1118,118 @@ const Symbolrute = styled.div`
 
   @media (max-width: 1024px) {
     max-height: 16rem;
+  }
+`
+
+const Opplasting = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  padding-bottom: 0.9rem;
+  margin-bottom: 0.2rem;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border};
+`
+
+const OpplastKnapp = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1rem;
+  border: 1px solid ${({ theme }) => theme.colors.accent};
+  border-radius: 999px;
+  background: ${({ theme }) => theme.colors.accentSoft};
+  color: ${({ theme }) => theme.colors.accentInk};
+  font-family: inherit;
+  font-size: ${({ theme }) => theme.fontSizes.sm};
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: ${({ theme }) => theme.colors.surface};
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+`
+
+const KravLenke = styled.button`
+  padding: 0;
+  border: 0;
+  background: none;
+  color: ${({ theme }) => theme.colors.inkMuted};
+  font-family: inherit;
+  font-size: ${({ theme }) => theme.fontSizes.xs};
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.accent};
+  }
+`
+
+const Krav = styled.div`
+  flex-basis: 100%;
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  background: ${({ theme }) => theme.colors.sunken};
+  font-size: ${({ theme }) => theme.fontSizes.xs};
+  line-height: 1.6;
+  color: ${({ theme }) => theme.colors.inkMuted};
+
+  p {
+    margin: 0;
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  ul {
+    margin: 0.5rem 0;
+    padding-left: 1.1rem;
+  }
+
+  li + li {
+    margin-top: 0.3rem;
+  }
+
+  p + p {
+    margin-top: 0.5rem;
+  }
+
+  strong {
+    color: ${({ theme }) => theme.colors.ink};
+  }
+`
+
+const Opplastfeil = styled.p`
+  flex-basis: 100%;
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid ${({ theme }) => theme.colors.error};
+  background: ${({ theme }) => theme.colors.errorSoft};
+  font-size: ${({ theme }) => theme.fontSizes.xs};
+  line-height: 1.6;
+  color: ${({ theme }) => theme.colors.ink};
+`
+
+const Opplastmerknad = styled.div`
+  flex-basis: 100%;
+  font-size: ${({ theme }) => theme.fontSizes.xs};
+  line-height: 1.6;
+  color: ${({ theme }) => theme.colors.inkMuted};
+
+  strong {
+    color: ${({ theme }) => theme.colors.ink};
+  }
+
+  ul {
+    margin: 0.35rem 0 0;
+    padding-left: 1.1rem;
   }
 `
 

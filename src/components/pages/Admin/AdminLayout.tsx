@@ -1,7 +1,9 @@
+import { useEffect, useState } from 'react'
 import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 import { useAuthContext } from '../../../context/AuthContext'
 import { useSEO } from '../../../hooks/useSEO'
+import { antallNyttIInnboksen } from '../../../services/innboksTelling'
 import Icon from '../../shared/Icon'
 import { bp, t } from './adminTokens'
 
@@ -12,18 +14,18 @@ interface Punkt {
   end?: boolean
   /** Undersider. Vises under punktet når man er inne i seksjonen. */
   under?: Punkt[]
+  /** Viser telleren for det som venter i innboksen. */
+  teller?: boolean
 }
 
 const NAV: Punkt[] = [
   { to: '/admin', label: 'Dashbord', icon: 'faGaugeHigh', end: true },
+  // Bestillinger, graveringer, forespørsler, henvendelser, idéer og gavekort
+  // lå som seks egne punkter. Nå er de én innboks med filtre.
+  { to: '/admin/innboks', label: 'Innboks', icon: 'faTableList', teller: true },
+  { to: '/admin/kalender', label: 'Kalender', icon: 'faCalendarDays' },
   { to: '/admin/salg', label: 'Salg', icon: 'faChartBar' },
-  { to: '/admin/bestillinger', label: 'Bestillinger', icon: 'faBoxOpen' },
-  { to: '/admin/foresporsler', label: 'Forespørsler', icon: 'faHammer' },
-  { to: '/admin/graveringer', label: 'Graveringer', icon: 'faPenNib' },
-  { to: '/admin/gavekort', label: 'Gavekort', icon: 'faGift' },
   { to: '/admin/vurderinger', label: 'Vurderinger', icon: 'faStar' },
-  { to: '/admin/henvendelser', label: 'Henvendelser', icon: 'faEnvelope' },
-  { to: '/admin/prosjektideer', label: 'Prosjektidéer', icon: 'faLightbulb' },
   {
     to: '/admin/kontakter',
     label: 'Kontakter',
@@ -53,6 +55,17 @@ export default function AdminLayout() {
   const { isAdmin, isAuthenticated, loading, user, logout } = useAuthContext()
   const navigate = useNavigate()
   const { pathname } = useLocation()
+  const [venter, settVenter] = useState(0)
+
+  // Telles på nytt ved hvert sidebytte, så merket synker når man har ryddet.
+  useEffect(() => {
+    if (!isAdmin) return
+    let aktiv = true
+    antallNyttIInnboksen().then((n) => aktiv && settVenter(n))
+    return () => {
+      aktiv = false
+    }
+  }, [isAdmin, pathname])
 
   useSEO({ title: 'Admin – Minio', description: 'Administrasjon.', noindex: true })
 
@@ -116,6 +129,7 @@ export default function AdminLayout() {
                 <StripeLenke key={n.to} to={n.to} end={n.end}>
                   <Icon name={n.icon} />
                   <span>{n.label}</span>
+                  {n.teller && venter > 0 && <Teller>{venter}</Teller>}
                 </StripeLenke>,
               ],
         )}
@@ -137,6 +151,9 @@ export default function AdminLayout() {
                 <MenyLenke to={n.to} end={n.end}>
                   <Icon name={n.icon} />
                   <span>{n.label}</span>
+                  {n.teller && venter > 0 && (
+                    <Teller title={`${venter} venter på deg`}>{venter > 99 ? '99+' : venter}</Teller>
+                  )}
                 </MenyLenke>
                 {n.under && pathname.startsWith(n.to) && (
                   <Undermeny>
@@ -394,6 +411,22 @@ const MenyLenke = styled(NavLink)`
     color: ${t.blekk};
     box-shadow: ${t.skygge};
   }
+`
+
+const Teller = styled.span`
+  margin-left: auto;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 0.4rem;
+  display: grid;
+  place-items: center;
+  border-radius: ${t.radiusRund};
+  background: ${t.aksent};
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 6px -2px rgba(168, 81, 44, 0.6);
 `
 
 const Undermeny = styled.div`

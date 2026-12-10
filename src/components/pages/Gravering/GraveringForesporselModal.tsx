@@ -4,12 +4,14 @@ import styled from 'styled-components'
 import {
   fraktFor,
   graveringKampanje,
+  motivgebyr,
   oppsettMal,
   produkt,
   PRIS_ER_ENDELIG,
   ordreAntall,
   ordreSum,
   type Ordrelinje,
+  type Valg,
 } from '../../../data/gravering'
 import { auth } from '../../../lib/firebase'
 import { lagreGravering } from '../../../services/graveringService'
@@ -17,7 +19,8 @@ import { trackEvent } from '../../../utils/analytics'
 import Icon from '../../shared/Icon'
 import KreverInnlogging from '../../shared/KreverInnlogging'
 import GraveringPreview from './GraveringPreview'
-import { byggGraveringSvg } from './graveringSvg'
+import { byggGraveringSvg, type GraveringSvg } from './graveringSvg'
+import { EGET_SYMBOL } from './egetMotiv'
 
 // Samme Formspree-skjema som kontakt og designforespørsler bruker.
 const FORMSPREE_ENDPOINT = 'https://formspree.io/f/mwpwragr'
@@ -126,7 +129,9 @@ function spesifikasjon(linje: Ordrelinje, nummer: number, av: number): string {
     `Oppsett: ${oppsettMal(valg.oppsett).navn}`,
     ...plassering,
     `Skrift: ${valg.font}`,
-    `Symbol: ${valg.symbol ?? 'ingen'}`,
+    valg.symbol === EGET_SYMBOL
+      ? `Symbol: EGET MOTIV lastet opp av kunden (${valg.egetMotiv?.navn ?? 'ukjent fil'}) – se over produksjonsfila før gravering`
+      : `Symbol: ${valg.symbol ?? 'ingen'}`,
     `Tekst: ${tekst.length ? tekst.map((l) => `«${l}»`).join(' / ') : 'ingen'}`,
     // Oppdelingen er det fakturaen skal bygge på.
     ...linje.linjer.map((l) => `  ${l.etikett}: ${kr(l.kroner)}`),
@@ -158,6 +163,9 @@ function bestillingstekst(ordre: Ordrelinje[], gavekort?: string): string {
     [
       '— Å fakturere —',
       `Varer: ${kr(sum)}`,
+      ...(motivgebyr(ordre.map((l) => l.valg))
+        ? [`  herav klargjøring av eget motiv: ${kr(motivgebyr(ordre.map((l) => l.valg)))}`]
+        : []),
       gavekort
         ? `Betalt med gavekort ${gavekort} – frakten er betalt av giveren.`
         : frakt.gratis
@@ -178,6 +186,16 @@ function bestillingstekst(ordre: Ordrelinje[], gavekort?: string): string {
  * /admin/graveringer. E-postvarselet går til Formspree som før; de to veiene er
  * uavhengige, og forespørselen regnes som sendt om minst én av dem går gjennom.
  */
+/** Valget uten feltet – Firestore tar ikke imot `undefined`. */
+function utenEgetMotiv(valg: Valg): Valg {
+  const { egetMotiv: _ubrukt, ...rest } = valg
+  void _ubrukt
+  return rest
+}
+
+/** Grensen for produksjonsfila i firestore.rules. */
+const MAKS_SVG = 400_000
+
 export default function GraveringForesporselModal({ ordre, onClose, vedSending, kvittering, gavekort }: Props) {
   const varesum = ordreSum(ordre)
   const frakt = gavekort ? { kroner: 0, gratis: true } : fraktFor(varesum)
@@ -193,7 +211,7 @@ export default function GraveringForesporselModal({ ordre, onClose, vedSending, 
   const [postnr, settPostnr] = useState('')
   const [sted, settSted] = useState('')
   const [melding, settMelding] = useState('')
-  const [status, settStatus] = useState<'idle' | 'sender' | 'ok' | 'lagret' | 'feil'>('idle')
+  const [status, settStatus] = useState<'idle' | 'sender' | 'ok' | 'lagret' | 'feil' | 'forStor'>('idle')
   /** Ordrereferansen, vist når varselet ikke kom fram og kunden må følge opp selv. */
   const [referanse, settReferanse] = useState('')
   const boks = useRef<HTMLDivElement>(null)
@@ -219,12 +237,31 @@ export default function GraveringForesporselModal({ ordre, onClose, vedSending, 
     // hale holder: id-en skal bare gruppere, ikke være hemmelig.
     const ordreId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
 
+    /*
+     * Produksjonsfilene bygges før noe sendes. Et opplastet motiv i et
+     * mønster kan bli større enn basen tar imot (400 kB, firestore.rules), og
+     * da kan ikke verkstedet bygge det på nytt – motivet står ikke i e-posten.
+     * Det må kunden få vite FØR bestillingen går.
+     */
+    const filer = await Promise.all(
+      ordre.map((linje) => byggGraveringSvg(linje.valg).catch((feil): GraveringSvg | null => {
+        console.error('Kunne ikke bygge produksjonsfila', feil)
+        return null
+      })),
+    )
+    if (filer.some((f, i) => f && f.svg.length > MAKS_SVG && ordre[i].valg.symbol === EGET_SYMBOL)) {
+      sender.current = false
+      settStatus('forStor')
+      return
+    }
+
     // Produksjonsfilene lagres først: de er det vi faktisk graverer etter.
     // Én vare som feiler skal ikke ta med seg resten.
     const lagret = await Promise.all(
-      ordre.map(async (linje) => {
+      ordre.map(async (linje, i) => {
         try {
-          const fil = await byggGraveringSvg(linje.valg)
+          const fil = filer[i]
+          if (!fil) throw new Error('Produksjonsfila mangler')
           await medTidsfrist(
             lagreGravering({
               ordreId,
@@ -241,7 +278,8 @@ export default function GraveringForesporselModal({ ordre, onClose, vedSending, 
               sammendrag: spesifikasjon(linje, ordre.indexOf(linje) + 1, ordre.length),
               maal: linje.maal,
               prisSum: linje.sum * linje.antall,
-              valg: linje.valg,
+              // Et motiv kunden lastet opp, men ikke bruker, skal ikke lagres.
+              valg: linje.valg.symbol === EGET_SYMBOL ? linje.valg : utenEgetMotiv(linje.valg),
               svg: fil.svg,
               filnavn: fil.filnavn,
             }),
@@ -313,7 +351,7 @@ export default function GraveringForesporselModal({ ordre, onClose, vedSending, 
       fd.append(
         'Produksjonsfil',
         antallLagret === ordre.length
-          ? `${antallLagret} SVG lagret – last ned på ${window.location.origin}/admin/graveringer (ordre ${ordreId})`
+          ? `${antallLagret} SVG lagret – last ned på ${window.location.origin}/admin/innboks?type=gravering&vis=alle&q=${ordreId} (ordre ${ordreId})`
           : `BARE ${antallLagret} av ${ordre.length} SVG bekreftet lagret (ordre ${ordreId}). Sjekk /admin/graveringer – mangler den, bygg motivet på nytt i konfiguratoren etter spesifikasjonen over.`,
       )
       fd.append('message', melding.trim() || '(ingen melding)')
@@ -443,6 +481,12 @@ export default function GraveringForesporselModal({ ordre, onClose, vedSending, 
                   <span>{kr(linje.sum * linje.antall)}</span>
                 </li>
               ))}
+              {motivgebyr(ordre.map((l) => l.valg)) > 0 && (
+                <li>
+                  <span>Klargjøring av eget motiv</span>
+                  <span>{kr(motivgebyr(ordre.map((l) => l.valg)))}</span>
+                </li>
+              )}
               <li className={frakt.gratis ? 'frakt gratis' : 'frakt'}>
                 <span>Frakt</span>
                 <span>{frakt.gratis ? 'fri frakt' : kr(frakt.kroner)}</span>
@@ -543,6 +587,12 @@ export default function GraveringForesporselModal({ ordre, onClose, vedSending, 
                 />
               </Felt>
 
+              {status === 'forStor' && (
+                <Feil role="alert">
+                  Det opplastede motivet ditt er for detaljert til å gjentas i et mønster. Velg et annet oppsett
+                  i konfiguratoren, eller last opp en enklere fil.
+                </Feil>
+              )}
               {status === 'feil' && (
                 <Feil role="alert">
                   Noe gikk galt under sendingen. Prøv igjen, eller ta kontakt via kontaktskjemaet.

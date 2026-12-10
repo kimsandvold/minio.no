@@ -28,6 +28,11 @@ export interface Oppfolging {
   fakturert?: boolean
   /** Fakturadato, 'ÅÅÅÅ-MM-DD'. */
   fakturaDato?: string | null
+  /**
+   * Dagen jobben er planlagt utført, 'ÅÅÅÅ-MM-DD'. Settes i admin-kalenderen.
+   * Ren arbeidsplan – kunden ser den ikke.
+   */
+  planlagtDato?: string | null
   /** Vurderingsepost – skrives av serveren (functions/src/api/vurdering). */
   vurdering?: VurderingMerke
 }

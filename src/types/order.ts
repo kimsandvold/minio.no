@@ -6,7 +6,8 @@ export type OrderStatus = 'ny' | 'bekreftet' | 'under_arbeid' | 'ferdig' | 'kans
 
 export const orderStatusLabels: Record<OrderStatus, string> = {
   ny: 'Ny',
-  bekreftet: 'Bekreftet',
+  // Lagret som `bekreftet`; heter «Akseptert» i admin, som resten av bestillingene.
+  bekreftet: 'Akseptert',
   under_arbeid: 'Under arbeid',
   ferdig: 'Ferdig',
   kansellert: 'Kansellert',
