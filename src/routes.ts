@@ -38,6 +38,7 @@ export const LAZY_ROUTES: Array<{ path: string; Page: LazyPage }> = [
   { path: '/planleggere/carport', Page: lazyPage(() => import('./components/pages/Carportplanlegger/CarportPlanleggerPage')) },
   { path: '/planleggere/utekjokken', Page: lazyPage(() => import('./components/pages/Utekjokkenplanlegger/UtekjokkenPlanleggerPage')) },
   { path: '/gravering', Page: lazyPage(() => import('./components/pages/Gravering/GraveringPage')) },
+  { path: '/gravering/:slug', Page: lazyPage(() => import('./components/pages/Gravering/GaveSidePage')) },
   { path: '/byggeguider', Page: lazyPage(() => import('./components/pages/DIYGuider/DIYGuiderPage')) },
   { path: '/byggeguider/planlegging', Page: lazyPage(() => import('./components/pages/DIYGuider/articles/PlanleggingPage')) },
   { path: '/byggeguider/prosjekter/hagebenk', Page: lazyPage(() => import('./components/pages/DIYGuider/prosjekter/HagebenkPage')) },

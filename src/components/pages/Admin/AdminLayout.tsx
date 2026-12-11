@@ -24,6 +24,7 @@ const NAV: Punkt[] = [
   // lå som seks egne punkter. Nå er de én innboks med filtre.
   { to: '/admin/innboks', label: 'Innboks', icon: 'faTableList', teller: true },
   { to: '/admin/kalender', label: 'Kalender', icon: 'faCalendarDays' },
+  { to: '/admin/promotering', label: 'Promotering', icon: 'faGift' },
   { to: '/admin/salg', label: 'Salg', icon: 'faChartBar' },
   { to: '/admin/vurderinger', label: 'Vurderinger', icon: 'faStar' },
   {

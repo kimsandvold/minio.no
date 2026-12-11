@@ -13,6 +13,8 @@
  * `SESONG_OVERSTYRING` til 'vinter' eller 'sommer'. Null = følg kalenderen.
  */
 
+import { gjeldendeAnledning, KALENDER_TESTDATO, STANDARD } from './graveringKalender'
+
 export type Sesong = 'vinter' | 'sommer'
 
 /** Sett til 'vinter' eller 'sommer' for å overstyre kalenderen. */
@@ -64,9 +66,16 @@ export const julegaveInnhold: SesongInnhold['gravering'] = {
     'Skjærefjøl i bøk, pregekjevle til pepperkakene eller drikkeflaske i stål – med navn, dato eller en hilsen. Du skriver teksten og ser gaven bli til med en gang. Vi graverer i verkstedet på Lillehammer og sender den hjem til deg.',
 }
 
-/** Teksten gravering-seksjonen skal ha nå: jul slår vinter, vinter slår sommer. */
-export function graveringInnhold(dato: Date = new Date()): SesongInnhold['gravering'] {
-  return erJulegavesesong(dato) ? julegaveInnhold : sesongInnhold[gjeldendeSesong(dato)].gravering
+/**
+ * Teksten gravering-seksjonen skal ha nå. Gavekalenderen
+ * (src/data/graveringKalender.ts) styrer: er det en anledning – morsdag,
+ * konfirmasjon, bryllup, jul … – står den. Ellers vinter- eller sommerteksten.
+ */
+export function graveringInnhold(dato: Date = KALENDER_TESTDATO ?? new Date()): SesongInnhold['gravering'] {
+  const a = gjeldendeAnledning(dato)
+  if (a.id === 'jul') return julegaveInnhold
+  if (a.id !== STANDARD.id) return a.forside ?? { eyebrow: a.eyebrow, tittel: a.tittel, ingress: a.ingress }
+  return sesongInnhold[gjeldendeSesong(dato)].gravering
 }
 
 export const sesongInnhold: Record<Sesong, SesongInnhold> = {

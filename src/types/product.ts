@@ -120,6 +120,8 @@ export interface NavLink {
   label: string
   icon: string
   ariaLabel: string
+  /** Skjul tekstlenken på skjermer smalere enn dette (px), så menyen ikke kolliderer med søk og kurv. */
+  skjulUnder?: number
 }
 
 export interface SocialLink {

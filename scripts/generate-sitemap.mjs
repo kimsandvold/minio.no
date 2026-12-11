@@ -80,6 +80,20 @@ try {
   console.warn(`[sitemap] kunne ikke hente ferdige byggeplaner (${e.message}) – hopper over produktsidene`)
 }
 
+// Anledningssidene for gravering (/gravering/<slug>) – slugene leses fra
+// src/data/gaveSider.ts, så nye sider kommer med automatisk.
+const gaveSource = await readFile('src/data/gaveSider.ts', 'utf-8')
+const gaveDato = gaveSource.match(/GAVESIDER_OPPDATERT = '([\d-]+)'/)?.[1] ?? fallbackDate
+const gaveSlugs = [...gaveSource.matchAll(/^\s+slug: '([\w-]+)',/gm)].map((m) => m[1])
+const gaveBlocks = gaveSlugs.map(
+  (slug) => `  <url>
+    <loc>${SITE_URL}/gravering/${slug}</loc>
+    <lastmod>${gaveDato}</lastmod>
+    <priority>0.7</priority>
+    <changefreq>monthly</changefreq>
+  </url>`,
+)
+
 const designerBlocks = [
   `  <url>
     <loc>${SITE_URL}/designverktoy</loc>
@@ -123,12 +137,13 @@ sitemap = sitemap.replace(
   /[ \t]*<url>\s*<loc>https:\/\/minio\.no\/(?:designverktoy|ferdige-design)(?:\/[^<]*)?<\/loc>[\s\S]*?<\/url>\n/g,
   ''
 )
+sitemap = sitemap.replace(/[ \t]*<url>\s*<loc>https:\/\/minio\.no\/gravering\/[^<]+<\/loc>[\s\S]*?<\/url>\n/g, '')
 
 // 5. Sett inn de genererte blokkene rett før </urlset>.
-sitemap = sitemap.replace(/(\n?)<\/urlset>/, `\n${designerBlocks}\n${articleBlocks}\n</urlset>`)
+sitemap = sitemap.replace(/(\n?)<\/urlset>/, `\n${designerBlocks}\n${gaveBlocks.join('\n')}\n${articleBlocks}\n</urlset>`)
 
 await writeFile(SITEMAP_FILE, sitemap)
 console.log(
-  `[sitemap] skrev ${templateIds.length + 1} designverktøy-sider, ${ferdige.length} byggeplaner og ` +
+  `[sitemap] skrev ${templateIds.length + 1} designverktøy-sider, ${gaveSlugs.length} gavesider, ${ferdige.length} byggeplaner og ` +
     `${guideTopics.filter((t) => t.available).length} byggeguider-artikler til ${SITEMAP_FILE}`,
 )

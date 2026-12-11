@@ -259,6 +259,7 @@ export default function Footer() {
             <FooterLink to="/3d-design">3D-design</FooterLink>
             <FooterLink to="/byggehjelp">Byggehjelp</FooterLink>
             <FooterLink to="/gravering">Gravering</FooterLink>
+            <FooterLink to="/gravering/bedriftsgaver">Bedriftsgaver med logo</FooterLink>
           </FooterNav>
         </FooterSection>
 

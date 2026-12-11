@@ -8,6 +8,7 @@ import NewsletterModal from '../../shared/NewsletterModal/NewsletterModal'
 import SignDesignerModal from '../SignDesigner/SignDesignerModal'
 import PageTransition from '../../shared/PageTransition'
 import Icon from '../../shared/Icon'
+import MedFet from '../../shared/MedFet'
 import KundeOmtaler from '../../shared/KundeOmtaler'
 import VimzoAnnonse from '../../shared/VimzoAnnonse'
 import { Eyebrow, Handlingsknapp, Hode, Ingress, Knapp, PilLenke, Reveal, Seksjon, SideHode, Tittel, Wrap } from '../../editorial'
@@ -22,9 +23,19 @@ import {
   synligeProdukter,
 } from '../../../data/gravering'
 import { erJulegavesesong } from '../../../data/sesong'
+import {
+  anledningMedId,
+  bestillInnen,
+  datoTekst,
+  gjeldendeAnledning,
+  periodeFor,
+  stripeFor,
+  type GaveAnledning,
+} from '../../../data/graveringKalender'
 import { useSEO } from '../../../hooks/useSEO'
 import Graveringkonfigurator from './Graveringkonfigurator'
 import EgetEmne from './EgetEmne'
+import GaveAnledningLenker from './GaveAnledningLenker'
 
 const TRESLAG = graveringTreslag
 
@@ -40,16 +51,19 @@ const ANLEDNINGER = [
     ikon: 'faStar',
     tittel: 'Gaver',
     tekst: 'Bryllup, innflytting, bursdag og jul. En gravert fjøl koster lite, men blir stående framme på kjøkkenet i stedet for i en skuff.',
+    lenke: { til: '/gravering#anledninger', tekst: 'Gaver etter anledning' },
   },
   {
     ikon: 'faSeedling',
     tittel: 'Konfirmasjon',
     tekst: 'Navn og dato på noe som skal være med videre – fjøl, drikkeflaske eller kjevle til den første egne leiligheten.',
+    lenke: { til: '/gravering/konfirmasjonsgave', tekst: 'Konfirmasjonsgaver' },
   },
   {
     ikon: 'faBriefcase',
     tittel: 'Bedriftsgaver',
     tekst: 'Logo på kundegaver, jubileer og julegaver til de ansatte. Vi graverer like gjerne én som hundre, med samme motiv på alle.',
+    lenke: { til: '/gravering/bedriftsgaver', tekst: 'Bedriftsgaver og firmagaver' },
   },
   {
     ikon: 'faUser',
@@ -73,6 +87,24 @@ const LEVERING = [
 ]
 
 /** Ruller til konfiguratoren uten å legge en hash i historikken. */
+/** Ikonet foran fristlinja i toppen. */
+const STRIPE_IKON: Record<string, string> = {
+  jul: 'faSnowflake',
+  'jul-gavekort': 'faSnowflake',
+  morsdag: 'faHeart',
+  bryllup: 'faHeart',
+}
+
+/** «Bestill innen 10. desember …», eller en kortere linje når fristen er passert. */
+function julefrist() {
+  const jul = anledningMedId('jul')
+  const frist = jul ? bestillInnen(periodeFor(jul, new Date())) : null
+  if (!frist || new Date() > new Date(frist.getFullYear(), frist.getMonth(), frist.getDate(), 23, 59)) {
+    return 'Rekker du ikke posten, gi gaven som gavekort.'
+  }
+  return `Bestill innen ${datoTekst(frist)} for trygg julelevering.`
+}
+
 function tilKonfigurator() {
   document.getElementById('konfigurator')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
@@ -96,7 +128,7 @@ const FAQ = [
     name: 'Rekker jeg å få en gravert julegave før jul?',
     acceptedAnswer: {
       '@type': 'Answer',
-      text: 'Ja, hvis du bestiller innen 1. desember. Vi bruker normalt 7–10 virkedager fra du har godkjent korrekturen, pluss frakt. Fri frakt på ordre over 700 kroner gjelder til og med 15. desember.',
+      text: 'Ja, hvis du bestiller innen 10. desember. Vi bruker normalt 7–10 virkedager fra du har godkjent korrekturen, pluss frakt. Fri frakt på ordre over 700 kroner gjelder til og med 15. desember.',
     },
   },
   {
@@ -191,7 +223,7 @@ const FAQ = [
  * Lengder: tittel under 60 tegn og beskrivelse under 155, ellers klipper Google
  * teksten midt i en setning.
  */
-function seo(jul: boolean) {
+function seo(jul: boolean, anledning: GaveAnledning) {
   const fjol = synligeProdukter.find((p) => p.id === 'fjol-rekt')
   /**
    * Delingsbildet er et eget kort i 1200 × 630 – formatet Facebook, LinkedIn
@@ -238,16 +270,23 @@ function seo(jul: boolean) {
     }
   }
 
+  // Store anledninger (morsdag, konfirmasjon, bryllup, farsdag) har egen
+  // tittel og beskrivelse i gavekalenderen; julen har sin egen her.
+  const egen = !jul ? anledning.seo : undefined
   return {
     title: jul
       ? 'Julegave med gravering – fjøl, kjevle og flaske | Minio'
-      : 'Gravering i tre og stål – personlige gaver | Minio',
+      : egen?.title ?? 'Gravering i tre og stål – personlige gaver | Minio',
     description: jul
       ? `Personlig julegave gravert i Lillehammer: skjærefjøl i bøk, pregekjevle til pepperkakene eller drikkeflaske. Design den selv – fri frakt over ${graveringKampanje.grense} kr.`
-      : 'Design din egen gravering i nettleseren: skjærefjøl i bøk, pregekjevle og drikkeflaske. Navn, dato eller logo – gravert på bestilling i Lillehammer.',
+      : egen?.description ??
+        'Design din egen gravering i nettleseren: skjærefjøl i bøk, pregekjevle og drikkeflaske. Navn, dato eller logo – gravert på bestilling i Lillehammer.',
     keywords: jul
       ? 'julegave med gravering, personlig julegave, julegave med navn, gravert skjærefjøl, pepperkakekjevle, kjevle med mønster, gravert drikkeflaske, drikkeflaske med navn, julegave til mamma, julegave til pappa, bedriftsgaver jul, personlige julegaver, julegave kjøkken'
-      : 'gravering, gravert skjærefjøl, pregekjevle, kjevle med mønster, gravert drikkeflaske, drikkeflaske med navn, personlig gave, konfirmasjonsgave, bedriftsgaver gravering, logo gravering, gravering på eget emne, navn på gave',
+      : [
+          ...(egen ? anledning.sokeord : []),
+          'gravering, gravert skjærefjøl, pregekjevle, kjevle med mønster, gravert drikkeflaske, drikkeflaske med navn, personlig gave, konfirmasjonsgave, bedriftsgaver gravering, logo gravering, gravering på eget emne, navn på gave',
+        ].join(', '),
     ogImage: bilde,
     ogImageAlt: jul
       ? 'Gravert skjærefjøl i bøk – personlig julegave fra Minio'
@@ -314,11 +353,16 @@ function seo(jul: boolean) {
 
 export default function GraveringPage() {
   const [skiltdesigner, settSkiltdesigner] = useState(false)
-  const jul = erJulegavesesong()
   const [sokeparametre] = useSearchParams()
   const direkteProdukt = sokeparametre.get('produkt')
+  // ?anledning=<id> forhåndsviser en annen periode i gavekalenderen.
+  const forhandsvisning = anledningMedId(sokeparametre.get('anledning'))
+  const anledning = forhandsvisning ?? gjeldendeAnledning()
+  const jul = forhandsvisning ? anledning.id === 'jul' : erJulegavesesong()
+  const julefokus = anledning.id === 'jul'
+  const stripe = stripeFor(anledning)
 
-  useSEO(seo(jul))
+  useSEO(seo(jul, anledning))
 
   /**
    * Kommer kunden fra et produktkort på forsiden, har hun allerede valgt hva
@@ -337,13 +381,9 @@ export default function GraveringPage() {
       <PageTransition>
         <main id="main-content">
           <SideHode
-            eyebrow={jul ? 'Gravering · julegavesesong' : 'Gravering'}
-            tittel={jul ? 'Julegaver gravert i tre, med navnet på.' : 'Gravert i tre, med ditt navn på.'}
-            ingress={
-              jul
-                ? 'Personlige julegaver fra verkstedet på Lillehammer: skjærefjøl i bøk, pregekjevle til pepperkakene og drikkeflaske med navn. Tegn motivet ferdig her i nettleseren, så ser du nøyaktig hva du får før vi skrur på laseren. Har du emnet selv, graverer vi på det.'
-                : 'Gaver, konfirmasjon, bedriftsgaver og dine egne ting – gravert i verkstedet på Lillehammer. Tegn motivet ferdig her i nettleseren, så ser du nøyaktig hva du får før vi skrur på laseren. Har du emnet selv, flatt eller sylindrisk, graverer vi på det.'
-            }
+            eyebrow={anledning.eyebrow}
+            tittel={anledning.tittel}
+            ingress={anledning.ingress}
             handlinger={
               <>
                 <Handlingsknapp type="button" $variant="hvit" onClick={tilKonfigurator}>
@@ -355,23 +395,21 @@ export default function GraveringPage() {
               </>
             }
           >
-            {jul && (
+            {julefokus && graveringKampanje.aktiv ? (
               <Julestripe>
                 <Icon name="faSnowflake" />
                 <span>
-                  {graveringKampanje.aktiv ? (
-                    <>
-                      <strong>{graveringKampanje.merke}:</strong> {graveringKampanje.tekst} Bestill innen
-                      1. desember for trygg julelevering.
-                    </>
-                  ) : (
-                    <>
-                      <strong>Skal den rekke julen?</strong> Bestill innen 1. desember, så rekker vi gravering
-                      og frakt i god tid.
-                    </>
-                  )}
+                  <strong>{graveringKampanje.merke}:</strong> {graveringKampanje.tekst}{' '}
+                  {julefrist()}
                 </span>
               </Julestripe>
+            ) : (
+              stripe && (
+                <Julestripe>
+                  <Icon name={STRIPE_IKON[anledning.id] ?? 'faGift'} />
+                  <span><MedFet tekst={stripe} /></span>
+                </Julestripe>
+              )
             )}
           </SideHode>
 
@@ -507,6 +545,7 @@ export default function GraveringPage() {
                       </TjenesteIkon>
                       <h3>{a.tittel}</h3>
                       <p>{a.tekst}</p>
+                      {'lenke' in a && a.lenke && <PilLenke til={a.lenke.til}>{a.lenke.tekst}</PilLenke>}
                     </Tjenestekort>
                   </Reveal>
                 ))}
@@ -660,6 +699,26 @@ export default function GraveringPage() {
                   </Reveal>
                 ))}
               </Sporsmal>
+            </Wrap>
+          </Seksjon>
+
+          <Seksjon id="anledninger">
+            <Wrap>
+              <Reveal>
+                <Hode>
+                  <div>
+                    <Eyebrow>Gave til anledningen</Eyebrow>
+                    <Tittel>Gaver med navnet på, hele året.</Tittel>
+                  </div>
+                  <div>
+                    <Ingress>
+                      Tekstideer, frister og svar på det folk lurer på – for hver anledning, fra konfirmasjon
+                      til farsdag.
+                    </Ingress>
+                  </div>
+                </Hode>
+              </Reveal>
+              <GaveAnledningLenker />
             </Wrap>
           </Seksjon>
 

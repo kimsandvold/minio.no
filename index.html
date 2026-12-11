@@ -3,6 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- Siden har én palett. «only light» hindrer at nettleseren selv lager et
+         mørkt tema (Chrome sin automatiske mørkmodus, Samsung Internet) og at
+         skjemafelt og rullefelt blir mørke når maskinen står i mørk modus.
+         darkreader-lock gjør det samme for Dark Reader-utvidelsen. -->
+    <meta name="color-scheme" content="only light" />
+    <meta name="darkreader-lock" />
     <title>Minio – uteprosjekter i tre, designet i 3D med materialliste</title>
     <meta name="description" content="Tegn carport, terrasse, pergola, drivhus og mer i 3D – gratis. Få materialliste, prisestimat og byggeplan som PDF. Pluss byggeguider og gravering." />
     <link rel="canonical" href="https://minio.no/" />

@@ -33,6 +33,20 @@ Fakta som ofte etterspørres om gravering:
 - Stell: fjøler i massivt tre tåler ikke oppvaskmaskin. Vask for hånd, tørk stående, og olje med matolje et par ganger i året.
 - Betaling: ingenting betales ved innsending. Kunden får tilbud og korrektur først, og faktura når varen sendes.
 
+Graverte gaver etter anledning (frister, tekstideer og vanlige spørsmål for hver):
+- [Julegave med gravering](https://minio.no/gravering/julegave): bestill senest rundt 10. desember for levering til jul; etter fristen kan gaven gis som gavekort.
+- [Nyttårsgave og vertinnegave](https://minio.no/gravering/nyttarsgave): også innløsning av gavekort fra jul.
+- [Morsdagsgave](https://minio.no/gravering/morsdagsgave): morsdag i Norge er andre søndag i februar; bestill to uker før.
+- [Hyttegave og påskegave](https://minio.no/gravering/hyttegave): fjøl med hyttenavn, flasker med navn til skituren.
+- [Konfirmasjonsgave og dåpsgave](https://minio.no/gravering/konfirmasjonsgave): navn og dato; konfirmasjonene er i april–juni.
+- [Lærergave](https://minio.no/gravering/laerergave): felles gave fra klassen til skoleslutt.
+- [Bryllupsgave](https://minio.no/gravering/bryllupsgave): brudeparets navn og dato; femte bryllupsdag er tre-bryllup.
+- [Innflyttingsgave](https://minio.no/gravering/innflyttingsgave): også til studiestart og første leilighet.
+- [Bedriftsgaver og firmagaver med logo](https://minio.no/gravering/bedriftsgaver): gaver til ansatte og kunder – julegaver til ansatte, kundegaver, jubileumsgaver og velkomstgaver til nyansatte. Logo og hver mottakers navn (navneliste i designverktøyet), fra én gave til hele staben. Faktura til bedriften når varene sendes; tilbud på større opplag via kontaktskjemaet. Store julebestillinger bør gjøres i september–oktober.
+- [Farsdagsgave](https://minio.no/gravering/farsdagsgave): farsdag i Norge er andre søndag i november; bestill to uker før.
+- [Bursdagsgave med navn](https://minio.no/gravering/bursdagsgave): til runde og vanlige bursdager.
+- Fristregel for alle: regn med rundt 14 dager fra bestilling til gaven er framme (7–10 virkedager for korrektur og gravering, pluss frakt).
+
 ## Produkter i tre
 
 - [Produkter](https://minio.no/produkter): Alle produktkategorier, bygget etter kundens mål.

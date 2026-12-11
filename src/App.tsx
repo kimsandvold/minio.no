@@ -37,6 +37,7 @@ const AdminLayout = lazy(() => import('./components/pages/Admin/AdminLayout'))
 const AdminDashboardPage = lazy(() => import('./components/pages/Admin/AdminDashboardPage'))
 const AdminInnboksPage = lazy(() => import('./components/pages/Admin/AdminInnboksPage'))
 const AdminKalenderPage = lazy(() => import('./components/pages/Admin/AdminKalenderPage'))
+const AdminPromoteringPage = lazy(() => import('./components/pages/Admin/AdminPromoteringPage'))
 const AdminSalgPage = lazy(() => import('./components/pages/Admin/AdminSalgPage'))
 const AdminVurderingerPage = lazy(() => import('./components/pages/Admin/AdminVurderingerPage'))
 const AdminPollsPage = lazy(() => import('./components/pages/Admin/AdminPollsPage'))
@@ -178,6 +179,7 @@ export default function App() {
                   <Route index element={<Suspense fallback={null}><AdminDashboardPage /></Suspense>} />
                   <Route path="innboks" element={<Suspense fallback={null}><AdminInnboksPage /></Suspense>} />
                   <Route path="kalender" element={<Suspense fallback={null}><AdminKalenderPage /></Suspense>} />
+                  <Route path="promotering" element={<Suspense fallback={null}><AdminPromoteringPage /></Suspense>} />
                   <Route path="salg" element={<Suspense fallback={null}><AdminSalgPage /></Suspense>} />
                   <Route path="vurderinger" element={<Suspense fallback={null}><AdminVurderingerPage /></Suspense>} />
                   {/* De gamle enkeltsidene er samlet i innboksen. Adressene lever videre – også i e-postvarslene. */}

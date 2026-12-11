@@ -6,6 +6,7 @@ import { useMediaQuery } from '../../../hooks/useMediaQuery'
 import { designerSymbols } from '../../../data/designerSymbols'
 import { loadDesignerFont } from '../../../data/designerFonts'
 import { erJulegavesesong } from '../../../data/sesong'
+import { anledningMedId, gjeldendeAnledning } from '../../../data/graveringKalender'
 import {
   fraPris,
   graveringFonter,
@@ -175,7 +176,13 @@ export default function Graveringkonfigurator() {
   // Forsidens produktkort lenker hit med ?produkt=, så kunden slipper å velge
   // produkt på nytt etter å ha trykket på nøyaktig det hun ville ha.
   const [sokeparametre] = useSearchParams()
-  const [startProdukt] = useState<ProduktId>(() => produktFraUrl(sokeparametre.get('produkt')) ?? 'fjol-rekt')
+  // Uten ?produkt= starter vi på det som passer anledningen i gavekalenderen.
+  const [startProdukt] = useState<ProduktId>(
+    () =>
+      produktFraUrl(sokeparametre.get('produkt')) ??
+      produktFraUrl((anledningMedId(sokeparametre.get('anledning')) ?? gjeldendeAnledning()).produkter[0]) ??
+      'fjol-rekt',
+  )
   const [kategori, settKategori] = useState<MalKategori>(() => (erJulegavesesong() ? 'jul' : 'klassisk'))
   /**
    * Malens rå tekst, med tokens. Vi tar vare på den ved siden av den utfylte

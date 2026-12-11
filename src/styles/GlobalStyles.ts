@@ -1,6 +1,14 @@
 import { createGlobalStyle } from 'styled-components'
 
 const GlobalStyles = createGlobalStyle`
+  /* Én palett uansett mørk/lys modus på maskinen – se index.html. */
+  :root {
+    color-scheme: only light;
+  }
+  html {
+    background-color: ${({ theme }) => theme.colors.paper};
+  }
+
   /**
    * Tokens speiles til CSS-variabler slik at komponenter utenfor
    * styled-components (Splide, Leaflet, three-overlays, prerendret markup)

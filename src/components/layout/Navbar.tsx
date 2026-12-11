@@ -156,8 +156,9 @@ const TextLink = styled.a`
   }
 `
 
-const TextRouterLink = styled(Link)<{ $aktiv?: boolean }>`
+const TextRouterLink = styled(Link)<{ $aktiv?: boolean; $skjulUnder?: number }>`
   ${textLinkStyles}
+  ${({ $skjulUnder }) => ($skjulUnder ? `@media (max-width: ${$skjulUnder}px) { display: none; }` : '')}
   color: ${({ theme }) => theme.colors.textLight};
   position: relative;
   opacity: ${({ $aktiv }) => ($aktiv ? 1 : 0.85)};
@@ -612,6 +613,7 @@ export default function Navbar() {
                   key={link.href}
                   to={link.href}
                   $aktiv={erAktiv(link.href)}
+                  $skjulUnder={link.skjulUnder}
                   aria-current={erAktiv(link.href) ? 'page' : undefined}
                   onClick={closeMenu}
                 >

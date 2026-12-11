@@ -2,9 +2,11 @@ import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 import { Eyebrow, Hode, Ingress, Knapp, PilLenke, Reveal, Seksjon, Tittel, Wrap } from '../editorial'
 import Icon from '../shared/Icon'
+import MedFet from '../shared/MedFet'
 import GraveringPreview from '../pages/Gravering/GraveringPreview'
 import { fraPris, graveringKampanje, produkt, type ProduktId, type Valg } from '../../data/gravering'
-import { erJulegavesesong, graveringInnhold } from '../../data/sesong'
+import { graveringInnhold } from '../../data/sesong'
+import { gjeldendeAnledning, stripeFor } from '../../data/graveringKalender'
 
 /**
  * Tre produkter tegnet live med samme komponent som konfiguratoren bruker – da
@@ -56,7 +58,9 @@ const kr = (n: number) => `${n.toLocaleString('nb-NO')} kr`
 
 export default function GraveringSection() {
   const tekst = graveringInnhold()
-  const jul = erJulegavesesong()
+  const anledning = gjeldendeAnledning()
+  const jul = anledning.id === 'jul' || anledning.id === 'jul-gavekort'
+  const stripe = stripeFor(anledning)
 
   return (
     <Seksjon $flate="surface" id="gravering">
@@ -69,12 +73,12 @@ export default function GraveringSection() {
             </div>
             <div>
               <Ingress>{tekst.ingress}</Ingress>
-              {jul && (
+              {stripe && (
                 <Julestripe>
-                  <Icon name="faSnowflake" />
+                  <Icon name={jul ? 'faSnowflake' : 'faGift'} />
                   <span>
-                    <strong>Bestill innen 1. desember</strong> for trygg julelevering
-                    {graveringKampanje.aktiv && (
+                    <MedFet tekst={stripe} />
+                    {jul && graveringKampanje.aktiv && (
                       <> · {graveringKampanje.merke} til og med {graveringKampanje.frist}</>
                     )}
                   </span>

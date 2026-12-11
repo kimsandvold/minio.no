@@ -106,8 +106,9 @@ const TJENESTER: Tjeneste[] = [
     kortnavn: 'Skilt og gravering',
     tittel: 'Skilt og gravering',
     ingress:
-      'Husskilt, hytteskilt, adresseskilt eller gravering på et produkt — designet i nettleseren og laserskåret hos oss.',
+      'Husskilt, hytteskilt, adresseskilt, graverte gaver og bedriftsgaver med logo — designet i nettleseren og laserskåret hos oss.',
     punkter: [
+      'Bedriftsgaver med logo – navneliste gir hver ansatt sitt navn',
       'Over 100 symboler og flere skrifttyper',
       'Lagre og del designet med oss',
       'Eksporteres som SVG for laserskjæring',
