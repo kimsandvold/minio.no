@@ -20,7 +20,9 @@ import {
   graveringTjenester,
   graveringTreslag,
   PRIS_ER_ENDELIG,
+  produkt,
   synligeProdukter,
+  type Valg,
 } from '../../../data/gravering'
 import { erJulegavesesong } from '../../../data/sesong'
 import {
@@ -38,6 +40,14 @@ import EgetEmne from './EgetEmne'
 import GaveAnledningLenker from './GaveAnledningLenker'
 import { MINNE_LANSERT } from '../../../data/minne'
 import { minneSider, minneSti } from '../../../data/minneSider'
+import GraveringPreview from './GraveringPreview'
+
+/** Eksempelskiltet i «Til minne»-seksjonen – samme tegning som forsiden. */
+const MINNE_EKSEMPEL: Valg = {
+  produkt: 'minneskilt',
+  ...produkt('minneskilt').start,
+  linjer: ['Pusur', '2010 – 2025', 'Alltid i hjertet'],
+}
 
 const TRESLAG = graveringTreslag
 
@@ -452,6 +462,47 @@ export default function GraveringPage() {
             </Wrap>
           </Konfiguratorseksjon>
 
+          {MINNE_LANSERT && (
+            <Seksjon $flate="surface" id="til-minne">
+              <Wrap>
+                <Reveal>
+                  <Hode>
+                    <div>
+                      <Eyebrow>Til minne</Eyebrow>
+                      <Tittel>Minneskilt til kjæledyr.</Tittel>
+                    </div>
+                    <div>
+                      <Ingress>
+                        Et lite skilt i massivt tre, med en tegning av dyret, navnet og årene. Det står på en fot,
+                        på hylla eller i vinduskarmen.
+                      </Ingress>
+                      <Minnelenker>
+                        <PilLenke til={minneSti(minneSider[0])}>Lag et minneskilt</PilLenke>
+                        <span>
+                          {minneSider
+                            .filter((s) => s.dyr)
+                            .map((s, i) => (
+                              <span key={s.slug}>
+                                {i > 0 && ' · '}
+                                <Link to={minneSti(s)}>{s.navn}</Link>
+                              </span>
+                            ))}
+                          {' · '}
+                          <Link to={minneSti(minneSider.find((s) => s.gave) ?? minneSider[0])}>Som gave</Link>
+                        </span>
+                      </Minnelenker>
+                    </div>
+                  </Hode>
+                </Reveal>
+                <Reveal>
+                  <Minnebilde to={minneSti(minneSider[0])} aria-label="Lag et minneskilt">
+                    <GraveringPreview dekorativ fot valg={MINNE_EKSEMPEL} />
+                  </Minnebilde>
+                </Reveal>
+              </Wrap>
+            </Seksjon>
+          )}
+
           <Seksjon $flate="deep">
             <Wrap>
               <Reveal>
@@ -726,41 +777,6 @@ export default function GraveringPage() {
 
           {/* Minneskiltet står for seg selv, rolig og etter gavene – ikke blant
               bursdags- og julegavene. Vises når siden er lansert. */}
-          {MINNE_LANSERT && (
-            <Seksjon $flate="surface" id="til-minne">
-              <Wrap>
-                <Reveal>
-                  <Hode>
-                    <div>
-                      <Eyebrow>Til minne</Eyebrow>
-                      <Tittel>Minneskilt til kjæledyr.</Tittel>
-                    </div>
-                    <div>
-                      <Ingress>
-                        Et lite skilt i massivt tre, med en tegning av dyret, navnet og årene. Det står på en fot,
-                        på hylla eller i vinduskarmen.
-                      </Ingress>
-                      <Minnelenker>
-                        <PilLenke til={minneSti(minneSider[0])}>Lag et minneskilt</PilLenke>
-                        <span>
-                          {minneSider
-                            .filter((s) => s.dyr)
-                            .map((s, i) => (
-                              <span key={s.slug}>
-                                {i > 0 && ' · '}
-                                <Link to={minneSti(s)}>{s.navn}</Link>
-                              </span>
-                            ))}
-                          {' · '}
-                          <Link to={minneSti(minneSider.find((s) => s.gave) ?? minneSider[0])}>Som gave</Link>
-                        </span>
-                      </Minnelenker>
-                    </div>
-                  </Hode>
-                </Reveal>
-              </Wrap>
-            </Seksjon>
-          )}
 
           <AnnonseSeksjon>
             <Wrap>
@@ -1158,6 +1174,23 @@ const Handlinger = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
+`
+
+const Minnebilde = styled(Link)`
+  display: block;
+  max-width: 560px;
+  margin: 2.5rem auto 0;
+  transition: transform 0.3s ease;
+
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  &:hover {
+    transform: translateY(-4px);
+  }
 `
 
 const Minnelenker = styled.div`

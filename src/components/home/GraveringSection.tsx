@@ -56,6 +56,13 @@ const SMAKEBITER: Array<{ valg: Valg; merkelapp: string }> = [
   },
 ]
 
+/** Minneskiltet har sin egen side, ikke `?produkt=` i konfiguratoren. */
+const MINNESKILT: Valg = {
+  produkt: 'minneskilt',
+  ...produkt('minneskilt').start,
+  linjer: ['Pusur', '2010 – 2025', ''],
+}
+
 const kr = (n: number) => `${n.toLocaleString('nb-NO')} kr`
 
 export default function GraveringSection() {
@@ -113,6 +120,25 @@ export default function GraveringSection() {
               </Reveal>
             )
           })}
+          {MINNE_LANSERT && (
+            <Reveal forsinkelse={SMAKEBITER.length * 90}>
+              <Kort to={MINNE_STI}>
+                <Rute>
+                  <GraveringPreview dekorativ fot valg={MINNESKILT} />
+                </Rute>
+                <Fot>
+                  <div>
+                    <span className="merkelapp">Til minne</span>
+                    <strong>Minneskilt til kjæledyr</strong>
+                  </div>
+                  <span className="pris">fra {kr(fraPris(produkt('minneskilt')))}</span>
+                </Fot>
+                <Handling aria-hidden="true">
+                  Velg tegning og navn <Icon name="faArrowRight" />
+                </Handling>
+              </Kort>
+            </Reveal>
+          )}
         </Rad>
 
         <Reveal>
@@ -127,13 +153,6 @@ export default function GraveringSection() {
             <PilLenke til="/gravering">Se alt vi graverer</PilLenke>
           </Bunn>
         </Reveal>
-        {/* En stille lenke, ikke et kort: et minneprodukt hører ikke hjemme
-            blant julegavene, men skal kunne finnes. */}
-        {MINNE_LANSERT && (
-          <Minne>
-            <Link to={MINNE_STI}>Minneskilt til kjæledyr</Link> – med en tegning av dyret og navnet.
-          </Minne>
-        )}
       </Wrap>
     </Seksjon>
   )
@@ -174,8 +193,12 @@ const Julestripe = styled.p`
 
 const Rad = styled.div`
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(${MINNE_LANSERT ? 4 : 3}, 1fr);
   gap: 1.25rem;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
 
   @media (max-width: 760px) {
     grid-template-columns: 1fr;
@@ -309,18 +332,3 @@ const Bunn = styled.div`
   }
 `
 
-const Minne = styled.p`
-  margin: 1.75rem 0 0;
-  padding-top: 1.25rem;
-  border-top: 1px solid ${({ theme }) => theme.colors.border};
-  font-size: ${({ theme }) => theme.fontSizes.sm};
-  color: ${({ theme }) => theme.colors.inkMuted};
-
-  a {
-    color: ${({ theme }) => theme.colors.ink};
-    font-weight: 600;
-    text-decoration: underline;
-    text-decoration-color: ${({ theme }) => theme.colors.border};
-    text-underline-offset: 0.2em;
-  }
-`
