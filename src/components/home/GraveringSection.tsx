@@ -6,6 +6,8 @@ import MedFet from '../shared/MedFet'
 import GraveringPreview from '../pages/Gravering/GraveringPreview'
 import { fraPris, graveringKampanje, produkt, type ProduktId, type Valg } from '../../data/gravering'
 import { graveringInnhold } from '../../data/sesong'
+import { MINNE_LANSERT } from '../../data/minne'
+import { MINNE_STI } from '../../data/minneSider'
 import { gjeldendeAnledning, stripeFor } from '../../data/graveringKalender'
 
 /**
@@ -125,6 +127,13 @@ export default function GraveringSection() {
             <PilLenke til="/gravering">Se alt vi graverer</PilLenke>
           </Bunn>
         </Reveal>
+        {/* En stille lenke, ikke et kort: et minneprodukt hører ikke hjemme
+            blant julegavene, men skal kunne finnes. */}
+        {MINNE_LANSERT && (
+          <Minne>
+            <Link to={MINNE_STI}>Minneskilt til kjæledyr</Link> – med en tegning av dyret og navnet.
+          </Minne>
+        )}
       </Wrap>
     </Seksjon>
   )
@@ -297,5 +306,21 @@ const Bunn = styled.div`
     a:last-child {
       margin-left: 0;
     }
+  }
+`
+
+const Minne = styled.p`
+  margin: 1.75rem 0 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid ${({ theme }) => theme.colors.border};
+  font-size: ${({ theme }) => theme.fontSizes.sm};
+  color: ${({ theme }) => theme.colors.inkMuted};
+
+  a {
+    color: ${({ theme }) => theme.colors.ink};
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: ${({ theme }) => theme.colors.border};
+    text-underline-offset: 0.2em;
   }
 `

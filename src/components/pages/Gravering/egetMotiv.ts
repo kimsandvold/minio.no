@@ -1,6 +1,7 @@
 import { SVGPathData } from 'svg-pathdata'
 import type { EgetMotiv, Valg } from '../../../data/gravering'
 import { designerSymbols } from '../../../data/designerSymbols'
+import { aspekt, minneBane, minneTegning } from '../../../data/minneTegninger'
 
 /**
  * Kundens eget motiv: en opplastet SVG gjort om til ett symbol.
@@ -35,14 +36,46 @@ export type Lesresultat =
   | { ok: false; feil: string }
 
 /** Symbolet et valg viser: innebygd, kundens eget eller ingen. */
-export function symbolFor(valg: Pick<Valg, 'symbol' | 'egetMotiv'>):
-  | { path: string; rentFyll: boolean; evenodd: boolean }
+/**
+ * Et opplastet motiv er sentrert i et kvadrat. På minneskiltet skal det
+ * oppføre seg som tegningene: beskåret tett og 100 bredt, med høyden det
+ * faktisk har – ellers blir et bredt motiv lite, med luft over og under.
+ */
+const tette = new Map<string, { path: string; aspekt: number }>()
+function tett(path: string): { path: string; aspekt: number } {
+  const lagret = tette.get(path)
+  if (lagret) return lagret
+  const data = new SVGPathData(path)
+  const { minX, maxX, minY, maxY } = data.getBounds()
+  const w = maxX - minX
+  const h = maxY - minY
+  if (!(w > 0) || !(h > 0)) return { path, aspekt: 1 }
+  // Svært høye motiver kappes ikke smalere enn kvadratet de kom i.
+  const bredde = Math.max(w, h * 0.6)
+  const skala = 100 / bredde
+  const dx = (bredde - w) / 2 - minX
+  const ut = {
+    path: data.translate(dx, -minY).scale(skala, skala).round(10).encode(),
+    aspekt: bredde / h,
+  }
+  tette.set(path, ut)
+  return ut
+}
+
+export function symbolFor(valg: Pick<Valg, 'symbol' | 'egetMotiv'> & { oppsett?: Valg['oppsett'] }):
+  | { path: string; rentFyll: boolean; evenodd: boolean; aspekt?: number }
   | undefined {
   if (!valg.symbol) return undefined
+  // Strektegningene til minneskiltet: fylte konturer som overlapper, derfor nonzero.
+  const tegning = minneTegning(valg.symbol)
+  if (tegning) return { path: minneBane(tegning), rentFyll: true, evenodd: false, aspekt: aspekt(tegning) }
   if (valg.symbol === EGET_SYMBOL) {
-    return valg.egetMotiv
-      ? { path: valg.egetMotiv.path, rentFyll: true, evenodd: valg.egetMotiv.evenodd }
-      : undefined
+    if (!valg.egetMotiv) return undefined
+    if (valg.oppsett === 'minne') {
+      const { path, aspekt } = tett(valg.egetMotiv.path)
+      return { path, rentFyll: true, evenodd: valg.egetMotiv.evenodd, aspekt }
+    }
+    return { path: valg.egetMotiv.path, rentFyll: true, evenodd: valg.egetMotiv.evenodd }
   }
   const s = designerSymbols.find((x) => x.id === valg.symbol)
   return s ? { path: s.path, rentFyll: s.rentFyll ?? false, evenodd: true } : undefined

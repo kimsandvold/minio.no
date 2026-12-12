@@ -29,10 +29,24 @@ export type MotivElement =
       anker: Anker
       /** Sperring mellom tegn, i mm (0 for vanlig tekst). */
       sperring: number
+      /** En annen skrift enn valget sitt, f.eks. datoen under et håndskrevet navn. */
+      skrift?: string
     }
   | { slag: 'strek'; x1: number; y1: number; x2: number; y2: number; bredde: number }
   | { slag: 'ring'; cx: number; cy: number; r: number; bredde: number }
-  | { slag: 'symbol'; path: string; x: number; y: number; storrelse: number }
+  | {
+      slag: 'symbol'
+      path: string
+      x: number
+      y: number
+      /** Bredden på symbolets 100 enheter, i mm. Høyden følger av forholdet. */
+      storrelse: number
+      /**
+       * Tegnes med rent fyll og `nonzero`, uansett hva valgt symbol er.
+       * Hjertet i skillelinja under navnet på minneskiltet.
+       */
+      eget?: 'nonzero'
+    }
 
 export interface Felt {
   x: number
@@ -48,6 +62,18 @@ export interface MotivInput {
   linjer: string[]
   /** Symbolets path i sitt eget 100 × 100-rutenett, eller null. */
   symbolPath: string | null
+  /**
+   * Bredde delt på høyde for symbolet. Vanlige symboler er kvadratiske (1).
+   * Strektegningene til minneskiltet er 100 brede og lavere, f.eks. 100 × 50.
+   */
+  symbolAspekt?: number
+  /**
+   * Skriften til linjene under navnet på minneskiltet, når den ikke er den
+   * samme som navnets – se `underskriftFor`.
+   */
+  underskrift?: string
+  /** Hjertet i skillelinja (100 × 90), til oppsettet 'minne'. */
+  hjerte?: string
   oppsett: OppsettId
   /** Kundens egen plassering. Utelatt eller 'auto' = oppsettets standard. */
   juster?: Vannrett
@@ -58,8 +84,20 @@ export interface MotivInput {
    * der kunden faktisk ser den, i stedet for å spre den rundt hele kjevla.
    */
   synlig?: number
-  /** Måler tekstbredde i valgt skrift ved gitt punktstørrelse. */
-  maal: (tekst: string, px: number) => number
+  /** Måler tekstbredde i valgt skrift ved gitt punktstørrelse, eller i `skrift`. */
+  maal: (tekst: string, px: number, skrift?: string) => number
+}
+
+/** Skriveskriftene: et navn i dem trenger en rolig antikva til datoen under. */
+const SKRIVESKRIFT = new Set(['Great Vibes', 'Dancing Script'])
+const MINNE_UNDERSKRIFT = 'Cormorant Garamond'
+
+/**
+ * Minneskiltet setter navnet i skriveskrift og datoen i antikva, som på et
+ * trykt minnekort. Datoen i en skriveskrift blir uleselig i den størrelsen.
+ */
+export function underskriftFor(oppsett: OppsettId, font: string): string | undefined {
+  return oppsett === 'minne' && SKRIVESKRIFT.has(font) ? MINNE_UNDERSKRIFT : undefined
 }
 
 /**
@@ -68,10 +106,12 @@ export interface MotivInput {
  * stor flaten er.
  */
 type Rad =
-  | { slag: 'tekst'; tekst: string; vekt: number; sperring: number }
+  | { slag: 'tekst'; tekst: string; vekt: number; sperring: number; skrift?: string }
   | { slag: 'strek'; vekt: number; bredde: number | 'blokk' }
   | { slag: 'ring'; tekst: string; symbolPath: string | null; vekt: number }
   | { slag: 'symbol'; path: string; vekt: number }
+  /** To streker med et lite hjerte imellom, som under navnet på minneskiltet. */
+  | { slag: 'skille'; vekt: number; hjerte: string | null }
   | { slag: 'luft'; vekt: number }
 
 /** Omtrentlig rutestørrelse i mønsteret, i mm. Radtallet rundes til dette. */
@@ -254,6 +294,20 @@ function rader(inn: MotivInput): Stabel {
       return { rader: r, juster: 'venstre', loddrett: 'midt', boks: { w: 0.64, h: 1 } }
     }
 
+    case 'minne': {
+      // Minneskiltet: tegningen øverst, navnet stort under, en skillelinje med
+      // hjerte, og dato og hilsen i en rolig skrift. Tegningen får sin høyde
+      // her; er den bred, blir det bredden som begrenser den.
+      const r: Rad[] = []
+      const u = inn.underskrift
+      if (sym) r.push({ slag: 'symbol', path: sym, vekt: 2 }, { slag: 'luft', vekt: 0.14 })
+      if (l1) r.push({ slag: 'tekst', tekst: l1, vekt: 0.85, sperring: 0 })
+      if (l2 || l3) r.push({ slag: 'luft', vekt: 0.06 }, { slag: 'skille', vekt: 0.24, hjerte: inn.hjerte ?? null }, { slag: 'luft', vekt: 0.1 })
+      if (l2) r.push({ slag: 'tekst', tekst: l2, vekt: 0.3, sperring: 0.04, skrift: u })
+      if (l3) r.push({ slag: 'luft', vekt: 0.08 }, { slag: 'tekst', tekst: l3, vekt: 0.26, sperring: 0.04, skrift: u })
+      return { rader: r, juster: 'midt', loddrett: 'midt', boks: null }
+    }
+
     default: {
       // 'senter' – navnet stort i midten, undertekstene under.
       const r: Rad[] = []
@@ -305,16 +359,17 @@ export function byggMotiv(inn: MotivInput): MotivElement[] {
 
   const sumVekt = stabel.reduce((n, r) => n + r.vekt, 0)
   if (sumVekt <= 0) return []
+  const aspekt = inn.symbolAspekt ?? 1
 
   // Bredden en rad krever ved basis = 1. Måler på 100 px for presisjon og
   // regner om, siden canvas måler unøyaktig på små størrelser.
   const kravBredde = (r: Rad): number => {
     if (r.slag === 'tekst') {
       const tegn = Math.max(0, [...r.tekst].length - 1)
-      return (inn.maal(r.tekst, 100) / 100 + r.sperring * tegn) * r.vekt
+      return (inn.maal(r.tekst, 100, r.skrift) / 100 + r.sperring * tegn) * r.vekt
     }
     if (r.slag === 'ring') return r.vekt
-    if (r.slag === 'symbol') return r.vekt
+    if (r.slag === 'symbol') return r.vekt * aspekt
     return 0
   }
 
@@ -351,13 +406,34 @@ export function byggMotiv(inn: MotivInput): MotivElement[] {
         px: h,
         anker: juster,
         sperring: em(r.sperring, h),
+        ...(r.skrift ? { skrift: r.skrift } : {}),
       })
     } else if (r.slag === 'strek') {
       const bredde = r.bredde === 'blokk' ? blokkB : felt.w * r.bredde
       const x1 = venstreKant(bredde)
       ut.push({ slag: 'strek', x1, y1: y + h / 2, x2: x1 + bredde, y2: y + h / 2, bredde: STREK * basis })
+    } else if (r.slag === 'skille') {
+      // Like bred som navnet, men aldri smalere enn en tredjedel av flaten.
+      const bredde = Math.min(felt.w, Math.max(blokkB * 0.9, felt.w * 0.34))
+      const x1 = venstreKant(bredde)
+      const midt = y + h / 2
+      const tykk = STREK * basis * 0.5
+      if (r.hjerte) {
+        // Hjertet er 100 × 90; høyden settes til radens høyde.
+        const hb = h / 0.9
+        const luftRundt = hb * 0.45
+        const cx = x1 + bredde / 2
+        ut.push(
+          { slag: 'strek', x1, y1: midt, x2: cx - hb / 2 - luftRundt, y2: midt, bredde: tykk },
+          { slag: 'strek', x1: cx + hb / 2 + luftRundt, y1: midt, x2: x1 + bredde, y2: midt, bredde: tykk },
+          { slag: 'symbol', path: r.hjerte, x: cx - hb / 2, y, storrelse: hb, eget: 'nonzero' },
+        )
+      } else {
+        ut.push({ slag: 'strek', x1, y1: midt, x2: x1 + bredde, y2: midt, bredde: tykk })
+      }
     } else if (r.slag === 'symbol') {
-      ut.push({ slag: 'symbol', path: r.path, x: venstreKant(h), y, storrelse: h })
+      const b = h * aspekt
+      ut.push({ slag: 'symbol', path: r.path, x: venstreKant(b), y, storrelse: b })
     } else if (r.slag === 'ring') {
       const cx = venstreKant(h) + h / 2
       const cy = y + h / 2

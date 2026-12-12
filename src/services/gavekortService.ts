@@ -1,4 +1,5 @@
 import { collection, doc, getDoc, getDocs, orderBy, query, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore'
+import { MINNE_STI } from '../data/minneSider'
 import { db } from '../lib/firebase'
 
 /**
@@ -67,7 +68,7 @@ export function rensKode(raa: string): string {
 }
 
 export function gavekortLenke(kode: string): string {
-  return `${window.location.origin}/produkter/minne-kjaeledyr?gavekort=${kode}`
+  return `${window.location.origin}${MINNE_STI}?gavekort=${kode}`
 }
 
 export async function opprettGavekort(k: Omit<Gavekort, 'status' | 'createdAt' | 'innlostTid'>): Promise<void> {

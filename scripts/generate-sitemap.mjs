@@ -5,6 +5,10 @@
 //   3. publiserte ferdige byggeplaner fra Firestore (`ferdigeDesign`)
 // Andre URL-er (produkter, planleggere, hub, prosjekter) røres ikke.
 //
+// Minneskiltet følger lanseringsbryteren `MINNE_LANSERT`: når den er på,
+// kommer sidene i sitemap-en og en egen del i public/llms.txt. Når den er
+// av, fjernes begge – lanseringen er bare å skru på bryteren.
+//
 // Lista brukes videre av scripts/prerender.mjs, som prerenderer nøyaktig de
 // rutene som står i sitemap-en.
 import { readFile, writeFile } from 'node:fs/promises'
@@ -94,6 +98,22 @@ const gaveBlocks = gaveSlugs.map(
   </url>`,
 )
 
+// Minneskiltet (/minneskilt-kjaeledyr og én side per dyr). Bare med når
+// siden er lansert – bryteren `MINNE_LANSERT` i src/data/minne.ts. Slugene
+// leses fra src/data/minneSider.ts; hovedsiden har tom slug.
+const minneLansert = /export const MINNE_LANSERT = true/.test(await readFile('src/data/minne.ts', 'utf-8'))
+const minneSource = await readFile('src/data/minneSider.ts', 'utf-8')
+const minneDato = minneSource.match(/MINNESIDER_OPPDATERT = '([\d-]+)'/)?.[1] ?? fallbackDate
+const minneSlugs = minneLansert ? [...minneSource.matchAll(/^\s+slug: '([\w-]*)',/gm)].map((m) => m[1]) : []
+const minneBlocks = minneSlugs.map(
+  (slug) => `  <url>
+    <loc>${SITE_URL}/minneskilt-kjaeledyr${slug ? `/${slug}` : ''}</loc>
+    <lastmod>${minneDato}</lastmod>
+    <priority>${slug ? '0.6' : '0.7'}</priority>
+    <changefreq>monthly</changefreq>
+  </url>`,
+)
+
 const designerBlocks = [
   `  <url>
     <loc>${SITE_URL}/designverktoy</loc>
@@ -138,12 +158,48 @@ sitemap = sitemap.replace(
   ''
 )
 sitemap = sitemap.replace(/[ \t]*<url>\s*<loc>https:\/\/minio\.no\/gravering\/[^<]+<\/loc>[\s\S]*?<\/url>\n/g, '')
+sitemap = sitemap.replace(/[ \t]*<url>\s*<loc>https:\/\/minio\.no\/minneskilt-kjaeledyr(?:\/[^<]*)?<\/loc>[\s\S]*?<\/url>\n/g, '')
 
 // 5. Sett inn de genererte blokkene rett før </urlset>.
-sitemap = sitemap.replace(/(\n?)<\/urlset>/, `\n${designerBlocks}\n${gaveBlocks.join('\n')}\n${articleBlocks}\n</urlset>`)
+sitemap = sitemap.replace(/(\n?)<\/urlset>/, `\n${designerBlocks}\n${gaveBlocks.join('\n')}\n${minneBlocks.map((b) => `${b}\n`).join('')}${articleBlocks}\n</urlset>`)
 
 await writeFile(SITEMAP_FILE, sitemap)
 console.log(
-  `[sitemap] skrev ${templateIds.length + 1} designverktøy-sider, ${gaveSlugs.length} gavesider, ${ferdige.length} byggeplaner og ` +
+  `[sitemap] skrev ${templateIds.length + 1} designverktøy-sider, ${gaveSlugs.length} gavesider, ${minneSlugs.length} minnesider, ${ferdige.length} byggeplaner og ` +
     `${guideTopics.filter((t) => t.available).length} byggeguider-artikler til ${SITEMAP_FILE}`,
 )
+
+// 6. Minneskiltet i llms.txt – mellom faste markører, så delen kan byttes ut
+//    og fjernes uten å røre resten. Pris og antall tegninger leses fra koden.
+const LLMS_FILE = 'public/llms.txt'
+const START = '<!-- minneskilt:start -->'
+const SLUTT = '<!-- minneskilt:slutt -->'
+let llms = await readFile(LLMS_FILE, 'utf-8')
+llms = llms.replace(new RegExp(`${START}[\\s\\S]*?${SLUTT}\\n\\n?`), '')
+if (minneLansert) {
+  const graveringSource = await readFile('src/data/gravering.ts', 'utf-8')
+  const skilt = graveringSource.slice(graveringSource.indexOf("id: 'minneskilt'"))
+  const pris = (id) => Number(skilt.match(new RegExp(`id: '${id}'[^}]*pris: (\\d+)`))?.[1] ?? 0)
+  const eik = Number(graveringSource.match(/const MINNESKILT_TRE[\s\S]*?id: 'eik'[\s\S]*?tillegg: (\d+)/)?.[1] ?? 0)
+  let tegninger = 0
+  for (const fil of ['katter', 'hunder', 'andre']) {
+    const kilde = await readFile(`src/data/minneTegninger/${fil}.ts`, 'utf-8')
+    tegninger += [...kilde.matchAll(/^ {4}id: '/gm)].length
+  }
+  const kr = (n) => `${n.toLocaleString('nb-NO')} kr`
+  const url = (slug = '') => `${SITE_URL}/minneskilt-kjaeledyr${slug ? `/${slug}` : ''}`
+  const del = [
+    START,
+    '## Minneskilt til kjæledyr',
+    '',
+    `- [Minneskilt til kjæledyr](${url()}): Minneskilt i massiv eik eller bøk, 18 mm, som står i en fot av samme treslag – til hylle, bord eller vinduskarm. En strektegning av dyret, navnet og datoene graveres inn med laser. 15 × 10 cm (${kr(pris('15x10'))}) eller 20 × 15 cm (${kr(pris('20x15'))}) i bøk; eik koster ${kr(eik)} mer. Kunden velger blant ${tegninger} tegninger eller laster opp en egen SVG (klargjøring 149 kr), og ser skiltet i nettleseren før bestilling. Korrektur på e-post før gravering; faktura når skiltet er sendt. Laget for å stå inne.`,
+    `- Per dyr: [Katt](${url('katt')}) (ti kattetegninger, også langhåret katt som norsk skogkatt), [Hund](${url('hund')}) (ti hundetegninger, blant annet retriever, schæfer, dachs og spisshund), [Kanin](${url('kanin')}) (også vedder med hengeører), [Marsvin](${url('marsvin')}) (også to marsvin med to navn), [Fugl](${url('fugl')}) (undulat, kanari, papegøye), [Hest](${url('hest')}) (hestehode, hoppe og føll). Hamster, rotte, ilder, skilpadde og gullfisk finnes på hovedsiden.`,
+    `- [Gave til noen som har mistet et kjæledyr](${url('gave')}): skiltet sendes rett til mottakeren uten pris eller faktura i pakken, eller gis som gavekort der mottakeren lager skiltet selv.`,
+    SLUTT,
+    '',
+    '',
+  ].join('\n')
+  llms = llms.replace('## Produkter i tre', `${del}## Produkter i tre`)
+}
+await writeFile(LLMS_FILE, llms)
+console.log(`[llms] minneskilt ${minneLansert ? 'med' : 'ikke med'} i ${LLMS_FILE}`)

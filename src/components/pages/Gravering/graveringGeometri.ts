@@ -418,28 +418,20 @@ export function graveringGeometri(form: FormId, B: number, H: number): Geometri 
     }
 
     case 'minneskilt': {
-      // Buet topp som en liten gravstein, rett bunn med myke hjørner.
-      const r = B / 2
-      const rb = B * 0.04
-      const d = [
-        `M 0 ${H - rb}`,
-        `V ${r}`,
-        `A ${r} ${r} 0 0 1 ${B} ${r}`,
-        `V ${H - rb}`,
-        `Q ${B} ${H} ${B - rb} ${H}`,
-        `H ${rb}`,
-        `Q 0 ${H} 0 ${H - rb}`,
-        'Z',
-      ].join(' ')
+      // Liggende plate med lett avrundede hjørner. Den nederste centimeteren
+      // står nede i sporet i foten, så feltet slutter godt over den.
+      const sport = 10
+      const luftSide = B * 0.08
+      const luftTopp = H * 0.08
       return {
         bredde: B,
         hoyde: H,
-        primitiver: [{ form: 'path', d }],
+        primitiver: [{ form: 'rect', x: 0, y: 0, w: B, h: H, r: 3 }],
         hull: null,
         rille: null,
         syhull: [],
         detaljer: [],
-        felt: { x: B * 0.15, y: H * 0.17, w: B * 0.7, h: H * 0.72 },
+        felt: { x: luftSide, y: luftTopp, w: B - luftSide * 2, h: H - luftTopp - sport - H * 0.06 },
         maal: `${Math.round(B / 10)} × ${Math.round(H / 10)} cm`,
         sylinder: false,
         wrap: null,

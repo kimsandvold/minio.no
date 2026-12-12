@@ -21,6 +21,8 @@ import KreverInnlogging from '../../shared/KreverInnlogging'
 import GraveringPreview from './GraveringPreview'
 import { byggGraveringSvg, type GraveringSvg } from './graveringSvg'
 import { EGET_SYMBOL } from './egetMotiv'
+import { underskriftFor } from './graveringMotiv'
+import { minneTegning } from '../../../data/minneTegninger'
 
 // Samme Formspree-skjema som kontakt og designforespørsler bruker.
 const FORMSPREE_ENDPOINT = 'https://formspree.io/f/mwpwragr'
@@ -128,10 +130,14 @@ function spesifikasjon(linje: Ordrelinje, nummer: number, av: number): string {
     ...(kant ? [`Kant: ${kant.navn}`] : []),
     `Oppsett: ${oppsettMal(valg.oppsett).navn}`,
     ...plassering,
-    `Skrift: ${valg.font}`,
+    `Skrift: ${valg.font}${underskriftFor(valg.oppsett, valg.font) ? ` (dato og hilsen i ${underskriftFor(valg.oppsett, valg.font)})` : ''}`,
     valg.symbol === EGET_SYMBOL
       ? `Symbol: EGET MOTIV lastet opp av kunden (${valg.egetMotiv?.navn ?? 'ukjent fil'}) – se over produksjonsfila før gravering`
-      : `Symbol: ${valg.symbol ?? 'ingen'}`,
+      : minneTegning(valg.symbol)
+        ? `Tegning: ${minneTegning(valg.symbol)?.navn} (${valg.symbol})`
+        : `Symbol: ${valg.symbol ?? 'ingen'}`,
+    // Minneskiltet står i en fot som ikke er med i fila.
+    ...(valg.produkt === 'minneskilt' ? ['Fot: ja, i samme treslag (ikke i graveringsfila)'] : []),
     `Tekst: ${tekst.length ? tekst.map((l) => `«${l}»`).join(' / ') : 'ingen'}`,
     // Oppdelingen er det fakturaen skal bygge på.
     ...linje.linjer.map((l) => `  ${l.etikett}: ${kr(l.kroner)}`),

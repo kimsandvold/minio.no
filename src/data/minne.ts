@@ -1,5 +1,5 @@
 /**
- * Minne for kjæledyr – kiste og minneskilt (/produkter/minne-kjaeledyr).
+ * Minne for kjæledyr – kiste og minneskilt (/minneskilt-kjaeledyr).
  *
  * Kunden velger DYRET først, ikke størrelsen. Folk vet hva slags dyr de har
  * mistet, men ikke hvor mange centimeter et marsvin trenger – og midt i sorgen
@@ -16,9 +16,16 @@
  * ikke i søket på nettstedet. Ved lansering: sett true, legg ruta i
  * public/sitemap.xml og lenk den fra /produkter.
  */
-export const MINNE_LANSERT = false
+export const MINNE_LANSERT = true
 
-export type DyrId = 'katt' | 'hund' | 'kanin' | 'marsvin' | 'fugl' | 'smadyr' | 'annet'
+/**
+ * Kista er bygget ferdig, men vi starter med minneskiltet alene. Står denne
+ * på false, viser konfiguratoren bare skiltet. Slås den på, må teksten på
+ * MinnePage også få kista tilbake (råd om å begrave i hagen, FAQ og frakt).
+ */
+export const KISTE_I_SALG = false
+
+export type DyrId = 'katt' | 'hund' | 'kanin' | 'marsvin' | 'fugl' | 'smadyr' | 'hest' | 'annet'
 
 /** Størrelses-id-ene til kista – samme som `varianter[].id` på produktet. */
 export type KisteStorrelse = 's' | 'm' | 'l' | 'xl'
@@ -29,7 +36,7 @@ export interface Dyr {
   navn: string
   /** Hjelpetekst under navnet – hvilke dyr som hører hjemme her. */
   undertekst?: string
-  /** Symbolet på knappen, og det første motivet i graveringen. */
+  /** Symbolet på knappen: id i designerSymbols, eller en strektegning (minneTegninger). */
   ikon: string
   /** Motivene som passer, i den rekkefølgen de vises. */
   motiver: string[]
@@ -107,6 +114,17 @@ export const dyreliste: Dyr[] = [
     anbefalt: 's',
     eksempelnavn: 'Nugatti',
     storreNote: 'Medium passer ilder og større rotter.',
+  },
+  {
+    // Bare minneskiltet – kistestørrelsene er ikke laget for hest.
+    id: 'hest',
+    navn: 'Hest',
+    undertekst: 'Hest og ponni',
+    ikon: 'hest-hode',
+    motiver: [...FELLES],
+    storrelser: ['xl'],
+    anbefalt: 'xl',
+    eksempelnavn: 'Stjerna',
   },
   {
     id: 'annet',

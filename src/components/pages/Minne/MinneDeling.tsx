@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import styled from 'styled-components'
 import Icon from '../../shared/Icon'
+import { MINNE_STI } from '../../../data/minneSider'
 import { trackEvent } from '../../../utils/analytics'
 
-const STI = '/produkter/minne-kjaeledyr'
+const STI = MINNE_STI
 
 /**
  * «Kjenner du noen som har mistet et dyr?»
@@ -18,7 +19,7 @@ const STI = '/produkter/minne-kjaeledyr'
  */
 export default function MinneDeling({ onGave }: { onGave: () => void }) {
   const [tekst, settTekst] = useState(
-    'Tenker på deg. Her kan du lage et minneskilt eller en liten kiste med navnet, hvis du vil.',
+    'Tenker på deg. Her kan du lage et minneskilt med navnet, hvis du vil.',
   )
   const [kopiert, settKopiert] = useState(false)
 

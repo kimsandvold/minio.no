@@ -1,12 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
 import { designerSymbols } from '../../../data/designerSymbols'
 import { loadDesignerFont } from '../../../data/designerFonts'
 import {
   fraktFor,
   graveringKampanje,
+  motivgebyr,
   ordreSum,
+  PRIS_EGET_MOTIV,
   prisFor,
+  type EgetMotiv,
   produkt,
   PRIS_ER_ENDELIG,
   type Gave,
@@ -17,6 +20,7 @@ import {
   dyr as finnDyr,
   dyreliste,
   hilsenforslag,
+  KISTE_I_SALG,
   MINNE_LEVERING,
   minneFonter,
   passerFor,
@@ -29,15 +33,33 @@ import GraveringForesporselModal from '../Gravering/GraveringForesporselModal'
 import { graveringGeometri } from '../Gravering/graveringGeometri'
 import { innlosGavekort, nyKode, opprettGavekort, visKode, type Gavekort } from '../../../services/gavekortService'
 import GavekortKvittering from './GavekortKvittering'
+import { minneBane, minneTegning, tegningerFor, type Tegning } from '../../../data/minneTegninger'
+import { EGET_SYMBOL, lesEgetMotiv } from '../Gravering/egetMotiv'
 
 type Hva = 'kiste' | 'minneskilt'
+type SkiltStorrelse = '15x10' | '20x15'
+const SKILTSTORRELSER: SkiltStorrelse[] = ['15x10', '20x15']
+
+/** Navnet på skiltet står i skriveskrift som standard, på kista i antikva. */
+const STANDARDSKRIFT: Record<Hva, string> = { minneskilt: 'Great Vibes', kiste: 'Cormorant Garamond' }
+
+/** En strektegning som miniatyr i tegningsvelgeren. */
+function TegningIkon({ tegning }: { tegning: Tegning }) {
+  return (
+    <svg viewBox={`0 0 100 ${tegning.hoyde}`} aria-hidden="true" focusable="false">
+      <path d={minneBane(tegning)} fill="currentColor" />
+    </svg>
+  )
+}
 
 const kr = (n: number) => `${n.toLocaleString('nb-NO')} kr`
 
 const ar = new Date().getFullYear()
 
-/** Et symbol fra symbolfila, tegnet som ikon i knapper. */
+/** Et symbol fra symbolfila, eller en strektegning, tegnet som ikon i knapper. */
 function SymbolIkon({ id }: { id: string }) {
+  const tegning = minneTegning(id)
+  if (tegning) return <TegningIkon tegning={tegning} />
   const s = designerSymbols.find((x) => x.id === id)
   if (!s) return null
   return (
@@ -67,6 +89,10 @@ interface Props {
    * bestemt av giveren og låst; mottakeren velger dyr, tekst og motiv.
    */
   gavekort?: Gavekort | null
+  /** Dyret konfiguratoren starter på – dyresidene (/minneskilt-kjaeledyr/katt). */
+  startDyr?: DyrId
+  /** Gavesiden: «Dette er en gave» er slått på fra start. */
+  startGave?: boolean
 }
 
 const TOM_GAVE: Gave = { modus: 'gavekort', kode: '', fra: '', navn: '', adresse: '', postnr: '', sted: '', hilsen: '' }
@@ -81,22 +107,29 @@ function beskriv(valg: Valg): string {
     : `${p.navn} ${v.navn} i ${f.navn.toLowerCase()}`
 }
 
-export default function MinneKonfigurator({ gaveSignal = 0, gavekort = null }: Props) {
-  const [hva, settHva] = useState<Hva>('kiste')
-  const [dyrId, settDyrId] = useState<DyrId>('katt')
+export default function MinneKonfigurator({ gaveSignal = 0, gavekort = null, startDyr = 'katt', startGave = false }: Props) {
+  const [hva, settHva] = useState<Hva>(KISTE_I_SALG ? 'kiste' : 'minneskilt')
+  const [dyrId, settDyrId] = useState<DyrId>(startDyr)
   const [kisteStr, settKisteStr] = useState<KisteStorrelse>('l')
-  const [skiltStr, settSkiltStr] = useState<'liten' | 'stor'>('stor')
-  const [skiltTre, settSkiltTre] = useState<'eik' | 'bok'>('bok')
+  const [skiltStr, settSkiltStr] = useState<SkiltStorrelse>('15x10')
+  const [skiltTre, settSkiltTre] = useState<'eik' | 'bok'>('eik')
   const [navn, settNavn] = useState('')
   const [arstall, settArstall] = useState(`${ar - 12} – ${ar}`)
   const [hilsen, settHilsen] = useState(hilsenforslag[0])
-  const [symbol, settSymbol] = useState<string | null>('minne-katt')
-  const [font, settFont] = useState(minneFonter[0].id)
+  const [symbol, settSymbol] = useState<string | null>(() => tegningerFor(startDyr)[0]?.id ?? null)
+  // Kundens egen SVG, lest i nettleseren. Velges som symbolet `EGET_SYMBOL`.
+  const [egetMotiv, settEgetMotiv] = useState<EgetMotiv | null>(null)
+  const [opplasting, settOpplasting] = useState<
+    { status: 'idle' | 'leser' } | { status: 'feil'; feil: string } | { status: 'ok'; merknader: string[] }
+  >({ status: 'idle' })
+  const filvelger = useRef<HTMLInputElement>(null)
+  // null = standardskriften for produktet; settes når kunden velger selv.
+  const [valgtFont, settFont] = useState<string | null>(null)
   const [oppsett, settOppsett] = useState<Valg['oppsett']>('senter')
   const [medSkilt, settMedSkilt] = useState(false)
   const [foresporsel, settForesporsel] = useState(false)
   const [manglerNavn, settManglerNavn] = useState(false)
-  const [erGave, settErGave] = useState(false)
+  const [erGave, settErGave] = useState(startGave)
   const [gave, settGave] = useState<Gave>(TOM_GAVE)
   const [gaveFeil, settGaveFeil] = useState(false)
   // Koden lages med en gang, så bestillingen og gavekortet får samme kode.
@@ -118,7 +151,7 @@ export default function MinneKonfigurator({ gaveSignal = 0, gavekort = null }: P
     settHva(gavekort.produktId)
     if (gavekort.produktId === 'kiste') settKisteStr(gavekort.variant as KisteStorrelse)
     else {
-      settSkiltStr(gavekort.variant as 'liten' | 'stor')
+      settSkiltStr(SKILTSTORRELSER.includes(gavekort.variant as SkiltStorrelse) ? (gavekort.variant as SkiltStorrelse) : '15x10')
       settSkiltTre(gavekort.flate as 'eik' | 'bok')
     }
     settErGave(false)
@@ -139,18 +172,47 @@ export default function MinneKonfigurator({ gaveSignal = 0, gavekort = null }: P
   }, [])
 
   const dyr = finnDyr(dyrId)
+  const tegninger = tegningerFor(dyrId)
+  const font = valgtFont ?? STANDARDSKRIFT[hva]
 
   /**
-   * Nytt dyr: størrelsen hopper til den vi anbefaler for det dyret, og står
-   * forrige dyrs silhuett som motiv, byttes den mot det nye. Har kunden valgt
-   * hjerte eller regnbue selv, får det stå.
+   * Nytt dyr: størrelsen hopper til den vi anbefaler for det dyret, og
+   * tegningen byttes til den første for det nye dyret – med mindre den valgte
+   * også passer (potetråkket passer alle). «Uten tegning» får stå.
    */
   const velgDyr = (id: DyrId) => {
     const ny = finnDyr(id)
+    const nyeTegninger = tegningerFor(id)
     settDyrId(id)
     // Kista i et gavekort har giveren allerede valgt størrelse på.
     if (!innloser) settKisteStr(ny.anbefalt)
-    settSymbol((s) => (s === null ? null : s === dyr.ikon || !ny.motiver.includes(s) ? ny.motiver[0] : s))
+    settSymbol((s) =>
+      s === null || s === EGET_SYMBOL ? s : nyeTegninger.some((t) => t.id === s) ? s : (nyeTegninger[0]?.id ?? null),
+    )
+  }
+
+  /**
+   * Leser kundens SVG – samme leser som på /gravering. Fila blir i nettleseren
+   * til bestillingen sendes, og legges da i produksjonsfila.
+   */
+  const lastOppMotiv = async (fil: File | undefined) => {
+    if (!fil) return
+    settOpplasting({ status: 'leser' })
+    try {
+      const svar = await lesEgetMotiv(fil)
+      if (!svar.ok) {
+        settOpplasting({ status: 'feil', feil: svar.feil })
+        return
+      }
+      settEgetMotiv(svar.motiv)
+      settSymbol(EGET_SYMBOL)
+      settOpplasting({ status: 'ok', merknader: svar.merknader })
+    } catch (feil) {
+      console.error('Kunne ikke lese SVG-en', feil)
+      settOpplasting({ status: 'feil', feil: 'Fila kunne ikke leses. Prøv å eksportere den på nytt som SVG.' })
+    } finally {
+      if (filvelger.current) filvelger.current.value = ''
+    }
   }
 
   // Tom navnelinje viser eksempelnavnet, så forhåndsvisningen aldri står tom.
@@ -166,15 +228,25 @@ export default function MinneKonfigurator({ gaveSignal = 0, gavekort = null }: P
     linjer: ordrelinjer,
     font,
     symbol: selgerGavekort ? null : symbol,
+    // Bare med når det er valgt: Firestore tar ikke imot undefined.
+    ...(!selgerGavekort && symbol === EGET_SYMBOL && egetMotiv ? { egetMotiv } : {}),
     // Firestore avviser felter som er undefined – utelat nøkkelen i stedet.
     ...(selgerGavekort && hva === 'minneskilt' ? {} : { dyr: dyr.navn }),
     ...(gaven ? { gave: gaven } : {}),
     ...(gavekort ? { gavekort: gavekort.kode } : {}),
   }
   const kisteValg: Valg = { produkt: 'kiste', flate: 'furu', variant: kisteStr, ...felles }
-  const skiltValg: Valg = { produkt: 'minneskilt', flate: skiltTre, variant: skiltStr, ...felles }
-  // Skiltet som følger med kista står ved graven – derfor eik, og den lille.
-  const tilleggsskilt: Valg = { produkt: 'minneskilt', flate: 'eik', variant: 'liten', ...felles }
+  // Skiltet har sitt eget oppsett: tegning, navn, skillelinje og dato.
+  const skiltValg: Valg = { produkt: 'minneskilt', flate: skiltTre, variant: skiltStr, ...felles, oppsett: 'minne' }
+  // Skiltet som følger med kista: det lille, i eik, med samme tekst og tegning.
+  const tilleggsskilt: Valg = {
+    produkt: 'minneskilt',
+    flate: 'eik',
+    variant: '15x10',
+    ...felles,
+    oppsett: 'minne',
+    font: valgtFont ?? STANDARDSKRIFT.minneskilt,
+  }
 
   const hoved = hva === 'kiste' ? kisteValg : skiltValg
   const linje = (valg: Valg, id: string): Ordrelinje => {
@@ -243,11 +315,11 @@ export default function MinneKonfigurator({ gaveSignal = 0, gavekort = null }: P
     <>
       <Arbeidsbord>
         <Scene>
-          <Visning $portrett={hva === 'minneskilt'}>
-            <GraveringPreview valg={{ ...hoved, linjer }} />
+          <Visning>
+            <GraveringPreview valg={{ ...hoved, linjer }} fot={hva === 'minneskilt'} />
             {hva === 'kiste' && medSkilt && (
               <Bilag aria-hidden="true">
-                <GraveringPreview dekorativ valg={{ ...tilleggsskilt, linjer }} />
+                <GraveringPreview dekorativ fot valg={{ ...tilleggsskilt, linjer }} />
               </Bilag>
             )}
           </Visning>
@@ -281,7 +353,7 @@ export default function MinneKonfigurator({ gaveSignal = 0, gavekort = null }: P
             </Gavekortboks>
           )}
 
-          {!innloser && (
+          {!innloser && KISTE_I_SALG && (
           <Steg>
             <Stegtittel>
               <span>{++stegNr}</span> Hva vil du lage?
@@ -289,14 +361,21 @@ export default function MinneKonfigurator({ gaveSignal = 0, gavekort = null }: P
             <To>
               {([
                 ['kiste', 'Kiste', 'Til å begrave i hagen', kiste],
-                ['minneskilt', 'Minneskilt', 'Til veggen, hylla eller graven', skilt],
+                ['minneskilt', 'Minneskilt', 'Står på hylla, med tegning av dyret', skilt],
               ] as const).map(([id, tittel, tekst, p]) => (
                 <Kort key={id} type="button" $valgt={hva === id} aria-pressed={hva === id} onClick={() => settHva(id)}>
                   <KortBilde>
                     <GraveringPreview
                       dekorativ
                       utenSkygge
-                      valg={{ ...(id === 'kiste' ? kisteValg : skiltValg), linjer, symbol, variant: id === 'kiste' ? 'm' : 'liten' }}
+                      fot={id === 'minneskilt'}
+                      valg={{
+                        ...(id === 'kiste' ? kisteValg : skiltValg),
+                        linjer,
+                        symbol,
+                        font: valgtFont ?? STANDARDSKRIFT[id],
+                        variant: id === 'kiste' ? 'm' : '15x10',
+                      }}
                     />
                   </KortBilde>
                   <strong>{tittel}</strong>
@@ -378,7 +457,7 @@ export default function MinneKonfigurator({ gaveSignal = 0, gavekort = null }: P
                       type="button"
                       $valgt={skiltStr === v.id}
                       aria-pressed={skiltStr === v.id}
-                      onClick={() => settSkiltStr(v.id as 'liten' | 'stor')}
+                      onClick={() => settSkiltStr(v.id as SkiltStorrelse)}
                     >
                       <div>
                         <strong>{v.navn}</strong>
@@ -399,9 +478,7 @@ export default function MinneKonfigurator({ gaveSignal = 0, gavekort = null }: P
                     >
                       <Prove style={{ background: f.farge, borderColor: f.areFarge }} />
                       <div>
-                        <strong>
-                          {f.navn} <Svak>{f.id === 'eik' ? '· inne og ute' : '· inne'}</Svak>
-                        </strong>
+                        <strong>{f.navn}</strong>
                         <small>{f.beskrivelse}</small>
                       </div>
                     </Alternativ>
@@ -467,25 +544,80 @@ export default function MinneKonfigurator({ gaveSignal = 0, gavekort = null }: P
               </Felt>
             </Felter>
 
-            <Undertittel>Motiv</Undertittel>
-            <Motiver>
-              {dyr.motiver.map((id) => (
-                <Motivknapp
-                  key={id}
+            <Undertittel>Tegning</Undertittel>
+            <Tegninger role="radiogroup" aria-label="Velg tegning">
+              {tegninger.map((t) => (
+                <Tegningknapp
+                  key={t.id}
                   type="button"
-                  $valgt={symbol === id}
-                  aria-pressed={symbol === id}
-                  aria-label={designerSymbols.find((s) => s.id === id)?.name}
-                  title={designerSymbols.find((s) => s.id === id)?.name}
-                  onClick={() => settSymbol(id)}
+                  role="radio"
+                  $valgt={symbol === t.id}
+                  aria-checked={symbol === t.id}
+                  aria-label={t.navn}
+                  title={t.navn}
+                  onClick={() => settSymbol(t.id)}
                 >
-                  <SymbolIkon id={id} />
-                </Motivknapp>
+                  <TegningIkon tegning={t} />
+                </Tegningknapp>
               ))}
-              <Motivknapp type="button" $valgt={symbol === null} aria-pressed={symbol === null} onClick={() => settSymbol(null)}>
-                <span>Uten</span>
-              </Motivknapp>
-            </Motiver>
+              {egetMotiv && (
+                <Tegningknapp
+                  type="button"
+                  role="radio"
+                  $valgt={symbol === EGET_SYMBOL}
+                  aria-checked={symbol === EGET_SYMBOL}
+                  aria-label={`Ditt motiv: ${egetMotiv.navn}`}
+                  title={`Ditt motiv: ${egetMotiv.navn}`}
+                  onClick={() => settSymbol(EGET_SYMBOL)}
+                >
+                  <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+                    <path d={egetMotiv.path} fillRule={egetMotiv.evenodd ? 'evenodd' : 'nonzero'} fill="currentColor" />
+                  </svg>
+                </Tegningknapp>
+              )}
+              <Tegningknapp
+                type="button"
+                $valgt={false}
+                onClick={() => filvelger.current?.click()}
+                disabled={opplasting.status === 'leser'}
+              >
+                <span>
+                  <Icon name="faUpload" />
+                  <br />
+                  {opplasting.status === 'leser' ? 'Leser …' : egetMotiv ? 'Last opp ny' : 'Last opp egen'}
+                </span>
+              </Tegningknapp>
+              <Tegningknapp
+                type="button"
+                role="radio"
+                $valgt={symbol === null}
+                aria-checked={symbol === null}
+                onClick={() => settSymbol(null)}
+              >
+                <span>Uten tegning</span>
+              </Tegningknapp>
+            </Tegninger>
+            <input
+              ref={filvelger}
+              type="file"
+              accept=".svg,image/svg+xml"
+              hidden
+              onChange={(e) => lastOppMotiv(e.target.files?.[0])}
+            />
+            {symbol && minneTegning(symbol) && <Hjelp>{minneTegning(symbol)?.navn}</Hjelp>}
+            {opplasting.status === 'feil' && <Varsel role="alert">{opplasting.feil}</Varsel>}
+            {symbol === EGET_SYMBOL && egetMotiv ? (
+              <Hjelp role="status">
+                Ditt motiv ({egetMotiv.navn}) er lagt inn. Forhåndsvisningen viser nøyaktig hva som blir gravert. Vi går
+                gjennom fila og setter den opp for laseren – det koster {kr(PRIS_EGET_MOTIV)} én gang.
+                {opplasting.status === 'ok' && opplasting.merknader.length > 0 && ' ' + opplasting.merknader.join(' ')}
+              </Hjelp>
+            ) : (
+              <Hjelp>
+                Har du en tegning eller et bilde av dyret ditt i SVG, kan du laste den opp. Den må være én farge,
+                med fylte flater og tekst gjort om til kurver.
+              </Hjelp>
+            )}
 
             <Undertittel>Skrift</Undertittel>
             <Skrifter>
@@ -499,15 +631,19 @@ export default function MinneKonfigurator({ gaveSignal = 0, gavekort = null }: P
               ))}
             </Skrifter>
 
-            <Undertittel>Oppsett</Undertittel>
-            <Skrifter>
-              <Chip type="button" $valgt={oppsett === 'senter'} onClick={() => settOppsett('senter')}>
-                Midtstilt
-              </Chip>
-              <Chip type="button" $valgt={oppsett === 'linjer'} onClick={() => settOppsett('linjer')}>
-                Mellom streker
-              </Chip>
-            </Skrifter>
+            {hva === 'kiste' && (
+              <>
+                <Undertittel>Oppsett</Undertittel>
+                <Skrifter>
+                  <Chip type="button" $valgt={oppsett === 'senter'} onClick={() => settOppsett('senter')}>
+                    Midtstilt
+                  </Chip>
+                  <Chip type="button" $valgt={oppsett === 'linjer'} onClick={() => settOppsett('linjer')}>
+                    Mellom streker
+                  </Chip>
+                </Skrifter>
+              </>
+            )}
           </Steg>
           )}
 
@@ -517,7 +653,7 @@ export default function MinneKonfigurator({ gaveSignal = 0, gavekort = null }: P
               <div>
                 <strong>Legg til et minneskilt med samme gravering</strong>
                 <small>
-                  15 × 20 cm i eik som tåler å stå ute, til å merke graven. + {kr(tilleggspris)}
+                  15 × 10 cm i eik på fot, til hylla hjemme. + {kr(tilleggspris)}
                 </small>
               </div>
             </Tillegg>
@@ -665,6 +801,12 @@ export default function MinneKonfigurator({ gaveSignal = 0, gavekort = null }: P
                   <span>{kr(l.sum)}</span>
                 </li>
               ))}
+              {motivgebyr(ordre.map((l) => l.valg)) > 0 && (
+                <li>
+                  <span>Klargjøring av eget motiv</span>
+                  <span>{kr(motivgebyr(ordre.map((l) => l.valg)))}</span>
+                </li>
+              )}
               <li className="frakt">
                 <span>Frakt</span>
                 <span>{gavekort ? 'betalt' : frakt.gratis ? 'fri frakt' : kr(frakt.kroner)}</span>
@@ -749,7 +891,7 @@ const Scene = styled.div`
   }
 `
 
-const Visning = styled.div<{ $portrett: boolean }>`
+const Visning = styled.div`
   position: relative;
   display: grid;
   place-items: center;
@@ -757,7 +899,7 @@ const Visning = styled.div<{ $portrett: boolean }>`
      at den skal bli stående mens man fyller ut stegene til høyre. */
   height: min(52vh, 460px);
   min-height: 260px;
-  padding: ${({ $portrett }) => ($portrett ? '1.25rem 22%' : '1.25rem 6%')};
+  padding: 1.25rem 6%;
   border-radius: 24px;
   background: radial-gradient(120% 90% at 50% 20%, #ffffff, ${({ theme }) => theme.colors.sunken});
 
@@ -1153,21 +1295,21 @@ const Undertittel = styled.h4`
   color: ${({ theme }) => theme.colors.inkMuted};
 `
 
-const Motiver = styled.div`
-  display: flex;
-  flex-wrap: wrap;
+/** Tegningene er brede, så de står i et rutenett med plass til å se dem. */
+const Tegninger = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
   gap: 0.5rem;
 `
 
-const Motivknapp = styled(Knappbase)`
+const Tegningknapp = styled(Knappbase)`
   display: grid;
   place-items: center;
-  width: 3.4rem;
-  height: 3.4rem;
-  padding: 0.55rem;
+  height: 4.6rem;
+  padding: 0.5rem 0.6rem;
   border-radius: 14px;
 
-  svg {
+  > svg {
     width: 100%;
     height: 100%;
     color: ${({ theme, $valgt }) => ($valgt ? theme.colors.accentInk : theme.colors.ink)};
@@ -1175,7 +1317,14 @@ const Motivknapp = styled(Knappbase)`
 
   span {
     font-size: ${({ theme }) => theme.fontSizes.xs};
+    line-height: 1.5;
     color: ${({ theme }) => theme.colors.inkMuted};
+    text-align: center;
+
+    svg {
+      width: 1rem;
+      height: 1rem;
+    }
   }
 `
 

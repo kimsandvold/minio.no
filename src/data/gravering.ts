@@ -19,7 +19,7 @@ export type ProduktId =
   | 'drikkeflaske'
   | 'termokopp'
   | 'skinnlapp'
-  // Minne for kjæledyr – egen side, /produkter/minne-kjaeledyr.
+  // Minne for kjæledyr – egen side, /minneskilt-kjaeledyr.
   | 'kiste'
   | 'minneskilt'
 
@@ -46,6 +46,8 @@ export type OppsettId =
   // sømløst rundt, ikke bare pent innenfor en kant.
   | 'monster'
   | 'monstertekst'
+  // Minneskiltet: tegning, navn, skillelinje med hjerte og dato.
+  | 'minne'
 
 /** Geometrien forhåndsvisningen bruker. */
 export type FormId = 'rekt' | 'kjevle' | 'rund' | 'brikke' | 'flaske' | 'kopp' | 'lapp' | 'kiste' | 'minneskilt'
@@ -363,12 +365,12 @@ const KISTEFURU: Flate = {
   tillegg: 0,
 }
 
-/** Minneskiltet: bøk til inne, eik for den som vil sette det ut. */
+/** Minneskiltet: bøk eller eik, begge oljet til inne. Foten i samme treslag. */
 const MINNESKILT_TRE: Flate[] = [
   {
     id: 'eik',
     navn: 'Eik',
-    beskrivelse: 'Tåler å stå ute. Behandlet med utendørsolje, og gråner fint med årene.',
+    beskrivelse: 'Varm og levende åring. Mørkner fint med årene.',
     tekstur: 'tre',
     farge: '#d9bd8f',
     areFarge: '#b2905f',
@@ -378,7 +380,7 @@ const MINNESKILT_TRE: Flate[] = [
   {
     id: 'bok',
     navn: 'Bøk',
-    beskrivelse: 'Lys og jevn, til å henge inne. Graveringen står skarpt og mørkt.',
+    beskrivelse: 'Lys og jevn. Graveringen står skarpt og mørkt.',
     tekstur: 'tre',
     farge: '#e8d3b0',
     areFarge: '#c9ac82',
@@ -640,29 +642,34 @@ export const graveringProdukter: GraveringProdukt[] = [
     start: { flate: 'furu', variant: 'l', oppsett: 'senter', kant: null, linjer: ['', '', ''], font: 'Cormorant Garamond', symbol: 'minne-katt' },
   },
   {
-    // Minneskiltet: buet topp som en liten gravstein. Henges på veggen inne
-    // (nøkkelhull bak) eller settes ut ved graven. Massivt tre, håndpusset.
+    // Minneskiltet: liggende plate som står i et spor i en fot, til hylla
+    // eller vinduskarmen. Størrelsene er fotoformatene folk kjenner (10 × 15
+    // og 15 × 20). Massivt tre, håndpusset og oljet – lages for hånd, ca. en
+    // time per skilt.
+    //
+    // PRIS: satt 12.12.2026 ut fra arbeidstiden (en time eller mer per skilt),
+    // tre, fot og olje. Eik koster mer (`tillegg` på flaten).
     id: 'minneskilt',
     navn: 'Minneskilt',
-    kort: 'Minneskilt i tre med buet topp, til veggen eller hagen',
+    kort: 'Minneskilt i tre på fot, med tegning av dyret og navnet',
     form: 'minneskilt',
     flateEtikett: 'Treslag',
     flater: MINNESKILT_TRE,
     variantEtikett: 'Størrelse',
     varianter: [
-      { id: 'liten', navn: '15 × 20 cm', bredde: 150, hoyde: 200, beskrivelse: 'Til en hylle eller ved graven', pris: 790, antall: 1 },
-      { id: 'stor', navn: '20 × 27 cm', bredde: 200, hoyde: 270, beskrivelse: 'Til veggen, som et bilde', pris: 990, antall: 1 },
+      { id: '15x10', navn: '15 × 10 cm', bredde: 150, hoyde: 100, beskrivelse: 'Som et vanlig fotografi', pris: 990, antall: 1 },
+      { id: '20x15', navn: '20 × 15 cm', bredde: 200, hoyde: 150, beskrivelse: 'Litt større, tegningen kommer mer fram', pris: 1190, antall: 1 },
     ],
     kanter: null,
     maksLinjer: 3,
     inkluderteLinjer: 3,
     maalIPris: false,
     flateFaktor: 1,
-    spesifikasjon: '20 mm massivt tre · nøkkelhull bak',
+    spesifikasjon: '18 mm massivt tre · står i en fot',
     gravering: null,
     tilgjengelig: false,
-    oppsett: ['senter', 'linjer'],
-    start: { flate: 'bok', variant: 'liten', oppsett: 'senter', kant: null, linjer: ['', '', ''], font: 'Cormorant Garamond', symbol: 'minne-katt' },
+    oppsett: ['minne'],
+    start: { flate: 'eik', variant: '15x10', oppsett: 'minne', kant: null, linjer: ['', '', ''], font: 'Great Vibes', symbol: 'katt-sover' },
   },
 ]
 
@@ -697,6 +704,7 @@ export const graveringOppsett: OppsettMal[] = [
   { id: 'venstre', navn: 'Venstrestilt', beskrivelse: 'Tekstblokk mot venstre kant, med en kort strek over.' },
   { id: 'monster', navn: 'Mønster', beskrivelse: 'Symbolet gjentatt sømløst rundt hele kjevla.' },
   { id: 'monstertekst', navn: 'Mønster og tekst', beskrivelse: 'Tekstbånd langs kjevla, med mønster over og under.' },
+  { id: 'minne', navn: 'Minne', beskrivelse: 'Tegning øverst, navnet under, og en skillelinje med hjerte over datoen.' },
 ]
 
 export function oppsettMal(id: OppsettId): OppsettMal {

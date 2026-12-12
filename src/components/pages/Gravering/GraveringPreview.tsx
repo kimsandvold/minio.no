@@ -1,9 +1,10 @@
-import { useEffect, useId, useMemo } from 'react'
+import { useCallback, useEffect, useId, useMemo } from 'react'
 import { symbolFor } from './egetMotiv'
 import { loadDesignerFont } from '../../../data/designerFonts'
 import { produkt, type Valg } from '../../../data/gravering'
 import { aarer, borsting, graveringGeometri, motivFelt, narv, type Primitiv } from './graveringGeometri'
-import { byggMotiv } from './graveringMotiv'
+import { byggMotiv, underskriftFor } from './graveringMotiv'
+import { SKILLEHJERTE } from '../../../data/minneTegninger'
 import { useTekstmaal } from './useTekstmaal'
 
 interface Props {
@@ -21,8 +22,18 @@ interface Props {
    * verkstedet – et mål på hvor stort motivet faktisk blir.
    */
   visOmriss?: boolean
+  /**
+   * Tegner foten minneskiltet står i. Den nederste centimeteren av platen
+   * står nede i sporet og skjules. Bare forhåndsvisningen – produksjonsfila
+   * er platen alene.
+   */
+  fot?: boolean
   className?: string
 }
+
+/** Hvor dypt platen står i foten, og hvor høy foten er under det, i mm. */
+const FOT_SPOR = 10
+const FOT_UNDER = 8
 
 /**
  * Noen symboler er tegnet med streker (sol, snøfnugg) og har ingen flate å
@@ -59,18 +70,27 @@ function Silhuett({ primitiver }: { primitiver: Primitiv[] }) {
  * Teksten måles med canvas i stedet for å gjettes, slik at lange navn krymper
  * presist i stedet for å renne ut over kanten. Se `useTekstmaal`.
  */
-export default function GraveringPreview({ valg, dekorativ, visOmriss, utenSkygge, className }: Props) {
+export default function GraveringPreview({ valg, dekorativ, visOmriss, utenSkygge, fot, className }: Props) {
   const id = useId().replace(/:/g, '')
   const p = produkt(valg.produkt)
   const variant = p.varianter.find((v) => v.id === valg.variant) ?? p.varianter[0]
   const flate = p.flater.find((f) => f.id === valg.flate) ?? p.flater[0]
-  const maalTekst = useTekstmaal(valg.font)
+  const underskrift = underskriftFor(valg.oppsett, valg.font)
+  const maalNavn = useTekstmaal(valg.font)
+  // Hooken kalles alltid; uten egen underskrift måler den bare samme skrift.
+  const maalUnder = useTekstmaal(underskrift ?? valg.font)
+  const maalTekst = useCallback(
+    (tekst: string, px: number, skrift?: string) =>
+      skrift && skrift === underskrift ? maalUnder(tekst, px) : maalNavn(tekst, px),
+    [maalNavn, maalUnder, underskrift],
+  )
 
   // Graveringsskriftene er Google-fonter som ikke lastes globalt. Hent bare
   // skriften som vises – ikke alle ~30 designer-fontene.
   useEffect(() => {
     loadDesignerFont(valg.font)
-  }, [valg.font])
+    if (underskrift) loadDesignerFont(underskrift)
+  }, [valg.font, underskrift])
 
   const geo = useMemo(
     () => graveringGeometri(p.form, variant.bredde, variant.hoyde),
@@ -102,6 +122,7 @@ export default function GraveringPreview({ valg, dekorativ, visOmriss, utenSkygg
    * produktet lite i en miniatyr. Nå følger den emnets smaleste mål.
    */
   const luft = Math.max(5, Math.min(geo.bredde, geo.hoyde) * 0.09)
+  const fotUtstikk = Math.max(6, geo.bredde * 0.05)
   const skygge = {
     ned: Math.max(1.1, geo.bredde * 0.012),
     mykhet: Math.max(1.4, geo.bredde * 0.016),
@@ -113,6 +134,9 @@ export default function GraveringPreview({ valg, dekorativ, visOmriss, utenSkygg
         felt: motivfelt,
         linjer: synlige,
         symbolPath: symbol?.path ?? null,
+        symbolAspekt: symbol?.aspekt,
+        underskrift,
+        hjerte: SKILLEHJERTE,
         oppsett: valg.oppsett,
         juster: valg.juster,
         loddrett: valg.loddrett,
@@ -125,6 +149,8 @@ export default function GraveringPreview({ valg, dekorativ, visOmriss, utenSkygg
       motivfelt,
       linjenokkel,
       symbol?.path,
+      symbol?.aspekt,
+      underskrift,
       valg.oppsett,
       valg.juster,
       valg.loddrett,
@@ -141,7 +167,11 @@ export default function GraveringPreview({ valg, dekorativ, visOmriss, utenSkygg
   return (
     <svg
       className={className}
-      viewBox={`${-luft} ${-luft} ${geo.bredde + luft * 2} ${geo.hoyde + luft * 2}`}
+      viewBox={
+        fot
+          ? `${-luft - fotUtstikk} ${-luft} ${geo.bredde + (luft + fotUtstikk) * 2} ${geo.hoyde + FOT_UNDER + luft * 2}`
+          : `${-luft} ${-luft} ${geo.bredde + luft * 2} ${geo.hoyde + luft * 2}`
+      }
       role={dekorativ ? 'presentation' : 'img'}
       aria-label={dekorativ ? undefined : tittel}
       aria-hidden={dekorativ || undefined}
@@ -356,7 +386,7 @@ export default function GraveringPreview({ valg, dekorativ, visOmriss, utenSkygg
                     x={x}
                     y={el.y}
                     textAnchor={el.anker}
-                    fontFamily={`"${valg.font}", Georgia, serif`}
+                    fontFamily={`"${el.skrift ?? valg.font}", Georgia, serif`}
                     fontSize={el.px}
                     style={el.sperring ? { letterSpacing: `${el.sperring}px` } : undefined}
                   >
@@ -385,7 +415,9 @@ export default function GraveringPreview({ valg, dekorativ, visOmriss, utenSkygg
                 feste = el.y + el.storrelse / 2
                 innhold = (
                   <g transform={`translate(${el.x}, ${el.y}) scale(${el.storrelse / 100})`}>
-                    {symbol?.rentFyll ? (
+                    {el.eget ? (
+                      <path d={el.path} fillRule="nonzero" stroke="none" />
+                    ) : symbol?.rentFyll ? (
                       // Detaljert illustrasjon: rent fyll med evenodd, ingen
                       // strek. Streken ville tettet hullene i tegningen.
                       <path d={el.path} fillRule={symbol.evenodd ? 'evenodd' : 'nonzero'} stroke="none" />
@@ -461,6 +493,43 @@ export default function GraveringPreview({ valg, dekorativ, visOmriss, utenSkygg
             stroke={flate.areFarge}
             strokeWidth="1.2"
           />
+        )}
+
+        {fot && (
+          // Foten sett nesten rett forfra: en smal lys overside der platen
+          // står i sporet, og forsiden under. Samme treslag som platen.
+          <g>
+            <rect
+              x={-fotUtstikk}
+              y={geo.hoyde - FOT_SPOR - 3}
+              width={geo.bredde + fotUtstikk * 2}
+              height={FOT_SPOR + FOT_UNDER + 3}
+              rx={2.5}
+              fill={flate.farge}
+            />
+            <rect x={-fotUtstikk} y={geo.hoyde - FOT_SPOR - 3} width={geo.bredde + fotUtstikk * 2} height={3} rx={1.5} fill="#fff" fillOpacity="0.35" />
+            <line x1={0} y1={geo.hoyde - FOT_SPOR - 3} x2={geo.bredde} y2={geo.hoyde - FOT_SPOR - 3} stroke="#000" strokeOpacity="0.28" strokeWidth={0.8} />
+            {[0.35, 0.6, 0.82].map((t, i) => (
+              <line
+                key={i}
+                x1={-fotUtstikk + 4 + i * 9}
+                y1={geo.hoyde - FOT_SPOR + (FOT_SPOR + FOT_UNDER) * t}
+                x2={geo.bredde + fotUtstikk - 6 - i * 13}
+                y2={geo.hoyde - FOT_SPOR + (FOT_SPOR + FOT_UNDER) * t + 0.4}
+                stroke={flate.areFarge}
+                strokeOpacity={0.45}
+                strokeWidth={0.6}
+              />
+            ))}
+            <rect
+              x={-fotUtstikk}
+              y={geo.hoyde - FOT_SPOR}
+              width={geo.bredde + fotUtstikk * 2}
+              height={FOT_SPOR + FOT_UNDER}
+              rx={2.5}
+              fill={`url(#lys-${id})`}
+            />
+          </g>
         )}
       </g>
     </svg>

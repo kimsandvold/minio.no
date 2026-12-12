@@ -240,20 +240,20 @@ const staticItems: SearchItem[] = [
     icon: 'faLock',
     keywords: ['personvern', 'cookies', 'informasjonskapsler', 'gdpr', 'personopplysninger'],
   },
-  // Kiste og minneskilt – med først når siden er lansert (`MINNE_LANSERT`).
+  // Minneskilt – med først når siden er lansert (`MINNE_LANSERT`).
   ...(MINNE_LANSERT
     ? [
         {
           id: 'page-minne',
           group: 'Produkter' as const,
-          title: 'Kiste og minneskilt til kjæledyr',
-          description: 'Håndlaget kiste med gravert lokk, og minneskilt til veggen eller graven.',
-          href: '/produkter/minne-kjaeledyr',
+          title: 'Minneskilt til kjæledyr',
+          description: 'Minneskilt i tre på fot, med tegning av dyret, navn og datoer.',
+          href: '/minneskilt-kjaeledyr',
           image: undefined,
           icon: 'faHeart',
           keywords: [
-            'kiste', 'kjæledyr', 'begrave', 'begravelse', 'grav', 'minne', 'minneskilt', 'minneplate',
-            'minnesmerke', 'gravstein', 'katt', 'hund', 'kanin', 'marsvin', 'hamster', 'undulat', 'fugl',
+            'kjæledyr', 'minne', 'minneskilt', 'minneplate', 'minnegave',
+            'minnesmerke', 'katt', 'hund', 'kanin', 'marsvin', 'hamster', 'undulat', 'fugl',
             'død', 'avliving', 'regnbuebroen', 'urne',
           ],
         },

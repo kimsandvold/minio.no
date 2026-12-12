@@ -29,8 +29,10 @@ export const LAZY_ROUTES: Array<{ path: string; Page: LazyPage }> = [
   { path: '/produkter/pidestall-krakk', Page: lazyPage(() => import('./components/pages/PidestallKrakk/PidestallKrakkPage')) },
   { path: '/produkter/levegger', Page: lazyPage(() => import('./components/pages/Levegger/LeveggerPage')) },
   { path: '/produkter/hundehus', Page: lazyPage(() => import('./components/pages/Hundehus/HundehusPage')) },
-  // Ikke lansert: noindex, ikke i sitemap, ikke lenket. Se MinnePage.tsx.
-  { path: '/produkter/minne-kjaeledyr', Page: lazyPage(() => import('./components/pages/Minne/MinnePage')) },
+  // Minneskilt: hovedside, én side per dyr og en gaveside (src/data/minneSider.ts).
+  // Ikke lansert: noindex, ikke i sitemap, ikke lenket. Se MINNE_LANSERT.
+  { path: '/minneskilt-kjaeledyr', Page: lazyPage(() => import('./components/pages/Minne/MinnePage')) },
+  { path: '/minneskilt-kjaeledyr/:dyr', Page: lazyPage(() => import('./components/pages/Minne/MinnePage')) },
   { path: '/produkter/kattehus', Page: lazyPage(() => import('./components/pages/Kattehus/KattehusPage')) },
   { path: '/planleggere', Page: lazyPage(() => import('./components/pages/Planleggere/PlanleggerePage')) },
   { path: '/planleggere/terrasse', Page: lazyPage(() => import('./components/pages/Terrasseplanlegger/TerrassePlanleggerPage')) },

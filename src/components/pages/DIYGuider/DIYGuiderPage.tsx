@@ -122,7 +122,7 @@ export default function DIYGuiderPage() {
     title: 'Byggeguider – bygg det selv | Minio',
     description:
       'Gratis byggeguider for deg som vil bygge selv. Lær planlegging, valg av trevirke og verktøy, byggeteknikk, sliping og overflatebehandling – steg for steg.',
-    ogImage: '/images/diy_header.png',
+    ogImage: '/images/diy_header.jpg',
     jsonLd: [
       {
         '@context': 'https://schema.org',

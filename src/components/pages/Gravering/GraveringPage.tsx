@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import styled from 'styled-components'
 import Navbar from '../../layout/Navbar'
 import Footer from '../../layout/Footer'
@@ -36,6 +36,8 @@ import { useSEO } from '../../../hooks/useSEO'
 import Graveringkonfigurator from './Graveringkonfigurator'
 import EgetEmne from './EgetEmne'
 import GaveAnledningLenker from './GaveAnledningLenker'
+import { MINNE_LANSERT } from '../../../data/minne'
+import { minneSider, minneSti } from '../../../data/minneSider'
 
 const TRESLAG = graveringTreslag
 
@@ -722,6 +724,44 @@ export default function GraveringPage() {
             </Wrap>
           </Seksjon>
 
+          {/* Minneskiltet står for seg selv, rolig og etter gavene – ikke blant
+              bursdags- og julegavene. Vises når siden er lansert. */}
+          {MINNE_LANSERT && (
+            <Seksjon $flate="surface" id="til-minne">
+              <Wrap>
+                <Reveal>
+                  <Hode>
+                    <div>
+                      <Eyebrow>Til minne</Eyebrow>
+                      <Tittel>Minneskilt til kjæledyr.</Tittel>
+                    </div>
+                    <div>
+                      <Ingress>
+                        Et lite skilt i massivt tre, med en tegning av dyret, navnet og årene. Det står på en fot,
+                        på hylla eller i vinduskarmen.
+                      </Ingress>
+                      <Minnelenker>
+                        <PilLenke til={minneSti(minneSider[0])}>Lag et minneskilt</PilLenke>
+                        <span>
+                          {minneSider
+                            .filter((s) => s.dyr)
+                            .map((s, i) => (
+                              <span key={s.slug}>
+                                {i > 0 && ' · '}
+                                <Link to={minneSti(s)}>{s.navn}</Link>
+                              </span>
+                            ))}
+                          {' · '}
+                          <Link to={minneSti(minneSider.find((s) => s.gave) ?? minneSider[0])}>Som gave</Link>
+                        </span>
+                      </Minnelenker>
+                    </div>
+                  </Hode>
+                </Reveal>
+              </Wrap>
+            </Seksjon>
+          )}
+
           <AnnonseSeksjon>
             <Wrap>
               <VimzoAnnonse plassering="gravering" />
@@ -1118,4 +1158,20 @@ const Handlinger = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
+`
+
+const Minnelenker = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+  font-size: ${({ theme }) => theme.fontSizes.sm};
+  color: ${({ theme }) => theme.colors.inkMuted};
+
+  span a {
+    color: ${({ theme }) => theme.colors.inkMuted};
+    text-decoration: underline;
+    text-decoration-color: ${({ theme }) => theme.colors.border};
+    text-underline-offset: 0.2em;
+  }
 `

@@ -1,7 +1,8 @@
 import { symbolFor } from './egetMotiv'
 import { produkt, type Valg } from '../../../data/gravering'
 import { graveringGeometri, motivFelt, type Primitiv } from './graveringGeometri'
-import { byggMotiv, type MotivElement } from './graveringMotiv'
+import { byggMotiv, underskriftFor, type MotivElement } from './graveringMotiv'
+import { SKILLEHJERTE } from '../../../data/minneTegninger'
 
 /**
  * Produksjonsfila: graveringen som ren vektor-SVG, klar for graveringsmaskinen.
@@ -215,7 +216,7 @@ function primitivTilPath(p: Primitiv): string {
  * hullene i tegningen.
  */
 function motivTilPaths(
-  font: Font,
+  fontFor: (skrift?: string) => Font,
   motiv: MotivElement[],
   rentFyll = false,
   evenodd = true,
@@ -226,7 +227,7 @@ function motivTilPaths(
 
   for (const el of motiv) {
     if (el.slag === 'tekst') {
-      const d = tekstTilKurver(font, el)
+      const d = tekstTilKurver(fontFor(el.skrift), el)
       if (d) fylt.push(d)
     } else if (el.slag === 'strek') {
       const halv = el.bredde / 2
@@ -238,6 +239,14 @@ function motivTilPaths(
       // Symbolene er tegnet i et 100 × 100-rutenett. De er fylte former, men
       // de rene strektegningene (sol, snøfnugg) trenger streken for å vises.
       const skala = el.storrelse / 100
+      if (el.eget) {
+        tegning.push(
+          `<g transform="translate(${rund(el.x)} ${rund(el.y)}) scale(${rund(skala)})">` +
+            `<path d="${el.path}" fill-rule="nonzero" />` +
+            '</g>',
+        )
+        continue
+      }
       if (rentFyll) {
         // Skaleres med en transform i stedet for å regnes om punkt for punkt:
         // banen kan være titusenvis av tegn.
@@ -295,6 +304,9 @@ export async function byggGraveringSvg(valg: Valg): Promise<GraveringSvg> {
   const symbol = symbolFor(valg)
 
   const font = await hentFont(valg.font)
+  const underskrift = underskriftFor(valg.oppsett, valg.font)
+  const font2 = underskrift ? await hentFont(underskrift) : font
+  const fontFor = (skrift?: string) => (skrift && skrift === underskrift ? font2 : font)
 
   // Rullende produkter graveres i det utbrettede sylinderplanet: lengden langs
   // kjevla, omkretsen rundt. Mønsteret må gå opp der utbrettet lukkes.
@@ -304,20 +316,23 @@ export async function byggGraveringSvg(valg: Valg): Promise<GraveringSvg> {
     felt,
     linjer: valg.linjer.slice(0, p.maksLinjer),
     symbolPath: symbol?.path ?? null,
+    symbolAspekt: symbol?.aspekt,
+    underskrift,
+    hjerte: SKILLEHJERTE,
     oppsett: valg.oppsett,
     juster: valg.juster,
     loddrett: valg.loddrett,
     synlig: geo.wrap?.diameter,
-    maal: (tekst, px) => tekstbredde(font, tekst, px),
+    maal: (tekst, px, skrift) => tekstbredde(fontFor(skrift), tekst, px),
   })
 
-  const { fylt, strek, tegning } = motivTilPaths(font, motiv, symbol?.rentFyll ?? false, symbol?.evenodd ?? true)
+  const { fylt, strek, tegning } = motivTilPaths(fontFor, motiv, symbol?.rentFyll ?? false, symbol?.evenodd ?? true)
 
   const tekstlinjer = valg.linjer.slice(0, p.maksLinjer).filter((l) => l.trim())
   const beskrivelse = [
     `${p.navn} – ${geo.maal}`,
     flate.navn,
-    `Skrift: ${valg.font} (konvertert til kurver)`,
+    `Skrift: ${valg.font}${underskrift ? ` og ${underskrift}` : ''} (konvertert til kurver)`,
     tekstlinjer.length ? `Tekst: ${tekstlinjer.join(' / ')}` : 'Uten tekst',
     'Rødt omriss = emnets mål, til skalering – slettes før gravering. Sort = graveringen',
   ].join(' · ')

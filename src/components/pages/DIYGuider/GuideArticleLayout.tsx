@@ -652,7 +652,7 @@ export default function GuideArticleLayout({
   useSEO({
     title: topic ? `${topic.title} – Byggeguider | Minio` : 'Byggeguider | Minio',
     description: lead,
-    ogImage: '/images/diy_header.png',
+    ogImage: '/images/diy_header.jpg',
     jsonLd: topic
       ? [
           {

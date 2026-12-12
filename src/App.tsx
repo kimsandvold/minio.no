@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { ThemeProvider } from 'styled-components'
 import theme from './styles/theme'
 import GlobalStyles from './styles/GlobalStyles'
@@ -60,6 +60,12 @@ const FORSIDESEKSJONER = {
   spill: SpillSection,
   levering: LeveringSection,
 } as const
+
+/** Gammel adresse til minnesiden – beholder søkestrengen (gavekortkoden). */
+function TilMinneskilt() {
+  const { search } = useLocation()
+  return <Navigate to={`/minneskilt-kjaeledyr${search}`} replace />
+}
 
 function HomePage() {
   const { forsideRekkefolge } = sesongInnhold[gjeldendeSesong()]
@@ -175,6 +181,8 @@ export default function App() {
                 {/* Gammel URL – beholdes som omdirigering så innkommende lenker og indekserte treff ikke dør. */}
                 <Route path="/skilt-og-gravering" element={<Navigate to="/gravering" replace />} />
                 <Route path="/diy-guider" element={<Navigate to="/byggeguider" replace />} />
+                {/* Minnesiden lå her før den fikk egen adresse. Gavekortlenker har ?gavekort= – den må følge med. */}
+                <Route path="/produkter/minne-kjaeledyr" element={<TilMinneskilt />} />
                 <Route path="/admin" element={<Suspense fallback={null}><AdminLayout /></Suspense>}>
                   <Route index element={<Suspense fallback={null}><AdminDashboardPage /></Suspense>} />
                   <Route path="innboks" element={<Suspense fallback={null}><AdminInnboksPage /></Suspense>} />

@@ -47,6 +47,14 @@ Graverte gaver etter anledning (frister, tekstideer og vanlige spørsmål for hv
 - [Bursdagsgave med navn](https://minio.no/gravering/bursdagsgave): til runde og vanlige bursdager.
 - Fristregel for alle: regn med rundt 14 dager fra bestilling til gaven er framme (7–10 virkedager for korrektur og gravering, pluss frakt).
 
+<!-- minneskilt:start -->
+## Minneskilt til kjæledyr
+
+- [Minneskilt til kjæledyr](https://minio.no/minneskilt-kjaeledyr): Minneskilt i massiv eik eller bøk, 18 mm, som står i en fot av samme treslag – til hylle, bord eller vinduskarm. En strektegning av dyret, navnet og datoene graveres inn med laser. 15 × 10 cm (990 kr) eller 20 × 15 cm (1 190 kr) i bøk; eik koster 150 kr mer. Kunden velger blant 35 tegninger eller laster opp en egen SVG (klargjøring 149 kr), og ser skiltet i nettleseren før bestilling. Korrektur på e-post før gravering; faktura når skiltet er sendt. Laget for å stå inne.
+- Per dyr: [Katt](https://minio.no/minneskilt-kjaeledyr/katt) (ti kattetegninger, også langhåret katt som norsk skogkatt), [Hund](https://minio.no/minneskilt-kjaeledyr/hund) (ti hundetegninger, blant annet retriever, schæfer, dachs og spisshund), [Kanin](https://minio.no/minneskilt-kjaeledyr/kanin) (også vedder med hengeører), [Marsvin](https://minio.no/minneskilt-kjaeledyr/marsvin) (også to marsvin med to navn), [Fugl](https://minio.no/minneskilt-kjaeledyr/fugl) (undulat, kanari, papegøye), [Hest](https://minio.no/minneskilt-kjaeledyr/hest) (hestehode, hoppe og føll). Hamster, rotte, ilder, skilpadde og gullfisk finnes på hovedsiden.
+- [Gave til noen som har mistet et kjæledyr](https://minio.no/minneskilt-kjaeledyr/gave): skiltet sendes rett til mottakeren uten pris eller faktura i pakken, eller gis som gavekort der mottakeren lager skiltet selv.
+<!-- minneskilt:slutt -->
+
 ## Produkter i tre
 
 - [Produkter](https://minio.no/produkter): Alle produktkategorier, bygget etter kundens mål.

@@ -134,6 +134,13 @@ function OppsettIkon({ id }: { id: Valg['oppsett'] }) {
   const innhold = {
     senter: [bjelke(10, 9, 20, 3.6, 'a'), bjelke(14, 15.5, 12, 2.2, 'b')],
     linjer: [bjelke(7, 7, 26, 1, 'a'), bjelke(11, 11, 18, 3.4, 'b'), bjelke(7, 18, 26, 1, 'c')],
+    minne: [
+      bjelke(12, 3, 16, 6, 'a'),
+      bjelke(11, 11.5, 18, 3.2, 'b'),
+      bjelke(8, 16.6, 10, 0.8, 'c'),
+      bjelke(22, 16.6, 10, 0.8, 'd'),
+      bjelke(14, 19.5, 12, 1.8, 'e'),
+    ],
     monogram: [
       <circle key="a" cx="20" cy="10.5" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.4" />,
       bjelke(13, 18.5, 14, 2.2, 'b'),
