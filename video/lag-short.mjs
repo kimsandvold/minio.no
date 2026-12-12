@@ -1,5 +1,6 @@
 // Lager en ferdig YouTube Short fra manuset i gravering/manus.ts – én kommando:
-//   node lag-short.mjs [jul] [sang]     → out/short-jul.mp4
+//   node lag-short.mjs [jul] [sang]     → iCloud Drive/Video/Minio/Shorts og reels/short-jul.mp4
+// Ferdige videoer skal ikke ligge i repoet; sett MINIO_VIDEO_DIR for å velge en annen mappe.
 // Starter Vite, rendrer animasjonen, legger på musikk og stopper Vite igjen.
 //
 // Musikken er Kevin MacLeod (incompetech.com), CC BY 4.0 – gratis, også på
@@ -10,6 +11,11 @@
 // Andre julelåter derfra: "Jingle Bells Calm", "Deck the Halls B", "Silent Night".
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, unlinkSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+
+const UT_MAPPE = process.env.MINIO_VIDEO_DIR ?? join(homedir(), 'Library/Mobile Documents/com~apple~CloudDocs/Video/Minio/Shorts og reels')
+mkdirSync(UT_MAPPE, { recursive: true })
 
 const short = process.argv[2] || 'jul'
 const sang = process.argv[3] || 'Jingle Bells'
@@ -40,7 +46,9 @@ const kjor = (...args) => {
   if (r.status !== 0) process.exit(r.status ?? 1)
 }
 kjor('render.mjs', url, short, `out/short-${short}-stille.mp4`, '30', '--size', '1080x1920')
-kjor('musikk.mjs', `out/short-${short}-stille.mp4`, `out/short-${short}.mp4`, sangfil)
+const ferdig = join(UT_MAPPE, `short-${short}.mp4`)
+kjor('musikk.mjs', `out/short-${short}-stille.mp4`, ferdig, sangfil)
+console.log(`→ ${ferdig}`)
 // Bare den ferdige filen skal ligge igjen – ellers er det lett å laste opp versjonen uten lyd.
 unlinkSync(`out/short-${short}-stille.mp4`)
 stopp()
