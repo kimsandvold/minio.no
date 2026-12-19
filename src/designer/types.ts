@@ -311,6 +311,12 @@ export interface ProductTemplate<C extends DesignConfig = DesignConfig> {
   byggeregler?: (config: C) => Byggeregler
   /** Malbare deler (paint bucket). Meshene tagges med `userData.part`. */
   parts?: PartSpec[]
+  /**
+   * Fast prisformel for et ferdig bygd produkt («Forespør om bygging»). Brukes
+   * når produktet også selges med en egen priskalkulator, så samme design får
+   * samme pris begge steder. Utelatt = materialestimat + skalert arbeidstid.
+   */
+  ferdigPris?: (config: C) => number
   /** Bygg 3D-modellen (sentrert i x/z, y fra 0 og opp), mål i meter. */
   buildMesh: (config: C, opts?: BuildOptions) => THREE.Group
   /** Ytterdimensjoner i meter for gjeldende config. */

@@ -1345,7 +1345,9 @@ export default function DesignerPage() {
   const byggeTimer = bom?.arbeidstimer ?? skalertTimer(STD_BYGGE_TIMER, estimatKr, refEstimat, 2, 5)
   const arbeidPris = Math.round(byggeTimer * BYGGE_TIMEPRIS)
   const kappPris = Math.round(skalertTimer(STD_KAPP_TIMER, estimatKr, refEstimat, 1.5, 3.5) * BYGGE_TIMEPRIS)
-  const prisFerdig = materialPris + arbeidPris
+  // Produkter med egen priskalkulator (varmepumpehus) har fast formel, så
+  // designverktøyet og produktsiden gir samme pris for samme hus.
+  const prisFerdig = template?.ferdigPris ? template.ferdigPris(cfg) : materialPris + arbeidPris
   const prisPakke = materialPris + kappPris
 
   // Tilbyr templatet denne leveransen? Utelatt liste = STANDARD_LEVERANSER;

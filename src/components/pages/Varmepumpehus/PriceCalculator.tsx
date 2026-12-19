@@ -3,40 +3,31 @@ import styled from 'styled-components'
 import Icon from '../../shared/Icon'
 import { useBasketContext } from '../../../context/BasketContext'
 import { company } from '../../../data/company'
+import type { VisualizerConfig } from './ThreeVisualizer'
+import {
+  VPH_MINSTE, VPH_MONTERING, VPH_OVERFLATE_NAVN, VPH_TAK,
+  vphOverflatePris, vphPris, type VphOverflate, type VphTak, type VphValg,
+} from '../../../utils/varmepumpehusPris'
 
-interface VarmepumpehusConfig {
-  width: number
-  height: number
-  depth: number
-  angle: number
-  mounting: 'wall' | 'freestanding'
-  finish: string
-  roof: string
-}
+type VarmepumpehusConfig = VisualizerConfig
 
 interface PriceCalculatorProps {
   basePrice: number
-  config?: VarmepumpehusConfig
+  /** Valgene eies av siden – én kilde for kalkulatoren og 3D-visningen. */
+  config: VarmepumpehusConfig
   onDimensionsChange: (dims: VarmepumpehusConfig) => void
 }
 
 /** Minio er ikke mva-registrert – blir det endret, vises mva som egen linje igjen. */
 const VAT_PERCENTAGE = company.mvaRegistered ? 25 : 0
 /** Grensene på målsliderne (innvendige mål, cm). */
-const MAAL = { width: { min: 70, max: 200 }, height: { min: 50, max: 200 }, depth: { min: 40, max: 150 } } as const
+const MAAL = {
+  width: { min: VPH_MINSTE.bredde, max: 200 },
+  height: { min: VPH_MINSTE.hoyde, max: 200 },
+  depth: { min: VPH_MINSTE.dybde, max: 150 },
+} as const
 /** Standard klaring rundt utedelen når kunden regner fra varmepumpens mål (cm). */
 const STANDARD_KLARING = 15
-/** kr per m² flate (front + sider + tak) over minste størrelse. */
-const PRIS_PER_EKSTRA_M2 = 1000
-/*
- * Overflatebehandling følger flaten som behandles: prisen for minste hus
- * (70 × 50 × 40, vegghengt) + et tillegg per ekstra m². Frittstående har
- * spiler også bak, så baksiden telles med der.
- */
-const OVERFLATE = {
-  '800': { minste: 800, perEkstraM2: 350 }, // grunnet
-  '1500': { minste: 1500, perEkstraM2: 650 }, // grunnet og malt
-} as const
 const LILLEHAMMER_LAT = 61.1153
 const LILLEHAMMER_LON = 10.4662
 
@@ -578,14 +569,18 @@ export default function PriceCalculator({ basePrice, config, onDimensionsChange 
   const { addItem } = useBasketContext()
 
   // Form state
-  const [mounting, setMounting] = useState<'wall' | 'freestanding'>('wall')
-  const [angle, setAngle] = useState(22)
-  const [width, setWidth] = useState(70)
-  const [height, setHeight] = useState(50)
-  const [depth, setDepth] = useState(40)
-  const [finish, setFinish] = useState('0')
-  const [roofType, setRoofType] = useState('0')
-  const [quality, setQuality] = useState('0')
+  // Valgene leses rett fra siden (ingen egen kopi å synkronisere): ett trekk
+  // i en slider gir én oppdatering og én ny modell.
+  const { mounting, angle, width, height, depth, finish, roof: roofType, quality } = config
+  const sett = (p: Partial<VarmepumpehusConfig>) => onDimensionsChange({ ...config, ...p })
+  const setMounting = (v: VarmepumpehusConfig['mounting']) => sett({ mounting: v })
+  const setAngle = (v: number) => sett({ angle: v })
+  const setWidth = (v: number) => sett({ width: v })
+  const setHeight = (v: number) => sett({ height: v })
+  const setDepth = (v: number) => sett({ depth: v })
+  const setFinish = (v: VphOverflate) => sett({ finish: v })
+  const setRoofType = (v: VphTak) => sett({ roof: v })
+  const setQuality = (v: VarmepumpehusConfig['quality']) => sett({ quality: v })
   const [deliveryChecked, setDeliveryChecked] = useState(false)
   const [installationChecked, setInstallationChecked] = useState(false)
   const [distance, setDistance] = useState(0)
@@ -603,59 +598,24 @@ export default function PriceCalculator({ basePrice, config, onDimensionsChange 
   const [fraVp, setFraVp] = useState<{ w: number; h: number; d: number; tekst: string } | null>(null)
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const syncingFromParent = useRef(false)
 
-  // Sync internal state from external config (e.g. visualizer sidebar changes)
-  useEffect(() => {
-    if (!config) return
-    syncingFromParent.current = true
-    setWidth(prev => prev !== config.width ? config.width : prev)
-    setHeight(prev => prev !== config.height ? config.height : prev)
-    setDepth(prev => prev !== config.depth ? config.depth : prev)
-    setAngle(prev => prev !== config.angle ? config.angle : prev)
-    setMounting(prev => prev !== config.mounting ? config.mounting : prev)
-    setFinish(prev => prev !== config.finish ? config.finish : prev)
-    setRoofType(prev => prev !== config.roof ? config.roof : prev)
-    queueMicrotask(() => { syncingFromParent.current = false })
-  }, [config])
-
-  // Notify parent of dimension/option changes (skip when syncing from parent to avoid loop)
-  useEffect(() => {
-    if (syncingFromParent.current) return
-    onDimensionsChange({
-      width,
-      height,
-      depth,
-      angle,
-      mounting,
-      finish,
-      roof: roofType,
-    })
-  }, [width, height, depth, angle, mounting, finish, roofType, onDimensionsChange])
-
-  // Pris etter flatene som kles (front, to sider og tak) – materialer og tid
-  // følger flatene, ikke volumet. Volum ga 40 000+ for de største målene.
-  // Grunnlag: 450 kr/t uten mva, 6–8 t; minste (70 × 50 × 40) → basePrice.
+  // Samme prisformel som «Forespør om bygging» i designverktøyet – se
+  // utils/varmepumpehusPris.ts.
   const volumeCm3 = width * depth * height
-  const flateM2 = (w: number, h: number, d: number) => (w * h + 2 * d * h + w * d) / 10000
-  const ekstraM2 = Math.max(0, flateM2(width, height, depth) - flateM2(70, 50, 40))
-  let volumeCost = basePrice + ekstraM2 * PRIS_PER_EKSTRA_M2
-  if (mounting === 'freestanding') volumeCost *= 1.25
-  const behandletM2 = flateM2(width, height, depth) + (mounting === 'freestanding' ? (width * height) / 10000 : 0)
-  const overflatePris = (id: string) => {
-    const o = OVERFLATE[id as keyof typeof OVERFLATE]
-    return o ? Math.round(o.minste + Math.max(0, behandletM2 - flateM2(70, 50, 40)) * o.perEkstraM2) : 0
+  const valg: VphValg = {
+    bredde: width,
+    hoyde: height,
+    dybde: depth,
+    frittstaende: mounting === 'freestanding',
+    forsterket: quality === 'forsterket',
+    tak: roofType,
+    overflate: finish,
   }
-  const finishCost = overflatePris(finish)
-  const roofCost = parseInt(roofType, 10)
-  // Forsterket: kraftigere stendere og tettere spiler – ca. 13 % mer.
-  const qualityCost = quality === 'volume' ? Math.round(volumeCost * 0.13) : 0
+  const overflatePris = (o: VphOverflate) => vphOverflatePris(valg, o)
   const deliveryCost = deliveryChecked ? distance * 15 * 2 : 0
-  const installationCost = installationChecked ? 1000 : 0
+  const installationCost = installationChecked ? VPH_MONTERING : 0
 
-  const priceExclVat = Math.round(
-    volumeCost + finishCost + roofCost + qualityCost + deliveryCost + installationCost,
-  )
+  const priceExclVat = vphPris(valg, basePrice) + deliveryCost + installationCost
   const vatAmount = Math.round(priceExclVat * (VAT_PERCENTAGE / 100))
   const totalPrice = priceExclVat + vatAmount
 
@@ -774,9 +734,7 @@ export default function PriceCalculator({ basePrice, config, onDimensionsChange 
   const brukVarmepumpeMaal = () => {
     if (!brukes) return
     const { w, h, d } = brukes
-    setWidth(w)
-    setHeight(h)
-    setDepth(d)
+    sett({ width: w, height: h, depth: d })
     setFraVp({ w, h, d, tekst: `varmepumpe ${vpTall.b} × ${vpTall.h} × ${vpTall.d} cm + ${klaringCm} cm klaring` })
   }
   const fraVpGjelder = fraVp && fraVp.w === width && fraVp.h === height && fraVp.d === depth
@@ -788,9 +746,9 @@ export default function PriceCalculator({ basePrice, config, onDimensionsChange 
       // Samme ord som knappene – ikke den interne id-en («wall»/«freestanding»).
       mounting: mounting === 'wall' ? 'Vegghengt' : 'Frittstående',
       angle: String(angle),
-      finish: finishLabel(finish),
-      roof: roofLabel(roofType),
-      quality: qualityLabel(quality),
+      finish: VPH_OVERFLATE_NAVN[finish],
+      roof: `${VPH_TAK[roofType].navn} (tak)`,
+      quality: quality === 'forsterket' ? 'Forsterket utførelse' : 'Standard utførelse',
       delivery: deliveryChecked ? `${distance} km` : 'Nei',
       installation: installationChecked ? 'Ja' : 'Nei',
       price: formatPrice(totalPrice),
@@ -921,21 +879,24 @@ export default function PriceCalculator({ basePrice, config, onDimensionsChange 
       {/* Surface finish */}
       <SectionTitle>Overflatebehandling</SectionTitle>
       <ButtonGroup>
-        <ButtonGroupBtn $active={finish === '0'} onClick={() => setFinish('0')}>Ubehandlet</ButtonGroupBtn>
-        <ButtonGroupBtn $active={finish === '800'} onClick={() => setFinish('800')}>
-          Grunnet<small>+{formatPrice(overflatePris('800'))}</small>
+        <ButtonGroupBtn $active={finish === 'ubehandlet'} onClick={() => setFinish('ubehandlet')}>Ubehandlet</ButtonGroupBtn>
+        <ButtonGroupBtn $active={finish === 'grunnet'} onClick={() => setFinish('grunnet')}>
+          Grunnet<small>+{formatPrice(overflatePris('grunnet'))}</small>
         </ButtonGroupBtn>
-        <ButtonGroupBtn $active={finish === '1500'} onClick={() => setFinish('1500')}>
-          Grunnet og malt<small>+{formatPrice(overflatePris('1500'))}</small>
+        <ButtonGroupBtn $active={finish === 'malt'} onClick={() => setFinish('malt')}>
+          Grunnet og malt<small>+{formatPrice(overflatePris('malt'))}</small>
         </ButtonGroupBtn>
       </ButtonGroup>
 
       {/* Roof type */}
       <SectionTitle>Taktype</SectionTitle>
       <ButtonGroup>
-        <ButtonGroupBtn $active={roofType === '0'} onClick={() => setRoofType('0')}>Panel</ButtonGroupBtn>
-        <ButtonGroupBtn $active={roofType === '300'} onClick={() => setRoofType('300')}>Takpapp</ButtonGroupBtn>
-        <ButtonGroupBtn $active={roofType === '500'} onClick={() => setRoofType('500')}>Impregnert</ButtonGroupBtn>
+        {(Object.keys(VPH_TAK) as VphTak[]).map((t) => (
+          <ButtonGroupBtn key={t} $active={roofType === t} onClick={() => setRoofType(t)}>
+            {VPH_TAK[t].navn}
+            {VPH_TAK[t].tillegg > 0 && <small>+{formatPrice(VPH_TAK[t].tillegg)}</small>}
+          </ButtonGroupBtn>
+        ))}
       </ButtonGroup>
 
       {/* Quality */}
@@ -944,13 +905,13 @@ export default function PriceCalculator({ basePrice, config, onDimensionsChange 
         <TooltipWrapper>
           <Icon name="faInfoCircle" />
           <TooltipContent>
-            Forsterket utførelse bruker tykkere materialer. Pris avhenger av størrelse.
+            Forsterket: hele huset i kraftigere 36×48 lekt i stedet for 23×48. Anbefalt der snø og is faller fra hustaket.
           </TooltipContent>
         </TooltipWrapper>
       </SectionTitle>
       <ButtonGroup>
-        <ButtonGroupBtn $active={quality === '0'} onClick={() => setQuality('0')}>Standard</ButtonGroupBtn>
-        <ButtonGroupBtn $active={quality === 'volume'} onClick={() => setQuality('volume')}>Forsterket</ButtonGroupBtn>
+        <ButtonGroupBtn $active={quality === 'standard'} onClick={() => setQuality('standard')}>Standard</ButtonGroupBtn>
+        <ButtonGroupBtn $active={quality === 'forsterket'} onClick={() => setQuality('forsterket')}>Forsterket</ButtonGroupBtn>
       </ButtonGroup>
 
       {/* Additional services */}
@@ -1029,7 +990,7 @@ export default function PriceCalculator({ basePrice, config, onDimensionsChange 
         <CheckMark $checked={installationChecked}>
           {installationChecked && <Icon name="faCheck" />}
         </CheckMark>
-        Montering (+1 000,-)
+        Montering (+{formatPrice(VPH_MONTERING)})
       </CheckboxBox>
 
       {/* Price display */}
@@ -1087,35 +1048,4 @@ function haversineDistance(
       Math.sin(dLon / 2)
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
   return R * c
-}
-
-function finishLabel(value: string): string {
-  switch (value) {
-    case '800':
-      return 'Grunnet'
-    case '1500':
-      return 'Grunnet og malt'
-    default:
-      return 'Ubehandlet'
-  }
-}
-
-function roofLabel(value: string): string {
-  switch (value) {
-    case '300':
-      return 'Takpapp'
-    case '500':
-      return 'Impregnert tak'
-    default:
-      return 'Panel tak'
-  }
-}
-
-function qualityLabel(value: string): string {
-  switch (value) {
-    case 'volume':
-      return 'Forsterket utførelse'
-    default:
-      return 'Standard utførelse'
-  }
 }

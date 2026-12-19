@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { Bom, BomLine, BuildOptions, DesignConfig, KapplisteDel, ProductTemplate, Tegning2D } from '../types'
 import { TRESLAG, resolveColor, treslagValg, fargeValg } from '../materials'
 import { PRISER, prisFor } from '../priser'
+import { vphPris, type VphTak } from '../../utils/varmepumpehusPris'
 
 /**
  * Varmepumpehus – parametrisk template.
@@ -12,9 +13,14 @@ import { PRISER, prisFor } from '../priser'
  * skråstilte, horisontale blad – slipper luft gjennom, men skygger for regn.
  * Pulttak med fall framover, valgbar takvinkel, spjeldspalte, taktype (over/
  * underligger, faspanel, takpapp), kvalitet, mål, treslag og farge.
+ *
+ * Montering: vegghengt (spjeld foran og på sidene, U-såle, skrudd til veggen)
+ * eller frittstående (spjeld også bak og lukket såle). Samme modell brukes i
+ * 3D-visningen på produktsiden (/produkter/varmepumpehus).
  */
 
 export interface VarmepumpehusConfig {
+  montering: string // 'vegg' | 'frittstaende'
   kvalitet: string // 'standard' (23×48) | 'forsterket' (36×48 ramme)
   bredde: number // cm (x)
   hoyde: number // cm (y) – fronthøyde
@@ -88,6 +94,18 @@ function spjeldBlader(len: number, alongOffset: number, topX0: number, topX1: nu
   return res
 }
 
+/*
+ * Spjeldveggen bak (bare frittstående). Den ligger i bak-beinas ytre sjikt med
+ * ytterflaten i flukt med bak-beina. Med standard lekt går bladene mellom de
+ * ytre lamellene; med forsterket (36 mm) ville de kollidert med de indre, så
+ * da går de mellom de indre. Overkanten er takflaten der bladene sitter.
+ */
+function bakSpjeld(w: number, dz: number, T: number, W: number, roofTop: (z: number) => number) {
+  const zYtre = -(dz + W) // bak-beinas bakkant
+  const len = W - T >= T ? w - 2 * T : w - 4 * T
+  return { len, zYtre, top: roofTop(zYtre + T) }
+}
+
 function deler(c: VarmepumpehusConfig): Del[] {
   const w = c.bredde / 100
   const h = c.hoyde / 100
@@ -121,9 +139,11 @@ function deler(c: VarmepumpehusConfig): Del[] {
   // Bak indre bord er dobbelt bredt = 2 lekt limt på bredden (2 hjørner × 2).
   push('Hjørnebein bak, indre (2 limt)', lektP, legLen(-(dz + T)), 4, LEKT)
 
-  // Såle / bunnramme (flatt).
+  // Såle / bunnramme (flatt). Frittstående: lukket med et bord bak.
+  const fritt = c.montering === 'frittstaende'
   push('Såle front', lektP, w, 1, LEKT)
   push('Såle side', lektP, d + W, 2, LEKT)
+  if (fritt) push('Såle bak', lektP, w - 2 * W, 1, LEKT)
 
   // Spjeld (kløyvd → 2 blad pr. lekt-lengde). Antall følger spalten.
   const gapM = (typeof c.spileGap === 'number' ? c.spileGap : 4) / 100
@@ -146,6 +166,9 @@ function deler(c: VarmepumpehusConfig): Del[] {
     sideGrp.set(cmL, (sideGrp.get(cmL) ?? 0) + 1)
   })
   sideGrp.forEach((cnt, cmL) => push('Spjeld side (skråkappes)', spjeldP, cmL / 100, cnt, LEKT, true))
+  // Frittstående: spjeld også bak, mellom bak-beina.
+  const bak = bakSpjeld(w, dz, T, W, roofTop)
+  if (fritt) push('Spjeld bak', spjeldP, bak.len, spjeldBlader(bak.len, 0, bak.top, bak.top, pitch, yStart, bladeH).length, LEKT, true)
 
   // Vertikale stivere (11×36) – én pr. påbegynt 60 cm, høyde følger takflaten.
   const stiver = (len: number, topX0: number, topX1: number, alongOffset: number) => {
@@ -162,6 +185,7 @@ function deler(c: VarmepumpehusConfig): Del[] {
   stiver(frontLen, frontTop, frontTop, 0)
   stiver(sideLen, roofTop(-rX0), roofTop(-rX1), sideZc)
   stiver(sideLen, roofTop(-rX1), roofTop(-rX0), -sideZc)
+  if (fritt) stiver(bak.len, bak.top, bak.top, 0)
 
   // Diagonalstiver (45°) – én pr. side.
   const zHit = (yFrontTop + dz * tanR - yStart - dz) / (1 + tanR)
@@ -224,7 +248,7 @@ function beregn(c: VarmepumpehusConfig): Bom {
   // Trelim til de laminerte hjørnebeina (limflate = beinlengder). ~12 lm pr. flaske.
   const beinLm = del.filter((p) => p.navn.startsWith('Hjørnebein')).reduce((a, p) => a + p.lengdeM * p.antall, 0)
   const limFlasker = Math.max(1, Math.ceil(beinLm / 12))
-  const veggSkruer = 4 // 2 pr. bak-bein × 2 bein (6×80 til veggen)
+  const veggSkruer = c.montering === 'frittstaende' ? 0 : 4 // 2 pr. bak-bein × 2 bein (6×80 til veggen)
   const estimatKr =
     Math.round(
       ((woodKr + takArealM2 * prisFor('takpapp')) * SVINN +
@@ -248,9 +272,9 @@ function beregn(c: VarmepumpehusConfig): Bom {
   if (takArealM2 > 0) linjer.push({ navn: PRISER['takpapp'].navn, antall: Math.round(takArealM2 * SVINN * 10) / 10, enhet: 'm²', kommentar: 'over underlag' })
   linjer.push({ navn: 'Skruer', spesifikasjon: 'rustfri A4', antall: skruer, enhet: 'stk' })
   linjer.push({ navn: PRISER['trelim'].navn, antall: limFlasker, enhet: 'stk', kommentar: 'til laminering av hjørnebein' })
-  linjer.push({ navn: PRISER['skrue-6x80'].navn, antall: veggSkruer, enhet: 'stk', kommentar: 'gjennom bak-beina til veggen' })
+  if (veggSkruer > 0) linjer.push({ navn: PRISER['skrue-6x80'].navn, antall: veggSkruer, enhet: 'stk', kommentar: 'gjennom bak-beina til veggen' })
 
-  const sammendrag = `${c.bredde}×${c.dybde}×${c.hoyde} cm · ${c.takvinkel}° tak · ${c.taktype} · ${c.kvalitet} · ${TRESLAG[c.treslag]?.label ?? c.treslag}`
+  const sammendrag = `${c.bredde}×${c.dybde}×${c.hoyde} cm · ${c.montering === 'frittstaende' ? 'frittstående' : 'vegghengt'} · ${c.takvinkel}° tak · ${c.taktype} · ${c.kvalitet} · ${TRESLAG[c.treslag]?.label ?? c.treslag}`
   return { linjer, estimatKr, sammendrag, arealM2: (c.bredde * c.dybde) / 10000, maal: `${c.bredde} × ${c.dybde} × ${c.hoyde} cm` }
 }
 
@@ -471,6 +495,9 @@ function buildMesh(c: VarmepumpehusConfig, opts?: BuildOptions): THREE.Group {
   footerBoard(1, [[-wx, dz], [-wx + FW, dz - FW], [-wx + FW, -backZ], [-wx, -backZ]], 'Såle venstre', c.dybde)
   // Høyre (geret front, butt bak – helt bak).
   footerBoard(2, [[wx, dz], [wx, -backZ], [wx - FW, -backZ], [wx - FW, dz - FW]], 'Såle høyre', c.dybde)
+  // Frittstående: lukket såle – bord bak mellom sidebordene.
+  const fritt = c.montering === 'frittstaende'
+  if (fritt) footerBoard(3, [[-wx + FW, -backZ], [wx - FW, -backZ], [wx - FW, -backZ + FW], [-wx + FW, -backZ + FW]], 'Såle bak', c.bredde - 2 * FW * 100)
 
   // ── Spjeld (louvre-blad: 23×48 kløyvd 45°) ───────────────────────
   // Kilesnitt (rettvinklet trekant): flat bunn, 48 mm skråflate som vender
@@ -565,6 +592,11 @@ function buildMesh(c: VarmepumpehusConfig, opts?: BuildOptions): THREE.Group {
   bladeWall(frontLen, 0, 'spile-front', 'Spjeld front', frontLen * 100, 0, 0, dz, frontTop, frontTop)
   bladeWall(sideLen, sideZc, 'spile-hoyre', 'Spjeld side', sideLen * 100, Math.PI / 2, wx, 0, roofTop(-rX0), roofTop(-rX1))
   bladeWall(sideLen, -sideZc, 'spile-venstre', 'Spjeld side', sideLen * 100, -Math.PI / 2, -wx, 0, roofTop(-rX1), roofTop(-rX0))
+  // Frittstående: spjeld bak, skråflaten ut bakover (rotert 180°).
+  if (fritt) {
+    const bak = bakSpjeld(w, dz, LEKT_T, LEKT_W, roofTop)
+    bladeWall(bak.len, 0, 'spile-bak', 'Spjeld bak', bak.len * 100, Math.PI, 0, bak.zYtre, bak.top, bak.top)
+  }
 
   // ── Diagonale avstivere på sidene (23×48, X-kryss) ───────────────
   // Innsiden av spjeldene. To diagonaler (sidens to diagonaler): bak-bunn →
@@ -623,7 +655,7 @@ function buildMesh(c: VarmepumpehusConfig, opts?: BuildOptions): THREE.Group {
     return yStart + i * pitch + BLADE_H + gapM / 2 // senter av glipen
   }
   const screwMat = new THREE.MeshStandardMaterial({ color: 0x140f0b, roughness: 0.95 })
-  ;[-1, 1].forEach((sx) => {
+  ;(fritt ? [] : [-1, 1]).forEach((sx) => {
     ;[0.22, 0.82].forEach((frac, k) => {
       const hole = new THREE.Mesh(new THREE.CylinderGeometry(screwR, screwR, LEKT_W + 0.006, 16), screwMat)
       hole.rotation.x = Math.PI / 2 // akse langs z (inn i veggen)
@@ -771,13 +803,14 @@ export const varmepumpehus: ProductTemplate<VarmepumpehusConfig> = {
   id: 'varmepumpehus',
   navn: 'Varmepumpehus',
   ikon: 'faFan',
-  beskrivelse: 'Tegn varmepumpekassen i 3D – skrå spjeld som slipper ut varmluft men skygger for regn. Velg størrelse, takvinkel og taktype.',
+  beskrivelse: 'Tegn varmepumpekassen i 3D – skrå spjeld som slipper ut varmluft men skygger for regn. Vegghengt eller frittstående; velg størrelse, takvinkel og taktype.',
   seoBeskrivelse: 'Tegn varmepumpekassen i 3D – skrå spjeld slipper ut varmluft og skygger for regn. Få materialliste, prisestimat og byggeplan.',
   bilde: '/images/products/varmepumpehus-3d.webp',
   tilgjengelig: true,
   fraPris: 199,
   leveranser: ['ferdig', 'plan'],
   defaultConfig: {
+    montering: 'vegg',
     kvalitet: 'standard',
     bredde: 90,
     hoyde: 60,
@@ -800,6 +833,14 @@ export const varmepumpehus: ProductTemplate<VarmepumpehusConfig> = {
     { key: 'farge', label: 'Farge / beis', asSwatches: true, choices: fargeValg(['ubehandlet', 'klar', 'hvit', 'lysgra', 'morkegra', 'sort', 'brun', 'gronn']) },
   ],
   alternativer: [
+    {
+      key: 'montering',
+      label: 'Montering',
+      choices: [
+        { id: 'vegg', label: 'Vegghengt', note: 'Spjeld foran og på sidene – skrus fast i husveggen.' },
+        { id: 'frittstaende', label: 'Frittstående', note: 'Spjeld på alle fire sider – står fritt i hagen eller på et dekke.' },
+      ],
+    },
     {
       key: 'kvalitet',
       label: 'Kvalitet',
@@ -839,6 +880,22 @@ export const varmepumpehus: ProductTemplate<VarmepumpehusConfig> = {
       : 'Takvinkelen gir god avrenning – utstikket foran gjør at vannet drypper klar av spjeldene.',
     'La impregnert virke tørke noen uker før du eventuelt beiser eller maler.',
   ],
+  // Samme pris som kalkulatoren på /produkter/varmepumpehus. Treslag dyrere
+  // enn impregnert legger til materialforskjellen; farget/beiset = malt.
+  ferdigPris: (c) => {
+    const treslagTillegg = c.treslag === 'impregnert'
+      ? 0
+      : Math.max(0, beregn(c).estimatKr - beregn({ ...c, treslag: 'impregnert' }).estimatKr)
+    return vphPris({
+      bredde: c.bredde,
+      hoyde: c.hoyde,
+      dybde: c.dybde,
+      frittstaende: c.montering === 'frittstaende',
+      forsterket: c.kvalitet === 'forsterket',
+      tak: (['faspanel', 'takpapp', 'overunder'].includes(c.taktype) ? c.taktype : 'faspanel') as VphTak,
+      overflate: c.farge === 'ubehandlet' ? 'ubehandlet' : 'malt',
+    }) + Math.round(treslagTillegg)
+  },
   buildMesh,
   bounds: (c) => {
     const vinkel = (c.takvinkel * Math.PI) / 180
@@ -850,16 +907,20 @@ export const varmepumpehus: ProductTemplate<VarmepumpehusConfig> = {
       z: cm(c.dybde) + 0.2, // utstikk foran + bak-bein
     }
   },
-  montering: () => [
+  montering: (c) => [
     'Kapp alle materialene etter kapplista. VINKELKAPP: kløyv spjeld-lektene på skrå i 45° (2 spiler pr. lekt), og skråkapp toppen av hjørnebeina i takvinkelen.',
     'Bygg de fire hjørnebeina av to 23×48 limt flate-mot-flate, forskjøvet 23 mm så det står fram en skulder. Bak-beina har dobbelt indre bord (2 × 23×48 limt).',
-    'Legg sålen (23×48 flatt) i U-form – venstre, front og høyre. De to fronthjørnene skjøtes med 45° gjæring.',
+    c.montering === 'frittstaende'
+      ? 'Legg sålen (23×48 flatt) rundt – venstre, front, høyre og bak. De to fronthjørnene skjøtes med 45° gjæring, bakbordet butter mellom sidebordene.'
+      : 'Legg sålen (23×48 flatt) i U-form – venstre, front og høyre. De to fronthjørnene skjøtes med 45° gjæring.',
     'Reis hjørnebeina på sålen (løftet 23 mm). Front lavere enn bak, slik at takflaten får fall framover i valgt takvinkel.',
     'Skru de skrå spjeldene på front og de to sidene med valgt luftspalte (skråflaten opp-og-ut). Sidespjeldene skråkappes etter takfallet. Sett en vertikal stiver (11×36) bak spjeldene for hver påbegynte 60 cm.',
     'Fest diagonalstiveren (23×48) på innsiden av sidespjeldene, fra bunn bak opp til front i 45°. Endene kappes loddrett (45°-snitt) så de flukter langs beina.',
     'Monter sidestrekkerne utenpå sidene i takvinkelen (begge ender kappes loddrett; bakenden flukter med bak-beinet). Legg tverrbordene på høykant mellom strekkerne, halvt-i-halvt, 15 cm fra front og bak.',
     'Legg taket (over/underligger, faspanel eller takpapp) på strekkerne. Front- og bakkant kappes loddrett i flukt med strekker-endene; sidene går ut til endene av tverrbordene.',
-    'Veggmontering: forbor Ø6 mm hull i bak-beinas ytre lekt (i glipene mellom spjeldene, ett øvre og ett nedre pr. bein) og fest huset til veggen med 6×80 treskruer i solide fester/plugger.',
+    c.montering === 'frittstaende'
+      ? 'Frittstående: skru spjeldene bak mellom bak-beina på samme måte som foran, og legg sålebordet bak mellom sidesålene. Sett huset på et plant, drenerende underlag.'
+      : 'Veggmontering: forbor Ø6 mm hull i bak-beinas ytre lekt (i glipene mellom spjeldene, ett øvre og ett nedre pr. bein) og fest huset til veggen med 6×80 treskruer i solide fester/plugger.',
     'Sett huset på plass over varmepumpa med god klaring til vifte og rør, og fest det stødig.',
   ],
 }

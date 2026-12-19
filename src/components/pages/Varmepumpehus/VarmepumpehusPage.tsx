@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 import Icon from '../../shared/Icon'
 import PriceCalculator from './PriceCalculator'
-import ThreeVisualizer from './ThreeVisualizer'
+import ThreeVisualizer, { type VisualizerConfig } from './ThreeVisualizer'
 import Navbar from '../../layout/Navbar'
 import Footer from '../../layout/Footer'
 import PlannerDisclaimer from '../../shared/planlegger/PlannerDisclaimer'
@@ -182,11 +182,11 @@ const Article = styled.article`
   }
 `
 
+/* Ikke sticky: kalkulatoren er høyere enn skjermen, og en sticky kolonne som
+   er høyere enn vinduet henger igjen og hopper når man scroller. */
 const Sidebar = styled.aside`
   padding: 0 0 0 2rem;
   height: fit-content;
-  position: sticky;
-  top: 100px;
   border-left: 1px solid #e8e1d7;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
@@ -358,15 +358,15 @@ const FAQ: Array<{ q: string; a: string }> = [
   },
   {
     q: 'Tåler varmepumpehuset snø fra taket?',
-    a: 'Taket tar imot snø og is som drypper eller faller fra takkanten. Står varmepumpen rett under en takkant der snøen raser, anbefaler vi forsterket utførelse med kraftigere materialer. Et stort takras kan likevel skade både hus og varmepumpe – mangler hustaket snøfangere over varmepumpen, er det lurt å vurdere det.',
+    a: 'Taket tar imot snø og is som drypper eller faller fra takkanten. Står varmepumpen rett under en takkant der snøen raser, anbefaler vi forsterket utførelse, der hele huset bygges i kraftigere 36×48 lekt. Et stort takras kan likevel skade både hus og varmepumpe – mangler hustaket snøfangere over varmepumpen, er det lurt å vurdere det.',
   },
   {
     q: 'Vegghengt eller frittstående – hva skal jeg velge?',
-    a: 'Vegghengt passer når varmepumpen står inntil husveggen: huset har spiler foran og på begge sider, og festes mot veggen. Frittstående passer når varmepumpen står for seg selv i hagen eller på et dekke: da har huset spiler på alle fire sider.',
+    a: 'Vegghengt passer når varmepumpen står inntil husveggen: huset har skrå spjeld foran og på begge sider, og skrus fast i veggen. Frittstående passer når varmepumpen står for seg selv i hagen eller på et dekke: da har huset skrå spjeld på alle fire sider.',
   },
   {
     q: 'Hva er forskjellen på varmepumpehus, varmepumpekasse og varmepumpetak?',
-    a: 'Det er ulike navn på omtrent det samme: et overbygg som skjermer utedelen av varmepumpen. Et varmepumpetak er bare taket, mens et varmepumpehus eller en varmepumpekasse også har sider og front med spiler. Hos oss velger du selv om huset skal være vegghengt eller frittstående.',
+    a: 'Det er ulike navn på omtrent det samme: et overbygg som skjermer utedelen av varmepumpen. Et varmepumpetak er bare taket, mens et varmepumpehus eller en varmepumpekasse også har sider og front – hos oss med skrå spjeld. Hos oss velger du selv om huset skal være vegghengt eller frittstående.',
   },
   {
     q: 'Kan jeg bygge varmepumpehuset selv?',
@@ -374,7 +374,7 @@ const FAQ: Array<{ q: string; a: string }> = [
   },
   {
     q: 'Når kan jeg få varmepumpehuset?',
-    a: 'Varmepumpehus lages fra mars til oktober. Sender du forespørselen om vinteren, får du tilbud med levering fra mars. Leveringstiden står i tilbudet.',
+    a: 'Varmepumpehus lages mest fra mars til oktober. Du kan sende forespørsel hele året – om vinteren lager vi dem når været tillater det. Leveringstiden får du i svaret på forespørselen.',
   },
   {
     q: 'Leverer og monterer dere?',
@@ -420,7 +420,7 @@ const PlanCta = styled(AdvancedCta)`
   > svg:last-child { color: #8b877e; }
 `
 
-/* Vinterpause-beskjed over kalkulatoren (nov–feb). */
+/* Vinterbeskjed over kalkulatoren (nov–feb) – bestilling er åpen hele året. */
 const Vinterpause = styled.div`
   display: flex;
   gap: 0.65rem;
@@ -459,15 +459,7 @@ const REVIEWS = [
   },
 ]
 
-interface VisualizerDims {
-  width: number
-  height: number
-  depth: number
-  angle: number
-  mounting: 'wall' | 'freestanding'
-  finish: string
-  roof: string
-}
+type VisualizerDims = VisualizerConfig
 
 const DEFAULT_BASE_PRICE = 3590
 
@@ -486,15 +478,16 @@ export default function VarmepumpehusPage() {
     depth: 40,
     angle: 22,
     mounting: 'wall',
-    finish: '0',
-    roof: '0',
+    finish: 'ubehandlet',
+    roof: 'faspanel',
+    quality: 'standard',
   })
 
   const baseJsonLd = product
     ? productJsonLd(product, '/produkter/varmepumpehus', {
         alternativeNavn: ['Varmepumpekasse', 'Varmepumpeskjerm', 'Overbygg til varmepumpe', 'Håndlaget varmepumpehus i tre etter mål'],
         kategori: 'Hus og hage > Varmepumpe > Varmepumpehus',
-        // Største mål, frittstående, forsterket, grunnet og malt, impregnert tak – uten levering/montering.
+        // Største mål, frittstående, forsterket, grunnet og malt, over-/underligger – uten levering/montering.
         hoyestePris: 34360,
         egenskaper: [
           ['Materiale', 'Tre'],
@@ -503,7 +496,8 @@ export default function VarmepumpehusPage() {
           ['Innvendig dybde', '40–150 cm'],
           ['Takvinkel', '0–45°'],
           ['Monteringstype', 'Vegghengt eller frittstående'],
-          ['Tak', 'Panel, takpapp eller impregnert'],
+          ['Tak', 'Faspanel, takpapp eller over-/underligger, pulttak med fall framover'],
+          ['Kledning', 'Skrå spjeld av lekt kløyvd i 45°'],
           ['Kvalitet', 'Standard eller forsterket'],
           ['Overflate', 'Ubehandlet, grunnet eller grunnet og malt – pris etter størrelse'],
           ['Levering', 'Fra Lillehammer, 15 kr/km tur/retur inntil 200 km'],
@@ -525,7 +519,7 @@ export default function VarmepumpehusPage() {
       'varmepumpehus Lillehammer', 'varmepumpehus Hamar', 'varmepumpehus Gjøvik', 'varmepumpehus Innlandet',
     ].join(', '),
     ogImage: '/images/products/heating-housing-top.webp',
-    ogImageAlt: 'Varmepumpehus i tre med spiler og tak, montert over varmepumpen på en husvegg',
+    ogImageAlt: 'Varmepumpehus i tre med skrå spjeld og pulttak, montert over varmepumpen på en husvegg',
     jsonLd: [...baseJsonLd, VARMEPUMPEHUS_FAQ],
   })
 
@@ -561,7 +555,7 @@ export default function VarmepumpehusPage() {
               <h3>Håndlaget kvalitet – ikke en standardkasse</h3>
               <p>
                 Hvert varmepumpehus lages for hånd, ett og ett, på verkstedet på Lillehammer. Det er
-                flere timers arbeid i hvert hus: kapping, sammenføyning, spiler med jevne luftspalter
+                flere timers arbeid i hvert hus: kapping, laminerte hjørnebein, skrå spjeld med jevne luftspalter
                 og et tak som er tilpasset takvinkelen du har valgt. Resultatet er et hus som passer
                 varmepumpen og veggen den står på, og som er bygd for å stå ute i norsk vær år etter
                 år.
@@ -614,21 +608,21 @@ export default function VarmepumpehusPage() {
               <p>
                 Lufta som blåses ut foran må aldri stenges inne. Kommer den rett tilbake inn i
                 varmepumpen, går effekten ned og strømforbruket opp. Alle varmepumpehusene våre har
-                spiler med luftspalter foran og på sidene, og ingen bunn, så avrimingsvannet renner
+                skrå spjeld foran og på sidene som slipper lufta ut og skygger for regn, og ingen bunn, så avrimingsvannet renner
                 fritt ned. Tenk også på at installatøren skal komme til for service.
               </p>
 
               <h3>Vegghengt eller frittstående</h3>
               <ul>
-                <li><strong>Vegghengt</strong> – har spiler foran og på begge sider, og festes mot husveggen</li>
-                <li><strong>Frittstående</strong> – har spiler på alle fire sider, til varmepumper som står fritt på en flate i hagen eller på et dekke</li>
+                <li><strong>Vegghengt</strong> – skrå spjeld foran og på begge sider, skrus fast i husveggen</li>
+                <li><strong>Frittstående</strong> – skrå spjeld på alle fire sider, til varmepumper som står fritt på en flate i hagen eller på et dekke</li>
               </ul>
 
               <h3>Tak, kvalitet og overflate</h3>
               <ul>
-                <li><strong>Tak</strong> – panel, takpapp eller impregnert, med valgfri takvinkel</li>
+                <li><strong>Tak</strong> – pulttak med fall framover i faspanel, takpapp eller over-/underligger, med valgfri takvinkel</li>
                 <li><strong>Standard utførelse</strong> – solid konstruksjon for vanlig bruk</li>
-                <li><strong>Forsterket utførelse</strong> – kraftigere materialer, anbefalt der snø og is fra hustaket faller ned på huset</li>
+                <li><strong>Forsterket utførelse</strong> – hele huset i kraftigere 36×48 lekt i stedet for 23×48, anbefalt der snø og is fra hustaket faller ned på huset</li>
                 <li><strong>Overflate</strong> – ubehandlet (du beiser eller maler selv), grunnet (klar for maling i din farge) eller grunnet og malt (ferdig til montering). Prisen følger størrelsen på huset</li>
               </ul>
 
@@ -636,7 +630,7 @@ export default function VarmepumpehusPage() {
               <p>
                 Det er ulike navn på omtrent det samme: et overbygg som skjermer utedelen av
                 varmepumpen. Et varmepumpetak er bare taket, mens et varmepumpehus eller en
-                varmepumpekasse også har sider og front med spiler. Vil du bygge selv, kan du tegne
+                varmepumpekasse også har sider og front. Våre har skrå spjeld. Vil du bygge selv, kan du tegne
                 huset gratis i <Link to="/designverktoy/varmepumpehus">3D-designverktøyet</Link>,
                 kjøpe en <Link to="/ferdige-design?modell=varmepumpehus">ferdig byggeplan som PDF</Link>{' '}
                 og følge byggeguiden{' '}
@@ -677,14 +671,16 @@ export default function VarmepumpehusPage() {
                 mounting={dims.mounting}
                 finish={dims.finish}
                 roof={dims.roof}
+                quality={dims.quality}
                 onConfigChange={setDims}
               />
               {vinterpause && (
                 <Vinterpause role="note">
                   <Icon name="faClock" />
                   <span>
-                    <strong>Vinterpause:</strong> varmepumpehus lages fra mars til oktober. Send
-                    forespørselen nå, så får du tilbud med levering fra mars.
+                    <strong>Vinter:</strong> du kan fortsatt sende forespørsel. Varmepumpehus lages
+                    mest fra mars til oktober, men om vinteren lager vi dem når været tillater det.
+                    Leveringstiden får du i svaret.
                   </span>
                 </Vinterpause>
               )}

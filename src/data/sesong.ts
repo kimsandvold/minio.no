@@ -130,9 +130,9 @@ export const produktSesonger: Record<string, ProduktSesong> = {
   // Sommer og høst.
   soppelboder: { maneder: [5, 6, 7, 8], merke: 'Sommersesong', prioritet: 3 },
   vedskjul: { maneder: [8, 9, 10], merke: 'Høstsesong', prioritet: 1 },
-  // Varmepumpehus lages mars–oktober (vinterpause nov–feb). Høsten er høysesong
-  // for varmepumper, og det er da varmepumpehuset trengs. Utenfor sesong viser
-  // produktsiden en beskjed om levering fra mars.
+  // Varmepumpehus lages mest mars–oktober. Høsten er høysesong for varmepumper,
+  // og det er da varmepumpehuset trengs. Utenfor sesong viser produktsiden en
+  // vinterbeskjed – bestilling er åpen hele året.
   varmepumpehus: { maneder: [3, 4, 5, 6, 7, 8, 9, 10], merke: 'I sesong', prioritet: 2 },
 }
 

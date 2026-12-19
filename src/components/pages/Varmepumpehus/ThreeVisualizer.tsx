@@ -2,21 +2,26 @@ import { useRef, useEffect, useState } from 'react'
 import styled from 'styled-components'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { useScrollLock } from '../../../hooks/useScrollLock'
 import {
   SidebarPanel, SidebarHeader, SidebarTitle, SidebarClose, SidebarBody,
   SbSection, SbLabel, SbSliderGroup, SbSliderRow, SbSliderName, SbSliderVal, SbSlider,
   SegRow, SegBtn,
 } from '../../shared/FullscreenSidebar'
+import { varmepumpehus } from '../../../designer/templates/varmepumpehus'
+import { makeWoodTexture } from '../../../designer/woodTexture'
+import { VPH_TAK, type VphOverflate, type VphTak } from '../../../utils/varmepumpehusPris'
 
-interface VisualizerConfig {
+export interface VisualizerConfig {
   width: number
   height: number
   depth: number
   angle: number
   mounting: 'wall' | 'freestanding'
-  finish: string
-  roof: string
+  finish: VphOverflate
+  roof: VphTak
+  quality: 'standard' | 'forsterket'
 }
 
 interface ThreeVisualizerProps extends VisualizerConfig {
@@ -139,291 +144,45 @@ const FullscreenBtn = styled(ZoomButton)`
   }
 `
 
-const SLAT_DEPTH = 0.022
-
-function createSlatWall(
-  wallWidth: number,
-  wallHeight: number,
-  slatHeight: number,
-  slatGap: number,
-  material: THREE.MeshStandardMaterial,
-): THREE.Group {
-  const wallGroup = new THREE.Group()
-  const totalSlatHeight = slatHeight + slatGap
-  const numSlats = Math.floor(wallHeight / totalSlatHeight)
-  const startY = slatHeight / 2
-
-  for (let i = 0; i < numSlats; i++) {
-    const slatY = startY + i * totalSlatHeight
-    const slatGeometry = new THREE.BoxGeometry(wallWidth, slatHeight, SLAT_DEPTH)
-    const slat = new THREE.Mesh(slatGeometry, material)
-    slat.position.set(0, slatY, 0)
-    slat.castShadow = true
-    slat.receiveShadow = true
-    wallGroup.add(slat)
-  }
-
-  return wallGroup
+/*
+ * Modellen er den samme som i designverktøyet (src/designer/templates/
+ * varmepumpehus.ts): laminerte hjørnebein, skrå spjeld og pulttak – så
+ * kunden ser huset slik det faktisk lages, ikke en forenklet skisse.
+ */
+const FARGE: Record<VphOverflate, string> = {
+  ubehandlet: 'ubehandlet',
+  grunnet: 'hvit', // grunning er lys
+  malt: 'morkegra', // eksempelfarge – kunden velger selv i forespørselen
 }
 
-// Side wall with sloped top edge (matches the lean-to roof pitch).
-// Front of wall sits at local -x with height frontHeight,
-// back sits at local +x with height backHeight.
-function createTaperedSideWall(
-  depth: number,
-  frontHeight: number,
-  backHeight: number,
-  slatHeight: number,
-  slatGap: number,
-  material: THREE.MeshStandardMaterial,
-): THREE.Group {
-  const wallGroup = new THREE.Group()
-  const totalSlatHeight = slatHeight + slatGap
-  const maxHeight = Math.max(frontHeight, backHeight)
-  const numSlats = Math.floor(maxHeight / totalSlatHeight)
-  const startY = slatHeight / 2
-
-  for (let i = 0; i < numSlats; i++) {
-    const slatY = startY + i * totalSlatHeight
-    const slatTop = slatY + slatHeight / 2
-
-    let slatLength: number
-    let slatX: number
-
-    if (slatTop <= frontHeight) {
-      slatLength = depth
-      slatX = 0
-    } else if (slatY - slatHeight / 2 >= backHeight) {
-      continue
-    } else {
-      // Where the roof slope crosses this slat height
-      const xFront = -depth / 2 + ((slatTop - frontHeight) * depth) / (backHeight - frontHeight)
-      slatLength = depth / 2 - xFront
-      if (slatLength <= 0.02) continue
-      slatX = (xFront + depth / 2) / 2
-    }
-
-    const slatGeometry = new THREE.BoxGeometry(slatLength, slatHeight, SLAT_DEPTH)
-    const slat = new THREE.Mesh(slatGeometry, material)
-    slat.position.set(slatX, slatY, 0)
-    slat.castShadow = true
-    slat.receiveShadow = true
-    wallGroup.add(slat)
-  }
-
-  return wallGroup
-}
-
-// Plank-style roof: parallel boards running front-to-back along the slope
-function createPlankRoof(
-  width: number,
-  slopeLength: number,
-  material: THREE.MeshStandardMaterial,
-): THREE.Group {
-  const group = new THREE.Group()
-  const plankWidth = 0.09
-  const plankGap = 0.004
-  const plankThickness = 0.022
-  const total = plankWidth + plankGap
-  const numPlanks = Math.max(1, Math.round(width / total))
-  const actualPlankWidth = (width - plankGap * (numPlanks - 1)) / numPlanks
-  const startX = -width / 2 + actualPlankWidth / 2
-
-  for (let i = 0; i < numPlanks; i++) {
-    const geom = new THREE.BoxGeometry(actualPlankWidth, plankThickness, slopeLength)
-    const plank = new THREE.Mesh(geom, material)
-    plank.position.x = startX + i * (actualPlankWidth + plankGap)
-    plank.castShadow = true
-    plank.receiveShadow = true
-    group.add(plank)
-  }
-  return group
-}
+let treTekstur: THREE.CanvasTexture | null = null
 
 function disposeGroup(group: THREE.Group) {
-  while (group.children.length > 0) {
-    const child = group.children[0] as THREE.Mesh
-    if (child.geometry) child.geometry.dispose()
-    if (child.material) {
-      const material = child.material
-      if (Array.isArray(material)) {
-        material.forEach((m) => m.dispose())
-      } else {
-        material.dispose()
-      }
-    }
-    group.remove(child)
-  }
+  group.traverse((obj) => {
+    const mesh = obj as THREE.Mesh
+    if (mesh.geometry) mesh.geometry.dispose()
+    const material = mesh.material
+    if (Array.isArray(material)) material.forEach((m) => m.dispose())
+    else if (material) material.dispose()
+  })
+  group.clear()
 }
 
-function buildHouseModel(
-  houseGroup: THREE.Group,
-  props: VisualizerConfig,
-) {
+function buildHouseModel(houseGroup: THREE.Group, props: VisualizerConfig) {
   disposeGroup(houseGroup)
-
-  const scale = 0.01
-  const w = props.width * scale
-  const h = props.height * scale
-  const d = props.depth * scale
-
-  const isFreestanding = props.mounting === 'freestanding'
-
-  let woodColor = 0xb8a886
-  if (props.finish === '800') woodColor = 0xd6cbb5
-  else if (props.finish === '1500') woodColor = 0x6b6b6b
-
-  let roofColor = woodColor
-  if (props.roof === '300') roofColor = 0x2d2d2d
-  else if (props.roof === '500') roofColor = 0x6b5942
-
-  const woodMaterial = new THREE.MeshStandardMaterial({
-    color: woodColor,
-    roughness: 0.85,
-    metalness: 0.05,
-  })
-  const roofMaterial = new THREE.MeshStandardMaterial({
-    color: roofColor,
-    roughness: 0.75,
-    metalness: 0.05,
-  })
-  // Slightly darker tone for frame/structure to add visual depth
-  const darken = (hex: number, factor: number) => {
-    const r = Math.max(0, Math.min(255, Math.floor(((hex >> 16) & 0xff) * factor)))
-    const g = Math.max(0, Math.min(255, Math.floor(((hex >> 8) & 0xff) * factor)))
-    const b = Math.max(0, Math.min(255, Math.floor((hex & 0xff) * factor)))
-    return (r << 16) | (g << 8) | b
+  if (!treTekstur) treTekstur = makeWoodTexture()
+  const cfg = {
+    ...varmepumpehus.defaultConfig,
+    bredde: props.width,
+    hoyde: props.height,
+    dybde: props.depth,
+    takvinkel: props.angle,
+    montering: props.mounting === 'freestanding' ? 'frittstaende' : 'vegg',
+    kvalitet: props.quality,
+    taktype: props.roof,
+    farge: FARGE[props.finish],
   }
-  const frameMaterial = new THREE.MeshStandardMaterial({
-    color: darken(woodColor, 0.82),
-    roughness: 0.7,
-    metalness: 0.05,
-  })
-
-  const slatHeight = 0.03
-  const slatGap = 0.012
-
-  const roofAngle = (props.angle * Math.PI) / 180
-  const frontHeight = h
-  const backHeight = isFreestanding ? h : h + d * Math.tan(roofAngle)
-
-  // Front wall (rectangular, low side under the eave)
-  const frontWall = createSlatWall(w, frontHeight, slatHeight, slatGap, woodMaterial)
-  frontWall.position.z = d / 2
-  houseGroup.add(frontWall)
-
-  // Side walls: trapezoidal for wall-mounted (matches the lean-to slope)
-  if (isFreestanding) {
-    const leftWall = createSlatWall(d, frontHeight, slatHeight, slatGap, woodMaterial)
-    leftWall.rotation.y = Math.PI / 2
-    leftWall.position.x = -w / 2
-    houseGroup.add(leftWall)
-
-    const rightWall = createSlatWall(d, frontHeight, slatHeight, slatGap, woodMaterial)
-    rightWall.rotation.y = Math.PI / 2
-    rightWall.position.x = w / 2
-    houseGroup.add(rightWall)
-  } else {
-    const leftWall = createTaperedSideWall(d, frontHeight, backHeight, slatHeight, slatGap, woodMaterial)
-    leftWall.rotation.y = Math.PI / 2
-    leftWall.position.x = -w / 2
-    houseGroup.add(leftWall)
-
-    const rightWall = createTaperedSideWall(d, frontHeight, backHeight, slatHeight, slatGap, woodMaterial)
-    rightWall.rotation.y = Math.PI / 2
-    rightWall.position.x = w / 2
-    houseGroup.add(rightWall)
-  }
-
-  // Back wall
-  if (isFreestanding) {
-    const backWall = createSlatWall(w, backHeight, slatHeight, slatGap, woodMaterial)
-    backWall.rotation.y = Math.PI
-    backWall.position.z = -d / 2
-    houseGroup.add(backWall)
-  } else {
-    // Solid back panel that meets the house wall
-    const backPanelGeometry = new THREE.BoxGeometry(w, backHeight, 0.02)
-    const backPanel = new THREE.Mesh(backPanelGeometry, frameMaterial)
-    backPanel.position.set(0, backHeight / 2, -d / 2)
-    backPanel.castShadow = true
-    backPanel.receiveShadow = true
-    houseGroup.add(backPanel)
-
-    // X-brace visible through the slats (decorative + structural look)
-    const braceThickness = 0.025
-    const braceDepth = 0.015
-    const braceLength = Math.sqrt(w * w + backHeight * backHeight)
-    const braceAngle = Math.atan2(backHeight, w)
-    const braceZ = -d / 2 + 0.02
-    for (const sign of [1, -1]) {
-      const braceGeom = new THREE.BoxGeometry(braceLength, braceThickness, braceDepth)
-      const brace = new THREE.Mesh(braceGeom, frameMaterial)
-      brace.position.set(0, backHeight / 2, braceZ)
-      brace.rotation.z = sign * braceAngle
-      brace.castShadow = true
-      brace.receiveShadow = true
-      houseGroup.add(brace)
-    }
-  }
-
-  // Corner posts
-  const postSize = 0.045
-  const corners = [
-    { x: -w / 2 + postSize / 2, z: d / 2 - postSize / 2, h: frontHeight },
-    { x: w / 2 - postSize / 2, z: d / 2 - postSize / 2, h: frontHeight },
-    { x: -w / 2 + postSize / 2, z: -d / 2 + postSize / 2, h: backHeight },
-    { x: w / 2 - postSize / 2, z: -d / 2 + postSize / 2, h: backHeight },
-  ]
-  corners.forEach((corner) => {
-    const postGeometry = new THREE.BoxGeometry(postSize, corner.h, postSize)
-    const post = new THREE.Mesh(postGeometry, frameMaterial)
-    post.position.set(corner.x, corner.h / 2, corner.z)
-    post.castShadow = true
-    post.receiveShadow = true
-    houseGroup.add(post)
-  })
-
-  // Roof
-  const roofOverhang = 0.06
-  const roofThickness = 0.022
-
-  if (isFreestanding) {
-    // Symmetric peaked roof with equal overhang on all four sides
-    const overhang = roofOverhang
-    const ridgeHeight = frontHeight + (d / 2) * Math.tan(roofAngle)
-    const slopeLength = (d / 2 + overhang) / Math.cos(roofAngle)
-    const roofWidth = w + overhang * 2
-    // Horizontal distance from peak to center of each half
-    const halfCenterZ = d / 4 + overhang / 2
-    const halfCenterY = ridgeHeight - halfCenterZ * Math.tan(roofAngle)
-
-    const buildHalf = (sign: 1 | -1) => {
-      const half = createPlankRoof(roofWidth, slopeLength, roofMaterial)
-      half.position.set(0, halfCenterY, sign * halfCenterZ)
-      half.rotation.x = sign * roofAngle
-      houseGroup.add(half)
-    }
-    buildHalf(1)
-    buildHalf(-1)
-  } else {
-    // Lean-to roof: flush with back wall, overhang only at the front (and sides)
-    const frontOverhang = 0.08
-    const sideOverhang = 0.05
-    const slopeLength = (d + frontOverhang) / Math.cos(roofAngle)
-    const roofWidth = w + sideOverhang * 2
-    const roof = createPlankRoof(roofWidth, slopeLength, roofMaterial)
-    // Place geometry so its back-bottom edge sits at (z = -d/2, y = backHeight)
-    roof.position.set(
-      0,
-      backHeight + (roofThickness / 2) * Math.cos(roofAngle) - (d + frontOverhang) * Math.tan(roofAngle) / 2,
-      frontOverhang / 2 + (roofThickness / 2) * Math.sin(roofAngle),
-    )
-    roof.rotation.x = roofAngle
-    houseGroup.add(roof)
-  }
-
-  houseGroup.position.y = 0
+  houseGroup.add(varmepumpehus.buildMesh(cfg, { woodTexture: treTekstur }))
 }
 
 function centerCamera(houseGroup: THREE.Group, controls: OrbitControls) {
@@ -431,6 +190,15 @@ function centerCamera(houseGroup: THREE.Group, controls: OrbitControls) {
   const center = new THREE.Vector3()
   box.getCenter(center)
   controls.target.copy(center)
+  // Zoomgrensene følger husets størrelse, så et 2 m hus ikke havner utenfor
+  // bildet og et lite ikke blir en prikk.
+  const radius = box.getSize(new THREE.Vector3()).length() / 2
+  controls.minDistance = Math.max(0.8, radius * 1.6)
+  controls.maxDistance = Math.max(3, radius * 6)
+  const cam = controls.object
+  const offset = cam.position.clone().sub(center)
+  const dist = Math.min(controls.maxDistance, Math.max(controls.minDistance, offset.length()))
+  cam.position.copy(center).add(offset.setLength(dist))
 }
 
 export default function ThreeVisualizer(props: ThreeVisualizerProps) {
@@ -441,7 +209,8 @@ export default function ThreeVisualizer(props: ThreeVisualizerProps) {
     renderer: THREE.WebGLRenderer
     controls: OrbitControls
     houseGroup: THREE.Group
-    animationId: number
+    /** Be om ett nytt bilde (modellen er endret). */
+    tegn: () => void
   } | null>(null)
 
   // Initialize Three.js scene
@@ -465,9 +234,14 @@ export default function ThreeVisualizer(props: ThreeVisualizerProps) {
     // Merket for taProduktSkisse(): bildet følger bestillingen til admin.
     renderer.domElement.dataset.produktSkisse = '1'
     renderer.setSize(width, height)
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    // Lettere på mobil/nettbrett: lavere pikseltetthet gir jevnere scrolling.
+    const lettEnhet = window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 900
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, lettEnhet ? 1.5 : 2))
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    // Lys og modell står stille i forhold til hverandre – skyggene regnes bare
+    // ut på nytt når modellen bygges om, ikke for hvert bilde.
+    renderer.shadowMap.autoUpdate = false
     container.insertBefore(renderer.domElement, container.firstChild)
 
     // Controls
@@ -480,22 +254,35 @@ export default function ThreeVisualizer(props: ThreeVisualizerProps) {
     controls.enablePan = false
     controls.autoRotate = true
     controls.autoRotateSpeed = 0.8
+    // Siden skal scrolle som normalt over modellen: hjulet zoomer ikke (bruk
+    // +/−), og på berøringsskjerm går loddrette sveip til siden mens vannrette
+    // dreier modellen. I fullskjerm slås begge på igjen (se effekten under).
+    controls.enableZoom = false
+    renderer.domElement.style.touchAction = 'pan-y'
     const stopAutoRotate = () => { controls.autoRotate = false }
     controls.addEventListener('start', stopAutoRotate)
 
-    // Lighting
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6)
-    scene.add(ambientLight)
+    // Lys og fargebehandling som i designverktøyet (DesignerViewport), så
+    // huset ser likt ut begge steder: nøytralt «fotostudio»-rom + varm sol.
+    renderer.toneMapping = THREE.NeutralToneMapping
+    renderer.toneMappingExposure = 1.0
+    const pmrem = new THREE.PMREMGenerator(renderer)
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+    scene.environmentIntensity = 0.55
+    pmrem.dispose()
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xd4d8df, 0.35))
 
-    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8)
-    directionalLight.position.set(5, 10, 7)
+    const directionalLight = new THREE.DirectionalLight(0xfff1e0, 1.9)
+    directionalLight.position.set(3, 5, 2)
     directionalLight.castShadow = true
-    directionalLight.shadow.mapSize.width = 1024
-    directionalLight.shadow.mapSize.height = 1024
+    directionalLight.shadow.mapSize.set(2048, 2048)
+    directionalLight.shadow.radius = 3
+    directionalLight.shadow.bias = -0.0004
+    directionalLight.shadow.normalBias = 0.012
     scene.add(directionalLight)
 
-    const fillLight = new THREE.DirectionalLight(0xffffff, 0.3)
-    fillLight.position.set(-5, 5, -5)
+    const fillLight = new THREE.DirectionalLight(0xe4ecff, 0.3)
+    fillLight.position.set(-3, 2, -2)
     scene.add(fillLight)
 
     // Shadow-only ground plane
@@ -514,15 +301,29 @@ export default function ThreeVisualizer(props: ThreeVisualizerProps) {
     // Build initial model
     buildHouseModel(houseGroup, props)
     centerCamera(houseGroup, controls)
+    renderer.shadowMap.needsUpdate = true
 
-    // Animation loop
+    // Tegn bare når noe har endret seg (dreiing, demping, autorotasjon, ny
+    // modell, ny størrelse) og bare mens modellen er synlig – ellers står
+    // GPU-en stille og scrollingen blir jevn.
     let animationId = 0
+    let trengerBilde = true
+    let synlig = false
+    const tegn = () => { trengerBilde = true }
     function animate() {
       animationId = requestAnimationFrame(animate)
-      controls.update()
+      const endret = controls.update()
+      if (!endret && !trengerBilde) return
+      trengerBilde = false
       renderer.render(scene, camera)
     }
-    animate()
+    const startLoop = () => { if (!animationId) animate() }
+    const stoppLoop = () => { cancelAnimationFrame(animationId); animationId = 0 }
+    const synlighet = new IntersectionObserver(([e]) => {
+      synlig = e.isIntersecting
+      if (synlig) { tegn(); startLoop() } else stoppLoop()
+    })
+    synlighet.observe(container)
 
     // Handle resize
     const resizeObserver = new ResizeObserver(() => {
@@ -532,6 +333,7 @@ export default function ThreeVisualizer(props: ThreeVisualizerProps) {
       camera.aspect = w / h
       camera.updateProjectionMatrix()
       renderer.setSize(w, h)
+      tegn()
     })
     resizeObserver.observe(container)
 
@@ -542,13 +344,14 @@ export default function ThreeVisualizer(props: ThreeVisualizerProps) {
       renderer,
       controls,
       houseGroup,
-      animationId,
+      tegn,
     }
 
     // Cleanup
     return () => {
       resizeObserver.disconnect()
-      cancelAnimationFrame(animationId)
+      synlighet.disconnect()
+      stoppLoop()
       controls.dispose()
 
       // Dispose all objects in the scene
@@ -566,6 +369,7 @@ export default function ThreeVisualizer(props: ThreeVisualizerProps) {
         }
       })
 
+      scene.environment?.dispose()
       renderer.dispose()
 
       if (container.contains(renderer.domElement)) {
@@ -582,10 +386,22 @@ export default function ThreeVisualizer(props: ThreeVisualizerProps) {
     if (!sceneRef.current) return
     buildHouseModel(sceneRef.current.houseGroup, props)
     centerCamera(sceneRef.current.houseGroup, sceneRef.current.controls)
-  }, [props.width, props.height, props.depth, props.angle, props.mounting, props.finish, props.roof])
+    sceneRef.current.renderer.shadowMap.needsUpdate = true
+    sceneRef.current.tegn()
+  }, [props.width, props.height, props.depth, props.angle, props.mounting, props.finish, props.roof, props.quality])
 
   const [isFullscreen, setIsFullscreen] = useState(false)
   useScrollLock(isFullscreen)
+
+  // Fullskjerm: siden scroller ikke, så da får modellen hjul-zoom og hele
+  // berøringen. Ellers går hjul og loddrette sveip til siden.
+  useEffect(() => {
+    const s = sceneRef.current
+    if (!s) return
+    s.controls.enableZoom = isFullscreen
+    s.renderer.domElement.style.touchAction = isFullscreen ? 'none' : 'pan-y'
+    s.tegn()
+  }, [isFullscreen])
 
   useEffect(() => {
     if (!isFullscreen) return
@@ -619,6 +435,7 @@ export default function ThreeVisualizer(props: ThreeVisualizerProps) {
     mounting: props.mounting,
     finish: props.finish,
     roof: props.roof,
+    quality: props.quality,
   }
 
   const update = (partial: Partial<VisualizerConfig>) => {
@@ -628,7 +445,7 @@ export default function ThreeVisualizer(props: ThreeVisualizerProps) {
   return (
     <Wrapper $fullscreen={isFullscreen}>
       <Viewport ref={containerRef} $fullscreen={isFullscreen}>
-        {!isFullscreen && <Label>Eksempel visualisering for å se størrelsen omtrentlig</Label>}
+        {!isFullscreen && <Label>3D-modell med dine mål</Label>}
         {isFullscreen && <FullscreenLogo src="/images/branding/logo_dark.svg" alt="Minio" />}
         <RotateHint>
           <HandIcon>&#9995;</HandIcon>
@@ -695,18 +512,18 @@ export default function ThreeVisualizer(props: ThreeVisualizerProps) {
             <SbSection>
               <SbLabel>Overflatebehandling</SbLabel>
               <SegRow>
-                <SegBtn $active={props.finish === '0'} onClick={() => update({ finish: '0' })}>Ubehandlet</SegBtn>
-                <SegBtn $active={props.finish === '800'} onClick={() => update({ finish: '800' })}>Grunnet</SegBtn>
-                <SegBtn $active={props.finish === '1500'} onClick={() => update({ finish: '1500' })}>Malt</SegBtn>
+                <SegBtn $active={props.finish === 'ubehandlet'} onClick={() => update({ finish: 'ubehandlet' })}>Ubehandlet</SegBtn>
+                <SegBtn $active={props.finish === 'grunnet'} onClick={() => update({ finish: 'grunnet' })}>Grunnet</SegBtn>
+                <SegBtn $active={props.finish === 'malt'} onClick={() => update({ finish: 'malt' })}>Malt</SegBtn>
               </SegRow>
             </SbSection>
 
             <SbSection>
               <SbLabel>Taktype</SbLabel>
               <SegRow>
-                <SegBtn $active={props.roof === '0'} onClick={() => update({ roof: '0' })}>Panel</SegBtn>
-                <SegBtn $active={props.roof === '300'} onClick={() => update({ roof: '300' })}>Takpapp</SegBtn>
-                <SegBtn $active={props.roof === '500'} onClick={() => update({ roof: '500' })}>Impregnert</SegBtn>
+                {(Object.keys(VPH_TAK) as VphTak[]).map((t) => (
+                  <SegBtn key={t} $active={props.roof === t} onClick={() => update({ roof: t })}>{VPH_TAK[t].navn}</SegBtn>
+                ))}
               </SegRow>
             </SbSection>
           </SidebarBody>
