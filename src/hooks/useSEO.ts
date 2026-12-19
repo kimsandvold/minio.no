@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { useLocation } from 'react-router-dom'
 import { company } from '../data/company'
+import { socialProfilUrls } from '../data/socialLinks'
 
 const SITE_URL = 'https://minio.no'
 // Raster-bilde – sosiale plattformer (Facebook/X) viser ikke SVG som og:image.
@@ -44,7 +45,7 @@ const NETTSTED_JSONLD: JsonLdValue[] = [
       addressRegion: 'Innlandet',
       addressCountry: 'NO',
     },
-    sameAs: ['https://www.facebook.com/profile.php?id=61576010648640', 'https://www.instagram.com/minio2624'],
+    sameAs: socialProfilUrls,
   },
   {
     '@context': 'https://schema.org',

@@ -28,16 +28,15 @@
   {
     "id": "varmepumpehus",
     "slug": "varmepumpehus",
-    "title": "Varmepumpehus – tilpasset ditt hjem",
-    "shortDescription": "Beskytt varmepumpen mot vær og vind med et solid hus bygget etter dine mål. Reduserer støy, forlenger levetiden og gir uteområdet et ryddigere preg.",
+    "title": "Varmepumpehus i tre etter mål",
+    "shortDescription": "Håndlaget varmepumpehus i tre, laget etter målene på din varmepumpe og med plass til egne ønsker. Skjermer mot snø, is, regn og slag, gir viften luft nok og uteområdet et ryddigere preg. Vegghengt eller frittstående.",
     "price": "Pris fra 3 590,-",
-    "regularPrice": "Ordinær pris fra 4990,-",
     "images": [
       { "src": "/images/products/varm_hus.webp", "alt": "Skreddersydd varmepumpehus tilpasset varmepumpen din" },
       { "src": "/images/products/varm_hus_v3.webp", "alt": "Varmepumpehus i tre med tilpasset design" },
       { "src": "/images/products/minio_vps.webp", "alt": "Elegant varmepumpehus i hvitmalt tre som beskytter varmepumpe" }
     ],
-    "detailsHtml": "<h3>Varmepumpehus – tilpasset ditt hjem</h3><p>Gi varmepumpen din den beskyttelsen den fortjener med et solid og stilrent <strong>varmepumpehus laget på bestilling</strong>. Vi tilpasser huset etter dine mål, fargeønsker og omgivelser – slik at det både <strong>beskytter og forskjønner</strong>.</p><h4>Hvorfor velge et varmepumpehus?</h4><ul><li>Skjermer mot <strong>regn, snø, is og vind</strong></li><li>Forhindrer løv, smuss og rusk i å tette ventilene</li><li>Beskytter mot <strong>mekanisk skade</strong> fra hagearbeid og lek</li><li><strong>Reduserer støy</strong> og forbedrer inntrykket av uteområdet</li></ul><h4>Velg finishen som passer deg:</h4><ul><li><strong>Ubehandlet</strong> – perfekt for deg som vil sette ditt eget preg</li><li><strong>Grunnet</strong> – klart for maling i din farge</li><li><strong>Beiset eller malt</strong> – ferdig monteringsklar og tilpasset hjemmet ditt</li></ul><p><strong>Ta kontakt i dag</strong> for å få et tilbud på ditt spesialtilpassede varmepumpehus!</p>",
+    "detailsHtml": "<h3>Varmepumpehus i tre etter mål</h3><p>Gi varmepumpen din den beskyttelsen den fortjener med et solid og stilrent <strong>varmepumpehus laget på bestilling</strong>. Vi tilpasser huset etter dine mål, fargeønsker og omgivelser – slik at det både <strong>beskytter og forskjønner</strong>.</p><h4>Hvorfor velge et varmepumpehus?</h4><ul><li>Skjermer mot <strong>regn, snø, is og vind</strong></li><li>Forhindrer løv, smuss og rusk i å tette ventilene</li><li>Beskytter mot <strong>mekanisk skade</strong> fra hagearbeid og lek</li><li>Gir et <strong>ryddigere inntrykk</strong> av uteområdet</li></ul><h4>Velg finishen som passer deg:</h4><ul><li><strong>Ubehandlet</strong> – perfekt for deg som vil sette ditt eget preg</li><li><strong>Grunnet</strong> – klart for maling i din farge</li><li><strong>Beiset eller malt</strong> – ferdig monteringsklar og tilpasset hjemmet ditt</li></ul><p><strong>Ta kontakt i dag</strong> for å få et tilbud på ditt spesialtilpassede varmepumpehus!</p>",
     "category": "primary",
     "showOnFrontPage": true,
     "isFeatured": true,

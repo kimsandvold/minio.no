@@ -126,10 +126,14 @@ export interface NavLink {
 
 export interface SocialLink {
   href: string
+  /** Kanonisk profiladresse uten sporings-/språkparametre – brukes i `sameAs`. */
+  profilUrl: string
   label: string
+  /** Brukernavnet slik det vises på plattformen. */
+  handle: string
   icon: string
   ariaLabel: string
-  platform: 'facebook' | 'instagram'
+  platform: 'facebook' | 'instagram' | 'youtube'
 }
 
 

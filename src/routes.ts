@@ -95,6 +95,7 @@ export const LAZY_ROUTES: Array<{ path: string; Page: LazyPage }> = [
   { path: '/byggeguider/bygge-levegg', Page: lazyPage(() => import('./components/pages/DIYGuider/articles/ByggeLeveggPage')) },
   { path: '/byggeguider/bygge-platting', Page: lazyPage(() => import('./components/pages/DIYGuider/articles/ByggePlattingPage')) },
   { path: '/byggeguider/bygge-utebod', Page: lazyPage(() => import('./components/pages/DIYGuider/articles/ByggeUtebodPage')) },
+  { path: '/byggeguider/bygge-varmepumpehus', Page: lazyPage(() => import('./components/pages/DIYGuider/articles/ByggeVarmepumpehusPage')) },
   { path: '/byggeguider/bygge-utetrapp', Page: lazyPage(() => import('./components/pages/DIYGuider/articles/ByggeUtetrappPage')) },
   { path: '/byggeguider/bygge-rekkverk', Page: lazyPage(() => import('./components/pages/DIYGuider/articles/ByggeRekkverkPage')) },
   { path: '/byggeguider/materialberegning-terrasse', Page: lazyPage(() => import('./components/pages/DIYGuider/articles/MaterialberegningTerrassePage')) },

@@ -35,6 +35,11 @@ interface GuideArticleLayoutProps {
   /** Optional content shown before the first numbered section. */
   intro?: ReactNode
   sections: ArticleSection[]
+  /**
+   * Spørsmål og svar som også skal ut som FAQPage-data. Artikkelen viser dem
+   * selv (som en egen seksjon), så teksten i markupen er den samme som på siden.
+   */
+  faq?: Array<{ q: string; a: string }>
 }
 
 /* ---------- Header ---------- */
@@ -625,6 +630,7 @@ export default function GuideArticleLayout({
   readingTime,
   intro,
   sections,
+  faq,
 }: GuideArticleLayoutProps) {
   const topic = findTopic(slug)
   const [activeId, setActiveId] = useState(sections[0]?.id ?? '')
@@ -700,6 +706,20 @@ export default function GuideArticleLayout({
               },
             },
           },
+          ...(faq?.length
+            ? [
+                {
+                  '@context': 'https://schema.org',
+                  '@type': 'FAQPage',
+                  inLanguage: 'nb-NO',
+                  mainEntity: faq.map(({ q, a }) => ({
+                    '@type': 'Question',
+                    name: q,
+                    acceptedAnswer: { '@type': 'Answer', text: a },
+                  })),
+                },
+              ]
+            : []),
         ]
       : undefined,
   })

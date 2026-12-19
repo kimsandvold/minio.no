@@ -29,7 +29,7 @@ import {
   faShapes, faSwatchbook, faScroll, faTags, faSliders, faCartShopping,
   faGift, faHeart, faUpload, faCalendarDays, faBolt,
 } from '@fortawesome/free-solid-svg-icons'
-import { faFacebookF, faInstagram, faGoogle } from '@fortawesome/free-brands-svg-icons'
+import { faFacebookF, faInstagram, faYoutube, faGoogle } from '@fortawesome/free-brands-svg-icons'
 
 const iconMap: Record<string, IconProp> = {
   faHome, faBriefcase, faGears, faTools, faEnvelope,
@@ -39,7 +39,7 @@ const iconMap: Record<string, IconProp> = {
   faMinus, faPlus, faTrash, faPaperPlane,
   faSpinner, faCheckCircle, faInfoCircle, faSearch,
   faCheck, faTimesCircle, faExclamationTriangle, faHandPointer,
-  faFacebookF, faInstagram, faGoogle,
+  faFacebookF, faInstagram, faYoutube, faGoogle,
   faSignOutAlt, faLock, faUser, faClipboardList, faUserShield,
   faChevronDown, faChevronUp,
   faMousePointer, faFont, faSquare, faCircle,

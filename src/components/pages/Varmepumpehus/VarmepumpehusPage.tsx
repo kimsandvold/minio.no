@@ -248,14 +248,148 @@ const AdvancedCta = styled(Link)`
 
   > svg:last-child { color: #8b877e; font-size: 0.85rem; flex-shrink: 0; }
 `
+const Steps = styled.ol`
+  list-style: none;
+  counter-reset: steg;
+  && { padding: 0; margin: 0 0 1.2rem; }
 
+  && li {
+    counter-increment: steg;
+    position: relative;
+    padding: 0 0 1.1rem 2.75rem;
+    margin: 0;
+  }
 
+  li::before {
+    content: counter(steg);
+    position: absolute;
+    left: 0;
+    top: 0.1rem;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 50%;
+    background: ${({ theme }) => theme.colors.accentSoft};
+    color: ${({ theme }) => theme.colors.accentInk};
+    font-weight: 700;
+    font-size: 0.9rem;
+    display: grid;
+    place-items: center;
+  }
+`
 
+const Tips = styled.div`
+  padding: 1rem 1.2rem;
+  border-radius: ${({ theme }) => theme.borderRadius.medium};
+  background: ${({ theme }) => theme.colors.sunken};
+  border-left: 3px solid ${({ theme }) => theme.colors.accent};
+  margin: 0 0 1.2rem;
 
+  && p { margin: 0; font-size: 0.98rem; }
+`
 
+const FaqList = styled.div`
+  border-top: 1px solid #e8e1d7;
+  margin-bottom: 1.5rem;
 
+  details {
+    border-bottom: 1px solid #e8e1d7;
+  }
 
+  summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 0;
+    font-weight: 600;
+    font-size: 1.02rem;
+    color: ${({ theme }) => theme.colors.textDark};
 
+    &::-webkit-details-marker { display: none; }
+    &::after {
+      content: '+';
+      font-size: 1.3rem;
+      font-weight: 400;
+      color: ${({ theme }) => theme.colors.accent};
+      transition: transform 0.2s ease;
+    }
+    &:focus-visible { outline: 2px solid ${({ theme }) => theme.colors.focus}; outline-offset: 2px; }
+  }
+
+  details[open] summary::after { transform: rotate(45deg); }
+
+  && details p { margin: 0 0 1rem; font-size: 1rem; }
+`
+
+/*
+ * Prisene i FAQ-en er regnet ut med samme formel som PriceCalculator
+ * (grunnpris 3 590 kr for 70 × 50 × 40 cm + 1 000 kr per ekstra m² kledd flate,
+ * frittstående +25 %). Endres formelen, må tallene her oppdateres.
+ */
+/** Synlig på siden og i FAQPage-data – én kilde, så de alltid sier det samme. */
+const FAQ: Array<{ q: string; a: string }> = [
+  {
+    q: 'Hva koster et varmepumpehus i tre?',
+    a: 'Et varmepumpehus etter mål koster fra 3 590 kr for minste størrelse (70 × 50 × 40 cm innvendig). Et vegghengt hus på 100 × 75 × 50 cm koster for eksempel ca. 4 560 kr ubehandlet, og et på 120 × 100 × 60 cm ca. 5 680 kr. Frittstående koster 25 % mer, grunnet og malt 1 500 kr ekstra. Levering og montering kommer i tillegg. Priskalkulatoren viser prisen for akkurat dine mål.',
+  },
+  {
+    q: 'Hvorfor koster det mer enn et varmepumpehus fra butikken?',
+    a: 'Butikkenes varmepumpehus er masseprodusert i noen få faste størrelser. Våre lages for hånd, ett og ett, etter målene på din varmepumpe og plassen rundt den – og du kan få egne ønsker i utførelsen. Hvert hus er flere timers håndarbeid på verkstedet, og prisen speiler det.',
+  },
+  {
+    q: 'Kan jeg få egne ønsker i utførelsen?',
+    a: 'Ja. Skriv ønskene i feltet for tilleggsinformasjon når du sender forespørselen – for eksempel en bestemt farge, en kledning som matcher huset, utsparing rundt rør, nedløp eller vindu, eller en luke for service. Vi ser på det og tar tillegget med i tilbudet, så du vet prisen før noe er bestemt.',
+  },
+  {
+    q: 'Hvilke mål trenger jeg?',
+    a: 'Mål bredde, høyde og dybde på utedelen av varmepumpen – med veggbrakett eller stativ, og rørene som går inn i veggen. Legg til klaringen som monteringsanvisningen for din varmepumpe krever. Det blir de innvendige målene du velger i kalkulatoren, fra 70 × 50 × 40 cm opp til 200 × 200 × 150 cm.',
+  },
+  {
+    q: 'Hvor mye luft trenger varmepumpen inne i huset?',
+    a: 'Det står i monteringsanvisningen for din modell, som oppgir minsteavstand bak, på sidene, over og foran utedelen. Som tommelfingerregel bør det være minst 10–15 cm klaring til viften, og lufta som blåses ut foran må aldri stenges inne. Er du usikker, spør installatøren før du bestemmer målene.',
+  },
+  {
+    q: 'Demper et varmepumpehus støy?',
+    a: 'Bare litt. Fronten og sidene må være åpne for at lufta skal komme ut og inn, så et varmepumpehus er først og fremst beskyttelse mot snø, is, regn og slag – ikke en lyddemper. Plasseringen av varmepumpen betyr langt mer for lyden enn huset rundt.',
+  },
+  {
+    q: 'Tåler varmepumpehuset snø fra taket?',
+    a: 'Taket tar imot snø og is som drypper eller faller fra takkanten. Står varmepumpen rett under en takkant der snøen raser, anbefaler vi forsterket utførelse med kraftigere materialer. Et stort takras kan likevel skade både hus og varmepumpe – mangler hustaket snøfangere over varmepumpen, er det lurt å vurdere det.',
+  },
+  {
+    q: 'Vegghengt eller frittstående – hva skal jeg velge?',
+    a: 'Vegghengt passer når varmepumpen står inntil husveggen: huset har spiler foran og på begge sider, og festes mot veggen. Frittstående passer når varmepumpen står for seg selv i hagen eller på et dekke: da har huset spiler på alle fire sider.',
+  },
+  {
+    q: 'Hva er forskjellen på varmepumpehus, varmepumpekasse og varmepumpetak?',
+    a: 'Det er ulike navn på omtrent det samme: et overbygg som skjermer utedelen av varmepumpen. Et varmepumpetak er bare taket, mens et varmepumpehus eller en varmepumpekasse også har sider og front med spiler. Hos oss velger du selv om huset skal være vegghengt eller frittstående.',
+  },
+  {
+    q: 'Kan jeg bygge varmepumpehuset selv?',
+    a: 'Ja. I det gratis 3D-designverktøyet tegner du huset med dine mål og får materialliste og prisestimat, og byggeguiden «Bygge varmepumpehus» viser fremgangsmåten steg for steg.',
+  },
+  {
+    q: 'Leverer og monterer dere?',
+    a: 'Ja. Kryss av for levering i kalkulatoren og skriv inn sted eller postnummer, så regnes kjøreavstanden fra Lillehammer ut – 15 kr per km tur/retur, inntil 200 km. Det dekker blant annet Lillehammer, Gjøvik, Hamar, Elverum, Gudbrandsdalen, Valdres og Oslo-området. Montering koster 1 000 kr. Er det lenger enn 200 km, får du en egen leveringspris.',
+  },
+  {
+    q: 'Hvordan bestiller jeg?',
+    a: 'Velg mål, monteringstype, tak, kvalitet og overflate i kalkulatoren, og legg varmepumpehuset i forespørselen. Skriv eventuelle egne ønsker i feltet for tilleggsinformasjon. Du får et endelig tilbud med pris og leveringstid før noe blir bestemt.',
+  },
+]
+
+const VARMEPUMPEHUS_FAQ = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  inLanguage: 'nb-NO',
+  mainEntity: FAQ.map(({ q, a }) => ({
+    '@type': 'Question',
+    name: q,
+    acceptedAnswer: { '@type': 'Answer', text: a },
+  })),
+}
 
 
 const REVIEWS = [
@@ -303,11 +437,43 @@ export default function VarmepumpehusPage() {
     roof: '0',
   })
 
+  const baseJsonLd = product
+    ? productJsonLd(product, '/produkter/varmepumpehus', {
+        alternativeNavn: ['Varmepumpekasse', 'Varmepumpeskjerm', 'Overbygg til varmepumpe', 'Håndlaget varmepumpehus i tre etter mål'],
+        kategori: 'Hus og hage > Varmepumpe > Varmepumpehus',
+        // Største mål, frittstående, forsterket, grunnet og malt, impregnert tak – uten levering/montering.
+        hoyestePris: 23979,
+        egenskaper: [
+          ['Materiale', 'Tre'],
+          ['Innvendig bredde', '70–200 cm'],
+          ['Innvendig høyde', '50–200 cm'],
+          ['Innvendig dybde', '40–150 cm'],
+          ['Takvinkel', '0–45°'],
+          ['Monteringstype', 'Vegghengt eller frittstående'],
+          ['Tak', 'Panel, takpapp eller impregnert'],
+          ['Kvalitet', 'Standard eller forsterket'],
+          ['Overflate', 'Ubehandlet, grunnet eller grunnet og malt'],
+          ['Levering', 'Fra Lillehammer, 15 kr/km tur/retur inntil 200 km'],
+          ['Montering', '1 000 kr'],
+          ['Utførelse', 'Håndlaget på bestilling; egne ønsker prises i tilbudet'],
+        ],
+      })
+    : []
+
   useSEO({
-    title: 'Skreddersydd varmepumpehus – Minio',
-    description: 'Konfigurer og bestill skreddersydd varmepumpehus i tre. Velg mål, finish og tak – se 3D-modell i sanntid. Levering fra Lillehammer.',
+    title: 'Håndlaget varmepumpehus i tre etter mål | Minio',
+    description:
+      'Håndlaget varmepumpehus i tre etter målene på din varmepumpe – vegghengt eller frittstående, med plass til egne ønsker. Se prisen med en gang. Fra 3 590 kr.',
+    keywords: [
+      'varmepumpehus', 'varmepumpehus i tre', 'varmepumpehus etter mål', 'skreddersydd varmepumpehus', 'håndlaget varmepumpehus',
+      'varmepumpekasse', 'varmepumpeskjerm', 'varmepumpetak', 'tak over varmepumpe', 'overbygg varmepumpe',
+      'kasse til varmepumpe', 'stort varmepumpehus', 'varmepumpehus luft til vann', 'frittstående varmepumpehus',
+      'vegghengt varmepumpehus', 'varmepumpehus pris', 'kjøpe varmepumpehus', 'varmepumpehus med montering',
+      'varmepumpehus Lillehammer', 'varmepumpehus Hamar', 'varmepumpehus Gjøvik', 'varmepumpehus Innlandet',
+    ].join(', '),
     ogImage: '/images/products/heating-housing-top.webp',
-    jsonLd: product ? productJsonLd(product, '/produkter/varmepumpehus') : undefined,
+    ogImageAlt: 'Varmepumpehus i tre med spiler og tak, montert over varmepumpen på en husvegg',
+    jsonLd: [...baseJsonLd, VARMEPUMPEHUS_FAQ],
   })
 
   return (
@@ -317,54 +483,135 @@ export default function VarmepumpehusPage() {
       <main id="main-content">
         <Hero>
           <HeroContent>
-            <h1>Varmepumpehus</h1>
-            <p>Med dine egne mål</p>
+            <h1>Håndlaget varmepumpehus i tre etter mål</h1>
+            <p>Laget for hånd etter målene på din varmepumpe – med plass til egne ønsker</p>
           </HeroContent>
         </Hero>
 
         <Content>
           <Container>
             <Article>
-              <h2>Beskyttelse for varmepumpen din</h2>
+              <h2>Et varmepumpehus som passer din varmepumpe</h2>
               <p>
-                Et skreddersydd varmepumpehus beskytter varmepumpen din mot vær, vind og mekaniske skader.
-                Det forlenger levetiden, reduserer støy og gjør uteområdet penere.
+                Ferdige varmepumpehus finnes i noen få standardstørrelser, og passer ofte ikke. Enten
+                er varmepumpen for stor, eller så står den på en brakett, under et vindu eller i et
+                hjørne der standardhuset ikke får plass. Derfor lager vi{' '}
+                <strong>varmepumpehus i tre på bestilling etter dine mål</strong>, fra 70 × 50 × 40 cm
+                til 200 × 200 × 150 cm innvendig. Det dekker luft-til-luft-varmepumper og store
+                utedeler til luft-til-vann.
               </p>
-              <h3>Tilpass etter dine behov</h3>
-              <p>Du velger selv:</p>
-              <ul>
-                <li><strong>Monteringstype</strong> – Vegghengt eller frittstående med spiler på alle sider</li>
-                <li><strong>Mål</strong> – Fra 70×50×40 cm til 200×200×150 cm</li>
-                <li><strong>Kvalitet</strong> – Standard eller forsterket utførelse med tykkere vegger</li>
-                <li><strong>Tak</strong> – Panel, takpapp eller impregnert</li>
-                <li><strong>Overflatebehandling</strong> – Ubehandlet, grunnet eller grunnet og malt</li>
-                <li><strong>Levering og montering</strong> – Vi leverer inntil 200 km fra Lillehammer og kan montere for deg</li>
-              </ul>
-
-              <h3>Monteringstype</h3>
-              <ul>
-                <li><strong>Vegghengt</strong> – Har spiler på begge sider og i front. Festes mot husveggen</li>
-                <li><strong>Frittstående</strong> – Har spiler på alle 4 sider. Perfekt for varmepumper som står fritt på en flate i hagen eller uteområdet</li>
-              </ul>
-
-              <h3>Kvalitetsvalg</h3>
-              <ul>
-                <li><strong>Standard utførelse</strong> – Solid konstruksjon for normal bruk</li>
-                <li><strong>Forsterket utførelse</strong> – Benytter tykkere materiale for ekstra styrke. Anbefales ved store belastninger som tung snø på taket eller ved behov for ekstra holdbarhet</li>
-              </ul>
-
-              <h3>Overflatebehandling</h3>
-              <ul>
-                <li><strong>Ubehandlet</strong> – Du behandler selv med olje, beis eller maling</li>
-                <li><strong>Grunnet</strong> – Klar for maling i din ønskede farge</li>
-                <li><strong>Grunnet og malt</strong> – Ferdig behandlet og klar til montering</li>
-              </ul>
-
-              <h3>Kvalitet som varer</h3>
               <p>
-                Bygget med solide materialer som tåler norsk klima. Alle varmepumpehus lages med
-                optimale luftspalter for god ventilasjon.
+                Du velger mål, monteringstype, tak, kvalitet og overflate i kalkulatoren, og ser huset
+                i 3D og prisen med en gang.
               </p>
+
+              <h3>Håndlaget kvalitet – ikke en standardkasse</h3>
+              <p>
+                Hvert varmepumpehus lages for hånd, ett og ett, på verkstedet på Lillehammer. Det er
+                flere timers arbeid i hvert hus: kapping, sammenføyning, spiler med jevne luftspalter
+                og et tak som er tilpasset takvinkelen du har valgt. Resultatet er et hus som passer
+                varmepumpen og veggen den står på, og som er bygd for å stå ute i norsk vær år etter
+                år.
+              </p>
+
+              <h3>Egne ønsker i utførelsen</h3>
+              <p>
+                Mål, tak, kvalitet og overflate velger du i kalkulatoren. Vil du ha noe utover det,
+                skriver du det i feltet for tilleggsinformasjon når du sender forespørselen. Det kan
+                for eksempel være:
+              </p>
+              <ul>
+                <li>en bestemt farge, eller en kledning som matcher huset ditt</li>
+                <li>utsparing rundt rør, nedløp, vindu eller utelys</li>
+                <li>en luke eller et avtakbart parti for service</li>
+                <li>en annen form eller høyde enn kalkulatoren gir</li>
+              </ul>
+              <p>
+                Vi ser på hva som er mulig, og tar tillegget med i tilbudet. Du vet altså prisen før
+                noe er bestemt.
+              </p>
+
+              <h3>Hva et varmepumpehus gjør</h3>
+              <ul>
+                <li><strong>Skjermer mot snø og is</strong> – taket tar imot det som drypper og faller fra takkanten</li>
+                <li><strong>Holder unna regn, løv og rusk</strong> som ellers samler seg på og rundt utedelen</li>
+                <li><strong>Beskytter mot slag</strong> fra snømåking, hagearbeid, ballspill og lek</li>
+                <li><strong>Gir et ryddigere uteområde</strong> – varmepumpen blir en del av huset, ikke en boks på veggen</li>
+              </ul>
+              <p>
+                Et varmepumpehus er ikke en lyddemper. Fronten og sidene må være åpne for at lufta skal
+                komme ut og inn, så huset demper bare litt lyd. Plasseringen av varmepumpen betyr langt
+                mer for lyden.
+              </p>
+
+              <h3>Slik måler du varmepumpen</h3>
+              <Steps>
+                <li><strong>Mål utedelen:</strong> bredde, høyde og dybde – med veggbrakett eller stativ, og rørene som går inn i veggen.</li>
+                <li><strong>Legg til klaring:</strong> monteringsanvisningen for din varmepumpe oppgir minsteavstand bak, på sidene, over og foran. Som tommelfingerregel bør det være minst 10–15 cm til viften.</li>
+                <li><strong>Sjekk omgivelsene:</strong> vinduer, nedløp, utelys og takkant over varmepumpen setter grenser for hvor høyt og bredt huset kan bli.</li>
+              </Steps>
+              <Tips>
+                <p>
+                  Målene du legger inn i kalkulatoren er <strong>innvendige mål</strong>. Er du usikker på
+                  klaringen, spør installatøren før du bestemmer deg.
+                </p>
+              </Tips>
+
+              <h3>Luft til viften og fritt for avrimingsvann</h3>
+              <p>
+                Lufta som blåses ut foran må aldri stenges inne. Kommer den rett tilbake inn i
+                varmepumpen, går effekten ned og strømforbruket opp. Alle varmepumpehusene våre har
+                spiler med luftspalter foran og på sidene, og ingen bunn, så avrimingsvannet renner
+                fritt ned. Tenk også på at installatøren skal komme til for service.
+              </p>
+
+              <h3>Vegghengt eller frittstående</h3>
+              <ul>
+                <li><strong>Vegghengt</strong> – har spiler foran og på begge sider, og festes mot husveggen</li>
+                <li><strong>Frittstående</strong> – har spiler på alle fire sider, til varmepumper som står fritt på en flate i hagen eller på et dekke</li>
+              </ul>
+
+              <h3>Tak, kvalitet og overflate</h3>
+              <ul>
+                <li><strong>Tak</strong> – panel, takpapp eller impregnert, med valgfri takvinkel</li>
+                <li><strong>Standard utførelse</strong> – solid konstruksjon for vanlig bruk</li>
+                <li><strong>Forsterket utførelse</strong> – kraftigere materialer, anbefalt der snø og is fra hustaket faller ned på huset</li>
+                <li><strong>Overflate</strong> – ubehandlet (du beiser eller maler selv), grunnet (klar for maling i din farge) eller grunnet og malt (ferdig til montering)</li>
+              </ul>
+
+              <h3>Varmepumpehus, varmepumpekasse eller varmepumpetak?</h3>
+              <p>
+                Det er ulike navn på omtrent det samme: et overbygg som skjermer utedelen av
+                varmepumpen. Et varmepumpetak er bare taket, mens et varmepumpehus eller en
+                varmepumpekasse også har sider og front med spiler. Vil du bygge selv, kan du tegne
+                huset gratis i <Link to="/designverktoy/varmepumpehus">3D-designverktøyet</Link> og
+                følge byggeguiden{' '}
+                <Link to="/byggeguider/bygge-varmepumpehus">Bygge varmepumpehus</Link>.
+              </p>
+
+              <h3>Levering og montering</h3>
+              <p>
+                Vi leverer fra Lillehammer, for 15 kr per km tur/retur og inntil 200 km. Det dekker
+                blant annet Gjøvik, Hamar, Elverum, Gudbrandsdalen, Valdres og Oslo-området. Montering
+                koster 1 000 kr. Bor du lenger unna, får du en egen leveringspris.
+              </p>
+
+              <h3>Slik bestiller du</h3>
+              <Steps>
+                <li><strong>Velg mål og utførelse</strong> i kalkulatoren. 3D-modellen og prisen oppdateres mens du justerer.</li>
+                <li><strong>Legg varmepumpehuset i forespørselen.</strong> Alle målene og valgene følger med, og egne ønsker skriver du i feltet for tilleggsinformasjon.</li>
+                <li><strong>Få et endelig tilbud</strong> med pris og leveringstid, før noe er bestemt.</li>
+              </Steps>
+
+              <h3>Ofte stilte spørsmål om varmepumpehus</h3>
+              <FaqList>
+                {FAQ.map(({ q, a }) => (
+                  <details key={q}>
+                    <summary>{q}</summary>
+                    <p>{a}</p>
+                  </details>
+                ))}
+              </FaqList>
             </Article>
 
             <Sidebar>

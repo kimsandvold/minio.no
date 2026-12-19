@@ -69,6 +69,13 @@ Graverte gaver etter anledning (frister, tekstideer og vanlige spørsmål for hv
 - Levering av hundehus og kattehus: fra Lillehammer, 15 kr per km tur/retur inntil 200 km (bl.a. Gjøvik, Hamar, Elverum, Gudbrandsdalen, Valdres og Oslo-området). Lenger unna: egen leveringspris.
 - Bestilling: kunden tegner huset i 3D-konfiguratoren, sender forespørsel og får endelig tilbud med pris og leveringstid før noe er bestemt.
 
+## Varmepumpehus
+
+- [Håndlaget varmepumpehus i tre etter mål](https://minio.no/produkter/varmepumpehus) (også kalt varmepumpekasse, varmepumpeskjerm eller overbygg til varmepumpe): laget for hånd, ett og ett, på verkstedet på Lillehammer, etter målene på kundens varmepumpe, innvendig 70–200 cm bredde, 50–200 cm høyde og 40–150 cm dybde – nok også til store utedeler for luft-til-vann. Vegghengt (spiler foran og på begge sider, festes mot husveggen) eller frittstående (spiler på alle fire sider). Tak i panel, takpapp eller impregnert, valgfri takvinkel. Standard eller forsterket utførelse; forsterket anbefales der snø og is fra hustaket faller ned. Ingen bunn, så avrimingsvannet renner fritt. Egne ønsker i utførelsen (farge, kledning som matcher huset, utsparing rundt rør eller vindu, serviceluke o.l.) skrives i forespørselen og prises med tillegg i tilbudet. Prisen er høyere enn for masseproduserte varmepumpehus fra butikk, fordi hvert hus lages for hånd etter mål.
+- Pris varmepumpehus: fra 3 590 kr (70 × 50 × 40 cm). Eksempler, vegghengt og ubehandlet: 100 × 75 × 50 cm ca. 4 560 kr, 120 × 100 × 60 cm ca. 5 680 kr. Frittstående +25 %, grunnet 800 kr, grunnet og malt 1 500 kr. Levering fra Lillehammer 15 kr per km tur/retur inntil 200 km; montering 1 000 kr.
+- Klaring: følg monteringsanvisningen for varmepumpen; som tommelfingerregel minst 10–15 cm klaring til viften, og fronten der lufta blåses ut må aldri stenges. Et varmepumpehus demper lite lyd – det er beskyttelse mot snø, is, regn og slag.
+- Bygge selv: [Byggeguide – bygge varmepumpehus](https://minio.no/byggeguider/bygge-varmepumpehus) og [3D-designverktøy for varmepumpehus](https://minio.no/designverktoy/varmepumpehus) med gratis materialliste og prisestimat.
+
 ## Planlegging og byggeguider
 
 - [Byggeguider](https://minio.no/byggeguider): Artikler om å bygge i tre i norsk klima – dimensjonering, fundamentering, snølast, impregnering og overflatebehandling.

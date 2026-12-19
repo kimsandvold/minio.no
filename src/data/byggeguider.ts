@@ -665,6 +665,16 @@ export const guideTopics: GuideTopic[] = [
     keywords: ['ordliste', 'begreper', 'trearbeid', 'snekring', 'ordforklaring', 'faguttrykk'],
     available: true,
   },
+  {
+    number: 63,
+    slug: 'bygge-varmepumpehus',
+    published: '2026-12-19',
+    title: 'Bygge varmepumpehus',
+    teaser: 'Slik bygger du et varmepumpehus i tre med skrå spjeld og pulttak – mål, klaring, materialer og montering.',
+    phaseKey: 'bygg',
+    keywords: ['varmepumpehus', 'varmepumpekasse', 'varmepumpetak', 'varmepumpe', 'spjeld', 'lekt', 'pulttak', 'bygge selv', 'guide'],
+    available: true,
+  },
 ]
 
 export interface GuideProject {

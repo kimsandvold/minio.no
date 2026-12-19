@@ -1,6 +1,8 @@
 import { useId, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import styled from 'styled-components'
+import { socialLinks, socialProfilUrls } from '../../../data/socialLinks'
+import type { SocialLink } from '../../../types/product'
 import Navbar from '../../layout/Navbar'
 import Footer from '../../layout/Footer'
 import ProductModal from '../../shared/ProductModal/ProductModal'
@@ -16,8 +18,6 @@ import { Eyebrow, Reveal, Seksjon, SideHode, Tittel, Wrap } from '../../editoria
 
 const SITE_URL = 'https://minio.no'
 
-const FACEBOOK_URL = 'https://www.facebook.com/profile.php?id=61576010648640&locale=nb_NO'
-const INSTAGRAM_URL = 'https://www.instagram.com/minio2624'
 
 const VEIER = [
   {
@@ -77,7 +77,7 @@ const JSONLD = [
     inLanguage: 'nb-NO',
     about: {
       ...MINIO_PUBLISHER,
-      sameAs: [FACEBOOK_URL.split('&')[0], INSTAGRAM_URL],
+      sameAs: socialProfilUrls,
     },
   },
   {
@@ -196,24 +196,18 @@ export default function KontaktPage() {
                         <dt>Følg oss</dt>
                         <dd>
                           <Sosiale>
-                            <Sosial
-                              href={FACEBOOK_URL}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              $platform="facebook"
-                              aria-label="Minio på Facebook (åpnes i nytt vindu)"
-                            >
-                              <span><Icon name="faFacebookF" /></span> Facebook
-                            </Sosial>
-                            <Sosial
-                              href={INSTAGRAM_URL}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              $platform="instagram"
-                              aria-label="Minio på Instagram (åpnes i nytt vindu)"
-                            >
-                              <span><Icon name="faInstagram" /></span> Instagram
-                            </Sosial>
+                            {socialLinks.map((s) => (
+                              <Sosial
+                                key={s.platform}
+                                href={s.href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                $platform={s.platform}
+                                aria-label={s.ariaLabel}
+                              >
+                                <span><Icon name={s.icon} /></span> {s.label}
+                              </Sosial>
+                            ))}
                           </Sosiale>
                         </dd>
                       </div>
@@ -422,7 +416,7 @@ const Sosiale = styled.div`
   margin-top: -0.3rem;
 `
 
-const Sosial = styled.a<{ $platform: 'facebook' | 'instagram' }>`
+const Sosial = styled.a<{ $platform: SocialLink['platform'] }>`
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
@@ -444,7 +438,8 @@ const Sosial = styled.a<{ $platform: 'facebook' | 'instagram' }>`
     border-radius: 50%;
     font-size: 0.85rem;
     color: #fff;
-    background: ${({ theme, $platform }) => ($platform === 'facebook' ? theme.colors.facebook : theme.colors.instagramInk)};
+    background: ${({ theme, $platform }) =>
+      $platform === 'facebook' ? theme.colors.facebook : $platform === 'youtube' ? theme.colors.youtube : theme.colors.instagramInk};
   }
 
   &:hover {

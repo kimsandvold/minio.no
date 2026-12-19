@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import Icon from '../shared/Icon'
 import NewsletterForm from '../shared/NewsletterForm/NewsletterForm'
 import { company } from '../../data/company'
+import { socialLinks } from '../../data/socialLinks'
+import type { SocialLink } from '../../types/product'
 
 const StyledFooter = styled.footer`
   background-color: ${({ theme }) => theme.colors.deep};
@@ -118,19 +120,150 @@ const ContactInfo = styled.div`
   }
 `
 
-const Socials = styled.div`
-  display: flex;
-  gap: 1rem;
+/*
+ * «Følg Minio»: egen stripe mellom lenkekolonnene og copyright, så kanalene
+ * får plass til navn og brukernavn i stedet for tre små ikoner. Nøytrale kort
+ * på den mørke flaten; merkefargen kommer først fram i ikonet ved hover.
+ */
+const Folg = styled.section`
+  max-width: 1200px;
+  margin: 3.5rem auto 0;
+  padding: 2.5rem 2rem 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
+  gap: 1.5rem 3rem;
+  text-align: left;
 
-  a {
+  @media (max-width: 1000px) {
+    grid-template-columns: 1fr;
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    margin-top: 2.5rem;
+    padding: 2rem 2rem 0;
+    gap: 1.1rem;
+  }
+`
+
+const FolgTekst = styled.div`
+  h2 {
+    margin: 0 0 0.35rem;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.005em;
     color: ${({ theme }) => theme.colors.textLight};
-    font-size: 1.3rem;
+  }
+
+  p {
+    margin: 0;
+    max-width: 34ch;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.6);
+  }
+`
+
+const Kanaler = styled.ul`
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+`
+
+const Kanal = styled.a<{ $platform: SocialLink['platform'] }>`
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-width: 0;
+  min-height: 56px;
+  padding: 0.65rem 1rem 0.65rem 0.65rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: ${({ theme }) => theme.colors.textLight};
+  text-decoration: none;
+  transition:
+    border-color ${({ theme }) => theme.transitions.default},
+    background ${({ theme }) => theme.transitions.default},
+    transform ${({ theme }) => theme.transitions.default};
+
+  .ikon {
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 1rem;
+    transition:
+      background ${({ theme }) => theme.transitions.default},
+      color ${({ theme }) => theme.transitions.default};
+  }
+
+  .tekst {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  strong {
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  em {
+    font-style: normal;
+    font-size: 0.78rem;
+    line-height: 1.35;
+    color: rgba(255, 255, 255, 0.58);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .pil {
+    margin-left: auto;
+    flex-shrink: 0;
+    font-size: 0.72rem;
+    color: rgba(255, 255, 255, 0.4);
+    transform: rotate(-45deg);
     transition: color ${({ theme }) => theme.transitions.default};
-    text-decoration: none;
+  }
 
-    &:hover { color: ${({ theme }) => theme.colors.accentLight}; }
+  &:hover {
+    border-color: rgba(255, 255, 255, 0.26);
+    background: rgba(255, 255, 255, 0.07);
+    transform: translateY(-1px);
 
+    .ikon {
+      color: #fff;
+      background: ${({ theme, $platform }) =>
+        $platform === 'facebook' ? theme.colors.facebook : $platform === 'youtube' ? theme.colors.youtube : theme.colors.instagramInk};
+    }
+
+    .pil { color: ${({ theme }) => theme.colors.accentLight}; }
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.accentLight};
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:hover { transform: none; }
   }
 `
 
@@ -205,9 +338,9 @@ const Bunnlenker = styled.nav`
 const Copyright = styled.div`
   width: 100%;
   max-width: 1200px;
-  margin: 4rem auto 0;
+  margin: 2.5rem auto 0;
   padding: 2rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
   text-align: center;
   min-height: 80px;
   display: flex;
@@ -281,14 +414,6 @@ export default function Footer() {
           <ContactInfo>
             <p>Minio</p>
             <p>Org.nr {company.orgNr}</p>
-            <Socials>
-              <a href="https://www.facebook.com/profile.php?id=61576010648640&locale=nb_NO" target="_blank" rel="noopener noreferrer" aria-label="Facebook (åpnes i nytt vindu)">
-                <Icon name="faFacebookF" />
-              </a>
-              <a href="https://www.instagram.com/minio2624" target="_blank" rel="noopener noreferrer" aria-label="Instagram (åpnes i nytt vindu)">
-                <Icon name="faInstagram" />
-              </a>
-            </Socials>
           </ContactInfo>
         </FooterSection>
 
@@ -304,6 +429,27 @@ export default function Footer() {
         </SisteKolonne>
 
       </FooterContainer>
+
+      <Folg aria-labelledby="footer-folg">
+        <FolgTekst>
+          <h2 id="footer-folg">Følg Minio</h2>
+          <p>Nye prosjekter, byggetips og korte videoer – der du allerede er.</p>
+        </FolgTekst>
+        <Kanaler>
+          {socialLinks.map((s) => (
+            <li key={s.platform}>
+              <Kanal href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.ariaLabel} $platform={s.platform}>
+                <span className="ikon" aria-hidden="true"><Icon name={s.icon} /></span>
+                <span className="tekst">
+                  <strong>{s.label}</strong>
+                  <em>{s.handle}</em>
+                </span>
+                <span className="pil" aria-hidden="true"><Icon name="faArrowRight" /></span>
+              </Kanal>
+            </li>
+          ))}
+        </Kanaler>
+      </Folg>
 
       <Copyright>
         <Bunnlenker aria-label="Juridisk og øvrig">

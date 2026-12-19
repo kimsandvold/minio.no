@@ -88,6 +88,7 @@ const theme = {
     instagram: '#e4405f',
     /** Instagram-rosa mørknet til 5.1:1 — for tekst og omriss på lys flate. */
     instagramInk: '#c9344f',
+    youtube: '#ff0033',
     vipps: '#ff5b24',
 
     // --- Bakoverkompatible alias ---

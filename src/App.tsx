@@ -31,6 +31,7 @@ import PageLoadingFallback from './components/shared/PageLoadingFallback'
 import ContactBadge from './components/shared/ContactBadge'
 import NyhetsbrevSporsmal from './components/shared/NyhetsbrevSporsmal'
 import { LAZY_ROUTES } from './routes'
+import { socialProfilUrls } from './data/socialLinks'
 
 // Admin er bare for innlogget admin – holdes helt utenfor den offentlige bunten.
 const AdminLayout = lazy(() => import('./components/pages/Admin/AdminLayout'))
@@ -102,10 +103,7 @@ function HomePage() {
           },
           geoRadius: 200000,
         },
-        sameAs: [
-          'https://www.facebook.com/profile.php?id=61576010648640',
-          'https://www.instagram.com/minio2624',
-        ],
+        sameAs: socialProfilUrls,
         // Hvem som står bak, og hva verkstedet faktisk kan. `knowsAbout` er den
         // direkte måten å erklære temaautoritet på, og en navngitt innehaver
         // knytter guidene til en person i stedet for bare et foretaksnavn.
