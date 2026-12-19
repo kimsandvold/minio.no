@@ -255,3 +255,39 @@ God jul, og god planlegging til våren! 🪵
 
 ### Story (25. og 27. des)
 gavekort-fatt.png · lenke-klistremerke minio.no/gavekort/los-inn · tekst: LØS INN GAVEKORTET
+
+---
+
+## Nyttårsaften (tor 31. des kl. 13)
+Mål: trafikk til designverktøyet og planene – vinkel «hva skal du bygge i 2027?».
+Lenke i bio 31. des–6. jan: minio.no/designverktoy
+
+### Instagram
+Hva skal du bygge i 2027? 🎆
+
+Vedskjul, drivhus, pergola, carport – eller noe helt eget?
+
+Tegn det i 3D i designverktøyet vårt. Det er gratis å tegne og se pris, og når du er fornøyd, får du byggeplanen som PDF med tegninger, kappliste og materialliste.
+
+Fikk du gavekort til jul? Det trekkes automatisk når du kjøper planen.
+
+Takk for i år – godt nytt år! ✨
+
+👉 minio.no/designverktoy – lenke i bio
+
+#godtnyttår #nyttårsforsett #byggeplan #byggeselv #gjørdetselv #vedskjul #drivhus #pergola #hobbysnekker #byggetilvåren
+
+### Facebook
+Hva skal du bygge i 2027? 🎆
+
+Vedskjul, drivhus, pergola, carport – eller noe helt eget? Tegn det i 3D i designverktøyet vårt. Det er gratis å tegne og se pris, og når du er fornøyd, får du byggeplanen som PDF med tegninger i målestokk, kappliste, materialliste og montering trinn for trinn.
+
+👉 Tegn ditt eget: https://minio.no/designverktoy
+👉 Eller velg en ferdig plan (fra 199 kr): https://minio.no/ferdige-design
+
+Fikk du gavekort til jul? Løs det inn her, så trekkes det automatisk: https://minio.no/gavekort/los-inn
+
+Takk for i år – godt nytt år! ✨
+
+### Story
+Del posten til storyen · lenke-klistremerke minio.no/designverktoy · tekst: TEGN DITT PROSJEKT
