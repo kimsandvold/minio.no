@@ -963,7 +963,7 @@ export const FRAKT = 139
  * Slå av med `aktiv: false` – da gjelder vanlig frakt på alt.
  */
 export const graveringKampanje = {
-  aktiv: true,
+  aktiv: false,
   grense: 700,
   merke: 'Fri frakt over 700 kr',
   /** Siste dag kampanjen gjelder. Står i all tekst via `frist`. */

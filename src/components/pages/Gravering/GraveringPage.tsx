@@ -140,7 +140,7 @@ const FAQ = [
     name: 'Rekker jeg å få en gravert julegave før jul?',
     acceptedAnswer: {
       '@type': 'Answer',
-      text: 'Ja, hvis du bestiller innen 10. desember. Vi bruker normalt 7–10 virkedager fra du har godkjent korrekturen, pluss frakt. Fri frakt på ordre over 700 kroner gjelder til og med 15. desember.',
+      text: 'Ja, hvis du bestiller innen 10. desember. Vi bruker normalt 7–10 virkedager fra du har godkjent korrekturen, pluss frakt. Rekker du ikke posten, kan du gi gaven som gavekort.',
     },
   },
   {
@@ -290,7 +290,7 @@ function seo(jul: boolean, anledning: GaveAnledning) {
       ? 'Julegave med gravering – fjøl, kjevle og flaske | Minio'
       : egen?.title ?? 'Gravering i tre og stål – personlige gaver | Minio',
     description: jul
-      ? `Personlig julegave gravert i Lillehammer: skjærefjøl i bøk, pregekjevle til pepperkakene eller drikkeflaske. Design den selv – fri frakt over ${graveringKampanje.grense} kr.`
+      ? `Personlig julegave gravert i Lillehammer: skjærefjøl i bøk, pregekjevle til pepperkakene eller drikkeflaske. Design den selv${graveringKampanje.aktiv ? ` – fri frakt over ${graveringKampanje.grense} kr` : ''}.`
       : egen?.description ??
         'Design din egen gravering i nettleseren: skjærefjøl i bøk, pregekjevle og drikkeflaske. Navn, dato eller logo – gravert på bestilling i Lillehammer.',
     keywords: jul

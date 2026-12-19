@@ -17,7 +17,7 @@ const UT_MAPPE = process.env.MINIO_VIDEO_DIR ?? join(homedir(), 'Library/Mobile 
 mkdirSync(UT_MAPPE, { recursive: true })
 
 // Må følge `musikk` i byggeplan/manus.ts
-const MUSIKK = { jul: ['Jingle Bells Calm', 0], gave: ['Come Along', 30], selv: ['Delta', 100] }
+const MUSIKK = { jul: ['Jingle Bells Calm', 0], siste: ['Jingle Bells Calm', 40], gave: ['Come Along', 30], selv: ['Delta', 100] }
 const varianter = process.argv[2] ? [process.argv[2]] : Object.keys(MUSIKK)
 const formater = process.argv[3] ? [process.argv[3]] : ['reel', 'bred']
 

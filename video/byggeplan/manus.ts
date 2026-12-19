@@ -57,6 +57,22 @@ export const VARIANTER: Record<string, ByggeplanManus> = {
     modeller: ['drivhus', 'vedskjul', 'pergola', 'carport'],
     musikk: { sang: 'Jingle Bells Calm', start: 0 },
   },
+  // Siste liten – 20.–23. desember. Kroken er problemet («mangler en gave»),
+  // ikke produktet, så den stopper scrollen hos dem som faktisk leter nå.
+  siste: {
+    eyebrow: 'Siste liten · Minio',
+    krok: 'Mangler du\nfortsatt en\n*julegave*?',
+    krokUnder: 'Denne trenger ikke posten.',
+    steg: {
+      eyebrow: 'Klar på sekundet',
+      tittel: 'Betal. Last ned.\n*Gi bort.*',
+      punkter: GAVE_PUNKTER,
+      under: 'Ingen frakt – rekker fram til julaften',
+    },
+    avslutning: { tittel: 'Julegaven som\n*ikke* trenger posten.', under: 'Ferdige byggeplaner som PDF' },
+    modeller: ['vedskjul', 'drivhus', 'pergola', 'carport'],
+    musikk: { sang: 'Jingle Bells Calm', start: 40 },
+  },
   // Gave hele året: bursdag, farsdag, innflytting.
   gave: {
     eyebrow: 'Gavetips · Minio',
