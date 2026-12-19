@@ -91,7 +91,7 @@ function lagJsonLd(f: FerdigDesign, bilde: string | undefined, beskrivelse: stri
 export default function FerdigDesignPage() {
   const { slug = '' } = useParams()
   const navigate = useNavigate()
-  const { isAuthenticated, firebaseUser } = useAuthContext()
+  const { isAuthenticated, firebaseUser, isAdmin } = useAuthContext()
   const [f, setF] = useState<FerdigDesign | null | undefined>(undefined)
   const [vis3d, setVis3d] = useState(false)
   const [visLogin, setVisLogin] = useState(false)
@@ -261,6 +261,11 @@ export default function FerdigDesignPage() {
                     <Icon name="faPencilRuler" /> Vil du endre noe? Tilpass i 3D først
                   </Sekundar>
                   {feil && <Feil>{feil}</Feil>}
+                  {isAdmin && (
+                    <AdminLenke to={`/designverktoy/${f.templateId}?ferdig=${f.id}&rediger=1`}>
+                      <Icon name="faPen" /> Admin: rediger, skjul eller fjern fra butikken
+                    </AdminLenke>
+                  )}
 
                   <Merk>
                     <Icon name="faInfoCircle" />
@@ -676,4 +681,20 @@ const LoginLukk = styled.button`
   color: #fff;
   cursor: pointer;
   &:hover { background: rgba(255, 255, 255, 0.16); }
+`
+
+const AdminLenke = styled(Link)`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  margin-top: 0.25rem;
+  border-radius: 12px;
+  border: 1px dashed ${({ theme }) => theme.colors.borderStrong};
+  color: ${({ theme }) => theme.colors.inkMuted};
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  &:hover { color: ${({ theme }) => theme.colors.ink}; border-color: ${({ theme }) => theme.colors.ink}; }
 `

@@ -16,7 +16,7 @@ export default function FerdigDesignKort({ f }: { f: FerdigDesign }) {
       <Bilde>
         {f.bilde ? <img src={f.bilde} alt={`${f.navn} – ferdig design`} loading="lazy" /> : <Icon name="faCube" />}
         <Modell>{MODELLNAVN[f.templateId] ?? f.templateId}</Modell>
-        {ny && <Ny>Ny</Ny>}
+        {!f.publisert ? <Ny $utkast>Utkast</Ny> : ny && <Ny>Ny</Ny>}
       </Bilde>
       <Tekst>
         <Navn>{f.navn}</Navn>
@@ -99,13 +99,13 @@ const Bunn = styled.div`
   small { font-size: 0.72rem; font-weight: 500; color: ${({ theme }) => theme.colors.inkSubtle}; }
 `
 
-const Ny = styled.span`
+const Ny = styled.span<{ $utkast?: boolean }>`
   position: absolute;
   top: 14px;
   right: 14px;
   padding: 0.3rem 0.65rem;
   border-radius: 999px;
-  background: #bf4b1c;
+  background: ${({ $utkast }) => ($utkast ? '#3a3f47' : '#bf4b1c')};
   color: #fff;
   font-size: 0.72rem;
   font-weight: 700;

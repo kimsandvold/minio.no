@@ -6,7 +6,8 @@ import Footer from '../../layout/Footer'
 import PageTransition from '../../shared/PageTransition'
 import { useSEO } from '../../../hooks/useSEO'
 import { Eyebrow, Handlingsknapp, Knapp, Reveal, Seksjon, SideHode, Tittel, Wrap } from '../../editorial'
-import { hentPubliserteFerdigDesign } from '../../../services/ferdigDesignService'
+import { hentAlleFerdigDesign, hentPubliserteFerdigDesign } from '../../../services/ferdigDesignService'
+import { useAuthContext } from '../../../context/AuthContext'
 import type { FerdigDesign } from '../../../types/ferdigDesign'
 import FerdigDesignKort from './FerdigDesignKort'
 import Icon from '../../shared/Icon'
@@ -87,13 +88,19 @@ export default function FerdigeDesignPage() {
   const sortering = (params.get('sorter') as Sortering) ?? 'anbefalt'
   const jul = dagerTilJul(new Date(), params.get('jul') === '1')
 
+  const { isAdmin } = useAuthContext()
+
+  // Admin ser også utkast (skjulte design), merket «Utkast» – ellers blir et
+  // skjult design umulig å finne igjen.
   useEffect(() => {
-    hentPubliserteFerdigDesign().then(setListe).catch(() => { setFeil(true); setListe([]) })
-  }, [])
+    ;(isAdmin ? hentAlleFerdigDesign() : hentPubliserteFerdigDesign())
+      .then(setListe)
+      .catch(() => { setFeil(true); setListe([]) })
+  }, [isAdmin])
 
   // Strukturerte data settes først når lista er hentet – prerender venter på
   // JSON-LD-en, så den statiske HTML-en får med selve byggeplanene.
-  const jsonLd = useMemo(() => (liste === null ? undefined : lagJsonLd(liste)), [liste])
+  const jsonLd = useMemo(() => (liste === null ? undefined : lagJsonLd(liste.filter((f) => f.publisert))), [liste])
 
   useSEO({
     title: 'Ferdige byggeplaner – tegninger og materialliste som PDF | Minio',

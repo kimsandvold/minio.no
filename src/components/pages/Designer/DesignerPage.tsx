@@ -596,6 +596,8 @@ export default function DesignerPage() {
       setOverrides(f.overrides ?? {})
       setFerdig(f)
       flash(`Åpnet «${f.navn}»`)
+      // «Rediger eller fjern» fra produktsiden: åpne butikk-vinduet med én gang.
+      if (searchParams.get('rediger') === '1') setVisPubliser(true)
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [template])
