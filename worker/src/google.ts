@@ -119,15 +119,15 @@ export async function verifiserIdToken(idToken: string): Promise<{ uid: string; 
 }
 
 /** Slår opp en bruker (e-post) i Firebase Auth. */
-export async function hentBruker(uid: string): Promise<{ uid: string; email?: string }> {
+export async function hentBruker(uid: string): Promise<{ uid: string; email?: string; emailVerified: boolean }> {
   const prosjekt = serviceAccount().project_id
   const res = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${prosjekt}/accounts:lookup`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await tilgangstoken()}` },
     body: JSON.stringify({ localId: [uid] }),
   })
-  const data = (await res.json()) as { users?: Array<{ localId: string; email?: string }> }
+  const data = (await res.json()) as { users?: Array<{ localId: string; email?: string; emailVerified?: boolean }> }
   const u = data.users?.[0]
   if (!res.ok || !u) throw new Error('Fant ikke brukeren.')
-  return { uid: u.localId, email: u.email }
+  return { uid: u.localId, email: u.email, emailVerified: u.emailVerified === true }
 }

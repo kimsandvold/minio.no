@@ -151,7 +151,7 @@ export async function utstedGavekort(s: CheckoutSession): Promise<GavekortDoc | 
     hilsen: s.metadata.hilsen ?? '',
     status: 'aktiv',
     gyldigTil: gyldigTil(),
-    kjoperEpost: s.customer_details?.email ?? s.customer_email ?? '',
+    kjoperEpost: (s.customer_details?.email ?? s.customer_email ?? '').trim().toLowerCase(),
     kjoperUid: s.metadata.kjoperUid ?? '',
     sessionId: s.id,
   }
