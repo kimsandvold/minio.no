@@ -151,6 +151,9 @@ const DEMO_CODE = import.meta.env.VITE_DESIGNER_DEMO_CODE ?? ''
  */
 const LANSERINGSMODUS = import.meta.env.VITE_LANSERINGSMODUS === '1'
 
+/** Vipps i appen – av inntil videre (se .env.example). Faktura og kort virker uten. */
+const VIPPS_PA = import.meta.env.VITE_VIPPS_ENABLED === '1'
+
 /**
  * Byggesøknad-heftet er tatt av salg inntil videre – uavhengig av
  * lanseringsmodus. Raden er grået ut («Kommer snart»), og verken gratis-modus,
@@ -177,8 +180,13 @@ function skalertTimer(stdTimer: number, estimatKr: number, refEstimat: number, m
 }
 
 // 6-sifret kode-inntasting (én boks per siffer, som 2FA).
-function CodeModal({ error, errorMsg, busy, belop, manuell, onSubmit, onVipps, onStripe, onClose }: { error: boolean; errorMsg?: string; busy?: boolean; belop: number; manuell?: boolean; onSubmit: (code: string) => void; onVipps: () => void; onStripe?: () => void; onClose: () => void }) {
+function CodeModal({ error, errorMsg, busy, belop, manuell, onSubmit, onVipps, onStripe, onFaktura, onClose }: { error: boolean; errorMsg?: string; busy?: boolean; belop: number; manuell?: boolean; onSubmit: (code: string) => void; onVipps?: () => void; onStripe?: () => void; onFaktura: () => void; onClose: () => void }) {
+  const kr = belop.toLocaleString('nb-NO')
   const [digits, setDigits] = useState(['', '', '', '', '', ''])
+  // Kortbetaling låser opp planen straks. Angreretten bortfaller bare med
+  // uttrykkelig samtykke FØR betalingen (angrerettloven § 22 bokstav n) – samme
+  // avkrysning som ved bestilling mot faktura (ForesporselModal).
+  const [samtykke, setSamtykke] = useState(false)
   const refs = useRef<Array<HTMLInputElement | null>>([])
 
   const set = (i: number, ch: string) => {
@@ -227,15 +235,34 @@ function CodeModal({ error, errorMsg, busy, belop, manuell, onSubmit, onVipps, o
         {busy && <CodeErr as="p">Sjekker koden …</CodeErr>}
         {error && !busy && <CodeErr>{errorMsg || 'Ugyldig kode. Sjekk e-posten din.'}</CodeErr>}
         <CodeDivider><span>ikke betalt ennå?</span></CodeDivider>
-        <VippsBtn onClick={onVipps}>
-          {manuell
-            ? `Be om byggeplan – kr ${belop.toLocaleString('nb-NO')}`
-            : `Betal med Vipps – kr ${belop.toLocaleString('nb-NO')}`}
-        </VippsBtn>
+        {/* Lanseringsmodus: kun bestilling mot faktura (kode på e-post). */}
+        {manuell && <VippsBtn onClick={onFaktura}>Be om byggeplan – kr {kr}</VippsBtn>}
+        {!manuell && onVipps && <VippsBtn onClick={onVipps}>Betal med Vipps – kr {kr}</VippsBtn>}
         {onStripe && !manuell && (
-          <KortBtn type="button" onClick={onStripe}>
-            <Icon name="faLock" /> Betal med kort – kr {belop.toLocaleString('nb-NO')}
-          </KortBtn>
+          <>
+            <KortSamtykke>
+              <input
+                id="samtykke-kort"
+                type="checkbox"
+                checked={samtykke}
+                onChange={(e) => setSamtykke(e.target.checked)}
+              />
+              <label htmlFor="samtykke-kort">
+                Jeg vil ha byggeplanen med én gang etter betaling, og vet at{' '}
+                <strong>angreretten da bortfaller</strong>.
+              </label>
+            </KortSamtykke>
+            <KortBtn type="button" onClick={onStripe} disabled={!samtykke} $primaer={!onVipps}>
+              <Icon name="faLock" /> Betal med kort – kr {kr}
+            </KortBtn>
+          </>
+        )}
+        {!manuell && (
+          // Faktura er alltid et alternativ (salgsbetingelsene pkt. 5). Er verken
+          // kort eller Vipps på, er det hovedknappen.
+          onStripe || onVipps
+            ? <FakturaLenke type="button" onClick={onFaktura}>eller bestill mot faktura</FakturaLenke>
+            : <VippsBtn onClick={onFaktura}>Bestill mot faktura – kr {kr}</VippsBtn>
         )}
         <FreezeNote>
           <Icon name="faSnowflake" /> Ved kjøp fryses designet slik det er nå. Planen du
@@ -245,7 +272,9 @@ function CodeModal({ error, errorMsg, busy, belop, manuell, onSubmit, onVipps, o
         <CodeHint>
           {manuell
             ? 'Du får koden på e-post med én gang, og faktura i egen e-post etterpå. Kortbetaling i appen kommer snart.'
-            : 'Koden sendes på e-post når betalingen er registrert.'}
+            : onStripe
+              ? 'Kort, Apple Pay eller Google Pay via Stripe – planen låses opp så snart betalingen er godkjent. Med faktura får du koden på e-post med én gang.'
+              : 'Med faktura får du koden på e-post med én gang, og fakturaen i egen e-post.'}
         </CodeHint>
       </CodeBox>
     </CodeOverlay>
@@ -461,6 +490,8 @@ export default function DesignerPage() {
   const toggleSection = (id: string) => setOpenSection((cur) => (cur === id ? '' : id))
   const [showCode, setShowCode] = useState(false)
   const [unlockedModal, setUnlockedModal] = useState(false)
+  // Satt rett etter en betaling: «Takk for kjøpet» + tilgangskoden i vinduet over.
+  const [kjopsKode, setKjopsKode] = useState<string | null>(null)
   // Lesevisning av den kjøpte, fryste planen (rotérbar, montert/splitt) og
   // dialogen som vises når kunden har endret designet siden kjøpet.
   const [frozenView, setFrozenView] = useState(false)
@@ -750,7 +781,7 @@ export default function DesignerPage() {
     setUnlockedModal(false)
     action?.()
   }
-  const closeUnlocked = () => { pendingRef.current = null; setUnlockedModal(false) }
+  const closeUnlocked = () => { pendingRef.current = null; setUnlockedModal(false); setKjopsKode(null) }
 
   // Lenken i kvitterings-e-posten (?kode=) og «Last ned» fra butikken
   // (?lastned=1): åpne nedlastingen direkte når designet er lastet. Er planen
@@ -939,8 +970,8 @@ export default function DesignerPage() {
             prev.some((d) => d.id === oppdatert.id) ? prev.map((d) => (d.id === oppdatert.id ? oppdatert : d)) : [oppdatert, ...prev],
           )
         }
-        const kode = res.tilgangskode ? ` Tilgangskode: ${res.tilgangskode}` : ''
-        flash(`Betaling fullført – byggeplanen er låst opp!${kode}`)
+        flash('Betaling fullført – byggeplanen er låst opp!')
+        setKjopsKode(res.tilgangskode ?? '')
         setUnlockedModal(true)
       } else {
         flash('Betalingen ble ikke fullført.')
@@ -2178,8 +2209,9 @@ export default function DesignerPage() {
           manuell={LANSERINGSMODUS}
           belop={planPris}
           onSubmit={verifyCode}
-          onVipps={() => startVipps()}
+          onVipps={VIPPS_PA ? () => startVipps() : undefined}
           onStripe={stripeAktiv() ? () => void startStripe() : undefined}
+          onFaktura={() => { setShowCode(false); setForesporsel('byggeplan') }}
           onClose={() => { setShowCode(false); setCodeErr(false); setCodeErrMsg(''); pendingRef.current = null }}
         />
       )}
@@ -2206,8 +2238,14 @@ export default function DesignerPage() {
           <SmallBox onClick={(e) => e.stopPropagation()}>
             <SmallClose onClick={closeUnlocked} aria-label="Lukk"><Icon name="faXmark" /></SmallClose>
             <UnlockBadge><Icon name="faCheckCircle" /></UnlockBadge>
-            <h3>Låst opp!</h3>
+            <h3>{kjopsKode !== null ? 'Takk for kjøpet!' : 'Låst opp!'}</h3>
             <p>Byggeplanen din er klar. Materialliste, mål, kappliste og nedlasting er nå åpne for dette designet.</p>
+            {kjopsKode && (
+              <KjopsKode>
+                <span>Tilgangskode</span>
+                <strong>{kjopsKode}</strong>
+              </KjopsKode>
+            )}
             {pendingRef.current ? (
               <SoknadBtn onClick={runPending}><Icon name="faDownload" /> Last ned nå</SoknadBtn>
             ) : (
@@ -2216,6 +2254,11 @@ export default function DesignerPage() {
               </SoknadBtn>
             )}
             <SoknadNote>PDF-en genereres i nettleseren og lastes ned automatisk – det kan ta noen sekunder.</SoknadNote>
+            <SoknadNote>
+              Du kan alltid laste den ned igjen under{' '}
+              <Link to="/min-profil#kjop" onClick={closeUnlocked}>Min profil → Mine kjøp</Link>
+              {kjopsKode !== null ? '. Kvitteringen kommer på e-post fra Stripe.' : '.'}
+            </SoknadNote>
           </SmallBox>
         </SmallOverlay>
       )}
@@ -4800,7 +4843,74 @@ const AdminKnapp = styled.button`
   &:hover { background: var(--d-sunken); }
 `
 
-const KortBtn = styled.button`
+const KjopsKode = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 14px;
+  background: #f5f6f8;
+
+  span {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #6b7280;
+  }
+  strong {
+    font-size: 1.5rem;
+    letter-spacing: 0.25em;
+    color: #1f2329;
+  }
+`
+
+const KortSamtykke = styled.div`
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  margin: 0.75rem 0 0;
+  padding: 0.7rem 0.85rem;
+  background: #f5f6f8;
+  border-radius: 14px;
+  text-align: left;
+
+  input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 0.1rem 0 0;
+    accent-color: #bf4b1c;
+    cursor: pointer;
+  }
+
+  label {
+    font-size: 0.78rem;
+    line-height: 1.5;
+    color: #3a3f47;
+    cursor: pointer;
+  }
+
+  strong { color: #1f2329; }
+`
+
+const FakturaLenke = styled.button`
+  display: block;
+  margin: 0.7rem auto 0;
+  padding: 0.3rem 0.5rem;
+  border: none;
+  background: none;
+  color: #4b5563;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  &:hover { color: #1f2329; }
+`
+
+const KortBtn = styled.button<{ $primaer?: boolean }>`
   width: 100%;
   height: 50px;
   margin-top: 0.5rem;
@@ -4815,8 +4925,16 @@ const KortBtn = styled.button`
   font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s;
-  &:hover { background: #f5f6f8; }
+  transition: background 0.15s, opacity 0.15s;
+  &:hover:not(:disabled) { background: #f5f6f8; }
+  &:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  ${(p) => p.$primaer && `
+    border: none;
+    background: #bf4b1c;
+    color: #fff;
+    &:hover:not(:disabled) { background: #a9411a; }
+  `}
 `
 
 /* ---- presets: admin-redigering ---- */

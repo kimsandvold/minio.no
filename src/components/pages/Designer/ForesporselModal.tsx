@@ -30,6 +30,11 @@ interface Props {
   onClose: () => void
   /** Byggeplanen er bestilt og låst opp – gå til nedlastingen. */
   onKlar?: () => void
+  /**
+   * Kortbetaling (Stripe) som alternativ til faktura – bare for 'byggeplan'.
+   * Sender kunden til Stripe; returnerer en feilmelding hvis det ikke gikk.
+   */
+  onKort?: () => Promise<string | void>
 }
 
 const TITLER: Record<ForesporselType, { tittel: string; ingress: string; ikon: string }> = {
@@ -71,6 +76,17 @@ export default function ForesporselModal(props: Props) {
   // et aktivt valg her, og ikke bare en setning i salgsbetingelsene.
   const [samtykke, setSamtykke] = useState(false)
   const krevSamtykke = props.type === 'byggeplan'
+  // Samme samtykke kreves før kortbetaling – egen avkrysning ved kortknappen.
+  const [kortSamtykke, setKortSamtykke] = useState(false)
+  const [kortStatus, setKortStatus] = useState<'idle' | 'sender' | string>('idle')
+  const kortPa = krevSamtykke && !!props.onKort
+  const betalKort = async () => {
+    if (!props.onKort || kortStatus === 'sender') return
+    setKortStatus('sender')
+    const feil = await props.onKort()
+    // Ved suksess sendes kunden videre til Stripe – står vi her, gikk det galt.
+    setKortStatus(feil || 'idle')
+  }
   const kundeOk = !krevSamtykke || !validerKunde({ fulltNavn, epost: props.userEmail, mobil, adresse, postnr, poststed })
   // `status` i closuren er utdatert ved et raskt dobbeltklikk – ref-en stopper
   // det andre kallet før knappen rekker å bli deaktivert.
@@ -152,8 +168,12 @@ export default function ForesporselModal(props: Props) {
         ) : (
           <>
             <IconTop><Icon name={t.ikon} /></IconTop>
-            <h3>{t.tittel}</h3>
-            <p className="ingress">{t.ingress}</p>
+            <h3>{kortPa ? 'Kjøp byggeplan' : t.tittel}</h3>
+            <p className="ingress">
+              {kortPa
+                ? 'Betal med kort og få byggeplanen med én gang – eller bestill mot faktura lenger ned.'
+                : t.ingress}
+            </p>
 
             <Card>
               <CardHead>
@@ -172,6 +192,33 @@ export default function ForesporselModal(props: Props) {
               </Rows>
               <Spec>{props.sammendrag}</Spec>
             </Card>
+
+            {kortPa && (
+              <KortBlokk>
+                <Samtykke>
+                  <input
+                    id="samtykke-kort-bestilling"
+                    type="checkbox"
+                    checked={kortSamtykke}
+                    onChange={(e) => setKortSamtykke(e.target.checked)}
+                  />
+                  <label htmlFor="samtykke-kort-bestilling">
+                    Jeg vil ha byggeplanen med én gang etter betaling, og vet at{' '}
+                    <strong>angreretten da bortfaller</strong>.
+                  </label>
+                </Samtykke>
+                <Primary onClick={() => void betalKort()} disabled={!kortSamtykke || kortStatus === 'sender'}>
+                  {kortStatus === 'sender'
+                    ? (<><Icon name="faSpinner" spin /> Sender deg til betaling …</>)
+                    : (<><Icon name="faLock" /> Betal med kort – {formatKr(props.prisEstimatKr)}</>)}
+                </Primary>
+                <KortInfo>Kort, Apple Pay eller Google Pay via Stripe.</KortInfo>
+                {kortStatus !== 'idle' && kortStatus !== 'sender' && (
+                  <Feil><Icon name="faTriangleExclamation" /> {kortStatus}</Feil>
+                )}
+                <Skille><span>eller bestill mot faktura</span></Skille>
+              </KortBlokk>
+            )}
 
             {krevSamtykke && (
               <>
@@ -390,6 +437,27 @@ const Textarea = styled.textarea`
   transition: border-color 0.15s, box-shadow 0.15s;
   &:focus { border-color: #bf4b1c; box-shadow: 0 0 0 3px rgba(191, 75, 28, 0.2); }
   &::placeholder { color: #9ca3af; }
+`
+
+const KortBlokk = styled.div`
+  margin: 0 0 0.4rem;
+`
+
+const KortInfo = styled.p`
+  margin: 0.5rem 0 0 !important;
+  text-align: center;
+  font-size: 0.75rem !important;
+  color: #6b7280 !important;
+`
+
+const Skille = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 1.2rem 0 0.4rem;
+  color: #9ca3af;
+  font-size: 0.75rem;
+  &::before, &::after { content: ''; flex: 1; height: 1px; background: rgba(20, 24, 32, 0.1); }
 `
 
 const Samtykke = styled.div`

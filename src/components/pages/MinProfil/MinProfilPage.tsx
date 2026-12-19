@@ -8,9 +8,10 @@ import Footer from '../../layout/Footer'
 import PageTransition from '../../shared/PageTransition'
 import Icon from '../../shared/Icon'
 import Innlogging from '../../shared/Innlogging'
+import MineKjop from './MineKjop'
 
 /**
- * Min profil – kontoen, og valget om nyhetsbrev.
+ * Min profil – kontoen, kjøpene (med nedlasting) og valget om nyhetsbrev.
  *
  * Nyhetsbrevet er et samtykke, og et samtykke skal være like lett å trekke
  * som å gi. Derfor ligger det her som én bryter, ikke bak en lenke nederst i
@@ -126,6 +127,8 @@ export default function MinProfilPage() {
                       </div>
                     </Fakta>
                   </Kort>
+
+                  <MineKjop uid={firebaseUser.uid} />
 
                   <Kort>
                     <Bryterrad>

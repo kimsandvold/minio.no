@@ -14,7 +14,7 @@ export default function SalgsbetingelserPage() {
     <LegalLayout
       title="Salgsbetingelser"
       intro="Vilkår for kjøp av digitale byggeplaner og byggesøknadsunderlag hos Minio."
-      updated="13. juli 2026"
+      updated="19. desember 2026"
     >
       <h2>Innledning</h2>
       <p>
@@ -95,7 +95,8 @@ export default function SalgsbetingelserPage() {
       <h2>4. Avtaleinngåelse</h2>
       <p>
         Avtalen er bindende for begge parter når kjøperen har bekreftet bestillingen i
-        bestillingsløsningen. Betaling skjer i etterkant mot faktura, jf. punkt 5. Avtalen er
+        bestillingsløsningen – ved kortbetaling når betalingen er godkjent, ved fakturakjøp når
+        bestillingen er sendt, jf. punkt 5. Avtalen er
         likevel ikke bindende hvis det har forekommet skrive- eller tastefeil i tilbudet fra
         selgeren i bestillingsløsningen eller i kjøperens bestilling, og den annen part innså eller
         burde ha innsett at det forelå en slik feil.
@@ -103,25 +104,43 @@ export default function SalgsbetingelserPage() {
 
       <h2>5. Betaling</h2>
       <p>
-        Betaling skjer <strong>mot faktura</strong>. Etter bestillingen sender selger fakturaen til
-        kjøperens registrerte e-postadresse, med <strong>14 dagers betalingsfrist</strong> regnet
-        fra fakturadato. Selger tar ikke imot kortbetaling i nettsiden og oppbevarer ingen kort-
-        eller betalingsopplysninger.
+        Du kan betale på to måter:
       </p>
+      <ul>
+        <li>
+          <strong>Kort</strong> (Visa, Mastercard, Apple Pay eller Google Pay). Betalingen
+          gjennomføres i Stripe sin sikre betalingsløsning, og beløpet trekkes når du bekrefter
+          kjøpet. Kortopplysningene registreres direkte hos Stripe – Minio ser eller lagrer dem
+          aldri. Kvittering sendes til e-postadressen du oppgir ved betalingen.
+        </li>
+        <li>
+          <strong>Faktura</strong>. Etter bestillingen sender selger fakturaen til kjøperens
+          registrerte e-postadresse, med <strong>14 dagers betalingsfrist</strong> regnet fra
+          fakturadato. Ytelsen gjøres tilgjengelig allerede ved bestillingen, altså før fakturaen
+          forfaller, jf. punkt 6. Betalingsplikten gjelder uavhengig av om kjøperen har lastet ned
+          eller tatt i bruk det bestilte. Ved forsinket betaling påløper forsinkelsesrente etter
+          forsinkelsesrenteloven.
+        </li>
+      </ul>
       <p>
-        Ytelsen gjøres tilgjengelig for kjøperen allerede ved bestillingen, altså før fakturaen
-        forfaller, jf. punkt 6. Betalingsplikten gjelder uavhengig av om kjøperen har lastet ned
-        eller tatt i bruk det bestilte. Ved forsinket betaling påløper forsinkelsesrente etter
-        forsinkelsesrenteloven.
+        Skal kjøpesummen tilbakebetales helt eller delvis – for eksempel ved angrerett, mangel eller
+        heving – betaler vi tilbake til samme kort uten ugrunnet opphold. Ved fakturakjøp krediteres
+        fakturaen, eller beløpet betales tilbake til kjøperens konto dersom den alt er betalt.
       </p>
 
       <h2>6. Levering</h2>
       <p>
-        Ytelsene er digitale og leveres elektronisk. Etter bestillingen sender selger en 6-sifret
-        tilgangskode til kjøperens e-postadresse. Koden låser opp byggeplanen med materialliste,
-        mål og PDF for det aktuelle designet. Levering anses skjedd når ytelsen er gjort
-        tilgjengelig for kjøperen på nettsiden og/eller som nedlastbar fil – normalt kort tid etter
-        bestillingen, og uavhengig av om fakturaen ennå er betalt.
+        Ytelsene er digitale og leveres elektronisk. Byggeplanen låses opp på designet i kontoen
+        din – ved <strong>kortbetaling</strong> så snart betalingen er godkjent, ved{' '}
+        <strong>fakturakjøp</strong> straks bestillingen er sendt. Du kan da laste ned byggeplanen
+        med materialliste, mål og PDF for det aktuelle designet med én gang.
+      </p>
+      <p>
+        Alle kjøp ligger under <Link to="/min-profil#kjop">Min profil → Mine kjøp</Link> når du er
+        logget inn. Der kan du laste ned planen på nytt når du vil, og der står også den 6-sifrede
+        tilgangskoden for kjøpet. Nedlastingen gjelder alltid designet slik det var da du kjøpte
+        det. Levering anses skjedd når ytelsen er gjort tilgjengelig for kjøperen på nettsiden
+        og/eller som nedlastbar fil – ved fakturakjøp uavhengig av om fakturaen ennå er betalt.
       </p>
       <p>
         Får du av tekniske årsaker ikke tilgang til det du har bestilt, ta kontakt via{' '}
@@ -135,8 +154,9 @@ export default function SalgsbetingelserPage() {
       </p>
       <p>
         <strong>Viktig unntak for digitalt innhold:</strong> Ytelsene fra Minio er digitalt innhold
-        som leveres elektronisk og gjøres tilgjengelig umiddelbart etter bestillingen. Før du
-        bekrefter bestillingen må du uttrykkelig krysse av for at leveringen skal starte straks,
+        som leveres elektronisk og gjøres tilgjengelig umiddelbart etter bestillingen eller
+        betalingen. Før du bekrefter bestillingen eller går videre til kortbetaling, må du
+        uttrykkelig krysse av for at leveringen skal starte straks,
         og for at du er klar over at <strong>angreretten dermed bortfaller</strong> når innholdet
         er gjort tilgjengelig, jf. angrerettloven § 22 første ledd bokstav n. Avkrysningen
         fungerer som bekreftelse av samtykket.

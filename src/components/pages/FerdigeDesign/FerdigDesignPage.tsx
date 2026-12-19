@@ -17,7 +17,7 @@ import ForesporselModal from '../Designer/ForesporselModal'
 import { erUendret, hentFerdigDesign, kopierTilMineDesign } from '../../../services/ferdigDesignService'
 import { getBrukerProsjekter, MaksDesignError } from '../../../services/designerService'
 import { trackEvent } from '../../../utils/analytics'
-import { stripeAktiv } from '../../../services/stripeService'
+import { stripeAktiv, startStripeBetaling } from '../../../services/stripeService'
 import type { FerdigDesign } from '../../../types/ferdigDesign'
 import type { DesignerProsjekt } from '../../../types/designerProsjekt'
 import { MODELLNAVN, kr } from './ferdigDesignTekst'
@@ -327,6 +327,22 @@ export default function FerdigDesignPage() {
           userEmail={firebaseUser.email ?? ''}
           designId={bestilling.id}
           onClose={() => setBestilling(null)}
+          // Kortbetaling: Stripe sender kunden tilbake til designverktøyet,
+          // som sjekker betalingen og låser opp planen (?stripe=…).
+          onKort={stripeAktiv() ? async () => {
+            trackEvent('ferdigdesign_kort_start', 'butikk', f.id, f.pris)
+            const res = await startStripeBetaling(bestilling, 'plan')
+            if (res.ok && res.redirectUrl) {
+              window.location.href = res.redirectUrl
+              return
+            }
+            if (res.ok) {
+              // Allerede betalt – rett til nedlastingen.
+              navigate(`/designverktoy/${f.templateId}?design=${bestilling.id}&lastned=1`)
+              return
+            }
+            return res.message
+          } : undefined}
           // Planen er låst opp; PDF-en lages fra 3D-modellen i designverktøyet.
           onKlar={() => navigate(`/designverktoy/${f.templateId}?design=${bestilling.id}&lastned=1`)}
         />

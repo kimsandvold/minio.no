@@ -5,16 +5,23 @@ import type { FerdigDesign } from '../../../types/ferdigDesign'
 import { MODELLNAVN, kr } from './ferdigDesignTekst'
 
 /** Kort for ett ferdigdesign – brukt i butikken og på /designverktoy. */
+const NY_DAGER = 14
+
 export default function FerdigDesignKort({ f }: { f: FerdigDesign }) {
+  const lagt = f.createdAt?.toMillis?.()
+  // eslint-disable-next-line react-hooks/purity -- «ny» trenger bare dagens dato ved visning
+  const ny = !!lagt && Date.now() - lagt < NY_DAGER * 86_400_000
   return (
     <Kort to={`/ferdige-design/${f.id}`}>
       <Bilde>
         {f.bilde ? <img src={f.bilde} alt={`${f.navn} – ferdig design`} loading="lazy" /> : <Icon name="faCube" />}
         <Modell>{MODELLNAVN[f.templateId] ?? f.templateId}</Modell>
+        {ny && <Ny>Ny</Ny>}
       </Bilde>
       <Tekst>
         <Navn>{f.navn}</Navn>
         {f.kortBeskrivelse && <p>{f.kortBeskrivelse}</p>}
+        {f.estimatKr ? <Materialer>Materialer ca. {kr(Math.round(f.estimatKr / 100) * 100)} · ikke inkludert</Materialer> : null}
         <Bunn>
           {f.maalTekst && <span>{f.maalTekst}</span>}
           <b><small>Byggeplan (PDF)</small>{kr(f.pris)}</b>
@@ -90,4 +97,22 @@ const Bunn = styled.div`
   span { font-size: 0.82rem; color: ${({ theme }) => theme.colors.inkSubtle}; font-variant-numeric: tabular-nums; }
   b { display: flex; flex-direction: column; align-items: flex-end; font-size: 1.05rem; font-weight: 600; font-variant-numeric: tabular-nums; }
   small { font-size: 0.72rem; font-weight: 500; color: ${({ theme }) => theme.colors.inkSubtle}; }
+`
+
+const Ny = styled.span`
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  background: #bf4b1c;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+`
+
+const Materialer = styled.small`
+  font-size: 0.8rem;
+  color: ${({ theme }) => theme.colors.inkSubtle};
 `

@@ -7,14 +7,14 @@ export default function PersonvernPage() {
   useSEO({
     title: 'Personvernerklæring – Minio',
     description:
-      'Slik behandler Minio personopplysninger: hva vi samler inn, hvorfor, hvem vi deler med (Vipps, Google, Firebase) og hvilke rettigheter du har etter GDPR.',
+      'Slik behandler Minio personopplysninger: hva vi samler inn, hvorfor, hvem vi deler med (Stripe, Vipps, Google, Firebase) og hvilke rettigheter du har etter GDPR.',
   })
 
   return (
     <LegalLayout
       title="Personvernerklæring"
       intro="Slik behandler Minio personopplysningene dine."
-      updated="13. juli 2026"
+      updated="19. desember 2026"
     >
       <h2>1. Behandlingsansvarlig</h2>
       <p>
@@ -76,8 +76,19 @@ export default function PersonvernPage() {
         </thead>
         <tbody>
           <tr>
+            <td>Stripe Payments Europe Ltd. (Irland)</td>
+            <td>
+              Kortbetaling. Kortopplysninger registreres direkte hos Stripe og deles aldri med oss –
+              vi ser bare e-postadressen, beløpet og om betalingen gikk gjennom.
+            </td>
+          </tr>
+          <tr>
             <td>Vipps MobilePay AS</td>
             <td>Betalingsløsning</td>
+          </tr>
+          <tr>
+            <td>Cloudflare</td>
+            <td>Drift av betalings- og bestillingstjenesten (API-et nettsiden snakker med)</td>
           </tr>
           <tr>
             <td>Google (Firebase)</td>

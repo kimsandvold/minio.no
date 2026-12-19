@@ -77,6 +77,8 @@ export interface DesignerProsjekt {
   tilgangskode?: string
   /** Vipps-betaling (forberedt – kobles til når merchant-nøkler finnes). */
   vipps?: { status: VippsStatus; orderId?: string; belop?: number; vare?: Vare }
+  /** Kortbetaling (Stripe Checkout). Skrives bare av serveren. */
+  stripe?: { status: string; sessionId?: string; belop?: number; vare?: Vare | 'bundle' }
   createdAt?: Timestamp
   updatedAt?: Timestamp
 }

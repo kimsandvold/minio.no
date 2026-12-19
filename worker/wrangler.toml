@@ -1,0 +1,23 @@
+# Minio API – Cloudflare Workers (gratisplanen). Se src/index.ts.
+#   npm run deploy           bygger og publiserer
+#   npx wrangler secret put  FIREBASE_SERVICE_ACCOUNT | STRIPE_SECRET_KEY |
+#                            STRIPE_WEBHOOK_SECRET | ADMIN_EPOST | RESEND_API_KEY
+name = "minio-api"
+main = "dist/index.js"
+compatibility_date = "2026-12-01"
+# Node-API-ene handlerne bruker (node:crypto, Buffer) og process.env fra bindingene.
+compatibility_flags = ["nodejs_compat"]
+# build.mjs har allerede pakket alt (og byttet ut firebase-admin).
+no_bundle = true
+workers_dev = true
+
+[build]
+command = "node build.mjs"
+
+[vars]
+SITE_URL = "https://minio.no"
+ALLOWED_ORIGINS = "https://minio.no,https://www.minio.no,http://localhost:5173"
+EPOST_FRA = "Minio <post@minio.no>"
+
+[observability]
+enabled = true
