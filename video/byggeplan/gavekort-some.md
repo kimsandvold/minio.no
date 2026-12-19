@@ -59,21 +59,52 @@ Rekker fram – også på julaften. Gyldig i 3 år.
 
 Musikk: «Jingle Bells Calm» Kevin MacLeod (incompetech.com), CC BY 4.0
 
-### YouTube Shorts – tittel
-Gave til en som skal bygge? Gi et gavekort 🎁 #shorts
+### YouTube Short (byggeplan-gavekort-reel.mp4)
+**Tittel:** Gave til en som skal bygge? Gi et gavekort 🎁 #shorts
 
-### YouTube Shorts / bred – beskrivelse
-Gavekort på ferdige byggeplaner fra Minio – mottakeren velger selv: vedskjul, drivhus, pergola, carport eller garasje, eller designer sitt eget prosjekt i 3D.
+**Beskrivelse:**
+Usikker på hvilken byggeplan de vil ha? Gi et gavekort – så velger de selv: vedskjul, drivhus, pergola, carport eller garasje. Eller de designer sitt eget prosjekt i 3D.
 
-Velg beløp fra 100 kr, betal med kort, Apple Pay eller Google Pay, og få gavekortet med én gang. Skriv det ut eller send det på SMS, e-post eller WhatsApp. Gyldig i 3 år.
+✓ Velg beløp fra 100 kr og skriv en hilsen
+✓ Betal med kort, Apple Pay eller Google Pay
+✓ Klart på sekundet – skriv ut, eller send på SMS, e-post eller WhatsApp
+✓ Gyldig i 3 år
+
+Rekker fram – også på julaften.
 
 👉 https://minio.no/gavekort
 
 Musikk: «Jingle Bells Calm» Kevin MacLeod (incompetech.com)
 Lisens: Creative Commons: By Attribution 4.0 – http://creativecommons.org/licenses/by/4.0/
 
-### YouTube (bred) – tittel
-Julegave til den som skal bygge: gavekort på byggeplaner | Minio
+#julegave #gavekort #byggeplan
+
+### YouTube (bred – byggeplan-gavekort-bred.mp4)
+**Tittel:** Julegave til den som skal bygge: gavekort på byggeplaner | Minio
+
+**Beskrivelse:**
+Gi et byggeprosjekt i julegave. Med et gavekort på byggeplaner fra Minio velger mottakeren selv – en ferdig plan for vedskjul, drivhus, pergola, carport eller garasje, eller et eget prosjekt designet i 3D.
+
+Hver byggeplan er en PDF med tegninger i målestokk, kappliste med vinkler, materialliste og montering trinn for trinn. Mottakeren – eller snekkeren deres – bygger etter planen.
+
+Slik fungerer gavekortet:
+1. Velg beløp (fra 100 kr) og skriv en hilsen
+2. Betal med kort, Apple Pay eller Google Pay
+3. Skriv det ut eller send det på SMS, e-post eller WhatsApp – det er klart med én gang
+
+Mottakeren løser det inn på minio.no/gavekort/los-inn, og beløpet trekkes automatisk når de velger en plan. Gyldig i 3 år.
+
+👉 Kjøp gavekort: https://minio.no/gavekort
+👉 Se byggeplanene: https://minio.no/ferdige-design
+
+Musikk: «Jingle Bells Calm» Kevin MacLeod (incompetech.com)
+Lisens: Creative Commons: By Attribution 4.0 – http://creativecommons.org/licenses/by/4.0/
+
+### YouTube – tagger (begge)
+gavekort, julegave, julegave til han som har alt, gave til hobbysnekker, byggeplan, byggetegning, vedskjul, drivhus, pergola, carport, garasje, gjør det selv, minio
+
+### YouTube – innstillinger
+Kategori «Instruksjon og stil» · Språk norsk bokmål · Ikke laget for barn · Miniatyrbilde for bred: et stillbilde av kortet (ca. sek. 2,5) eller gavekort-feed.png
 
 ---
 
