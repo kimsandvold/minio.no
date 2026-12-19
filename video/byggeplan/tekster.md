@@ -24,6 +24,8 @@ kjør `node lag-byggeplan.mjs` på nytt.
 | Tor 24. des | – | Slutt å vise julevideoen etter julaften |
 | **Søn 3. jan** kl. 17 | selv | Reel IG + FB, Short, bred på YouTube |
 | **Søn 17. jan** kl. 17 | gave | Reel IG + FB, Short |
+| **Søn 7. feb** kl. 17 | – (bilde) | Morsdag 14. feb: drivhus til mor – feed-post IG + FB |
+| Lør 13. feb | – | Story: «Morsdag i morgen» |
 | Feb–mars, ved ny plan | selv | Kjør på nytt med nye planer, post igjen |
 
 Designer-reelsene i januar ligger allerede på tirsdager og fredager kl. 17, så
@@ -173,6 +175,45 @@ Licensed under Creative Commons: By Attribution 4.0
 http://creativecommons.org/licenses/by/4.0/
 
 #gaveide #byggeselv #diy
+
+---
+
+## Morsdag – søn 7. feb kl. 17 (morsdag er søn 14. feb 2027)
+Feed-post, ikke reel. Priser sjekket 19. des. – sjekk igjen før posting.
+Lenke i bio 7.–14. feb: minio.no/gavekort
+Gravert morsdagsgave rekker ikke posten etter ca. 1. feb – nevn derfor bare byggeplan og gavekort.
+
+### Instagram
+Har mor snakket om et drivhus i flere år? 🌱
+
+Gi henne planen i morsdagsgave. En ferdig byggeplan for drivhus som PDF – med tegninger i målestokk, kappliste, materialliste og montering trinn for trinn. Klar til å bygge når våren kommer.
+
+Eller gi et gavekort, så velger hun selv: drivhus, pergola, vedskjul – eller et eget prosjekt designet i 3D.
+
+🌱 Drivhus 349 kr · pergola 249 kr
+🎁 Gavekort fra 100 kr – klart på sekundet
+
+Morsdag er søndag 14. februar.
+
+👉 minio.no/gavekort – lenke i bio
+
+#morsdag #morsdagsgave #gavetilmor #drivhus #pergola #byggeplan #hage #gjørdetselv #gavekort
+
+### Facebook
+Har mor snakket om et drivhus i flere år? 🌱
+
+Gi henne planen i morsdagsgave: en ferdig byggeplan for drivhus som PDF – med tegninger i målestokk, kappliste, materialliste og montering trinn for trinn. Hun – eller snekkeren – bygger når våren kommer. Drivhus 349 kr, pergola 249 kr.
+👉 https://minio.no/ferdige-design
+
+Vet du ikke hva hun vil ha? Gi et gavekort fra 100 kr, så velger hun selv. Klart på sekundet – skriv det ut eller send det på SMS.
+👉 https://minio.no/gavekort
+
+Morsdag er søndag 14. februar. 💐
+
+#morsdag #morsdagsgave
+
+### Story lør 13. feb
+Del posten · lenke-klistremerke minio.no/gavekort · tekst: MORSDAG I MORGEN
 
 ---
 
