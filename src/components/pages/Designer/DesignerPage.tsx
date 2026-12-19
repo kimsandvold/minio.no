@@ -18,6 +18,7 @@ import {
 } from '../../../services/designerService'
 import { startVippsBetaling, sjekkVippsStatus, losInnTilgangskode, vippsBelopFor } from '../../../services/vippsService'
 import { stripeAktiv, startStripeBetaling, sjekkStripeStatus } from '../../../services/stripeService'
+import { hentKreditt, innlosPlanGavekort, rensGavekode, visGavekode } from '../../../services/planGavekortService'
 import type { DesignerProsjekt, Vare } from '../../../types/designerProsjekt'
 import { MAKS_DESIGN_PER_TYPE, entitlements, paaFrossenPlan, tellerMotGrense } from '../../../types/designerProsjekt'
 import type { DesignConfig } from '../../../designer/types'
@@ -180,8 +181,34 @@ function skalertTimer(stdTimer: number, estimatKr: number, refEstimat: number, m
 }
 
 // 6-sifret kode-inntasting (én boks per siffer, som 2FA).
-function CodeModal({ error, errorMsg, busy, belop, manuell, onSubmit, onVipps, onStripe, onFaktura, onClose }: { error: boolean; errorMsg?: string; busy?: boolean; belop: number; manuell?: boolean; onSubmit: (code: string) => void; onVipps?: () => void; onStripe?: () => void; onFaktura: () => void; onClose: () => void }) {
+function CodeModal({ error, errorMsg, busy, belop, manuell, kreditt, onKredittEndret, onSubmit, onVipps, onStripe, onFaktura, onClose }: { error: boolean; errorMsg?: string; busy?: boolean; belop: number; manuell?: boolean; /** Gavekortsaldo; null = ikke hentet (eller ikke innlogget). */ kreditt: number | null; onKredittEndret: (saldo: number) => void; onSubmit: (code: string) => void; onVipps?: () => void; onStripe?: () => void; onFaktura: () => void; onClose: () => void }) {
   const kr = belop.toLocaleString('nb-NO')
+  // Gavekortsaldo trekkes automatisk ved kortbetaling (serveren regner ut det
+  // samme). Stripe tar ikke under 3 kr, så en liten rest dekkes ikke av saldoen.
+  const saldo = kreditt ?? 0
+  const dekkerAlt = saldo >= belop && belop > 0
+  const trekk = dekkerAlt ? belop : saldo > 0 ? Math.min(saldo, Math.max(0, belop - 3)) : 0
+  const rest = belop - trekk
+  const [gaveApen, setGaveApen] = useState(false)
+  const [gavekode, setGavekode] = useState('')
+  const [gaveBusy, setGaveBusy] = useState(false)
+  const [gaveMelding, setGaveMelding] = useState<{ ok: boolean; tekst: string } | null>(null)
+  const losInnGavekort = async () => {
+    if (rensGavekode(gavekode).length !== 8) { setGaveMelding({ ok: false, tekst: 'Gavekoden har 8 tegn, f.eks. K7Q2-M9XA.' }); return }
+    setGaveBusy(true)
+    setGaveMelding(null)
+    try {
+      const r = await innlosPlanGavekort(gavekode)
+      onKredittEndret(r.saldo)
+      setGaveMelding({ ok: true, tekst: r.alleredeInnlost ? `Gavekortet står allerede på kontoen din.` : `${r.belop.toLocaleString('nb-NO')} kr er lagt til på kontoen din.` })
+      setGaveApen(false)
+      setGavekode('')
+    } catch (e) {
+      setGaveMelding({ ok: false, tekst: e instanceof Error ? e.message : 'Kunne ikke løse inn gavekortet.' })
+    } finally {
+      setGaveBusy(false)
+    }
+  }
   const [digits, setDigits] = useState(['', '', '', '', '', ''])
   // Kortbetaling låser opp planen straks. Angreretten bortfaller bare med
   // uttrykkelig samtykke FØR betalingen (angrerettloven § 22 bokstav n) – samme
@@ -238,6 +265,19 @@ function CodeModal({ error, errorMsg, busy, belop, manuell, onSubmit, onVipps, o
         {/* Lanseringsmodus: kun bestilling mot faktura (kode på e-post). */}
         {manuell && <VippsBtn onClick={onFaktura}>Be om byggeplan – kr {kr}</VippsBtn>}
         {!manuell && onVipps && <VippsBtn onClick={onVipps}>Betal med Vipps – kr {kr}</VippsBtn>}
+        {onStripe && !manuell && saldo > 0 && (
+          <GaveSaldo>
+            <Icon name="faGift" />
+            <div>
+              <b>Gavekort: {saldo.toLocaleString('nb-NO')} kr på kontoen</b>
+              <span>
+                {dekkerAlt
+                  ? `Dekker hele planen. ${saldo - belop > 0 ? `${(saldo - belop).toLocaleString('nb-NO')} kr blir stående igjen.` : ''}`
+                  : `Trekkes fra prisen – du betaler ${rest.toLocaleString('nb-NO')} kr med kort.`}
+              </span>
+            </div>
+          </GaveSaldo>
+        )}
         {onStripe && !manuell && (
           <>
             <KortSamtykke>
@@ -252,9 +292,31 @@ function CodeModal({ error, errorMsg, busy, belop, manuell, onSubmit, onVipps, o
                 <strong>angreretten da bortfaller</strong>.
               </label>
             </KortSamtykke>
-            <KortBtn type="button" onClick={onStripe} disabled={!samtykke} $primaer={!onVipps}>
-              <Icon name="faLock" /> Betal med kort – kr {kr}
+            <KortBtn type="button" onClick={onStripe} disabled={!samtykke} $primaer={!onVipps || saldo > 0}>
+              {dekkerAlt
+                ? <><Icon name="faGift" /> Bruk gavekortet – 0 kr å betale</>
+                : trekk > 0
+                  ? <><Icon name="faLock" /> Betal resten med kort – kr {rest.toLocaleString('nb-NO')}</>
+                  : <><Icon name="faLock" /> Betal med kort – kr {kr}</>}
             </KortBtn>
+            {gaveMelding && <GaveMelding $ok={gaveMelding.ok}>{gaveMelding.tekst}</GaveMelding>}
+            {gaveApen ? (
+              <GaveInnlos onSubmit={(e) => { e.preventDefault(); void losInnGavekort() }}>
+                <input
+                  value={gavekode}
+                  onChange={(e) => setGavekode(visGavekode(rensGavekode(e.target.value)))}
+                  placeholder="XXXX-XXXX"
+                  aria-label="Gavekode"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  maxLength={9}
+                  autoFocus
+                />
+                <button type="submit" disabled={gaveBusy}>{gaveBusy ? <Icon name="faSpinner" spin /> : 'Løs inn'}</button>
+              </GaveInnlos>
+            ) : (
+              kreditt !== null && <FakturaLenke type="button" onClick={() => { setGaveApen(true); setGaveMelding(null) }}>Har du et gavekort?</FakturaLenke>
+            )}
           </>
         )}
         {!manuell && (
@@ -489,6 +551,8 @@ export default function DesignerPage() {
   const [openSection, setOpenSection] = useState<string>(forsteSeksjon)
   const toggleSection = (id: string) => setOpenSection((cur) => (cur === id ? '' : id))
   const [showCode, setShowCode] = useState(false)
+  /** Gavekortsaldo – hentes når kjøpsmodalen åpnes. */
+  const [kreditt, setKreditt] = useState<number | null>(null)
   const [unlockedModal, setUnlockedModal] = useState(false)
   // Satt rett etter en betaling: «Takk for kjøpet» + tilgangskoden i vinduet over.
   const [kjopsKode, setKjopsKode] = useState<string | null>(null)
@@ -1076,14 +1140,35 @@ export default function DesignerPage() {
   const startStripe = async (vare: Vare | 'bundle' = 'plan') => {
     if (!currentDesign) { flash('Lagre designet først'); return }
     if (dirty) { flash('Lagre endringene først – byggeplanen lages fra det lagrede designet'); return }
-    flash('Starter kortbetaling …')
-    const res = await startStripeBetaling(currentDesign, vare)
+    const brukKreditt = (kreditt ?? 0) > 0
+    flash(brukKreditt ? 'Bruker gavekortet …' : 'Starter kortbetaling …')
+    const res = await startStripeBetaling(currentDesign, vare, brukKreditt)
     if (res.ok && res.redirectUrl) {
       window.location.href = res.redirectUrl
       return
     }
+    if (res.betaltMedKreditt) {
+      // Saldoen dekket alt: planen er låst opp på serveren – hent designet på nytt.
+      const oppdatert = await getProsjekt(currentDesign.id)
+      if (oppdatert) {
+        openDesign(oppdatert)
+        setSavedList((prev) => prev.map((d) => (d.id === oppdatert.id ? oppdatert : d)))
+      }
+      setShowCode(false)
+      setKjopsKode(res.tilgangskode ?? '')
+      setUnlockedModal(true)
+      void hentKreditt().then(setKreditt).catch(() => {})
+    }
     flash(res.message)
   }
+
+  // Gavekortsaldoen vises i kjøpsmodalen – hent den når modalen åpnes.
+  useEffect(() => {
+    if (!showCode || !uid || !stripeAktiv()) return
+    let avbrutt = false
+    hentKreditt().then((s) => { if (!avbrutt) setKreditt(s) }).catch(() => {})
+    return () => { avbrutt = true }
+  }, [showCode, uid])
 
   // Alle deler (uavhengig av opplåsing) – til 2D-delevisningen; mål skjules når låst.
   const alleDeler = useMemo(() => (template?.kappliste ? template.kappliste(cfg) : []), [template, cfg])
@@ -2210,6 +2295,8 @@ export default function DesignerPage() {
           busy={codeBusy}
           manuell={LANSERINGSMODUS}
           belop={planPris}
+          kreditt={kreditt}
+          onKredittEndret={setKreditt}
           onSubmit={verifyCode}
           onVipps={VIPPS_PA ? () => startVipps() : undefined}
           onStripe={stripeAktiv() ? () => void startStripe() : undefined}
@@ -4937,6 +5024,61 @@ const KortBtn = styled.button<{ $primaer?: boolean }>`
     color: #fff;
     &:hover:not(:disabled) { background: #a9411a; }
   `}
+`
+
+// Gavekortsaldo i kjøpsmodalen.
+const GaveSaldo = styled.div`
+  display: flex;
+  gap: 0.7rem;
+  align-items: flex-start;
+  margin: 0.75rem 0 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: 14px;
+  background: #fbefe7;
+  color: #7a3a1e;
+  text-align: left;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  svg { margin-top: 0.15rem; color: #bf4b1c; }
+  b { display: block; color: #1f2329; font-size: 0.9rem; }
+`
+
+const GaveInnlos = styled.form`
+  display: flex;
+  gap: 0.4rem;
+  margin: 0.7rem 0 0;
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 42px;
+    padding: 0 0.8rem;
+    border: 1px solid rgba(20, 24, 32, 0.18);
+    border-radius: 12px;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    &:focus { outline: none; border-color: #bf4b1c; box-shadow: 0 0 0 3px rgba(191, 75, 28, 0.15); }
+  }
+  button {
+    flex: none;
+    height: 42px;
+    padding: 0 1rem;
+    border: none;
+    border-radius: 12px;
+    background: #1f2329;
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+    &:disabled { opacity: 0.6; }
+  }
+`
+
+const GaveMelding = styled.p<{ $ok: boolean }>`
+  margin: 0.6rem 0 0 !important;
+  font-size: 0.82rem !important;
+  color: ${(p) => (p.$ok ? '#3f7d52' : '#b3382f')} !important;
 `
 
 /* ---- presets: admin-redigering ---- */

@@ -22,6 +22,11 @@ import vippsRedeem from '../../functions/src/api/vipps/redeem'
 import stripeCreate from '../../functions/src/api/stripe/create'
 import stripeStatus from '../../functions/src/api/stripe/status'
 import stripeWebhook from '../../functions/src/api/stripe/webhook'
+import gavekortKjop from '../../functions/src/api/gavekort/kjop'
+import gavekortStatus from '../../functions/src/api/gavekort/status'
+import gavekortVis from '../../functions/src/api/gavekort/vis'
+import gavekortInnlos from '../../functions/src/api/gavekort/innlos'
+import kredittStatus from '../../functions/src/api/kreditt/status'
 
 type Handler = (req: ApiRequest, res: ApiResponse) => unknown
 
@@ -34,6 +39,11 @@ const RUTER: Record<string, Handler> = {
   'stripe/create': stripeCreate,
   'stripe/status': stripeStatus,
   'stripe/webhook': stripeWebhook,
+  'gavekort/kjop': gavekortKjop,
+  'gavekort/status': gavekortStatus,
+  'gavekort/vis': gavekortVis,
+  'gavekort/innlos': gavekortInnlos,
+  'kreditt/status': kredittStatus,
 }
 
 /** Samler det handleren skriver (Express-stil) til en Response. */

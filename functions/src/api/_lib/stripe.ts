@@ -61,6 +61,9 @@ export interface CheckoutSession {
   currency: string | null
   payment_intent: string | null
   customer_email?: string | null
+  customer_details?: { email?: string | null; name?: string | null } | null
+  /** Unix-sekunder. */
+  created?: number
   metadata: Record<string, string>
 }
 
@@ -72,6 +75,8 @@ export async function opprettCheckout(opts: {
   epost?: string
   metadata: Record<string, string>
   idemNokkel: string
+  /** Sekunder til økten utløper (Stripe krever 30 min–24 t). Standard: Stripes 24 t. */
+  utloperOm?: number
 }): Promise<CheckoutSession> {
   return kall<CheckoutSession>(
     'POST',
@@ -94,9 +99,19 @@ export async function opprettCheckout(opts: {
       ],
       metadata: opts.metadata,
       payment_intent_data: { metadata: opts.metadata, description: opts.beskrivelse },
+      expires_at: opts.utloperOm ? Math.floor(Date.now() / 1000) + Math.max(1800, Math.min(86400, opts.utloperOm)) : undefined,
     },
     opts.idemNokkel,
   )
+}
+
+/**
+ * Avslutter en åpen økt, så den ikke kan betales lenger. Brukes når en
+ * reservert gavekortsaldo skal frigis før økten ville utløpt av seg selv.
+ * En økt som allerede er betalt eller utløpt gir feil – den sluges.
+ */
+export async function avsluttCheckout(sessionId: string): Promise<CheckoutSession | null> {
+  return kall<CheckoutSession>('POST', `/checkout/sessions/${encodeURIComponent(sessionId)}/expire`).catch(() => null)
 }
 
 export async function hentCheckout(sessionId: string): Promise<CheckoutSession> {

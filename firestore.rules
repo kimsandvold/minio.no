@@ -58,7 +58,7 @@ service cloud.firestore {
                     && request.resource.data.userId == request.auth.uid
                     && request.resource.data.betalt == false
                     && !request.resource.data.keys()
-                         .hasAny(['frosset', 'tilgangskode', 'kodeForsok', 'vipps', 'stripe'])
+                         .hasAny(['frosset', 'tilgangskode', 'kodeForsok', 'vipps', 'stripe', 'kreditt'])
                     && (!('kjopt' in request.resource.data)
                         || request.resource.data.kjopt.keys().size() == 0);
 
@@ -73,7 +73,7 @@ service cloud.firestore {
                     && !request.resource.data.diff(resource.data)
                          .affectedKeys()
                          .hasAny(['betalt', 'kjopt', 'frosset', 'tilgangskode',
-                                  'kodeForsok', 'vipps', 'stripe']);
+                                  'kodeForsok', 'vipps', 'stripe', 'kreditt']);
 
       allow read: if erAdmin();
     }
@@ -94,6 +94,18 @@ service cloud.firestore {
       allow read: if resource.data.publisert == true || erAdmin();
       allow write: if erAdmin();
     }
+
+    // Gavekort på byggeplaner og gavekortsaldo (functions/src/api/_lib/
+    // gavekort.ts og kreditt.ts). Alt skrives og leses KUN av serveren: koden
+    // er gavekortet, og saldoen er penger. Klienten går via /api/gavekort/* og
+    // /api/kreditt/status. (Ikke det samme som gavekortet på minneskilt lenger ned.)
+    match /planGavekort/{id} { allow read, write: if false; }
+    match /planGavekortKjop/{id} { allow read, write: if false; }
+    match /planGavekortInnlost/{id} { allow read, write: if false; }
+    match /kreditt/{uid} { allow read, write: if false; }
+    match /kredittLogg/{id} { allow read: if erAdmin(); allow write: if false; }
+    match /kredittFrigitt/{id} { allow read, write: if false; }
+    match /kredittKjop/{id} { allow read, write: if false; }
 
     // Salgsreskontro: ett dokument per gjennomført salg (Vipps, Stripe,
     // manuell kode). Skrives KUN av serveren (api/_lib/salg.ts, Admin SDK går

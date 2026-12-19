@@ -180,6 +180,17 @@ export default function SalgsbetingelserPage() {
         <Link to="/kontakt">kontaktskjemaet</Link>.
       </p>
 
+      <h3>Gavekort på byggeplaner</h3>
+      <p>
+        Et <Link to="/gavekort">gavekort</Link> gjelder i tre år fra kjøpsdatoen, som står på kortet. Det
+        løses inn på en konto på minio.no, og beløpet blir saldo som trekkes automatisk ved kjøp av
+        byggeplaner med kort. Koster planen mer enn saldoen, betales resten med kort; det som ikke
+        brukes, blir stående på kontoen ut gyldighetstiden. Gavekortet kan ikke byttes i kontanter.
+        Koden er gavekortet – den som har koden, kan løse det inn, så ta vare på den som på kontanter.
+        Et gavekort som ikke er løst inn, kan angres innen 14 dager etter kjøpet ved å svare på
+        e-posten med gavekortet eller via <Link to="/kontakt">kontaktskjemaet</Link>.
+      </p>
+
       <h2>8. Mangel ved ytelsen – kjøperens rettigheter og reklamasjonsfrist</h2>
       <p>
         Hvis det foreligger en mangel ved ytelsen, må kjøperen innen rimelig tid etter at mangelen

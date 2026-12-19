@@ -59,7 +59,7 @@ const STEG = [
 const SPORSMAL: { sp: string; svar: string }[] = [
   {
     sp: 'Kan jeg gi byggeplanen bort som gave?',
-    svar: 'Ja. Du laster ned PDF-en og kan skrive den ut, legge den i en konvolutt eller sende den videre på e-post. Planen ligger også trygt under Min profil → Mine kjøp, så du kan laste den ned igjen når som helst.',
+    svar: 'Ja. Du laster ned PDF-en og kan skrive den ut, legge den i en konvolutt eller sende den videre på e-post. Planen ligger også trygt under Min profil → Mine kjøp, så du kan laste den ned igjen når som helst. Usikker på hvilken plan eller hvilke mål? Gi et gavekort (minio.no/gavekort) – da velger mottakeren selv.',
   },
   {
     sp: 'Er materialer eller bygging med?',
@@ -154,7 +154,9 @@ export default function FerdigeDesignPage() {
             handlinger={
               <>
                 <Handlingsknapp type="button" $variant="hvit" onClick={tilPlanene}>Se byggeplanene <Icon name="faArrowDown" /></Handlingsknapp>
-                <Knapp to="/designverktoy" $variant="glass">Design selv fra bunnen</Knapp>
+                {jul !== null
+                  ? <Knapp to="/gavekort" $variant="glass"><Icon name="faGift" /> Gi et gavekort</Knapp>
+                  : <Knapp to="/designverktoy" $variant="glass">Design selv fra bunnen</Knapp>}
               </>
             }
           >
@@ -267,6 +269,15 @@ export default function FerdigeDesignPage() {
                   <span>Planen leveres digitalt som PDF. Ingen materialer, frakt eller montering er inkludert – du (eller snekkeren din) bygger etter planen, og materiallisten viser hva du må handle inn.</span>
                 </div>
               </Info>
+
+              <GaveBand to="/gavekort">
+                <i><Icon name="faGift" /></i>
+                <div>
+                  <b>Usikker på hvilken plan som passer?</b>
+                  <span>Gi et gavekort – mottakeren velger selv, eller designer sitt eget prosjekt i 3D. Klart på sekundet.</span>
+                </div>
+                <em>Lag gavekort <Icon name="faArrowRight" /></em>
+              </GaveBand>
             </Wrap>
           </Seksjon>
 
@@ -377,6 +388,48 @@ function lagJsonLd(liste: FerdigDesign[]) {
     },
   ]
 }
+
+const GaveBand = styled(Link)`
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding: 1.1rem 1.25rem;
+  border-radius: 20px;
+  background: ${({ theme }) => theme.colors.deep};
+  color: ${({ theme }) => theme.colors.inkInverted};
+  text-decoration: none;
+  transition: transform 0.2s;
+  &:hover { transform: translateY(-1px); }
+  &:hover em svg { transform: translateX(3px); }
+  i {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: rgba(224, 137, 95, 0.16);
+    color: ${({ theme }) => theme.colors.accentLight};
+  }
+  div { flex: 1; display: flex; flex-direction: column; gap: 0.2rem; }
+  b { font-weight: 600; }
+  span { font-size: 0.92rem; color: ${({ theme }) => theme.colors.inkInvertedMuted}; }
+  em {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex: none;
+    font-style: normal;
+    font-weight: 600;
+    color: ${({ theme }) => theme.colors.accentLight};
+    svg { font-size: 0.8em; transition: transform 0.2s; }
+  }
+  @media (max-width: 640px) {
+    flex-wrap: wrap;
+    em { width: 100%; padding-left: calc(44px + 1rem); }
+  }
+`
 
 const Fakta = styled.ul`
   list-style: none;

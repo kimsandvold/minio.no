@@ -9,6 +9,7 @@ import PageTransition from '../../shared/PageTransition'
 import Icon from '../../shared/Icon'
 import Innlogging from '../../shared/Innlogging'
 import MineKjop from './MineKjop'
+import Gavekortsaldo from './Gavekortsaldo'
 
 /**
  * Min profil – kontoen, kjøpene (med nedlasting) og valget om nyhetsbrev.
@@ -128,6 +129,7 @@ export default function MinProfilPage() {
                     </Fakta>
                   </Kort>
 
+                  <Gavekortsaldo />
                   <MineKjop uid={firebaseUser.uid} />
 
                   <Kort>

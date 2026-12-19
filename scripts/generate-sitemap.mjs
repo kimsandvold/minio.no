@@ -127,6 +127,12 @@ const designerBlocks = [
     <priority>0.8</priority>
     <changefreq>weekly</changefreq>
   </url>`,
+  `  <url>
+    <loc>${SITE_URL}/gavekort</loc>
+    <lastmod>${fallbackDate}</lastmod>
+    <priority>0.7</priority>
+    <changefreq>monthly</changefreq>
+  </url>`,
   ...ferdige.map(
     (f) => `  <url>
     <loc>${SITE_URL}/ferdige-design/${f.slug}</loc>
@@ -154,7 +160,7 @@ sitemap = sitemap.replace(
   ''
 )
 sitemap = sitemap.replace(
-  /[ \t]*<url>\s*<loc>https:\/\/minio\.no\/(?:designverktoy|ferdige-design)(?:\/[^<]*)?<\/loc>[\s\S]*?<\/url>\n/g,
+  /[ \t]*<url>\s*<loc>https:\/\/minio\.no\/(?:designverktoy|ferdige-design|gavekort)(?:\/[^<]*)?<\/loc>[\s\S]*?<\/url>\n/g,
   ''
 )
 sitemap = sitemap.replace(/[ \t]*<url>\s*<loc>https:\/\/minio\.no\/gravering\/[^<]+<\/loc>[\s\S]*?<\/url>\n/g, '')

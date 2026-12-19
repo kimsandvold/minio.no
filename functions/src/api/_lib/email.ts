@@ -87,10 +87,18 @@ export async function sendTilgangskode(opts: {
   tilgangskode: string
   leveranser: string[]
   belopKr: number
+  /** Gavekortsaldo brukt i kjøpet. */
+  kredittKr?: number
   designUrl: string
 }): Promise<boolean> {
   const linjer = opts.leveranser.map((v) => VARE_NAVN[v] ?? v)
-  const belop = `${opts.belopKr.toLocaleString('nb-NO')} kr`
+  const kreditt = opts.kredittKr ?? 0
+  const kr = (n: number) => `${n.toLocaleString('nb-NO')} kr`
+  const belop = !kreditt
+    ? kr(opts.belopKr)
+    : opts.belopKr > 0
+      ? `${kr(opts.belopKr + kreditt)} (${kr(kreditt)} med gavekort, ${kr(opts.belopKr)} med kort)`
+      : `${kr(kreditt)} – betalt med gavekort`
   const emne = `Tilgangskode for ${opts.designNavn} – Minio`
 
   const tekst = [
@@ -273,6 +281,81 @@ export async function sendGraveringKvittering(opts: {
     </div>`
 
   return sendEpost({ til: opts.til, emne: 'Vi har fått graveringsbestillingen din – Minio', html, tekst })
+}
+
+/**
+ * Gavekortet til giveren, rett etter betalingen. Dette er det giveren sitter
+ * igjen med: koden, en lenke til et kort som kan skrives ut, og teksten
+ * mottakeren trenger. Siden sender ingenting til mottakeren selv – giveren
+ * bestemmer når og hvordan gaven gis.
+ */
+export async function sendGavekort(opts: {
+  til: string
+  kort: { kode: string; belop: number; fra: string; til: string; hilsen: string; gyldigTil: string }
+  kortUrl: string
+  innlosUrl: string
+}): Promise<boolean> {
+  const { kort } = opts
+  const kode = `${kort.kode.slice(0, 4)}-${kort.kode.slice(4)}`
+  const belop = `${kort.belop.toLocaleString('nb-NO')} kr`
+  const gyldig = new Date(`${kort.gyldigTil}T12:00:00Z`).toLocaleDateString('nb-NO', { day: 'numeric', month: 'long', year: 'numeric' })
+  const mottaker = kort.til ? ` til ${kort.til}` : ''
+
+  const tekst = [
+    `Takk! Gavekortet${mottaker} er klart.`,
+    ``,
+    `Gavekort på byggeplaner: ${belop}`,
+    `Gavekode: ${kode}`,
+    `Gyldig til: ${gyldig}`,
+    ``,
+    `Skriv ut eller del kortet her:`,
+    opts.kortUrl,
+    ``,
+    `Mottakeren løser inn koden her:`,
+    opts.innlosUrl,
+    ``,
+    `Mottakeren velger selv blant alle byggeplanene på minio.no – eller designer`,
+    `sitt eget prosjekt i 3D. Det som ikke brukes, blir stående på kontoen.`,
+    ``,
+    `Ta vare på denne e-posten: koden er gavekortet.`,
+    ``,
+    `Minio – minio.no`,
+  ].join('\n')
+
+  const html = `
+    <div style="font-family:system-ui,-apple-system,sans-serif;max-width:560px;color:#1c1917">
+      <h2 style="margin:0 0 8px">Gavekortet${esc(mottaker)} er klart</h2>
+      <p style="margin:0 0 20px;color:#57534e">Takk for kjøpet! Her er gaven – klar til å skrives ut eller sendes videre.</p>
+      <div style="background:#1f2328;color:#f5f3ef;border-radius:18px;padding:26px 26px 22px;margin:0 0 22px">
+        <div style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#e0895f">Gavekort · Minio byggeplaner</div>
+        <div style="font-size:40px;font-weight:700;letter-spacing:-.02em;margin:10px 0 6px">${esc(belop)}</div>
+        ${kort.til ? `<div style="font-size:15px;margin:0 0 4px">Til ${esc(kort.til)}</div>` : ''}
+        ${kort.hilsen ? `<div style="font-size:15px;font-style:italic;color:#d6d3cd;margin:8px 0;white-space:pre-line">«${esc(kort.hilsen)}»</div>` : ''}
+        <div style="font-size:14px;color:#a8a29e;margin:0 0 16px">Fra ${esc(kort.fra)}</div>
+        <div style="border-top:1px solid rgba(255,255,255,.14);padding-top:14px;font-size:12px;color:#a8a29e;letter-spacing:.08em;text-transform:uppercase">Gavekode</div>
+        <div style="font-family:ui-monospace,Menlo,monospace;font-size:26px;font-weight:700;letter-spacing:.14em;margin-top:4px">${esc(kode)}</div>
+        <div style="font-size:12px;color:#a8a29e;margin-top:8px">Gyldig til ${esc(gyldig)} · løses inn på minio.no/gavekort/los-inn</div>
+      </div>
+      <p style="margin:0 0 22px;text-align:center">
+        <a href="${esc(opts.kortUrl)}" style="display:inline-block;background:#a8512c;color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:12px">Skriv ut eller del gavekortet</a>
+      </p>
+      <h3 style="margin:0 0 8px;font-size:16px">Slik bruker mottakeren gaven</h3>
+      <ol style="margin:0 0 20px;padding-left:20px;color:#44403c;line-height:1.7">
+        <li>Løser inn koden på <a href="${esc(opts.innlosUrl)}">minio.no/gavekort/los-inn</a> – beløpet havner på kontoen.</li>
+        <li>Velger en ferdig byggeplan, eller designer sitt eget prosjekt i 3D.</li>
+        <li>Gavekortet trekkes automatisk. Det som ikke brukes, blir stående til neste gang.</li>
+      </ol>
+      <p style="margin:0 0 20px;color:#57534e;font-size:14px">Ta vare på denne e-posten – koden er gavekortet. Ubrukte gavekort kan angres innen 14 dager: bare svar på denne e-posten.</p>
+      <p style="margin:0;color:#78716c;font-size:13px">Minio – <a href="https://minio.no">minio.no</a></p>
+    </div>`
+
+  return sendEpost({
+    til: opts.til,
+    emne: `Gavekortet${mottaker} er klart – ${belop}`,
+    html,
+    tekst,
+    svarTil: process.env.ADMIN_EPOST || undefined,
+  })
 }
 
 /** Escaper tekst som settes inn i HTML-en over. */

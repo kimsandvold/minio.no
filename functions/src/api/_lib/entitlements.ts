@@ -23,7 +23,10 @@ export interface ProsjektDoc {
   config?: Record<string, unknown>
   overrides?: Record<string, unknown>
   vipps?: { status: string; reference?: string; belop?: number; vare?: Vare }
-  stripe?: { status: string; sessionId?: string; belop?: number; vare?: Vare }
+  /** belop = betalt med kort; kreditt = gavekortsaldo som dekket resten. */
+  stripe?: { status: string; sessionId?: string; belop?: number; vare?: Vare; kreditt?: number }
+  /** Betalt i sin helhet med gavekortsaldo. */
+  kreditt?: { status: string; belop?: number }
 }
 
 /**

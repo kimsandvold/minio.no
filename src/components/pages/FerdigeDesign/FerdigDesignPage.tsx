@@ -275,6 +275,7 @@ export default function FerdigDesignPage() {
                     <span><Icon name="faCheckCircle" /> Tilgangskoden kommer på e-post med én gang – PDF-en er din straks</span>
                     <span><Icon name="faCheckCircle" /> Lagres under «Mine design» – kan tilpasses senere</span>
                     <span><Icon name="faCheckCircle" /> {stripeAktiv() ? 'Betal med kort, eller' : 'Betal med'} faktura på e-post – koden får du med én gang</span>
+                    {stripeAktiv() && <span><Icon name="faGift" /> Til noen andre? <Link to="/gavekort">Gi et gavekort</Link> – de velger plan og mål selv</span>}
                   </Trygt>
                 </Kjop>
               </Hero>

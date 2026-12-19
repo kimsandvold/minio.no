@@ -30,13 +30,17 @@ import { hentFerdigDesign } from './ferdigDesign'
 export const SALG_COLLECTION = 'salg'
 const SITE_URL = (process.env.SITE_URL ?? 'https://minio.no').replace(/\/$/, '')
 
-export type Leverandor = 'vipps' | 'stripe' | 'manuell'
+/** `kreditt` = betalt i sin helhet med gavekortsaldo (se kreditt.ts). */
+export type Leverandor = 'vipps' | 'stripe' | 'manuell' | 'kreditt'
 
 export interface SalgInput {
   leverandor: Leverandor
   /** Betalingens referanse hos leverandøren (Vipps reference / Stripe session / forespørsel-id). */
   referanse: string
+  /** Penger som faktisk kom inn (kort/Vipps/faktura) – ikke gavekortsaldo. */
   belopKr: number
+  /** Gavekortsaldo brukt i kjøpet. Inntekten ble ført da gavekortet ble solgt. */
+  kredittKr?: number
   vare: Vare
   prosjektId: string
   p: ProsjektDoc
@@ -56,6 +60,7 @@ export async function registrerSalg(s: SalgInput): Promise<void> {
       leverandor: s.leverandor,
       referanse: s.referanse,
       belopKr: Math.round(s.belopKr),
+      kredittKr: Math.round(s.kredittKr ?? 0),
       vare: s.vare,
       leveranser: VARER_FOR_KJOP[s.vare],
       prosjektId: s.prosjektId,
@@ -71,6 +76,36 @@ export async function registrerSalg(s: SalgInput): Promise<void> {
     // 6 = ALREADY_EXISTS: salget er registrert fra før (idempotent).
     if ((e as { code?: number }).code === 6) return
     console.error('[salg] Kunne ikke registrere salg', id, e instanceof Error ? e.message : e)
+  }
+}
+
+/**
+ * Fører et solgt gavekort. Inntekten regnes her, da pengene kom inn – når
+ * kortet senere brukes på en byggeplan, føres det kjøpet med kredittKr og
+ * belopKr 0, så ingenting telles to ganger.
+ */
+export async function registrerGavekortSalg(g: { kode: string; belopKr: number; sessionId: string; epost: string }): Promise<void> {
+  const id = `stripe-${g.sessionId}`.replace(/[/\s]/g, '_').slice(0, 400)
+  try {
+    await db.collection(SALG_COLLECTION).doc(id).create({
+      leverandor: 'stripe',
+      referanse: g.sessionId,
+      belopKr: Math.round(g.belopKr),
+      kredittKr: 0,
+      vare: 'gavekort',
+      leveranser: [],
+      prosjektId: '',
+      templateId: 'gavekort',
+      designNavn: `Gavekort ${g.kode.slice(0, 4)}-${g.kode.slice(4)}`,
+      ferdigDesignId: null,
+      ferdigNavn: null,
+      uid: '',
+      epost: g.epost,
+      createdAt: FieldValue.serverTimestamp(),
+    })
+  } catch (e) {
+    if ((e as { code?: number }).code === 6) return
+    console.error('[salg] Kunne ikke registrere gavekortsalg', id, e instanceof Error ? e.message : e)
   }
 }
 
@@ -94,15 +129,18 @@ export async function fullforKjop(opts: {
   uid: string
   vare: Vare
   belopKr: number
+  /** Gavekortsaldo brukt i tillegg til (eller i stedet for) belopKr. */
+  kredittKr?: number
   leverandor: Exclude<Leverandor, 'manuell'>
   referanse: string
 }): Promise<{ tilgangskode: string }> {
-  const { ref, p, prosjektId, uid, vare, belopKr, leverandor, referanse } = opts
+  const { ref, p, prosjektId, uid, vare, belopKr, kredittKr = 0, leverandor, referanse } = opts
   const tilgangskode = p.tilgangskode || nyTilgangskode()
   await laasOppLeveranse(ref, p, vare, tilgangskode, `${leverandor}.status`)
+  if (leverandor === 'kreditt') await ref.update({ 'kreditt.belop': kredittKr })
 
   const epost = await epostFor(uid)
-  await registrerSalg({ leverandor, referanse, belopKr, vare, prosjektId, p, uid, epost })
+  await registrerSalg({ leverandor, referanse, belopKr, kredittKr, vare, prosjektId, p, uid, epost })
 
   // E-posten skal ikke kunne velte et gjennomført kjøp: feil logges i
   // sendEpost og ignoreres her.
@@ -113,6 +151,7 @@ export async function fullforKjop(opts: {
       tilgangskode,
       leveranser: VARER_FOR_KJOP[vare],
       belopKr,
+      kredittKr,
       designUrl: `${SITE_URL}/designverktoy/${p.templateId}?design=${prosjektId}`,
     })
   } else {

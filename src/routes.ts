@@ -21,6 +21,10 @@ export const LAZY_ROUTES: Array<{ path: string; Page: LazyPage }> = [
   { path: '/designverktoy/:produktId', Page: lazyPage(() => import('./components/pages/Designer/DesignerPage')) },
   { path: '/ferdige-design', Page: lazyPage(() => import('./components/pages/FerdigeDesign/FerdigeDesignPage')) },
   { path: '/ferdige-design/:slug', Page: lazyPage(() => import('./components/pages/FerdigeDesign/FerdigDesignPage')) },
+  // Gavekort på byggeplaner (saldo på kontoen) – ikke gavekortet på minneskilt.
+  { path: '/gavekort', Page: lazyPage(() => import('./components/pages/Gavekort/GavekortPage')) },
+  { path: '/gavekort/takk', Page: lazyPage(() => import('./components/pages/Gavekort/GavekortTakkPage')) },
+  { path: '/gavekort/los-inn', Page: lazyPage(() => import('./components/pages/Gavekort/GavekortInnlosPage')) },
   { path: '/produkter/varmepumpehus', Page: lazyPage(() => import('./components/pages/Varmepumpehus/VarmepumpehusPage')) },
   { path: '/produkter/soppelboder', Page: lazyPage(() => import('./components/pages/Soppelboder/SoppelboderPage')) },
   { path: '/produkter/vedskjul', Page: lazyPage(() => import('./components/pages/Vedskjul/VedskjulPage')) },

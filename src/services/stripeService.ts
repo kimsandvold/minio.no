@@ -39,16 +39,25 @@ export interface StripeResultat {
   ok: boolean
   redirectUrl?: string
   message: string
+  /** Gavekortsaldoen dekket hele prisen – planen er låst opp uten kortbetaling. */
+  betaltMedKreditt?: boolean
+  tilgangskode?: string
 }
 
-/** Starter kortbetaling. Ved suksess: window.location.href = redirectUrl. */
-export async function startStripeBetaling(prosjekt: DesignerProsjekt, vare: Vare | 'bundle' = 'plan'): Promise<StripeResultat> {
+/**
+ * Starter kortbetaling. Ved suksess: window.location.href = redirectUrl.
+ * Med `brukKreditt` trekkes gavekortsaldoen først; dekker den alt, kommer
+ * svaret tilbake som betaltMedKreditt uten noen redirect.
+ */
+export async function startStripeBetaling(prosjekt: DesignerProsjekt, vare: Vare | 'bundle' = 'plan', brukKreditt = false): Promise<StripeResultat> {
   try {
-    const data = await kall<{ redirectUrl: string | null; alleredeBetalt: boolean }>('create', {
+    const data = await kall<{ redirectUrl: string | null; alleredeBetalt: boolean; betaltMedKreditt?: boolean; tilgangskode?: string }>('create', {
       prosjektId: prosjekt.id,
       returnOrigin: window.location.origin,
       vare,
+      brukKreditt,
     })
+    if (data.betaltMedKreditt) return { ok: true, betaltMedKreditt: true, tilgangskode: data.tilgangskode, message: 'Betalt med gavekort – byggeplanen er låst opp!' }
     if (data.alleredeBetalt) return { ok: true, message: 'Denne leveransen er allerede betalt.' }
     if (!data.redirectUrl) return { ok: false, message: 'Kunne ikke starte betaling. Prøv igjen.' }
     return { ok: true, redirectUrl: data.redirectUrl, message: 'Sender deg til betaling …' }

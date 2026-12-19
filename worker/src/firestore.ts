@@ -6,6 +6,7 @@
  *   db.collection(c).doc(id).get() / .update() / .set() / .create()
  *   db.collection(c).add(data)
  *   db.collection(c).where(f, '==', v)….limit(n).get()
+ *   db.batch() → .create() / .update() / .set() … .commit() (atomisk)
  *   FieldValue.serverTimestamp() / FieldValue.increment(n)
  * Bygget (worker/build.mjs) peker importene av firebase-admin/firestore hit.
  *
@@ -133,8 +134,77 @@ async function kall<T>(metode: string, url: string, body?: unknown): Promise<{ s
   return { status: res.status, data }
 }
 
-async function commit(write: FsVerdi): Promise<void> {
-  await kall('POST', `${rot()}:commit`, { writes: [write] })
+async function commit(...writes: FsVerdi[]): Promise<void> {
+  await kall('POST', `${rot()}:commit`, { writes })
+}
+
+// --- Skriveoperasjoner (én per dokument; commit tar én eller flere) ---------
+
+function updateWrite(navn: string, patch: Record<string, unknown>): FsVerdi {
+  const fields: Record<string, FsVerdi> = {}
+  const maske: string[] = []
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === undefined) continue
+    const deler = k.split('.')
+    if (!(v instanceof Sentinel)) {
+      maske.push(sti(deler))
+      let mal = fields
+      for (const d of deler.slice(0, -1)) {
+        mal[d] ??= { mapValue: { fields: {} } }
+        mal = (mal[d].mapValue as { fields: Record<string, FsVerdi> }).fields
+      }
+      mal[deler[deler.length - 1]] = kod(v)
+    }
+  }
+  return {
+    update: { name: navn, fields },
+    updateMask: { fieldPaths: maske },
+    updateTransforms: transformer(patch, [], []),
+    currentDocument: { exists: true },
+  }
+}
+
+function setWrite(navn: string, data: Record<string, unknown>, opts?: { merge?: boolean }): FsVerdi {
+  if (opts?.merge) {
+    return {
+      update: { name: navn, fields: kodFelter(data) },
+      updateMask: { fieldPaths: Object.keys(data).filter((k) => !(data[k] instanceof Sentinel)).map((k) => sti([k])) },
+      updateTransforms: transformer(data, [], []),
+    }
+  }
+  return { update: { name: navn, fields: kodFelter(data) }, updateTransforms: transformer(data, [], []) }
+}
+
+function createWrite(navn: string, data: Record<string, unknown>): FsVerdi {
+  return {
+    update: { name: navn, fields: kodFelter(data) },
+    updateTransforms: transformer(data, [], []),
+    currentDocument: { exists: false },
+  }
+}
+
+/**
+ * Atomisk samling av skriv (som firebase-admin sin WriteBatch): enten går alle
+ * gjennom, eller ingen. En create() på et dokument som finnes velter hele
+ * batchen med code 6 – det brukes som lås (se functions/src/api/_lib/kreditt.ts).
+ */
+export class WriteBatch {
+  private writes: FsVerdi[] = []
+  create(ref: DocumentReference, data: Record<string, unknown>): this {
+    this.writes.push(createWrite(ref.fullNavn, data))
+    return this
+  }
+  update(ref: DocumentReference, patch: Record<string, unknown>): this {
+    this.writes.push(updateWrite(ref.fullNavn, patch))
+    return this
+  }
+  set(ref: DocumentReference, data: Record<string, unknown>, opts?: { merge?: boolean }): this {
+    this.writes.push(setWrite(ref.fullNavn, data, opts))
+    return this
+  }
+  async commit(): Promise<void> {
+    if (this.writes.length) await commit(...this.writes)
+  }
 }
 
 // --- Dokumenter og samlinger ------------------------------------------------
@@ -165,6 +235,10 @@ export class DocumentReference {
   private get navn() {
     return `${rot()}/${this.path}`
   }
+  /** Fullt ressursnavn – brukes av WriteBatch. */
+  get fullNavn() {
+    return this.navn
+  }
 
   async get(): Promise<DocumentSnapshot> {
     const { status, data } = await kall<{ fields?: Record<string, FsVerdi> }>('GET', this.navn)
@@ -173,49 +247,17 @@ export class DocumentReference {
 
   /** Delvis oppdatering; nøkler kan være prikk-stier («frosset.kjopt»). Dokumentet må finnes. */
   async update(patch: Record<string, unknown>): Promise<void> {
-    const fields: Record<string, FsVerdi> = {}
-    const maske: string[] = []
-    for (const [k, v] of Object.entries(patch)) {
-      if (v === undefined) continue
-      const deler = k.split('.')
-      if (!(v instanceof Sentinel)) {
-        maske.push(sti(deler))
-        let mal = fields
-        for (const d of deler.slice(0, -1)) {
-          mal[d] ??= { mapValue: { fields: {} } }
-          mal = (mal[d].mapValue as { fields: Record<string, FsVerdi> }).fields
-        }
-        mal[deler[deler.length - 1]] = kod(v)
-      }
-    }
-    await commit({
-      update: { name: this.navn, fields },
-      updateMask: { fieldPaths: maske },
-      updateTransforms: transformer(patch, [], []),
-      currentDocument: { exists: true },
-    })
+    await commit(updateWrite(this.navn, patch))
   }
 
   /** Overskriver hele dokumentet (eller fletter med { merge: true }). */
   async set(data: Record<string, unknown>, opts?: { merge?: boolean }): Promise<void> {
-    if (opts?.merge) {
-      await commit({
-        update: { name: this.navn, fields: kodFelter(data) },
-        updateMask: { fieldPaths: Object.keys(data).filter((k) => !(data[k] instanceof Sentinel)).map((k) => sti([k])) },
-        updateTransforms: transformer(data, [], []),
-      })
-      return
-    }
-    await commit({ update: { name: this.navn, fields: kodFelter(data) }, updateTransforms: transformer(data, [], []) })
+    await commit(setWrite(this.navn, data, opts))
   }
 
   /** Oppretter dokumentet; feiler med code 6 (ALREADY_EXISTS) hvis det finnes. */
   async create(data: Record<string, unknown>): Promise<void> {
-    await commit({
-      update: { name: this.navn, fields: kodFelter(data) },
-      updateTransforms: transformer(data, [], []),
-      currentDocument: { exists: false },
-    })
+    await commit(createWrite(this.navn, data))
   }
 }
 
@@ -270,4 +312,5 @@ function nyId(): string {
 
 export const db = {
   collection: (navn: string) => new CollectionReference(navn),
+  batch: () => new WriteBatch(),
 }

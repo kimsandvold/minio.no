@@ -27,6 +27,9 @@ const dato = (p: DesignerProsjekt) => {
 
 /** «249 kr med kort» / «med Vipps» / «mot faktura» – det vi vet om betalingen. */
 function betaling(p: DesignerProsjekt): string {
+  const kr = (n: number) => `${n.toLocaleString('nb-NO')} kr`
+  if (p.kreditt?.status === 'paid') return p.kreditt.belop ? `${kr(p.kreditt.belop)} med gavekort` : 'Med gavekort'
+  if (p.stripe?.status === 'paid' && p.stripe.kreditt) return `${kr(p.stripe.belop ?? 0)} med kort + ${kr(p.stripe.kreditt)} gavekort`
   if (p.stripe?.status === 'paid') return p.stripe.belop ? `${p.stripe.belop.toLocaleString('nb-NO')} kr med kort` : 'Med kort'
   if (p.vipps?.status === 'paid') return p.vipps.belop ? `${p.vipps.belop.toLocaleString('nb-NO')} kr med Vipps` : 'Med Vipps'
   return 'Mot faktura'

@@ -62,3 +62,30 @@ export function postHandler(
     }
   }
 }
+
+/**
+ * Som postHandler, men UTEN innlogging – for gavekortkjøp, der giveren ikke
+ * skal måtte lage konto for å gi bort en gave. Handleren får ingen uid, og må
+ * selv sørge for at den ikke gir fra seg noe den som spør ikke har krav på.
+ */
+export function apenPostHandler(fn: (req: ApiRequest) => Promise<unknown>) {
+  return async (req: ApiRequest, res: ApiResponse) => {
+    applyCors(res, req)
+    if (req.method === 'OPTIONS') return res.status(204).end()
+    if (req.method !== 'POST') return res.status(405).json({ error: 'Kun POST er støttet.' })
+    try {
+      return res.status(200).json(await fn(req))
+    } catch (e) {
+      const status = e instanceof HttpError ? e.status : 500
+      const message = e instanceof Error ? e.message : 'Ukjent feil'
+      if (status >= 500) console.error('[api]', message)
+      return res.status(status).json({ error: status >= 500 ? 'Noe gikk galt hos oss. Prøv igjen om litt.' : message })
+    }
+  }
+}
+
+/** Opphavet kunden kom fra, hvis det er et av våre – ellers nettstedet. */
+export function trygtOpphav(raa: unknown): string {
+  const o = String(raa ?? '').replace(/\/$/, '')
+  return ALLOWED_ORIGINS.includes(o) ? o : (process.env.SITE_URL ?? 'https://minio.no').replace(/\/$/, '')
+}

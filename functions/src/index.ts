@@ -21,6 +21,11 @@ import vippsRedeem from './api/vipps/redeem'
 import stripeCreate from './api/stripe/create'
 import stripeStatus from './api/stripe/status'
 import stripeWebhook from './api/stripe/webhook'
+import gavekortKjop from './api/gavekort/kjop'
+import gavekortStatus from './api/gavekort/status'
+import gavekortVis from './api/gavekort/vis'
+import gavekortInnlos from './api/gavekort/innlos'
+import kredittStatus from './api/kreditt/status'
 
 /** E-post via Resend. Settes med: firebase functions:secrets:set RESEND_API_KEY */
 const RESEND_API_KEY = defineSecret('RESEND_API_KEY')
@@ -37,6 +42,11 @@ const RUTER: Record<string, Handler> = {
   'stripe/create': stripeCreate,
   'stripe/status': stripeStatus,
   'stripe/webhook': stripeWebhook,
+  'gavekort/kjop': gavekortKjop,
+  'gavekort/status': gavekortStatus,
+  'gavekort/vis': gavekortVis,
+  'gavekort/innlos': gavekortInnlos,
+  'kreditt/status': kredittStatus,
 }
 
 export const api = onRequest(

@@ -5,14 +5,16 @@ import { db } from '../lib/firebase'
  * Salgsreskontroen (`salg`) – skrives bare av serveren (api/_lib/salg.ts) og
  * leses bare av admin (firestore.rules).
  */
-export type SalgLeverandor = 'vipps' | 'stripe' | 'manuell'
+export type SalgLeverandor = 'vipps' | 'stripe' | 'manuell' | 'kreditt'
 
 export interface Salg {
   id: string
   leverandor: SalgLeverandor
   referanse: string
+  /** Penger inn. Gavekortsaldo brukt i kjøpet står i kredittKr. */
   belopKr: number
-  vare: 'plan' | 'soknad' | 'cnc' | 'bundle'
+  kredittKr?: number
+  vare: 'plan' | 'soknad' | 'cnc' | 'bundle' | 'gavekort'
   prosjektId: string
   templateId: string
   designNavn: string
@@ -45,6 +47,7 @@ const PRODUKTNAVN: Record<string, string> = {
   utedo: 'Utedo',
   garasje: 'Garasje',
   drivhus: 'Drivhus',
+  gavekort: 'Gavekort',
 }
 
 export const produktNavn = (id: string): string =>
@@ -55,10 +58,12 @@ export const VARE_NAVN: Record<Salg['vare'], string> = {
   soknad: 'Søknadshefte',
   cnc: 'Maskinfiler',
   bundle: 'Komplett pakke',
+  gavekort: 'Gavekort',
 }
 
 export const LEVERANDOR_NAVN: Record<SalgLeverandor, string> = {
   vipps: 'Vipps',
   stripe: 'Kort (Stripe)',
   manuell: 'Manuell / faktura',
+  kreditt: 'Gavekortsaldo',
 }

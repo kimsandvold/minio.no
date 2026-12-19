@@ -78,7 +78,10 @@ export interface DesignerProsjekt {
   /** Vipps-betaling (forberedt – kobles til når merchant-nøkler finnes). */
   vipps?: { status: VippsStatus; orderId?: string; belop?: number; vare?: Vare }
   /** Kortbetaling (Stripe Checkout). Skrives bare av serveren. */
-  stripe?: { status: string; sessionId?: string; belop?: number; vare?: Vare | 'bundle' }
+  /** belop = betalt med kort; kreditt = gavekortsaldo som dekket resten. */
+  stripe?: { status: string; sessionId?: string; belop?: number; vare?: Vare | 'bundle'; kreditt?: number }
+  /** Betalt i sin helhet med gavekortsaldo (server-only). */
+  kreditt?: { status: string; belop?: number }
   createdAt?: Timestamp
   updatedAt?: Timestamp
 }
