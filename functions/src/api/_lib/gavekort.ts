@@ -20,7 +20,7 @@ import { db } from './firebaseAdmin'
 import { HttpError } from './http'
 import type { CheckoutSession } from './stripe'
 import { registrerGavekortSalg } from './salg'
-import { sendGavekort } from './email'
+import { sendGavekort, varsleAdmin } from './email'
 
 export const GAVEKORT = 'planGavekort'
 export const GAVEKORT_KJOP = 'planGavekortKjop'
@@ -60,6 +60,8 @@ export interface GavekortDoc {
   /** ÅÅÅÅ-MM-DD, siste gyldige dag. */
   gyldigTil: string
   kjoperEpost: string
+  /** Innlogget giver – da vises kortet under Min profil. Tom ellers. */
+  kjoperUid: string
   sessionId: string
   innlostAv?: string
 }
@@ -150,6 +152,7 @@ export async function utstedGavekort(s: CheckoutSession): Promise<GavekortDoc | 
     status: 'aktiv',
     gyldigTil: gyldigTil(),
     kjoperEpost: s.customer_details?.email ?? s.customer_email ?? '',
+    kjoperUid: s.metadata.kjoperUid ?? '',
     sessionId: s.id,
   }
 
@@ -165,6 +168,22 @@ export async function utstedGavekort(s: CheckoutSession): Promise<GavekortDoc | 
   }
 
   await registrerGavekortSalg({ kode: kort.kode, belopKr: belop, sessionId: s.id, epost: kort.kjoperEpost })
+  // Til admin (Resend, ellers Formspree): har giveren mistet koden, finnes den her.
+  const varsel = [
+    `Nytt gavekort solgt: ${belop.toLocaleString('nb-NO')} kr`,
+    `Kode: ${visGavekode(kort.kode)}`,
+    `Til: ${kort.til || '–'} · Fra: ${kort.fra}`,
+    `Kjøper: ${kort.kjoperEpost || 'ukjent e-post'}${kort.kjoperUid ? ' (innlogget)' : ''}`,
+    `Gyldig til: ${kort.gyldigTil}`,
+    `Kortet: ${SITE_URL}/gavekort/takk?session=${s.id}`,
+  ].join('\n')
+  await varsleAdmin({
+    til: process.env.ADMIN_EPOST || undefined,
+    emne: `Gavekort solgt – ${belop.toLocaleString('nb-NO')} kr`,
+    tekst: varsel,
+    html: `<pre style="font-family:system-ui,sans-serif">${varsel.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c] as string)}</pre>`,
+    svarTil: kort.kjoperEpost || undefined,
+  }).catch(() => false)
   if (kort.kjoperEpost) {
     await sendGavekort({
       til: kort.kjoperEpost,

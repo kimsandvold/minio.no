@@ -2,22 +2,27 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 import Icon from '../../shared/Icon'
-import { hentKreditt, innlosPlanGavekort, kr, rensGavekode, visGavekode } from '../../../services/planGavekortService'
+import { datoTekst, hentKreditt, hentMineGavekort, innlosPlanGavekort, kr, rensGavekode, visGavekode, type MittGavekort } from '../../../services/planGavekortService'
 
 /**
  * Gavekortsaldo på Min profil: hvor mye som står på kontoen, og et felt for å
  * løse inn et gavekort uten å gå via lenken. Saldoen trekkes automatisk når
  * kunden kjøper en byggeplan med kort.
+ *
+ * Under: gavekortene kunden selv har kjøpt (gitt bort) mens hun var
+ * innlogget, med lenke til kortet så det kan skrives ut eller deles på nytt.
  */
 export default function Gavekortsaldo() {
   const [saldo, setSaldo] = useState<number | null>(null)
   const [kode, setKode] = useState('')
   const [busy, setBusy] = useState(false)
   const [melding, setMelding] = useState<{ ok: boolean; tekst: string } | null>(null)
+  const [gitt, setGitt] = useState<MittGavekort[]>([])
 
   useEffect(() => {
     let avbrutt = false
     hentKreditt().then((s) => { if (!avbrutt) setSaldo(s) }).catch(() => { if (!avbrutt) setSaldo(0) })
+    hentMineGavekort().then((k) => { if (!avbrutt) setGitt(k) }).catch(() => {})
     return () => { avbrutt = true }
   }, [])
 
@@ -71,6 +76,24 @@ export default function Gavekortsaldo() {
           <Link to="/ferdige-design">Se byggeplanene <Icon name="faArrowRight" /></Link>
           <Link to="/designverktoy">Design ditt eget <Icon name="faArrowRight" /></Link>
         </Lenker>
+      )}
+      {gitt.length > 0 && (
+        <Gitt>
+          <h3>Gavekort du har gitt</h3>
+          <ul>
+            {gitt.map((k) => (
+              <li key={k.kode}>
+                <div>
+                  <strong>{kr(k.belop)}{k.til ? ` til ${k.til}` : ''}</strong>
+                  <small>
+                    <code>{visGavekode(k.kode)}</code> · {k.status === 'innlost' ? 'Løst inn' : k.utlopt ? 'Utløpt' : `Ikke løst inn · gyldig til ${datoTekst(k.gyldigTil)}`}
+                  </small>
+                </div>
+                <Link to={`/gavekort/takk?session=${encodeURIComponent(k.sessionId)}`}>Vis og del <Icon name="faArrowRight" /></Link>
+              </li>
+            ))}
+          </ul>
+        </Gitt>
       )}
     </Seksjon>
   )
@@ -156,6 +179,22 @@ const Melding = styled.p<{ $ok: boolean }>`
   margin: -0.3rem 0 0 !important;
   font-size: 0.88rem !important;
   color: ${({ theme, $ok }) => ($ok ? theme.colors.success : theme.colors.error)} !important;
+`
+
+const Gitt = styled.div`
+  padding-top: 1rem;
+  border-top: 1px solid ${({ theme }) => theme.colors.border};
+  h3 { margin: 0 0 0.6rem; font-size: 0.95rem; color: ${({ theme }) => theme.colors.ink}; }
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+  li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  strong { display: block; font-size: 0.95rem; }
+  small { font-size: 0.84rem; color: ${({ theme }) => theme.colors.inkMuted}; }
+  code { font-size: 0.84rem; letter-spacing: 0.08em; }
+  a {
+    display: inline-flex; align-items: center; gap: 0.35rem; flex: none;
+    font-size: 0.88rem; font-weight: 600; color: ${({ theme }) => theme.colors.accent}; text-decoration: none;
+    svg { font-size: 0.8em; }
+  }
 `
 
 const Lenker = styled.div`

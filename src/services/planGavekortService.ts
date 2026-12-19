@@ -30,12 +30,13 @@ export const GAVE_BELOP = [349, 499, 990] as const
 export const BELOP_MIN = 100
 export const BELOP_MAX = 5000
 
-async function kall<T>(sti: string, body: Record<string, unknown>, innlogget = false): Promise<T> {
+/** innlogget: true = krever innlogging, 'hvis' = sender den bare hvis brukeren er logget inn. */
+async function kall<T>(sti: string, body: Record<string, unknown>, innlogget: boolean | 'hvis' = false): Promise<T> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
   if (innlogget) {
-    const token = await auth.currentUser?.getIdToken()
-    if (!token) throw new Error('Du må være innlogget.')
-    headers.Authorization = `Bearer ${token}`
+    const token = await auth.currentUser?.getIdToken().catch(() => undefined)
+    if (!token && innlogget === true) throw new Error('Du må være innlogget.')
+    if (token) headers.Authorization = `Bearer ${token}`
   }
   const res = await fetch(`${API_BASE}/api/${sti}`, { method: 'POST', headers, body: JSON.stringify(body) })
   const data = (await res.json().catch(() => ({}))) as T & { error?: string }
@@ -45,7 +46,19 @@ async function kall<T>(sti: string, body: Record<string, unknown>, innlogget = f
 
 /** Starter kortbetaling. Svarer med Stripe-lenken giveren sendes til. */
 export function startGavekortKjop(g: { belop: number; fra: string; til: string; hilsen: string }) {
-  return kall<{ redirectUrl: string }>('gavekort/kjop', { ...g, returnOrigin: window.location.origin })
+  // Innlogget giver: kortet lagres også under Min profil.
+  return kall<{ redirectUrl: string }>('gavekort/kjop', { ...g, returnOrigin: window.location.origin }, 'hvis')
+}
+
+export interface MittGavekort extends PlanGavekort {
+  sessionId: string
+  kjoptMs: number
+}
+
+/** Gavekort den innloggede brukeren har kjøpt (gitt bort). */
+export async function hentMineGavekort(): Promise<MittGavekort[]> {
+  const r = await kall<{ kort: MittGavekort[] }>('gavekort/mine', {}, true)
+  return r.kort
 }
 
 export function hentGavekortKvittering(sessionId: string) {

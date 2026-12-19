@@ -26,6 +26,7 @@ import gavekortStatus from './api/gavekort/status'
 import gavekortVis from './api/gavekort/vis'
 import gavekortInnlos from './api/gavekort/innlos'
 import kredittStatus from './api/kreditt/status'
+import gavekortMine from './api/gavekort/mine'
 
 /** E-post via Resend. Settes med: firebase functions:secrets:set RESEND_API_KEY */
 const RESEND_API_KEY = defineSecret('RESEND_API_KEY')
@@ -47,6 +48,7 @@ const RUTER: Record<string, Handler> = {
   'gavekort/vis': gavekortVis,
   'gavekort/innlos': gavekortInnlos,
   'kreditt/status': kredittStatus,
+  'gavekort/mine': gavekortMine,
 }
 
 export const api = onRequest(

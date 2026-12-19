@@ -27,6 +27,7 @@ import gavekortStatus from '../../functions/src/api/gavekort/status'
 import gavekortVis from '../../functions/src/api/gavekort/vis'
 import gavekortInnlos from '../../functions/src/api/gavekort/innlos'
 import kredittStatus from '../../functions/src/api/kreditt/status'
+import gavekortMine from '../../functions/src/api/gavekort/mine'
 
 type Handler = (req: ApiRequest, res: ApiResponse) => unknown
 
@@ -44,6 +45,7 @@ const RUTER: Record<string, Handler> = {
   'gavekort/vis': gavekortVis,
   'gavekort/innlos': gavekortInnlos,
   'kreditt/status': kredittStatus,
+  'gavekort/mine': gavekortMine,
 }
 
 /** Samler det handleren skriver (Express-stil) til en Response. */

@@ -6,6 +6,7 @@ import Footer from '../../layout/Footer'
 import PageTransition from '../../shared/PageTransition'
 import Icon from '../../shared/Icon'
 import { useSEO } from '../../../hooks/useSEO'
+import { useAuthContext } from '../../../context/AuthContext'
 import { trackEvent } from '../../../utils/analytics'
 import { Eyebrow, Reveal, Seksjon, SideHode, Tittel, Wrap } from '../../editorial'
 import { hentPubliserteFerdigDesign } from '../../../services/ferdigDesignService'
@@ -23,7 +24,7 @@ import { Felt, Flate, Hovedknapp, Melding, Sporsmal, SporsmalGrid, SporsmalIngre
  * velger mottakeren selv – en ferdig plan eller sitt eget design i 3D.
  *
  * Giveren trenger ingen konto. Hun ser kortet mens hun skriver, betaler med
- * kort, og får gavekortet på skjermen og e-post med én gang – klart til å
+ * kort, og får gavekortet på skjermen med én gang – klart til å
  * skrives ut eller sendes. Siden sender ingenting til mottakeren selv.
  */
 
@@ -37,7 +38,7 @@ const HILSEN_FORSLAG = [
 
 const STEG = [
   { ikon: 'faPen', tittel: 'Lag kortet', tekst: 'Velg beløp og skriv en hilsen. Du ser kortet mens du skriver.' },
-  { ikon: 'faBolt', tittel: 'Klart på sekundet', tekst: 'Betal med kort. Gavekortet kommer på skjermen og på e-post – skriv det ut eller send det videre.' },
+  { ikon: 'faBolt', tittel: 'Klart på sekundet', tekst: 'Betal med kort. Gavekortet er klart med én gang – skriv det ut, last det ned som bilde eller send det på SMS, e-post eller WhatsApp.' },
   { ikon: 'faWandMagicSparkles', tittel: 'Mottakeren velger', tekst: 'Koden løses inn på minio.no. Beløpet trekkes automatisk når de kjøper en byggeplan.' },
 ] as const
 
@@ -56,15 +57,15 @@ const SPORSMAL: { sp: string; svar: string }[] = [
   },
   {
     sp: 'Hvordan gir jeg det bort?',
-    svar: 'Etter betalingen får du gavekortet på skjermen og på e-post. Skriv det ut og legg det i en konvolutt, eller send det på melding eller e-post. Vi sender ingenting til mottakeren – du bestemmer når gaven gis.',
+    svar: 'Rett etter betalingen får du gavekortet på skjermen. Skriv det ut og legg det i en konvolutt, last det ned som bilde, eller send det på SMS, e-post eller WhatsApp. Vi sender ingenting til mottakeren – du bestemmer når gaven gis.',
   },
   {
     sp: 'Trenger jeg en konto for å kjøpe?',
-    svar: 'Nei. Du betaler med kort, Apple Pay eller Google Pay, og får gavekortet med én gang. Mottakeren lager en gratis konto når gavekortet løses inn, så planene samles på ett sted.',
+    svar: 'Nei. Du betaler med kort, Apple Pay eller Google Pay, og får gavekortet med én gang. Er du logget inn, lagres det også under Min profil, så du finner det igjen. Mottakeren lager en gratis konto når gavekortet løses inn, så planene samles på ett sted.',
   },
   {
     sp: 'Kan jeg angre kjøpet?',
-    svar: 'Ja. Et gavekort som ikke er løst inn, kan angres innen 14 dager – svar på e-posten med gavekortet, så får du pengene tilbake.',
+    svar: 'Ja. Et gavekort som ikke er løst inn, kan angres innen 14 dager – send oss en melding via kontaktskjemaet med gavekoden, så får du pengene tilbake.',
   },
 ]
 
@@ -98,6 +99,7 @@ export default function GavekortPage() {
   const [sender, setSender] = useState(false)
   const [feil, setFeil] = useState('')
   const [planer, setPlaner] = useState<FerdigDesign[] | null>(null)
+  const { isAuthenticated } = useAuthContext()
 
   useEffect(() => {
     hentPubliserteFerdigDesign().then(setPlaner).catch(() => setPlaner([]))
@@ -277,7 +279,8 @@ export default function GavekortPage() {
                       </Hovedknapp>
                       <Trygt>
                         <span><Icon name="faCheck" /> Kort, Apple Pay eller Google Pay via Stripe</span>
-                        <span><Icon name="faCheck" /> Ingen konto nødvendig · kvittering på e-post</span>
+                        <span><Icon name="faCheck" /> Klart på skjermen med én gang – skriv ut, last ned eller send</span>
+                        <span><Icon name="faCheck" /> {isAuthenticated ? 'Lagres også under Min profil' : 'Ingen konto nødvendig – logget inn lagres det under Min profil'}</span>
                         <span><Icon name="faCheck" /> Gyldig i 3 år · ubrukt kort kan angres i 14 dager</span>
                       </Trygt>
                     </Kasse>

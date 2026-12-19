@@ -187,8 +187,8 @@ export default function SalgsbetingelserPage() {
         byggeplaner med kort. Koster planen mer enn saldoen, betales resten med kort; det som ikke
         brukes, blir stående på kontoen ut gyldighetstiden. Gavekortet kan ikke byttes i kontanter.
         Koden er gavekortet – den som har koden, kan løse det inn, så ta vare på den som på kontanter.
-        Et gavekort som ikke er løst inn, kan angres innen 14 dager etter kjøpet ved å svare på
-        e-posten med gavekortet eller via <Link to="/kontakt">kontaktskjemaet</Link>.
+        Et gavekort som ikke er løst inn, kan angres innen 14 dager etter kjøpet ved å sende oss
+        gavekoden via <Link to="/kontakt">kontaktskjemaet</Link>.
       </p>
 
       <h2>8. Mangel ved ytelsen – kjøperens rettigheter og reklamasjonsfrist</h2>
