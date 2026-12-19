@@ -3,7 +3,8 @@
 Mål: trafikk til minio.no før julaften. Bare to ting rekker fram nå:
 
 1. **Byggeplan som PDF** – lastes ned med én gang (minio.no/ferdige-design)
-2. **Gavekort på gravering** – siden bytter selv til «siste liten – gavekort» 21.–24. des.
+2. **Gavekort på byggeplaner** – klart på sekundet, mottakeren velger selv (minio.no/gavekort). Egen plan: gavekort-some.md
+3. **Gavekort på gravering** – siden bytter selv til «siste liten – gavekort» 21.–24. des.
    (minio.no/gravering). Graverte varer med levering rekker IKKE jul (7–10 virkedager).
 
 Priser sjekket 19. des.: drivhus og vedskjul 349 kr, pergola 249 kr, gravert gave fra 448 kr.
@@ -19,9 +20,11 @@ Video: `node lag-byggeplan.mjs siste reel` → iCloud/Video/Minio/Byggeplaner/by
 | Søn 20. des kl. 17 | **Siste-liten-reel** (byggeplan-siste) | IG + FB reel, YouTube Short |
 | Søn 20.–man 21. des | Facebook-grupper (tekstene under) – fra din egen profil, én gruppe om gangen | FB-grupper |
 | Man 21. des | Story med lenke-klistremerke | IG + FB |
-| Tir 22. des kl. 12 | Gavekort-post | IG + FB |
-| Ons 23. des kl. 12 | «Siste sjanse»-post + story | IG + FB |
-| Tor 24. des | Stopp julestoff. Fra 25. des: «Fått gavekort?» | |
+| **Man 21. des kl. 17** | **Gavekort-reel – byggeplaner** (se gavekort-some.md) | IG + FB reel, YT Short |
+| Tir 22. des kl. 12 | Gavekort-post (gravering) | IG + FB |
+| Ons 23. des kl. 12 | «Siste sjanse»-post + story – bruk teksten med **tre** ting i gavekort-some.md | IG + FB |
+| Tor 24. des kl. 09 | Siste story (begge gavekortene). Deretter stopp julestoff. | IG + FB |
+| 25.–27. des | «Fått gavekort?» – tekst i gavekort-some.md | IG + FB |
 
 ---
 

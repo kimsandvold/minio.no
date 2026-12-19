@@ -30,6 +30,18 @@ export interface ByggeplanManus {
   modeller: string[]
   /** Musikk fra lyd/ (Kevin MacLeod, CC BY 4.0) og hvor i låten vi starter. */
   musikk: { sang: string; start: number }
+  /**
+   * Gavekort-varianten: kortet vises i kroken og avslutningen i stedet for
+   * produktbilder. Eksempelkortet er oppdiktet (navn og kode), beløpet er et
+   * ekte valg på minio.no/gavekort.
+   */
+  gavekort?: { belop: number; til: string; fra: string; hilsen: string; kode: string }
+  /** Lenken i avslutningen (standard minio.no/ferdige-design). */
+  url?: string
+  /** Liten tekst under lenken i stående format. */
+  ctaLinje?: string
+  /** Liten tekst over planens navn i produktscenen. */
+  produktEyebrow?: string
 }
 
 export const PLANINNHOLD = [
@@ -87,6 +99,27 @@ export const VARIANTER: Record<string, ByggeplanManus> = {
     avslutning: { tittel: 'Gaven til den\nsom skal *bygge*.', under: 'Ferdige byggeplaner som PDF' },
     modeller: ['vedskjul', 'drivhus', 'pergola', 'carport'],
     musikk: { sang: 'Come Along', start: 30 },
+  },
+  // Gavekort på byggeplaner (minio.no/gavekort) – 20.–24. des., og hele året
+  // med annen musikk. Påstandene speiler src/components/pages/Gavekort/GavekortPage.tsx:
+  // 100–5 000 kr, kort/Apple Pay/Google Pay, klart med én gang, gyldig i 3 år.
+  gavekort: {
+    eyebrow: 'Julegavetips · Minio',
+    krok: 'Gave til en\nsom skal *bygge*?',
+    krokUnder: 'Gi et gavekort – de velger planen selv.',
+    produktEyebrow: 'De velger selv',
+    steg: {
+      eyebrow: 'Klart på sekundet',
+      tittel: 'Velg beløp.\nBetal. *Gi bort.*',
+      punkter: ['Skriv en hilsen', 'Betal med kort', 'Skriv ut eller send på SMS'],
+      under: 'Rekker fram – også på julaften',
+    },
+    avslutning: { tittel: 'Gi et *byggeprosjekt*\ni julegave.', under: 'Gavekort på byggeplaner – fra 100 kr' },
+    gavekort: { belop: 499, til: 'Pappa', fra: 'Kari og ungene', hilsen: 'Nå blir det vedskjul til våren!', kode: 'K7Q2M9XA' },
+    url: 'minio.no/gavekort',
+    ctaLinje: 'Gyldig i 3 år · Kort, Apple Pay, Google Pay',
+    modeller: ['vedskjul', 'drivhus', 'pergola', 'carport'],
+    musikk: { sang: 'Jingle Bells Calm', start: 20 },
   },
   // Til eget bruk.
   selv: {

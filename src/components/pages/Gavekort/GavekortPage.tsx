@@ -64,6 +64,10 @@ const SPORSMAL: { sp: string; svar: string }[] = [
     svar: 'Nei. Du betaler med kort, Apple Pay eller Google Pay, og får gavekortet med én gang. Er du logget inn, lagres det også under Min profil, så du finner det igjen. Mottakeren lager en gratis konto når gavekortet løses inn, så planene samles på ett sted.',
   },
   {
+    sp: 'Kan gavekortet brukes på graverte gaver?',
+    svar: 'Nei, dette gavekortet gjelder byggeplaner. Vil du gi en gravert skjærefjøl, et pregekjevle eller en drikkeflaske, har graveringen sitt eget gavekort på minio.no/gravering – der velger mottakeren navn og motiv selv.',
+  },
+  {
     sp: 'Kan jeg angre kjøpet?',
     svar: 'Ja. Et gavekort som ikke er løst inn, kan angres innen 14 dager – send oss en melding via kontaktskjemaet med gavekoden, så får du pengene tilbake.',
   },

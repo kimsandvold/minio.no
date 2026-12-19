@@ -1,0 +1,138 @@
+# Gavekort på byggeplaner – SoMe 20.–27. desember 2026
+
+Mål: trafikk til **minio.no/gavekort**. Ingen betalt annonsering, ingen «send melding» –
+alltid lenke. Priser sjekket 19. des.: gavekort fra 100 kr (forslag 349 / 499 / 990 kr),
+vedskjul og drivhus 349 kr, pergola 249 kr, garasje 990 kr. Graverte gaver fra 448 kr.
+
+Video: `node lag-byggeplan.mjs gavekort` →
+iCloud/Video/Minio/Byggeplaner/byggeplan-gavekort-reel.mp4 (Reels/Shorts) og
+byggeplan-gavekort-bred.mp4 (YouTube/Facebook-feed). Eksempelkortet i videoen
+(«Til Pappa», kode K7Q2-M9XA) er oppdiktet – koden virker ikke.
+
+## To gavekort – hold dem fra hverandre
+
+| | Gavekort på byggeplaner | Gavekort på gravering |
+|---|---|---|
+| Lenke | minio.no/gavekort | minio.no/gravering |
+| Hva | Et **beløp** (100–5 000 kr) – mottakeren velger plan selv | En bestemt **gave** (skjærefjøl, pregekjevle, drikkeflaske) – mottakeren velger navn og motiv |
+| Leveres | Plan som PDF, med én gang | Gravert vare i posten etter jul |
+| Gyldig | 3 år | Se gravering-siden |
+
+Kan ikke brukes på kryss (står i FAQ på /gavekort). I fellesposter: nevn begge,
+med hver sin lenke. I egne poster: bare den ene.
+
+## Plan
+
+Samordnet med siste-sjanse.md (byggeplan-PDF og gravering).
+
+| Når | Hva | Hvor |
+|---|---|---|
+| Søn 20. des kl. 17 | Siste-liten-reel (byggeplan-siste) – som planlagt | IG + FB reel, YT Short |
+| **Man 21. des kl. 17** | **Gavekort-reel** (byggeplan-gavekort-reel) + pinn den | IG + FB reel, YT Short |
+| Man 21. des kveld | Bred versjon (byggeplan-gavekort-bred) | YouTube, FB-side |
+| Tir 22. des kl. 12 | Gavekort-post **gravering** (som planlagt) | IG + FB |
+| Tir 22. des kveld | Story: gavekortet på byggeplaner, lenke-klistremerke | IG + FB |
+| Ons 23. des kl. 12 | «Siste sjanse» – **tre** ting som rekker (ny tekst under) | IG + FB + story |
+| Ons 23. des | Facebook-grupper: kort gavekort-tekst (under) | FB-grupper |
+| **Tor 24. des kl. 09** | Story: «Fortsatt tid – klart på sekundet» | IG + FB |
+| Fre 25.–søn 27. des | «Fått gavekort?»-post + story | IG + FB |
+| Fra 28. des | Bytt pinnet post tilbake; gavekortet går videre som helårsgave | |
+
+---
+
+## Gavekort-reel (man 21. des)
+
+### Instagram + Facebook
+Gave til en som skal bygge? 🎁
+
+Gi et gavekort på byggeplaner – så velger de selv: vedskjul, drivhus, pergola, garasje… eller designer sitt eget prosjekt i 3D.
+
+✓ Velg beløp fra 100 kr og skriv en hilsen
+✓ Betal med kort, Apple Pay eller Google Pay
+✓ Klart på sekundet – skriv ut, eller send på SMS, e-post eller WhatsApp
+
+Rekker fram – også på julaften. Gyldig i 3 år.
+
+👉 minio.no/gavekort (lenke i bio)
+
+#julegave #gavekort #sisteliten #byggeplan #vedskjul #drivhus #hobbysnekker #gavetilhansomharalt
+
+Musikk: «Jingle Bells Calm» Kevin MacLeod (incompetech.com), CC BY 4.0
+
+### YouTube Shorts – tittel
+Gave til en som skal bygge? Gi et gavekort 🎁 #shorts
+
+### YouTube Shorts / bred – beskrivelse
+Gavekort på ferdige byggeplaner fra Minio – mottakeren velger selv: vedskjul, drivhus, pergola, carport eller garasje, eller designer sitt eget prosjekt i 3D.
+
+Velg beløp fra 100 kr, betal med kort, Apple Pay eller Google Pay, og få gavekortet med én gang. Skriv det ut eller send det på SMS, e-post eller WhatsApp. Gyldig i 3 år.
+
+👉 https://minio.no/gavekort
+
+Musikk: «Jingle Bells Calm» Kevin MacLeod (incompetech.com)
+Lisens: Creative Commons: By Attribution 4.0 – http://creativecommons.org/licenses/by/4.0/
+
+### YouTube (bred) – tittel
+Julegave til den som skal bygge: gavekort på byggeplaner | Minio
+
+---
+
+## Story tir 22. des (byggeplaner)
+Bilde: stillbilde av kortet fra reelen (ca. sek. 2,5) eller et skjermbilde av /gavekort.
+Tekst: «Usikker på hvilken plan? Gi et gavekort 🎁 – klart på sekundet»
+Lenke-klistremerke: minio.no/gavekort
+
+---
+
+## «Siste sjanse»-post (ons 23. des) – erstatter teksten i siste-sjanse.md
+Julaften i morgen – og fortsatt én gave igjen? 🎄
+
+Tre ting som rekker fram:
+📄 Byggeplan som PDF – last ned med én gang · minio.no/ferdige-design
+🎁 Gavekort på byggeplaner – de velger selv, fra 100 kr · minio.no/gavekort
+✏️ Gavekort på gravert gave – skriv ut i kveld · minio.no/gravering
+
+👉 Lenke i bio
+
+#julegave #sisteliten #julaften #gavekort
+
+---
+
+## Facebook-grupper (ons 23. des, fra egen profil)
+Les reglene i gruppa først. Legg ved et bilde av kortet, ikke bare lenken.
+
+### Hobbysnekker- og byggeselv-grupper
+Tips til siste liten: kjenner du noen som skal bygge til våren, men vet ikke hva de vil ha?
+
+Jeg har laget gavekort på byggeplanene i Minio. Mottakeren velger selv – vedskjul, drivhus, pergola, garasje – eller tegner sitt eget prosjekt i 3D og får plan med tegninger, kappliste og materialliste.
+
+Fra 100 kr, klart med én gang. Kan skrives ut eller sendes på SMS.
+
+https://minio.no/gavekort
+
+### Kort versjon (reklametråder)
+Siste-liten-gave til den som skal bygge: gavekort på byggeplaner, fra 100 kr – mottakeren velger selv. Klart på sekundet. https://minio.no/gavekort
+
+---
+
+## Story tor 24. des kl. 09
+«Fortsatt tid 🎄 Gavekort – klart på sekundet. Skriv ut før middagen.»
+To lenke-klistremerker: minio.no/gavekort · minio.no/gravering
+
+---
+
+## «Fått gavekort?» (25.–27. des)
+
+### Instagram + Facebook
+Fikk du et gavekort fra Minio under treet? 🎁
+
+**Gavekort på byggeplaner:** gå til minio.no/gavekort/los-inn, skriv inn koden og lag en gratis konto. Beløpet legges på kontoen din og trekkes automatisk når du velger en plan – eller designer ditt eget prosjekt i 3D.
+
+**Gavekort på gravering:** åpne lenken på gavekortet, så velger du navn og motiv selv.
+
+God jul, og god planlegging til våren! 🪵
+
+👉 minio.no/gavekort/los-inn
+
+### Story
+«Fått gavekort? Løs det inn her 👇» – lenke-klistremerke: minio.no/gavekort/los-inn

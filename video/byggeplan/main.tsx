@@ -24,7 +24,7 @@ const BRED = params.get('format') === 'bred' || kort.endsWith('-bred')
 const m = VARIANTER[kort.replace(/-bred$/, '')] ?? VARIANTER.jul
 const W = BRED ? 1920 : 1080
 const H = BRED ? 1080 : 1920
-const URL_TEKST = 'minio.no/ferdige-design'
+const URL_TEKST = m.url ?? 'minio.no/ferdige-design'
 
 document.documentElement.style.setProperty('--w', `${W}px`)
 document.documentElement.style.setProperty('--h', `${H}px`)
@@ -119,6 +119,56 @@ function Studio({ f, style, zoom = 1 }: { f?: FerdigDesign; style?: CSSPropertie
   )
 }
 
+/**
+ * Gavekortet slik det ser ut på minio.no (GavekortKortVisning), tegnet med
+ * inline-stiler i videoens målestokk. `bredde` i px; høyden følger (≈ 0,62).
+ */
+function Gavekort({ bredde, style, kodeInn = 1 }: { bredde: number; style?: CSSProperties; kodeInn?: number }) {
+  const g = m.gavekort!
+  const u = bredde / 560 // 1 = kortets størrelse på nettsiden
+  const kode = `${g.kode.slice(0, 4)}-${g.kode.slice(4)}`
+  return (
+    <div
+      style={{
+        position: 'absolute', width: bredde, height: bredde * 0.62, borderRadius: 22 * u, overflow: 'hidden', color: '#f5f1ea',
+        backgroundColor: '#211f1c',
+        backgroundImage: 'radial-gradient(120% 90% at 0% 0%, rgba(168,81,44,0.34), transparent 58%), radial-gradient(70% 70% at 100% 100%, rgba(224,137,95,0.12), transparent 60%), linear-gradient(rgba(255,246,238,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,246,238,0.05) 1px, transparent 1px)',
+        backgroundSize: `100% 100%, 100% 100%, ${22 * u}px ${22 * u}px, ${22 * u}px ${22 * u}px`,
+        boxShadow: '0 1px 0 rgba(255,255,255,0.08) inset, 0 50px 120px rgba(0,0,0,0.6)',
+        padding: 32 * u, display: 'flex', flexDirection: 'column', boxSizing: 'border-box',
+        ...style,
+      }}
+    >
+      <svg viewBox="0 0 220 170" fill="none" style={{ position: 'absolute', right: 6 * u, top: 64 * u, width: 210 * u, stroke: 'rgba(245,241,234,0.2)', strokeWidth: 1.2, strokeLinejoin: 'round' }}>
+        <path d="M40 150 V78 L110 30 L180 78 V150 Z" />
+        <path d="M30 85 L110 26 L190 85" />
+        <rect x="62" y="98" width="34" height="52" />
+        <rect x="124" y="96" width="34" height="26" />
+        <path d="M141 96 v26 M124 109 h34" />
+        <path d="M40 162 H180 M40 158 v8 M180 158 v8 M200 150 V30 M196 150 h8 M196 30 h8" style={{ stroke: 'rgba(224,137,95,0.5)', strokeWidth: 0.9 }} />
+        <text x="110" y="169" textAnchor="middle" style={{ fill: 'rgba(224,137,95,0.7)', stroke: 'none', font: '500 8px "Geist Mono", monospace' }}>2400</text>
+      </svg>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+        <span style={{ fontSize: 17 * u, fontWeight: 700, letterSpacing: '-0.02em' }}>Minio</span>
+        <span style={{ fontSize: 11.5 * u, fontWeight: 600, letterSpacing: '0.14em', textTransform: 'uppercase', color: C.accent }}>Gavekort · byggeplaner</span>
+      </div>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 5 * u, maxWidth: '62%' }}>
+        <div style={{ fontSize: 56 * u, fontWeight: 650, lineHeight: 1, letterSpacing: '-0.045em' }}>{kr(g.belop)}</div>
+        <div style={{ marginTop: 6 * u, fontSize: 17 * u, fontWeight: 500 }}>Til {g.til}</div>
+        <div style={{ fontSize: 15.5 * u, fontStyle: 'italic', lineHeight: 1.4, color: 'rgba(245,241,234,0.82)' }}>«{g.hilsen}»</div>
+        <div style={{ fontSize: 14.5 * u, color: 'rgba(245,241,234,0.68)' }}>Fra {g.fra}</div>
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', paddingTop: 15 * u, borderTop: '1px solid rgba(255,246,238,0.14)' }}>
+        <div>
+          <div style={{ fontSize: 10.5 * u, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'rgba(245,241,234,0.6)' }}>Gavekode</div>
+          <div style={{ fontFamily: '"Geist Mono", monospace', fontSize: 26 * u, fontWeight: 500, letterSpacing: '0.12em', marginTop: 4 * u, opacity: kodeInn }}>{kode}</div>
+        </div>
+        <div style={{ fontSize: 12 * u, color: 'rgba(245,241,234,0.7)', textAlign: 'right' }}>Løs inn på <b style={{ color: '#f5f1ea' }}>minio.no/gavekort/los-inn</b></div>
+      </div>
+    </div>
+  )
+}
+
 /** Tekstblokk: venstrestilt i bredt format, sentrert i høyt. */
 function Overskrift({ t, s, eyebrow, tittel, top, storrelse }: { t: number; s: number; eyebrow: string; tittel: string; top: number; storrelse?: number }) {
   const fs = storrelse ?? (BRED ? 96 : 96)
@@ -150,11 +200,29 @@ function Scene({ t }: { t: number }) {
 
       {/* 1 · Krok */}
       <Lag opacity={krok}>
-        <Studio
-          f={produkter[ANTALL_PRODUKTER] ?? produkt(0)}
-          zoom={1 + 0.06 * prog(t, 0, KROK)}
-          style={{ ...FLATE, ...inn(t, 0.25, 0.9, 60) }}
-        />
+        {m.gavekort ? (
+          (() => {
+            const p = easeOut(prog(t, 0.2, 1.0))
+            const bw = BRED ? 800 : 900
+            return (
+              <Gavekort
+                bredde={bw}
+                kodeInn={easeOut(prog(t, 1.4, 0.6))}
+                style={{
+                  left: FLATE.left + (FLATE.width - bw) / 2, top: FLATE.top + (FLATE.height - bw * 0.62) / 2,
+                  opacity: p,
+                  transform: `translateY(${(1 - p) * 120}px) rotate(${(1 - p) * -8 + 0.6 * Math.sin(t * 1.3)}deg) scale(${1 + 0.04 * prog(t, 0, KROK)})`,
+                }}
+              />
+            )
+          })()
+        ) : (
+          <Studio
+            f={produkter[ANTALL_PRODUKTER] ?? produkt(0)}
+            zoom={1 + 0.06 * prog(t, 0, KROK)}
+            style={{ ...FLATE, ...inn(t, 0.25, 0.9, 60) }}
+          />
+        )}
         <Overskrift t={t} s={0.1} eyebrow={m.eyebrow} tittel={m.krok} top={BRED ? 250 : 250} storrelse={BRED ? 92 : 92} />
         <div style={{ position: 'absolute', top: BRED ? 680 : 1530, left: BRED ? 130 : 60, right: BRED ? W - 900 : 60, textAlign: BRED ? 'left' : 'center', fontSize: BRED ? 40 : 46, fontWeight: 600, color: C.muted, ...inn(t, 0.9, 0.6, 20) }}>
           {m.krokUnder}
@@ -171,7 +239,7 @@ function Scene({ t }: { t: number }) {
         return (
           <Lag key={i} opacity={o}>
             <div style={{ position: 'absolute', top: BRED ? 230 : 250, left: BRED ? 130 : 60, right: BRED ? W - 900 : 60, textAlign: BRED ? 'left' : 'center' }}>
-              <div style={{ ...mono, fontSize: BRED ? 24 : 28, color: C.accent }}>Ferdig byggeplan · {MODELLNAVN[f.templateId] ?? f.templateId}</div>
+              <div style={{ ...mono, fontSize: BRED ? 24 : 28, color: C.accent }}>{m.produktEyebrow ?? 'Ferdig byggeplan'} · {MODELLNAVN[f.templateId] ?? f.templateId}</div>
               <div style={{ fontSize: BRED ? 74 : 76, fontWeight: 650, lineHeight: 1.04, letterSpacing: '-0.035em', marginTop: 20, ...inn(t, s, 0.5, 20) }}>
                 {f.navn.replace(/ – /, '\n– ').split('\n').map((l, j) => <div key={j}>{l}</div>)}
               </div>
@@ -182,7 +250,11 @@ function Scene({ t }: { t: number }) {
                 <span style={{ fontSize: 30, color: '#6d665c' }}>Byggeplan (PDF)</span>
                 <span style={{ fontSize: 50, fontWeight: 700, letterSpacing: '-0.02em' }}>{kr(f.pris)}</span>
               </span>
-              {f.maalTekst && <div style={{ marginTop: 22, fontFamily: '"Geist Mono", monospace', fontSize: 28, color: C.muted }}>{f.maalTekst}</div>}
+              {m.gavekort && f.pris <= m.gavekort.belop ? (
+                <div style={{ marginTop: 22, fontSize: BRED ? 30 : 34, fontWeight: 600, color: '#b9dca8' }}>✓ Dekkes av et gavekort på {kr(m.gavekort.belop)}</div>
+              ) : (
+                f.maalTekst && <div style={{ marginTop: 22, fontFamily: '"Geist Mono", monospace', fontSize: 28, color: C.muted }}>{f.maalTekst}</div>
+              )}
             </div>
           </Lag>
         )
@@ -260,8 +332,18 @@ function Scene({ t }: { t: number }) {
           </>
         )}
 
-        {/* Tre planer på rad */}
-        {[0, 1, 2].map((i) => {
+        {/* Gavekortet – eller tre planer på rad */}
+        {m.gavekort && (() => {
+          const a = easeOut(prog(t, CTA + 0.4, 0.8))
+          const bw = BRED ? 560 : 700
+          return (
+            <Gavekort
+              bredde={bw}
+              style={{ left: (W - bw) / 2, top: BRED ? 395 : 650, opacity: a, transform: `translateY(${(1 - a) * 60}px) rotate(${(1 - a) * 5 - 1.5}deg)` }}
+            />
+          )
+        })()}
+        {!m.gavekort && [0, 1, 2].map((i) => {
           const bw = BRED ? 360 : 300
           const gap = BRED ? 40 : 30
           const total = bw * 3 + gap * 2
@@ -275,17 +357,17 @@ function Scene({ t }: { t: number }) {
           )
         })}
 
-        <div style={{ position: 'absolute', top: BRED ? 790 : 1110, left: 0, right: 0, textAlign: 'center', ...inn(t, CTA + 0.7, 0.6, 16) }}>
-          <div style={{ fontSize: BRED ? 40 : 46, fontWeight: 600 }}>{m.avslutning.under}{fraPris() ? ` – fra ${kr(fraPris())}` : ''}</div>
+        <div style={{ position: 'absolute', top: BRED ? 790 : m.gavekort ? 1150 : 1110, left: 0, right: 0, textAlign: 'center', ...inn(t, CTA + 0.7, 0.6, 16) }}>
+          <div style={{ fontSize: BRED ? 40 : 46, fontWeight: 600 }}>{m.avslutning.under}{!m.gavekort && fraPris() ? ` – fra ${kr(fraPris())}` : ''}</div>
         </div>
         <div style={{ position: 'absolute', top: BRED ? 880 : 1300, left: 0, right: 0, textAlign: 'center' }}>
-          {!BRED && <div style={{ ...mono, fontSize: 28, color: C.muted, ...inn(t, CTA + 0.85, 0.5, 10) }}>Se alle planene på</div>}
+          {!BRED && <div style={{ ...mono, fontSize: 28, color: C.muted, ...inn(t, CTA + 0.85, 0.5, 10) }}>{m.gavekort ? 'Kjøp gavekortet på' : 'Se alle planene på'}</div>}
           <div style={{ marginTop: BRED ? 0 : 24, ...inn(t, CTA + 0.95, 0.6, 16) }}>
             <span style={{ display: 'inline-block', padding: '24px 48px', borderRadius: 999, background: C.ink, color: C.mork, fontFamily: '"Geist Mono", monospace', fontWeight: 500, fontSize: 46, boxShadow: '0 16px 60px rgba(255,220,180,0.22)' }}>
               {URL_TEKST}
             </span>
           </div>
-          {!BRED && <div style={{ marginTop: 34, fontSize: 34, color: C.muted, ...inn(t, CTA + 1.3, 0.5, 10) }}>Last ned med én gang · Kort, Apple Pay, Google Pay</div>}
+          {!BRED && <div style={{ marginTop: 34, fontSize: 34, color: C.muted, ...inn(t, CTA + 1.3, 0.5, 10) }}>{m.ctaLinje ?? 'Last ned med én gang · Kort, Apple Pay, Google Pay'}</div>}
         </div>
       </Lag>
     </div>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import styled from 'styled-components'
 import Navbar from '../../layout/Navbar'
@@ -10,6 +10,7 @@ import { hentAlleFerdigDesign, hentPubliserteFerdigDesign } from '../../../servi
 import { useAuthContext } from '../../../context/AuthContext'
 import type { FerdigDesign } from '../../../types/ferdigDesign'
 import FerdigDesignKort from './FerdigDesignKort'
+import GavekortProduktKort from './GavekortProduktKort'
 import Icon from '../../shared/Icon'
 import { MODELLNAVN, kr } from './ferdigDesignTekst'
 
@@ -255,10 +256,19 @@ export default function FerdigeDesignPage() {
               ) : (
                 <Grid>
                   {synlige.map((f, i) => (
-                    <Reveal key={f.id} forsinkelse={(i % 3) * 70}>
-                      <FerdigDesignKort f={f} />
-                    </Reveal>
+                    <Fragment key={f.id}>
+                      {/* Gavekortet står blant planene (ikke ved søk/filter): før jul som nr. 3, ellers sist. */}
+                      {!filtrert && i === 2 && jul !== null && (
+                        <Reveal forsinkelse={(i % 3) * 70}><GavekortProduktKort /></Reveal>
+                      )}
+                      <Reveal forsinkelse={(i % 3) * 70}>
+                        <FerdigDesignKort f={f} />
+                      </Reveal>
+                    </Fragment>
                   ))}
+                  {!filtrert && (jul === null || synlige.length <= 2) && (
+                    <Reveal forsinkelse={(synlige.length % 3) * 70}><GavekortProduktKort /></Reveal>
+                  )}
                 </Grid>
               )}
 
