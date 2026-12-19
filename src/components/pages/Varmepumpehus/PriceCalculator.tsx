@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import styled from 'styled-components'
 import Icon from '../../shared/Icon'
 import { useBasketContext } from '../../../context/BasketContext'
+import { company } from '../../../data/company'
 
 interface VarmepumpehusConfig {
   width: number
@@ -19,7 +20,12 @@ interface PriceCalculatorProps {
   onDimensionsChange: (dims: VarmepumpehusConfig) => void
 }
 
-const VAT_PERCENTAGE = 0
+/** Minio er ikke mva-registrert – blir det endret, vises mva som egen linje igjen. */
+const VAT_PERCENTAGE = company.mvaRegistered ? 25 : 0
+/** Grensene på målsliderne (innvendige mål, cm). */
+const MAAL = { width: { min: 70, max: 200 }, height: { min: 50, max: 200 }, depth: { min: 40, max: 150 } } as const
+/** Standard klaring rundt utedelen når kunden regner fra varmepumpens mål (cm). */
+const STANDARD_KLARING = 15
 /** kr per m² flate (front + sider + tak) over minste størrelse. */
 const PRIS_PER_EKSTRA_M2 = 1000
 /*
@@ -80,6 +86,14 @@ const ButtonGroupBtn = styled.button<{ $active: boolean }>`
 
   &:hover {
     background: ${({ $active }) => $active ? '#2e2a26' : '#f4efe8'};
+  }
+
+  small {
+    display: block;
+    margin-top: 0.1rem;
+    font-size: 0.64rem;
+    font-weight: 400;
+    opacity: 0.75;
   }
 `
 
@@ -155,6 +169,137 @@ const VolumeDisplay = styled.div`
   font-size: 0.75rem;
   color: #7a6f61;
   margin-top: 0.25rem;
+`
+
+/* «Regn ut fra varmepumpen» – sammenleggbar, så de som kan målene sine
+   slipper å se den. Inndatafeltene er 16 px, så iOS ikke zoomer inn. */
+const Utregning = styled.details`
+  margin: 0 0 1rem;
+  border: 1px solid #e8e1d7;
+  border-radius: 10px;
+  background: #faf7f2;
+
+  summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.7rem 0.8rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: ${({ theme }) => theme.colors.textDark};
+
+    &::-webkit-details-marker { display: none; }
+    &::after {
+      content: '+';
+      margin-left: auto;
+      font-size: 1.1rem;
+      font-weight: 400;
+      color: ${({ theme }) => theme.colors.accent};
+      transition: transform 0.2s ease;
+    }
+    &:focus-visible { outline: 2px solid ${({ theme }) => theme.colors.focus}; outline-offset: 2px; border-radius: 10px; }
+    > svg { color: ${({ theme }) => theme.colors.accent}; font-size: 0.8rem; }
+  }
+
+  &[open] summary::after { transform: rotate(45deg); }
+`
+
+const UtregningInnhold = styled.div`
+  padding: 0 0.8rem 0.85rem;
+
+  p {
+    margin: 0 0 0.6rem;
+    font-size: 0.72rem;
+    line-height: 1.5;
+    color: #5a5249;
+  }
+`
+
+const MaalFelt = styled.div`
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    font-size: 0.68rem;
+    font-weight: 500;
+    color: ${({ theme }) => theme.colors.textDark};
+  }
+
+  input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.4rem 0.5rem;
+    border: 2px solid #e8e1d7;
+    border-radius: ${({ theme }) => theme.borderRadius.small};
+    background: #fff;
+    font-size: 16px;
+    color: ${({ theme }) => theme.colors.textDark};
+
+    &:focus {
+      outline: none;
+      border-color: ${({ theme }) => theme.colors.textDark};
+    }
+  }
+`
+
+const KlaringRad = styled.label`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+  font-size: 0.72rem;
+  color: ${({ theme }) => theme.colors.textDark};
+
+  input {
+    width: 4.5rem;
+    box-sizing: border-box;
+    padding: 0.35rem 0.5rem;
+    border: 2px solid #e8e1d7;
+    border-radius: ${({ theme }) => theme.borderRadius.small};
+    background: #fff;
+    font-size: 16px;
+    text-align: right;
+    color: ${({ theme }) => theme.colors.textDark};
+
+    &:focus {
+      outline: none;
+      border-color: ${({ theme }) => theme.colors.textDark};
+    }
+  }
+`
+
+const BrukMaal = styled.button`
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid ${({ theme }) => theme.colors.textDark};
+  border-radius: ${({ theme }) => theme.borderRadius.small};
+  background: #fff;
+  color: ${({ theme }) => theme.colors.textDark};
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background ${({ theme }) => theme.transitions.default};
+
+  &:hover:not(:disabled) { background: #f4efe8; }
+  &:disabled { opacity: 0.45; cursor: not-allowed; }
+  &:focus-visible { outline: 2px solid ${({ theme }) => theme.colors.focus}; outline-offset: 2px; }
+`
+
+const UtregningSvar = styled.div`
+  margin-top: 0.55rem;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: #5a5249;
+
+  strong { color: ${({ theme }) => theme.colors.textDark}; }
 `
 
 const CheckboxBox = styled.label<{ $checked?: boolean }>`
@@ -311,9 +456,13 @@ const PriceTotal = styled.div`
   font-size: 1.3rem;
   font-weight: 700;
   color: ${({ theme }) => theme.colors.textDark};
-  margin-top: 0.5rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid #e8e1d7;
+  margin-top: 0.1rem;
+`
+
+const PriceNote = styled.div`
+  margin-top: 0.3rem;
+  font-size: 0.68rem;
+  color: #7a6f61;
 `
 
 const PriceTotalLabel = styled.div`
@@ -447,6 +596,11 @@ export default function PriceCalculator({ basePrice, config, onDimensionsChange 
   } | null>(null)
   const [isSearching, setIsSearching] = useState(false)
   const [showToast, setShowToast] = useState(false)
+  // Utregning fra varmepumpens mål (utedel, cm) – tekstfelt, så tomt er lov.
+  const [vp, setVp] = useState({ b: '', h: '', d: '' })
+  const [klaring, setKlaring] = useState(String(STANDARD_KLARING))
+  /** Målene som sist ble hentet fra varmepumpen – brukes i merknaden i forespørselen. */
+  const [fraVp, setFraVp] = useState<{ w: number; h: number; d: number; tekst: string } | null>(null)
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const syncingFromParent = useRef(false)
@@ -488,10 +642,11 @@ export default function PriceCalculator({ basePrice, config, onDimensionsChange 
   let volumeCost = basePrice + ekstraM2 * PRIS_PER_EKSTRA_M2
   if (mounting === 'freestanding') volumeCost *= 1.25
   const behandletM2 = flateM2(width, height, depth) + (mounting === 'freestanding' ? (width * height) / 10000 : 0)
-  const overflate = OVERFLATE[finish as keyof typeof OVERFLATE]
-  const finishCost = overflate
-    ? Math.round(overflate.minste + Math.max(0, behandletM2 - flateM2(70, 50, 40)) * overflate.perEkstraM2)
-    : 0
+  const overflatePris = (id: string) => {
+    const o = OVERFLATE[id as keyof typeof OVERFLATE]
+    return o ? Math.round(o.minste + Math.max(0, behandletM2 - flateM2(70, 50, 40)) * o.perEkstraM2) : 0
+  }
+  const finishCost = overflatePris(finish)
   const roofCost = parseInt(roofType, 10)
   // Forsterket: kraftigere stendere og tettere spiler – ca. 13 % mer.
   const qualityCost = quality === 'volume' ? Math.round(volumeCost * 0.13) : 0
@@ -596,6 +751,36 @@ export default function PriceCalculator({ basePrice, config, onDimensionsChange 
     }
   }, [])
 
+  // Innvendig mål = utedelen + klaring på begge sider, over og foran.
+  const vpTall = { b: Number(vp.b), h: Number(vp.h), d: Number(vp.d) }
+  const klaringCm = Math.max(0, Number(klaring) || 0)
+  const vpGyldig = vpTall.b > 0 && vpTall.h > 0 && vpTall.d > 0
+  const beregnet = vpGyldig
+    ? {
+        w: Math.ceil(vpTall.b + 2 * klaringCm),
+        h: Math.ceil(vpTall.h + klaringCm),
+        d: Math.ceil(vpTall.d + klaringCm),
+      }
+    : null
+  const forStor = beregnet
+    ? beregnet.w > MAAL.width.max || beregnet.h > MAAL.height.max || beregnet.d > MAAL.depth.max
+    : false
+  const klem = (v: number, m: { min: number; max: number }) => Math.min(m.max, Math.max(m.min, v))
+  // Det som faktisk havner på sliderne (innenfor grensene) – vises også på knappen.
+  const brukes = beregnet
+    ? { w: klem(beregnet.w, MAAL.width), h: klem(beregnet.h, MAAL.height), d: klem(beregnet.d, MAAL.depth) }
+    : null
+
+  const brukVarmepumpeMaal = () => {
+    if (!brukes) return
+    const { w, h, d } = brukes
+    setWidth(w)
+    setHeight(h)
+    setDepth(d)
+    setFraVp({ w, h, d, tekst: `varmepumpe ${vpTall.b} × ${vpTall.h} × ${vpTall.d} cm + ${klaringCm} cm klaring` })
+  }
+  const fraVpGjelder = fraVp && fraVp.w === width && fraVp.h === height && fraVp.d === depth
+
   const handleAddToBasket = () => {
     addItem({
       type: 'Varmepumpehus',
@@ -609,6 +794,7 @@ export default function PriceCalculator({ basePrice, config, onDimensionsChange 
       delivery: deliveryChecked ? `${distance} km` : 'Nei',
       installation: installationChecked ? 'Ja' : 'Nei',
       price: formatPrice(totalPrice),
+      maalMerknad: fraVpGjelder ? `innvendige mål – regnet fra ${fraVp.tekst}` : 'innvendige mål',
     })
 
     setShowToast(true)
@@ -641,6 +827,51 @@ export default function PriceCalculator({ basePrice, config, onDimensionsChange 
 
       {/* Dimensions */}
       <SectionTitle>Innvendig mål</SectionTitle>
+      <Utregning>
+        <summary><Icon name="faRulerCombined" /> Regn ut fra målene på varmepumpen</summary>
+        <UtregningInnhold>
+          <p>
+            Skriv inn målene på utedelen (med brakett eller stativ). Vi legger til klaring på
+            begge sider, over og foran viften.
+          </p>
+          <MaalFelt>
+            <label>
+              Bredde
+              <input type="number" inputMode="numeric" min={1} placeholder="cm" value={vp.b}
+                onChange={(e) => setVp({ ...vp, b: e.target.value })} />
+            </label>
+            <label>
+              Høyde
+              <input type="number" inputMode="numeric" min={1} placeholder="cm" value={vp.h}
+                onChange={(e) => setVp({ ...vp, h: e.target.value })} />
+            </label>
+            <label>
+              Dybde
+              <input type="number" inputMode="numeric" min={1} placeholder="cm" value={vp.d}
+                onChange={(e) => setVp({ ...vp, d: e.target.value })} />
+            </label>
+          </MaalFelt>
+          <KlaringRad>
+            <span>Klaring (cm)</span>
+            <input type="number" inputMode="numeric" min={0} max={50} value={klaring}
+              onChange={(e) => setKlaring(e.target.value)} aria-label="Klaring i cm" />
+          </KlaringRad>
+          <BrukMaal type="button" disabled={!beregnet} onClick={brukVarmepumpeMaal}>
+            {brukes
+              ? `${forStor ? 'Bruk største mål' : 'Bruk'} ${brukes.w} × ${brukes.h} × ${brukes.d} cm`
+              : 'Fyll inn alle tre målene'}
+          </BrukMaal>
+          <UtregningSvar aria-live="polite">
+            {forStor ? (
+              <>Målene blir større enn kalkulatoren går (200 × 200 × 150 cm). <strong>Send forespørselen likevel</strong> og skriv målene i feltet for tilleggsinformasjon, så lager vi et eget tilbud.</>
+            ) : fraVpGjelder ? (
+              <>Målene er lagt inn. Sjekk monteringsanvisningen for varmepumpen – den kan kreve mer klaring.</>
+            ) : (
+              <>Sjekk monteringsanvisningen for varmepumpen – den kan kreve mer klaring enn {STANDARD_KLARING} cm.</>
+            )}
+          </UtregningSvar>
+        </UtregningInnhold>
+      </Utregning>
       <SliderGroup>
         <SliderLabel>
           <span>Bredde</span>
@@ -691,8 +922,12 @@ export default function PriceCalculator({ basePrice, config, onDimensionsChange 
       <SectionTitle>Overflatebehandling</SectionTitle>
       <ButtonGroup>
         <ButtonGroupBtn $active={finish === '0'} onClick={() => setFinish('0')}>Ubehandlet</ButtonGroupBtn>
-        <ButtonGroupBtn $active={finish === '800'} onClick={() => setFinish('800')}>Grunnet</ButtonGroupBtn>
-        <ButtonGroupBtn $active={finish === '1500'} onClick={() => setFinish('1500')}>Grunnet og malt</ButtonGroupBtn>
+        <ButtonGroupBtn $active={finish === '800'} onClick={() => setFinish('800')}>
+          Grunnet<small>+{formatPrice(overflatePris('800'))}</small>
+        </ButtonGroupBtn>
+        <ButtonGroupBtn $active={finish === '1500'} onClick={() => setFinish('1500')}>
+          Grunnet og malt<small>+{formatPrice(overflatePris('1500'))}</small>
+        </ButtonGroupBtn>
       </ButtonGroup>
 
       {/* Roof type */}
@@ -794,21 +1029,26 @@ export default function PriceCalculator({ basePrice, config, onDimensionsChange 
         <CheckMark $checked={installationChecked}>
           {installationChecked && <Icon name="faCheck" />}
         </CheckMark>
-        Montering (+1000,-)
+        Montering (+1 000,-)
       </CheckboxBox>
 
       {/* Price display */}
       <PriceSection>
-        <PriceRow>
-          <span>Pris eks. mva</span>
-          <span>{formatPrice(priceExclVat)}</span>
-        </PriceRow>
-        <PriceRow>
-          <span>MVA ({VAT_PERCENTAGE}%)</span>
-          <span>{formatPrice(vatAmount)}</span>
-        </PriceRow>
-        <PriceTotalLabel>Estimert pris inkl. mva</PriceTotalLabel>
+        {VAT_PERCENTAGE > 0 && (
+          <>
+            <PriceRow>
+              <span>Pris eks. mva</span>
+              <span>{formatPrice(priceExclVat)}</span>
+            </PriceRow>
+            <PriceRow>
+              <span>Mva ({VAT_PERCENTAGE} %)</span>
+              <span>{formatPrice(vatAmount)}</span>
+            </PriceRow>
+          </>
+        )}
+        <PriceTotalLabel>Estimert pris</PriceTotalLabel>
         <PriceTotal>{formatPrice(totalPrice)}</PriceTotal>
+        {VAT_PERCENTAGE === 0 && <PriceNote>Ingen mva – Minio er ikke mva-registrert.</PriceNote>}
       </PriceSection>
 
       {/* Add to basket */}

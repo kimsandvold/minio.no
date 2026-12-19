@@ -369,7 +369,7 @@ const FAQ: Array<{ q: string; a: string }> = [
   },
   {
     q: 'Kan jeg bygge varmepumpehuset selv?',
-    a: 'Ja. I det gratis 3D-designverktøyet tegner du huset med dine mål og får materialliste og prisestimat, og byggeguiden «Bygge varmepumpehus» viser fremgangsmåten steg for steg.',
+    a: 'Ja. I det gratis 3D-designverktøyet tegner du huset med dine mål og får materialliste og prisestimat, eller du kan kjøpe en ferdig byggeplan som PDF med målsatte tegninger, kappliste og materialliste. Byggeguiden «Bygge varmepumpehus» viser fremgangsmåten steg for steg.',
   },
   {
     q: 'Leverer og monterer dere?',
@@ -392,6 +392,28 @@ const VARMEPUMPEHUS_FAQ = {
   })),
 }
 
+
+/* Lys variant av CTA-en over – byggeplanen er et sidespor, ikke hovedvalget. */
+const PlanCta = styled(AdvancedCta)`
+  margin-top: 0.6rem;
+  background: #fff;
+  color: ${({ theme }) => theme.colors.textDark};
+  border: 1px solid #e8e1d7;
+
+  &:hover { background: #faf7f2; }
+
+  .ac-ico {
+    background: ${({ theme }) => theme.colors.accentSoft};
+    color: ${({ theme }) => theme.colors.accentInk};
+  }
+
+  .ac-txt {
+    strong { color: ${({ theme }) => theme.colors.textDark}; }
+    em { color: #6b6359; }
+  }
+
+  > svg:last-child { color: #8b877e; }
+`
 
 const REVIEWS = [
   {
@@ -585,8 +607,9 @@ export default function VarmepumpehusPage() {
                 Det er ulike navn på omtrent det samme: et overbygg som skjermer utedelen av
                 varmepumpen. Et varmepumpetak er bare taket, mens et varmepumpehus eller en
                 varmepumpekasse også har sider og front med spiler. Vil du bygge selv, kan du tegne
-                huset gratis i <Link to="/designverktoy/varmepumpehus">3D-designverktøyet</Link> og
-                følge byggeguiden{' '}
+                huset gratis i <Link to="/designverktoy/varmepumpehus">3D-designverktøyet</Link>,
+                kjøpe en <Link to="/ferdige-design?modell=varmepumpehus">ferdig byggeplan som PDF</Link>{' '}
+                og følge byggeguiden{' '}
                 <Link to="/byggeguider/bygge-varmepumpehus">Bygge varmepumpehus</Link>.
               </p>
 
@@ -626,7 +649,7 @@ export default function VarmepumpehusPage() {
                 roof={dims.roof}
                 onConfigChange={setDims}
               />
-              <SidebarTitle>Pris kalkulator</SidebarTitle>
+              <SidebarTitle>Priskalkulator</SidebarTitle>
               <PriceCalculator basePrice={product?.basePrice ?? DEFAULT_BASE_PRICE} config={dims} onDimensionsChange={setDims} />
 
               <AdvancedCta to="/designverktoy/varmepumpehus">
@@ -637,6 +660,15 @@ export default function VarmepumpehusPage() {
                 </span>
                 <Icon name="faArrowRight" />
               </AdvancedCta>
+
+              <PlanCta to="/ferdige-design?modell=varmepumpehus">
+                <span className="ac-ico"><Icon name="faFilePdf" /></span>
+                <span className="ac-txt">
+                  <strong>Vil du bygge selv?</strong>
+                  <em>Kjøp en ferdig byggeplan som PDF – målsatte tegninger, kappliste og materialliste.</em>
+                </span>
+                <Icon name="faArrowRight" />
+              </PlanCta>
             </Sidebar>
           </Container>
 

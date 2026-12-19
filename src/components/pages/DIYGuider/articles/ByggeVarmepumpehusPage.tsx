@@ -62,7 +62,8 @@ const sections: ArticleSection[] = [
         </P>
         <Callout variant="tip" title="Tegn huset før du kjøper materialer">
           Legg inn dine mål i designverktøyet. Det er gratis, og du får materialliste, kappliste og
-          målsatte tegninger for akkurat ditt hus.
+          målsatte tegninger for akkurat ditt hus. Du kan også kjøpe en{' '}
+          <a href="/ferdige-design?modell=varmepumpehus">ferdig byggeplan som PDF</a>.
         </Callout>
       </>
     ),
