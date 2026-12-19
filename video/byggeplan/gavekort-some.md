@@ -127,6 +127,7 @@ Kategori «Instruksjon og stil» · Språk norsk bokmål · Ikke laget for barn 
 - **gavekort-fortsatt.png** – tor 24. des kl. 09 (to lenke-klistremerker)
 - **gavekort-godjul.png** – julaften kl. 15 (ingen lenke)
 - **gavekort-fatt.png** – 25.–27. des
+- **gavekort-nyttar.png** (1080 × 1350) – nyttårsaften
 - **gavekort-feed.png** (1080 × 1350) – Facebook-grupper og vanlige feed-poster
 
 Det tomme feltet nederst (på «fatt»: under kortet) er plassen til lenke-klistremerket.
@@ -261,6 +262,7 @@ gavekort-fatt.png · lenke-klistremerke minio.no/gavekort/los-inn · tekst: LØS
 ## Nyttårsaften (tor 31. des kl. 13)
 Mål: trafikk til designverktøyet og planene – vinkel «hva skal du bygge i 2027?».
 Lenke i bio 31. des–6. jan: minio.no/designverktoy
+Bilde: stories/gavekort-nyttar.png (1080 × 1350)
 
 ### Instagram
 Hva skal du bygge i 2027? 🎆
