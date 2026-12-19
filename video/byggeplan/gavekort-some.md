@@ -42,7 +42,7 @@ Samordnet med siste-sjanse.md (byggeplan-PDF og gravering).
 
 ## Gavekort-reel (søn 20. des)
 
-### Instagram + Facebook
+### Instagram (reel)
 Gave til en som skal bygge? 🎁
 
 Gi et gavekort på byggeplaner – så velger de selv: vedskjul, drivhus, pergola, garasje… eller designer sitt eget prosjekt i 3D.
@@ -53,11 +53,24 @@ Gi et gavekort på byggeplaner – så velger de selv: vedskjul, drivhus, pergol
 
 Rekker fram – også på julaften. Gyldig i 3 år.
 
-👉 minio.no/gavekort (lenke i bio)
-
-#julegave #gavekort #sisteliten #byggeplan #vedskjul #drivhus #hobbysnekker #gavetilhansomharalt
+👉 minio.no/gavekort – lenke i bio
 
 Musikk: «Jingle Bells Calm» Kevin MacLeod (incompetech.com), CC BY 4.0
+
+#julegave #gavekort #sisteliten #julegavetips #byggeplan #vedskjul #drivhus #pergola #hobbysnekker #gjørdetselv #gavetilhansomharalt #julegavetilham
+
+### Facebook (reel + bred video på siden)
+Gave til en som skal bygge? 🎁
+
+Med et gavekort på byggeplaner velger mottakeren selv – en ferdig plan for vedskjul, drivhus, pergola, carport eller garasje, eller et eget prosjekt designet i 3D. Planen kommer som PDF med tegninger, kappliste, materialliste og montering trinn for trinn.
+
+Velg beløp fra 100 kr, betal med kort, Apple Pay eller Google Pay – og gavekortet er klart med én gang. Skriv det ut og legg det under treet, eller send det på SMS, e-post eller WhatsApp. Gyldig i 3 år.
+
+👉 https://minio.no/gavekort
+
+Musikk: «Jingle Bells Calm» Kevin MacLeod (incompetech.com), CC BY 4.0
+
+#julegave #gavekort
 
 ### YouTube Short (byggeplan-gavekort-reel.mp4)
 **Tittel:** Gave til en som skal bygge? Gi et gavekort 🎁 #shorts
