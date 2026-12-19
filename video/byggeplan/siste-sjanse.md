@@ -67,35 +67,62 @@ Siste-liten-julegave til hobbysnekkeren: ferdig byggeplan som PDF (drivhus, veds
 
 ---
 
-## Siste-liten-reel (man 21. des)
+## Siste-liten-reel (man 21. des kl. 17)
+Video: byggeplan-siste-reel.mp4 (Reels/Shorts). Priser sjekket 19. des.: fra 199 kr,
+drivhus og vedskjul 349 kr, pergola 249 kr, carport 449 kr, garasje 990 kr.
 
-### Instagram + Facebook
+### Instagram
 Mangler du fortsatt en julegave? 🎄
 
-Denne trenger ikke posten: en ferdig byggeplan som PDF til den som skal bygge til våren. Tegninger, kappliste, materialliste og montering trinn for trinn.
+Denne trenger ikke posten: en ferdig byggeplan som PDF til den som skal bygge til våren. Tegninger i målestokk, kappliste, materialliste og montering trinn for trinn.
 
 Betal med kort, Apple Pay eller Google Pay → last ned → skriv ut og legg under treet.
 
-Drivhus og vedskjul 349 kr · pergola 249 kr
+Drivhus og vedskjul 349 kr · pergola 249 kr · fra 199 kr
 
-👉 minio.no/ferdige-design (lenke i bio)
+Usikker på hvilken plan? Gi et gavekort – de velger selv 🎁
+
+👉 minio.no/ferdige-design – lenke i bio
 
 Musikk: «Jingle Bells Calm» Kevin MacLeod (incompetech.com), CC BY 4.0
 
-#julegave #sisteliten #julegavetips #byggeselv #hobbysnekker #diy
+#julegave #sisteliten #julegavetips #byggeplan #byggeselv #hobbysnekker #vedskjul #drivhus #gjørdetselv #gavetilhansomharalt
+
+### Facebook
+Mangler du fortsatt en julegave? 🎄
+
+Denne trenger ikke posten: en ferdig byggeplan som PDF til den som skal bygge til våren – drivhus, vedskjul, pergola, carport eller garasje. Med tegninger i målestokk, kappliste, materialliste og montering trinn for trinn.
+
+Betal med kort, Apple Pay eller Google Pay, last ned med én gang, skriv ut og legg under treet. Drivhus og vedskjul 349 kr, pergola 249 kr – planene starter på 199 kr.
+
+👉 https://minio.no/ferdige-design
+
+Usikker på hvilken plan? Gi et gavekort, så velger de selv: https://minio.no/gavekort
+
+Musikk: «Jingle Bells Calm» Kevin MacLeod (incompetech.com), CC BY 4.0
+
+#julegave #sisteliten
 
 ### YouTube Short
 **Tittel:** Mangler du en julegave? Denne trenger ikke posten 🎄 #shorts
 
 **Beskrivelse:**
-Ferdig byggeplan som PDF til den som skal bygge til våren – tegninger, kappliste, materialliste og montering trinn for trinn. Last ned med én gang, rekker fram til julaften.
-https://minio.no/ferdige-design
+Ferdig byggeplan som PDF til den som skal bygge til våren – tegninger i målestokk, kappliste, materialliste og montering trinn for trinn. Last ned med én gang, rekker fram til julaften.
 
-Musikk: "Jingle Bells Calm" Kevin MacLeod (incompetech.com)
-Licensed under Creative Commons: By Attribution 4.0
-http://creativecommons.org/licenses/by/4.0/
+Drivhus og vedskjul 349 kr · pergola 249 kr · fra 199 kr
 
-#julegave #sisteliten #byggeselv
+👉 Byggeplanene: https://minio.no/ferdige-design
+🎁 Gavekort – de velger selv: https://minio.no/gavekort
+
+Musikk: «Jingle Bells Calm» Kevin MacLeod (incompetech.com)
+Lisens: Creative Commons: By Attribution 4.0 – http://creativecommons.org/licenses/by/4.0/
+
+#julegave #sisteliten #byggeplan
+
+**Tagger:** julegave, siste liten julegave, julegave til han som har alt, byggeplan, byggetegning, drivhus, vedskjul, pergola, gjør det selv, hobbysnekker, minio
+
+### Story (etter reelen)
+Del reelen til storyen · lenke-klistremerke minio.no/ferdige-design · tekst: SE BYGGEPLANENE
 
 ---
 
