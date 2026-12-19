@@ -288,6 +288,12 @@
     <changefreq>weekly</changefreq>
   </url>
   <url>
+    <loc>https://minio.no/gavekort</loc>
+    <lastmod>2026-12-19</lastmod>
+    <priority>0.7</priority>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
     <loc>https://minio.no/ferdige-design/carport-med-saltak-7-7-m</loc>
     <lastmod>2026-12-19</lastmod>
     <priority>0.7</priority>
