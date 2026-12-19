@@ -130,6 +130,22 @@ Kategori «Instruksjon og stil» · Språk norsk bokmål · Ikke laget for barn 
 
 Det tomme feltet nederst (på «fatt»: under kortet) er plassen til lenke-klistremerket.
 
+## Stories – steg for steg
+Teksten står i bildene. I Instagram/Facebook legger du bare på lenke-klistremerket
+(Klistremerke → Lenke), skriver egen tekst på det og drar det til det tomme feltet.
+Facebook-story: samme bilde – del fra Instagram med «Del også på Facebook», eller legg på lenken på nytt.
+
+| Når | Bilde | Lenke | Tekst på klistremerket |
+|---|---|---|---|
+| Søn 20. des, etter reelen | Del reelen til storyen din | minio.no/gavekort | GI ET GAVEKORT |
+| Tir 22. des kl. 18 | gavekort-usikker.png | minio.no/gavekort | LAG GAVEKORTET HER |
+| Tor 24. des kl. 09 | gavekort-fortsatt.png | 1: minio.no/gavekort · 2: minio.no/gravering | 1: GAVEKORT BYGGEPLANER · 2: GAVEKORT GRAVERING |
+| Fre 25. des kl. 11 | gavekort-fatt.png | minio.no/gavekort/los-inn | LØS INN GAVEKORTET |
+| Søn 27. des | gavekort-fatt.png (igjen) | minio.no/gavekort/los-inn | LØS INN HER |
+
+Tips: legg de fire første i et høydepunkt «Gavekort» på profilen, så ligger de der etter 24 timer.
+Bytt det til bare «fatt»-storyen fra 25. des.
+
 ## Story tir 22. des (byggeplaner)
 Bilde: gavekort-usikker.png
 Tekst: «Usikker på hvilken plan? Gi et gavekort 🎁 – klart på sekundet»
