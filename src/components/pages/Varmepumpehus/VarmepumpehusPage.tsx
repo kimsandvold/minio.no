@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 import Icon from '../../shared/Icon'
@@ -15,6 +15,7 @@ import { useProductBySlug } from '../../../hooks/useProducts'
 import { productJsonLd } from '../../../utils/productJsonLd'
 import RelatedProducts from '../../shared/RelatedProducts'
 import KundeOmtaler from '../../shared/KundeOmtaler'
+import { produktISesong } from '../../../data/sesong'
 
 const Hero = styled.section`
   min-height: 50vh;
@@ -372,6 +373,10 @@ const FAQ: Array<{ q: string; a: string }> = [
     a: 'Ja. I det gratis 3D-designverktøyet tegner du huset med dine mål og får materialliste og prisestimat, eller du kan kjøpe en ferdig byggeplan som PDF med målsatte tegninger, kappliste og materialliste. Byggeguiden «Bygge varmepumpehus» viser fremgangsmåten steg for steg.',
   },
   {
+    q: 'Når kan jeg få varmepumpehuset?',
+    a: 'Varmepumpehus lages fra mars til oktober. Sender du forespørselen om vinteren, får du tilbud med levering fra mars. Leveringstiden står i tilbudet.',
+  },
+  {
     q: 'Leverer og monterer dere?',
     a: 'Ja. Kryss av for levering i kalkulatoren og skriv inn sted eller postnummer, så regnes kjøreavstanden fra Lillehammer ut – 15 kr per km tur/retur, inntil 200 km. Det dekker blant annet Lillehammer, Gjøvik, Hamar, Elverum, Gudbrandsdalen, Valdres og Oslo-området. Montering koster 1 000 kr. Er det lenger enn 200 km, får du en egen leveringspris.',
   },
@@ -415,6 +420,24 @@ const PlanCta = styled(AdvancedCta)`
   > svg:last-child { color: #8b877e; }
 `
 
+/* Vinterpause-beskjed over kalkulatoren (nov–feb). */
+const Vinterpause = styled.div`
+  display: flex;
+  gap: 0.65rem;
+  align-items: flex-start;
+  margin: 0 0 1.25rem;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  background: ${({ theme }) => theme.colors.sunken};
+  border-left: 3px solid ${({ theme }) => theme.colors.accent};
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: #3f3f3f;
+
+  > svg { margin-top: 0.2rem; color: ${({ theme }) => theme.colors.accent}; flex-shrink: 0; }
+  strong { color: ${({ theme }) => theme.colors.textDark}; }
+`
+
 const REVIEWS = [
   {
     stars: 5,
@@ -450,6 +473,13 @@ const DEFAULT_BASE_PRICE = 3590
 
 export default function VarmepumpehusPage() {
   const { data: product } = useProductBySlug('varmepumpehus')
+  // Avgjøres i nettleseren, ikke ved prerender: HTML-en kan være bygd i en
+  // annen måned enn den besøkende ser siden.
+  const [vinterpause, setVinterpause] = useState(false)
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- dato er bare kjent i nettleseren
+    setVinterpause(!produktISesong('varmepumpehus'))
+  }, [])
   const [dims, setDims] = useState<VisualizerDims>({
     width: 70,
     height: 50,
@@ -649,6 +679,15 @@ export default function VarmepumpehusPage() {
                 roof={dims.roof}
                 onConfigChange={setDims}
               />
+              {vinterpause && (
+                <Vinterpause role="note">
+                  <Icon name="faClock" />
+                  <span>
+                    <strong>Vinterpause:</strong> varmepumpehus lages fra mars til oktober. Send
+                    forespørselen nå, så får du tilbud med levering fra mars.
+                  </span>
+                </Vinterpause>
+              )}
               <SidebarTitle>Priskalkulator</SidebarTitle>
               <PriceCalculator basePrice={product?.basePrice ?? DEFAULT_BASE_PRICE} config={dims} onDimensionsChange={setDims} />
 
