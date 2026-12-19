@@ -66,6 +66,12 @@
   .rad span { display: block; margin-top: 6px; font-size: 32px; color: var(--muted); }
   .rad .lenke { font-family: "Geist Mono", monospace; color: var(--ink); font-size: 30px; }
   .notis { font-size: 30px; color: var(--muted); }
+  .sno i { position: absolute; border-radius: 50%; background: #faf7f2; }
+  .tegning { fill: none; stroke: rgba(245,241,234,0.55); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+  .tegning .maal { stroke: rgba(224,137,95,0.6); stroke-width: 1.1; }
+  .tegning .sno-tak { stroke: #faf7f2; stroke-width: 4; }
+  .tegning .lys { fill: rgba(224,137,95,0.35); stroke: rgba(224,137,95,0.9); }
+  .tegning text { fill: rgba(224,137,95,0.8); stroke: none; font: 500 11px "Geist Mono", monospace; }
 </style>
 </head>
 <body>
@@ -125,6 +131,39 @@
         <span class="pille">Fra 100 kr</span><span class="pille gronn">✓ Klart på sekundet</span><span class="pille">Gyldig i 3 år</span>
       </div></div>
       <div class="url" style="top:1170px"><span>minio.no/gavekort</span></div>`,
+
+    // Julaften kl. 15 – god jul. Ingen lenke, ikke salg.
+    godjul: `
+      <div class="sno">${Array.from({ length: 70 }, (_, i) => {
+        const x = (i * 157) % 1080, y = (i * 263) % 1920, r = 2 + (i % 4)
+        if (y > 100 && y < 260 && x > 300 && x < 780) return ""
+        return `<i style="left:${x}px;top:${y}px;width:${r * 2}px;height:${r * 2}px;opacity:${0.08 + (i % 5) * 0.05}"></i>`
+      }).join('')}</div>
+      <div class="tekst" style="top:380px">
+        <div class="eyebrow">Julaften · Minio</div>
+        <h1 style="font-size:150px; margin-top:30px">God <em>jul</em></h1>
+      </div>
+      <svg class="tegning" viewBox="0 0 400 300" style="position:absolute; left:140px; top:780px; width:800px">
+        <!-- Bod med saltak og snø på taket -->
+        <path d="M70 250 V160 L150 100 L230 160 V250 Z"/>
+        <path d="M58 168 L150 92 L242 168"/>
+        <path class="sno-tak" d="M58 166 Q80 150 104 138 Q128 118 150 98 Q176 118 198 136 Q222 150 242 166"/>
+        <rect x="96" y="190" width="38" height="60"/><path d="M128 222 h-3"/>
+        <rect x="160" y="182" width="42" height="30"/><path d="M181 182 v30 M160 197 h42"/>
+        <path class="lys" d="M164 186 h34 v22 h-34 Z"/>
+        <!-- Gran -->
+        <path d="M318 250 V232 M286 232 H350 L330 205 H344 L325 176 H336 L318 140 L300 176 H311 L292 205 H306 Z"/>
+        <path class="lys" d="M318 128 l3 7 7 1 -5 5 1 7 -6 -3 -6 3 1 -7 -5 -5 7 -1 Z"/>
+        <!-- Bakke og mål -->
+        <path d="M20 250 H380"/>
+        <path class="maal" d="M70 268 H230 M70 263 v10 M230 263 v10 M262 250 V92 M257 250 h10 M257 92 h10"/>
+        <text x="150" y="284" text-anchor="middle">2400</text>
+        <text x="282" y="175" text-anchor="middle" transform="rotate(90 282 175)">2250</text>
+      </svg>
+      <div class="tekst" style="top:1430px">
+        <div class="under" style="color:var(--ink); font-size:52px">Takk for i år.</div>
+        <div class="under" style="margin-top:14px">Vi ses i det nye – med nye planer.</div>
+      </div>`,
 
     // 25.–27. des – innløsning
     fatt: `

@@ -125,6 +125,7 @@ Kategori «Instruksjon og stil» · Språk norsk bokmål · Ikke laget for barn 
 `node lag-gavekort-stories.mjs` → iCloud/Video/Minio/Byggeplaner/stories/:
 - **gavekort-usikker.png** – tir 22. des
 - **gavekort-fortsatt.png** – tor 24. des kl. 09 (to lenke-klistremerker)
+- **gavekort-godjul.png** – julaften kl. 15 (ingen lenke)
 - **gavekort-fatt.png** – 25.–27. des
 - **gavekort-feed.png** (1080 × 1350) – Facebook-grupper og vanlige feed-poster
 
@@ -215,8 +216,7 @@ Facebook-story: samme bilde og samme to lenker.
 Del 09-storyen på nytt med ny tekst: «Fortsatt tid – skriv ut før middagen 🎄» · lenke minio.no/gavekort · tekst: SKRIV UT I KVELD
 
 ### Story kl. 15 – god jul (ingen lenke, ikke salg)
-Bilde: et rolig bilde fra verkstedet eller et produkt i snø/julelys.
-Tekst: «God jul fra Minio 🎄 Takk for i år – vi ses i det nye.»
+Bilde: stories/gavekort-godjul.png (teksten står i bildet – ingen klistremerke).
 Stopp alt salg etter dette til 25. des kl. 11 («Fått gavekort?»).
 
 ---
