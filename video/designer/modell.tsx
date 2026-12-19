@@ -117,7 +117,7 @@ function Scene({ t }: { t: number }) {
         <div style={{ position: 'absolute', inset: 0, opacity: krok }}>
           {krok3d ? (
             <>
-              <div style={{ position: 'absolute', left: 70, right: 70, top: 640, height: 760, borderRadius: 40, background: C.lerret, overflow: 'hidden', boxShadow: '0 40px 120px rgba(0,0,0,0.55)', ...inn(t, 0.15, 0.8, 50) }}>
+              <div style={{ position: 'absolute', left: 70, right: 70, top: 640, height: 760, borderRadius: 40, background: C.lerret, overflow: 'hidden', boxShadow: '0 40px 120px rgba(0,0,0,0.55)', ...inn(t, -1, 0.8, 50) }}>
                 <Foto src={m.krok.bilde} p={prog(t, 0, KROK + 0.5)} fokus={m.krok.fokus} contain />
               </div>
             </>
@@ -127,7 +127,8 @@ function Scene({ t }: { t: number }) {
               <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(17,15,13,0.94) 0%, rgba(17,15,13,0.78) 24%, rgba(17,15,13,0.15) 46%, rgba(17,15,13,0.2) 70%, rgba(17,15,13,0.85) 100%)' }} />
             </>
           )}
-          <Overskrift t={t} s={0.1} eyebrow="Designverktøy · Minio" tittel={m.krok.tittel} top={300} />
+          {/* Synlig fra første bilde, uten merkenavn – det er det som stopper scrollen. */}
+          <Overskrift t={t} s={-1} eyebrow="" tittel={m.krok.tittel} top={300} />
           {m.krok.idebilde && <div style={{ position: 'absolute', right: 120, bottom: 430, ...mono, fontSize: 20, color: 'rgba(250,247,242,0.7)' }}>Idébilde</div>}
         </div>
       )}

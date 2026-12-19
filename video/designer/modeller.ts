@@ -6,6 +6,10 @@
  * – endres malen, skal manuset følge. Ingen priser eller datoer (eviggrønt).
  * `idebilde: true` setter «Idébilde»-merket på fotoet (større prosjekter Minio
  * ikke bygger selv – se minnet «minio-no-large-builds»).
+ *
+ * Kroken er et PROBLEM seeren kjenner seg igjen i, ikke en drøm eller et
+ * produkt: i des. 2026 sveipet 88 % bort Shorts som åpnet med produkt, mens
+ * «Snø og is på varmepumpa?» var den eneste som fikk rekkevidde.
  */
 
 export interface ModellManus {
@@ -26,7 +30,7 @@ export const MODELLER: Record<string, ModellManus> = {
     id: 'carport',
     ny: 'ny *carport*',
     bestemt: 'carporten',
-    krok: { bilde: '/images/planleggere/carport-foto.webp', idebilde: true, fokus: [0.4, 0.55], tittel: 'Drømmer du om\nny *carport*?' },
+    krok: { bilde: '/images/planleggere/carport-foto.webp', idebilde: true, fokus: [0.4, 0.55], tittel: 'Snø på bilen\nhver *morgen*?' },
     modell3d: '/images/products/carport-3d.webp',
     fakta: ['Frittstående eller inntil huset', 'Flatt tak, pulttak eller saltak', 'Dimensjonert for snølasten der du bor'],
   },
@@ -34,7 +38,7 @@ export const MODELLER: Record<string, ModellManus> = {
     id: 'garasje',
     ny: 'ny *garasje*',
     bestemt: 'garasjen',
-    krok: { bilde: '/images/products/garasje-3d.webp', fokus: [0.5, 0.5], tittel: 'Planlegger du\nny *garasje*?' },
+    krok: { bilde: '/images/products/garasje-3d.webp', fokus: [0.5, 0.5], tittel: 'Hvor mye snø\ntåler *garasjen*?' },
     modell3d: '/images/products/garasje-3d.webp',
     fakta: ['Enkel eller dobbel garasje', 'Takstoler og beregnet portbjelke', 'Dimensjonert for snølasten der du bor'],
   },
@@ -42,7 +46,7 @@ export const MODELLER: Record<string, ModellManus> = {
     id: 'vedskjul',
     ny: 'nytt *vedskjul*',
     bestemt: 'vedskjulet',
-    krok: { bilde: '/images/products/fire_wood_shed_1.webp', fokus: [0.35, 0.55], tittel: 'Tørr ved\nhele *vinteren*.' },
+    krok: { bilde: '/images/products/fire_wood_shed_1.webp', fokus: [0.35, 0.55], tittel: 'Våt ved som\nikke vil *brenne*?' },
     modell3d: '/images/products/vedskjul-3d.webp',
     fakta: ['Luftet spaltekledning', 'Dører og skillevegger', 'Dimensjonert for snølast og full vedstabel'],
   },
@@ -50,7 +54,7 @@ export const MODELLER: Record<string, ModellManus> = {
     id: 'soppelboder',
     ny: 'ny *søppelbod*',
     bestemt: 'søppelboden',
-    krok: { bilde: '/images/products/garbage_house_1.webp', fokus: [0.45, 0.55], tittel: 'Ryddig plass\ntil *dunkene*.' },
+    krok: { bilde: '/images/products/garbage_house_1.webp', fokus: [0.45, 0.55], tittel: 'Dunkene midt i\n*innkjørselen*?' },
     modell3d: '/images/products/soppelbod-3d.webp',
     fakta: ['Åpen front for dunkene', 'Luftet kledning', 'Tak dimensjonert for snølasten der du bor'],
   },
@@ -58,7 +62,7 @@ export const MODELLER: Record<string, ModellManus> = {
     id: 'terrasse',
     ny: 'ny *terrasse*',
     bestemt: 'terrassen',
-    krok: { bilde: '/images/planleggere/terrasse-inspirasjon.webp', idebilde: true, fokus: [0.45, 0.55], tittel: 'Klar for ny\n*terrasse* til våren?' },
+    krok: { bilde: '/images/planleggere/terrasse-inspirasjon.webp', idebilde: true, fokus: [0.45, 0.55], tittel: 'Hva trenger du\nav *materialer*\ntil terrassen?' },
     modell3d: '/images/products/terrasse-3d.webp',
     fakta: ['Rektangel, hjørne eller U-form', 'Bjelkelag og fundamenter etter Eurokode', 'Rekkverk og trapp etter TEK17'],
   },
@@ -66,7 +70,7 @@ export const MODELLER: Record<string, ModellManus> = {
     id: 'pergola',
     ny: 'ny *pergola*',
     bestemt: 'pergolaen',
-    krok: { bilde: '/images/planleggere/pergola-inspirasjon.webp', idebilde: true, fokus: [0.5, 0.5], tittel: 'Sommerkvelder\nunder egen *pergola*.' },
+    krok: { bilde: '/images/planleggere/pergola-inspirasjon.webp', idebilde: true, fokus: [0.5, 0.5], tittel: 'Vil du sitte ute\n*lenger* om kvelden?' },
     modell3d: '/images/products/pergola-3d.webp',
     fakta: ['Frittstående eller mot husveggen', 'Lekter, lameller eller tett tak', 'Dimensjonert for snø og vind'],
   },
@@ -74,7 +78,7 @@ export const MODELLER: Record<string, ModellManus> = {
     id: 'utekjokken',
     ny: 'nytt *utekjøkken*',
     bestemt: 'utekjøkkenet',
-    krok: { bilde: '/images/planleggere/utekjokken-foto.webp', idebilde: true, fokus: [0.55, 0.55], tittel: 'Drømmer du om\n*utekjøkken*?' },
+    krok: { bilde: '/images/planleggere/utekjokken-foto.webp', idebilde: true, fokus: [0.55, 0.55], tittel: 'Løper du inn og\nut ved *grillen*?' },
     modell3d: '/images/products/utekjokken-3d.webp',
     fakta: ['Rett eller L-form', 'Benkeplate, vask, skap og hyller', 'Taket dimensjoneres for snø'],
   },
@@ -82,7 +86,7 @@ export const MODELLER: Record<string, ModellManus> = {
     id: 'drivhus',
     ny: 'nytt *drivhus*',
     bestemt: 'drivhuset',
-    krok: { bilde: '/images/products/drivhus-3d.webp', fokus: [0.5, 0.5], tittel: 'Bygg drivhus av\n*vinduene* du har.' },
+    krok: { bilde: '/images/products/drivhus-3d.webp', fokus: [0.5, 0.5], tittel: 'Gamle vinduer\ni *garasjen*?' },
     modell3d: '/images/products/drivhus-3d.webp',
     fakta: ['Tegnes rundt dine brukte vinduer', 'Glasstak og lufting gavl til gavl', 'Enkelt å bygge selv'],
   },
