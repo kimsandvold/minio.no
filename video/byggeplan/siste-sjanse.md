@@ -18,7 +18,8 @@ Video: `node lag-byggeplan.mjs siste reel` → iCloud/Video/Minio/Byggeplaner/by
 |---|---|---|
 | Lør 19. des | Julereel (byggeplan-jul) hvis den ikke er ute ennå | IG, FB, YouTube Short |
 | Søn 20. des kl. 19.30 | **Gavekort-reel – byggeplaner** (se gavekort-some.md) | IG + FB reel, YouTube Short |
-| Søn 20.–man 21. des | Facebook-grupper (tekstene under) – fra din egen profil, én gruppe om gangen | FB-grupper |
+| Søn 20.–man 21. des | Facebook-grupper, byggeplaner (tekst 1–3 under) | FB-grupper |
+| Tir 22.–ons 23. des | Facebook-grupper, gavekort (tekst 5–6 under) – andre grupper | FB-grupper |
 | Man 21. des | Story med lenke-klistremerke | IG + FB |
 | Man 21. des kl. 17 | **Siste-liten-reel** (byggeplan-siste) | IG + FB reel, YouTube Short |
 | Tir 22. des kl. 12 | Gavekort-post (gravering) | IG + FB |
@@ -31,16 +32,23 @@ Video: `node lag-byggeplan.mjs siste reel` → iCloud/Video/Minio/Byggeplaner/by
 ## Facebook-grupper (post fra egen profil)
 
 Les reglene i hver gruppe først – mange tillater bare reklame på bestemte dager
-eller i en egen tråd. Bytt litt på teksten fra gruppe til gruppe, ellers kan
-Facebook stoppe innlegget som spam. Legg ved et bilde (stillbilde fra videoen eller
-et skjermbilde av en byggeplan), ikke bare lenken.
+eller i en egen tråd. Maks én gruppe i timen, og bytt litt på teksten fra gruppe
+til gruppe, ellers kan Facebook stoppe innlegget som spam. Ikke post samme gruppe
+to ganger: velg ÉN av rundene under per gruppe. Svar på kommentarer i tråden –
+aldri «send meg en melding».
+
+| Når | Tekst | Bilde |
+|---|---|---|
+| Søn 20.–man 21. des | 1, 2 eller 3 (byggeplaner) | Skjermbilde av en plan eller stillbilde fra byggeplan-siste-reel |
+| Tir 22.–ons 23. des | 5 eller 6 (gavekort) – grupper du ikke har postet i | stories/gavekort-feed.png |
+| Grupper med reklametråd | 4 eller 6 | som over |
 
 ### 1 – Hobbysnekker- og byggeselv-grupper
 Hei! Jeg har laget et verktøy der du tegner vedskjul, drivhus, pergola eller carport i 3D og får en ferdig byggeplan: tegninger i målestokk, kappliste med vinkler, materialliste og montering trinn for trinn.
 
-Det er gratis å tegne og se pris. Planen kjøper du som PDF hvis du vil bygge etter den.
+Det er gratis å tegne og se pris. Planen kjøper du som PDF hvis du vil bygge etter den – fra 199 kr.
 
-Tips før jul: mangler du en gave til noen som skal bygge til våren, kan den lastes ned med én gang – ingen frakt.
+Tips før jul: mangler du en gave til noen som skal bygge til våren, kan planen lastes ned med én gang – ingen frakt. Vet du ikke hvilken plan de vil ha, finnes det gavekort.
 
 https://minio.no/ferdige-design
 
@@ -56,14 +64,26 @@ Drivhus og vedskjul 349 kr, pergola 249 kr. Lastes ned med én gang, så den rek
 https://minio.no/ferdige-design
 
 ### 3 – Lokale grupper (Lillehammer/Innlandet, kjøp-og-salg som tillater det)
-Lokal julegavetips i siste liten 🎄
+Lokalt julegavetips i siste liten 🎄
 
 Jeg driver Minio her i distriktet. Til den som skal bygge til våren: en ferdig byggeplan som PDF for drivhus, vedskjul, pergola eller carport – med tegninger, kappliste og materialliste. Betal med kort og last ned med én gang, så rekker den fram til julaften.
 
 https://minio.no/ferdige-design
 
-### 4 – Kort versjon (grupper med «reklametråd»)
-Siste-liten-julegave til hobbysnekkeren: ferdig byggeplan som PDF (drivhus, vedskjul, pergola, carport). Last ned med én gang – ingen frakt. https://minio.no/ferdige-design
+### 4 – Kort versjon, byggeplan (reklametråder)
+Siste-liten-julegave til hobbysnekkeren: ferdig byggeplan som PDF (drivhus, vedskjul, pergola, carport) fra 199 kr. Last ned med én gang – ingen frakt. https://minio.no/ferdige-design
+
+### 5 – Gavekort: hobbysnekker-, hage- og lokale grupper
+Tips til siste liten: kjenner du noen som skal bygge til våren, men vet ikke hva de vil ha? 🎁
+
+Jeg har laget gavekort på byggeplanene i Minio. Mottakeren velger selv – vedskjul, drivhus, pergola, garasje – eller tegner sitt eget prosjekt i 3D og får plan med tegninger, kappliste og materialliste.
+
+Velg beløp fra 100 kr og skriv en hilsen. Gavekortet er klart med én gang, så det kan skrives ut eller sendes på SMS – også på julaften. Gyldig i 3 år.
+
+https://minio.no/gavekort
+
+### 6 – Kort versjon, gavekort (reklametråder)
+Siste-liten-gave til den som skal bygge: gavekort på byggeplaner fra 100 kr – mottakeren velger selv. Klart på sekundet, kan skrives ut i kveld. https://minio.no/gavekort
 
 ---
 

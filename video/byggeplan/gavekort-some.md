@@ -33,7 +33,7 @@ Samordnet med siste-sjanse.md (byggeplan-PDF og gravering).
 | Tir 22. des kl. 12 | Gavekort-post **gravering** (som planlagt) | IG + FB |
 | Tir 22. des kveld | Story: gavekortet på byggeplaner, lenke-klistremerke | IG + FB |
 | Ons 23. des kl. 12 | «Siste sjanse» – **tre** ting som rekker (ny tekst under) | IG + FB + story |
-| Ons 23. des | Facebook-grupper: kort gavekort-tekst (under) | FB-grupper |
+| Tir 22.–ons 23. des | Facebook-grupper: gavekort (tekst 5–6 i siste-sjanse.md) | FB-grupper |
 | **Tor 24. des kl. 09** | Story: «Fortsatt tid – klart på sekundet» | IG + FB |
 | Fre 25.–søn 27. des | «Fått gavekort?»-post + story | IG + FB |
 | Fra 28. des | Bytt pinnet post tilbake; gavekortet går videre som helårsgave | |
@@ -167,20 +167,8 @@ Tre ting som rekker fram:
 
 ---
 
-## Facebook-grupper (ons 23. des, fra egen profil)
-Les reglene i gruppa først. Legg ved **gavekort-feed.png**, ikke bare lenken.
-
-### Hobbysnekker- og byggeselv-grupper
-Tips til siste liten: kjenner du noen som skal bygge til våren, men vet ikke hva de vil ha?
-
-Jeg har laget gavekort på byggeplanene i Minio. Mottakeren velger selv – vedskjul, drivhus, pergola, garasje – eller tegner sitt eget prosjekt i 3D og får plan med tegninger, kappliste og materialliste.
-
-Fra 100 kr, klart med én gang. Kan skrives ut eller sendes på SMS.
-
-https://minio.no/gavekort
-
-### Kort versjon (reklametråder)
-Siste-liten-gave til den som skal bygge: gavekort på byggeplaner, fra 100 kr – mottakeren velger selv. Klart på sekundet. https://minio.no/gavekort
+## Facebook-grupper
+Står samlet i siste-sjanse.md (tekst 5 og 6 er gavekortet). Bilde: stories/gavekort-feed.png.
 
 ---
 
