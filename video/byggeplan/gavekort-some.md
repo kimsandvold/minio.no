@@ -77,8 +77,16 @@ Julegave til den som skal bygge: gavekort på byggeplaner | Minio
 
 ---
 
+## Story-bilder
+`node lag-gavekort-stories.mjs` → iCloud/Video/Minio/Byggeplaner/stories/:
+- **gavekort-usikker.png** – tir 22. des
+- **gavekort-fortsatt.png** – tor 24. des kl. 09 (to lenke-klistremerker)
+- **gavekort-fatt.png** – 25.–27. des
+
+Det tomme feltet nederst (på «fatt»: under kortet) er plassen til lenke-klistremerket.
+
 ## Story tir 22. des (byggeplaner)
-Bilde: stillbilde av kortet fra reelen (ca. sek. 2,5) eller et skjermbilde av /gavekort.
+Bilde: gavekort-usikker.png
 Tekst: «Usikker på hvilken plan? Gi et gavekort 🎁 – klart på sekundet»
 Lenke-klistremerke: minio.no/gavekort
 

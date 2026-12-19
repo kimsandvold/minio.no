@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<title>Minio – gavekort-stories</title>
+<!--
+  Story-bilder (1080 × 1920) for gavekortet på byggeplaner. ?story=usikker|fortsatt|fatt
+  Rendres til PNG med `node lag-gavekort-stories.mjs` (iCloud/Video/Minio/Byggeplaner/stories).
+  Feltet merket «KLISTREMERKE» er tomt med vilje: der legges lenke-klistremerket i Instagram/Facebook.
+  Eksempelkortet (navn og kode) er oppdiktet. Priser sjekket 19. des.: gavekort fra 100 kr, gravering fra 448 kr.
+-->
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400..500&family=Cormorant+Garamond:ital,wght@1,500;1,600&display=block" rel="stylesheet">
+<style>
+  :root { --ink: #faf7f2; --muted: #c9bdad; --accent: #e0895f; --gronn: #b9dca8; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #110f0d; }
+  body { font-family: "Geist", sans-serif; color: var(--ink); }
+  .flate { position: absolute; inset: 0; background: radial-gradient(120% 70% at 50% 40%, #2c2520 0%, #110f0d 72%); }
+  .rutenett { position: absolute; inset: 0; opacity: 0.5;
+    background-image: linear-gradient(rgba(255,246,238,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,246,238,0.035) 1px, transparent 1px);
+    background-size: 54px 54px; mask-image: radial-gradient(80% 60% at 50% 45%, #000 30%, transparent 80%); }
+  .logo { position: absolute; top: 150px; left: 0; right: 0; display: flex; justify-content: center; }
+  .logo img { height: 56px; }
+  .tekst { position: absolute; left: 70px; right: 70px; text-align: center; }
+  .eyebrow { font-family: "Geist Mono", monospace; text-transform: uppercase; letter-spacing: 0.22em; font-size: 28px; color: var(--accent); }
+  h1 { margin: 22px 0 0; font-size: 104px; font-weight: 650; line-height: 1.0; letter-spacing: -0.045em; }
+  h1 em { font-family: "Cormorant Garamond", serif; font-style: italic; font-weight: 600; font-size: 1.14em; color: var(--accent); }
+  .under { margin-top: 26px; font-size: 44px; font-weight: 550; color: var(--muted); line-height: 1.25; }
+  .piller { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
+  .pille { padding: 16px 28px; border-radius: 999px; background: rgba(250,247,242,0.08); border: 1.5px solid rgba(250,247,242,0.16); font-size: 32px; font-weight: 600; }
+  .pille.gronn { background: rgba(127,176,105,0.18); border-color: transparent; color: var(--gronn); }
+  .klistremerke { position: absolute; left: 190px; right: 190px; height: 170px; border-radius: 36px; border: 3px dashed rgba(250,247,242,0.22);
+    display: flex; align-items: center; justify-content: center; font-family: "Geist Mono", monospace; font-size: 24px; letter-spacing: 0.18em; color: rgba(250,247,242,0.3); }
+  .url { position: absolute; left: 0; right: 0; text-align: center; }
+  .url span { display: inline-block; padding: 22px 46px; border-radius: 999px; background: var(--ink); color: #1c1a18; font-family: "Geist Mono", monospace; font-size: 44px; font-weight: 500; box-shadow: 0 16px 60px rgba(255,220,180,0.22); }
+  .pil { font-size: 34px; color: var(--muted); font-weight: 600; margin-bottom: 18px; }
+
+  /* Gavekortet – samme uttrykk som GavekortKortVisning på minio.no */
+  .kort { position: absolute; width: 880px; height: 546px; padding: 50px; border-radius: 34px; overflow: hidden; display: flex; flex-direction: column; color: #f5f1ea;
+    background-color: #211f1c;
+    background-image: radial-gradient(120% 90% at 0% 0%, rgba(168,81,44,0.34), transparent 58%), radial-gradient(70% 70% at 100% 100%, rgba(224,137,95,0.12), transparent 60%),
+      linear-gradient(rgba(255,246,238,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,246,238,0.05) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 34px 34px, 34px 34px;
+    box-shadow: 0 1px 0 rgba(255,255,255,0.08) inset, 0 60px 140px rgba(0,0,0,0.65); }
+  .kort svg { position: absolute; right: 10px; top: 100px; width: 330px; stroke: rgba(245,241,234,0.2); stroke-width: 1.2; stroke-linejoin: round; fill: none; }
+  .kort .maal { stroke: rgba(224,137,95,0.5); stroke-width: 0.9; }
+  .kort .topp { display: flex; justify-content: space-between; align-items: baseline; }
+  .kort .merke { font-size: 27px; font-weight: 700; letter-spacing: -0.02em; }
+  .kort .type { font-size: 18px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+  .kort .midt { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 8px; max-width: 62%; }
+  .kort .belop { font-size: 88px; font-weight: 650; line-height: 1; letter-spacing: -0.045em; }
+  .kort .til { margin-top: 10px; font-size: 27px; font-weight: 500; }
+  .kort .hilsen { font-size: 24px; font-style: italic; line-height: 1.4; color: rgba(245,241,234,0.82); }
+  .kort .fra { font-size: 23px; color: rgba(245,241,234,0.68); }
+  .kort .bunn { display: flex; justify-content: space-between; align-items: flex-end; padding-top: 22px; border-top: 1px solid rgba(255,246,238,0.14); }
+  .kort small { display: block; font-size: 16px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(245,241,234,0.6); }
+  .kort .kode { font-family: "Geist Mono", monospace; font-size: 40px; font-weight: 500; letter-spacing: 0.12em; margin-top: 6px; }
+  .kort .bruk { font-size: 19px; color: rgba(245,241,234,0.7); text-align: right; }
+  .kort .bruk b { color: #f5f1ea; }
+  .kort .kode.lys { color: var(--accent); }
+
+  .rad { display: flex; align-items: center; gap: 30px; padding: 34px 40px; border-radius: 30px; background: rgba(250,247,242,0.07); border: 1.5px solid rgba(250,247,242,0.14); text-align: left; }
+  .rad + .rad { margin-top: 24px; }
+  .rad .nr { width: 76px; height: 76px; flex: none; border-radius: 38px; background: var(--accent); color: #1c1a18; display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 700; }
+  .rad b { display: block; font-size: 46px; font-weight: 650; letter-spacing: -0.02em; }
+  .rad span { display: block; margin-top: 6px; font-size: 32px; color: var(--muted); }
+  .rad .lenke { font-family: "Geist Mono", monospace; color: var(--ink); font-size: 30px; }
+  .notis { font-size: 30px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="flate"></div>
+<div class="rutenett"></div>
+<div class="logo"><img src="../public/images/branding/logo_navbar.svg" alt=""></div>
+<div id="innhold"></div>
+<script>
+  const kort = ({ top, rot = 0, kodeLys = false, skala = 1 }) => `
+    <div class="kort" style="left:${(1080 - 880) / 2}px; top:${top}px; transform: rotate(${rot}deg) scale(${skala});">
+      <svg viewBox="0 0 220 170"><path d="M40 150 V78 L110 30 L180 78 V150 Z"/><path d="M30 85 L110 26 L190 85"/>
+        <rect x="62" y="98" width="34" height="52"/><rect x="124" y="96" width="34" height="26"/><path d="M141 96 v26 M124 109 h34"/>
+        <path class="maal" d="M40 162 H180 M40 158 v8 M180 158 v8 M200 150 V30 M196 150 h8 M196 30 h8"/></svg>
+      <div class="topp"><span class="merke">Minio</span><span class="type">Gavekort · byggeplaner</span></div>
+      <div class="midt"><div class="belop">499 kr</div><div class="til">Til Pappa</div>
+        <div class="hilsen">«Nå blir det vedskjul til våren!»</div><div class="fra">Fra Kari og ungene</div></div>
+      <div class="bunn"><div><small>Gavekode</small><div class="kode ${kodeLys ? 'lys' : ''}">K7Q2-M9XA</div></div>
+        <div class="bruk">Løs inn på <b>minio.no/gavekort/los-inn</b></div></div>
+    </div>`
+
+  const STORIES = {
+    // Tir 22. des – gavekortet på byggeplaner
+    usikker: `
+      <div class="tekst" style="top:290px">
+        <div class="eyebrow">Julegavetips · Minio</div>
+        <h1>Usikker på<br>hvilken <em>plan</em>?</h1>
+        <div class="under">Gi et gavekort – de velger selv.</div>
+      </div>
+      ${kort({ top: 760, rot: -2.5 })}
+      <div class="tekst" style="top:1370px"><div class="piller">
+        <span class="pille">Fra 100 kr</span><span class="pille gronn">✓ Klart på sekundet</span><span class="pille">Gyldig i 3 år</span>
+      </div></div>
+      <div class="klistremerke" style="top:1500px">KLISTREMERKE</div>`,
+
+    // Tor 24. des kl. 09 – begge gavekortene
+    fortsatt: `
+      <div class="tekst" style="top:290px">
+        <div class="eyebrow">Julaften · Minio</div>
+        <h1>Fortsatt <em>tid</em>.</h1>
+        <div class="under">Gavekort er klart på sekundet.<br>Skriv ut før middagen.</div>
+      </div>
+      ${kort({ top: 640, rot: -2, skala: 0.76 })}
+      <div class="tekst" style="top:1150px">
+        <div class="rad"><div class="nr">1</div><div><b>Byggeplaner – fra 100 kr</b><span class="lenke">minio.no/gavekort</span></div></div>
+        <div class="rad"><div class="nr">2</div><div><b>Gravert gave – fra 448 kr</b><span class="lenke">minio.no/gravering</span></div></div>
+      </div>
+      <div class="klistremerke" style="top:1530px; height:190px">KLISTREMERKER</div>`,
+
+    // 25.–27. des – innløsning
+    fatt: `
+      <div class="tekst" style="top:290px">
+        <div class="eyebrow">God jul · Minio</div>
+        <h1>Fått <em>gavekort</em>?</h1>
+        <div class="under">Slik løser du det inn.</div>
+      </div>
+      ${kort({ top: 590, rot: 1.5, kodeLys: true, skala: 0.84 })}
+      <div class="tekst" style="top:1110px"><div class="pil">Trykk på lenken ↓</div></div>
+      <div class="klistremerke" style="top:1170px; height:150px">KLISTREMERKE</div>
+      <div class="tekst" style="top:1370px">
+        <div class="rad"><div class="nr">1</div><div><b>Skriv inn koden</b><span>Beløpet havner på kontoen din</span></div></div>
+        <div class="rad"><div class="nr">2</div><div><b>Velg en byggeplan</b><span>Gavekortet trekkes automatisk</span></div></div>
+      </div>`,
+  }
+
+  const navn = new URLSearchParams(location.search).get('story') ?? 'usikker'
+  document.getElementById('innhold').innerHTML = STORIES[navn] ?? STORIES.usikker
+  // Feltet for klistremerket vises bare med ?hjelp – i de ferdige bildene er det tomt.
+  if (!new URLSearchParams(location.search).has('hjelp')) document.querySelectorAll('.klistremerke').forEach((e) => (e.style.visibility = 'hidden'))
+  window.ready = document.fonts.ready.then(() => Promise.all([...document.images].map((i) => i.complete ? 0 : new Promise((r) => (i.onload = i.onerror = r)))))
+</script>
+</body>
+</html>
