@@ -153,17 +153,46 @@ Lenke-klistremerke: minio.no/gavekort
 
 ---
 
-## «Siste sjanse»-post (ons 23. des) – erstatter teksten i siste-sjanse.md
+## «Siste sjanse»-post (ons 23. des kl. 12) – erstatter teksten i siste-sjanse.md
+Bilde: gavekort-feed.png – eller karusell: gavekort-feed.png + skjermbilde av /ferdige-design + bilde av en gravert gave.
+Priser sjekket 19. des.: byggeplaner fra 199 kr, gavekort fra 100 kr, gravert gave fra 448 kr.
+
+### Instagram
 Julaften i morgen – og fortsatt én gave igjen? 🎄
 
-Tre ting som rekker fram:
-📄 Byggeplan som PDF – last ned med én gang · minio.no/ferdige-design
-🎁 Gavekort på byggeplaner – de velger selv, fra 100 kr · minio.no/gavekort
-✏️ Gavekort på gravert gave – skriv ut i kveld · minio.no/gravering
+Tre ting som rekker fram, uten posten:
+
+📄 Byggeplan som PDF – fra 199 kr. Last ned og skriv ut i kveld.
+🎁 Gavekort på byggeplaner – fra 100 kr. De velger planen selv.
+✏️ Gavekort på gravert gave – fra 448 kr. De velger navn og motiv selv.
+
+Alt er klart med én gang etter betaling.
 
 👉 Lenke i bio
 
-#julegave #sisteliten #julaften #gavekort
+#julegave #sisteliten #julaften #gavekort #julegavetips #byggeplan #gravering
+
+### Facebook
+Julaften i morgen – og fortsatt én gave igjen? 🎄
+
+Tre ting som rekker fram, uten posten:
+
+📄 Byggeplan som PDF, fra 199 kr – last ned og skriv ut i kveld
+👉 https://minio.no/ferdige-design
+
+🎁 Gavekort på byggeplaner, fra 100 kr – de velger planen selv
+👉 https://minio.no/gavekort
+
+✏️ Gavekort på gravert gave, fra 448 kr – de velger navn og motiv selv
+👉 https://minio.no/gravering
+
+Alt er klart med én gang etter betaling. God jul! 🎄
+
+### Story samme dag
+Del posten til storyen · lenke-klistremerke minio.no/gavekort · tekst: SISTE SJANSE
+
+### Lenke i bio
+Ons 23.–tor 24. des: minio.no/gavekort (derfra finnes lenke videre til planene).
 
 ---
 
