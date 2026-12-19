@@ -57,7 +57,7 @@ const SPORSMAL: { sp: string; svar: string }[] = [
   },
   {
     sp: 'Hvordan gir jeg det bort?',
-    svar: 'Rett etter betalingen får du gavekortet på skjermen. Skriv det ut og legg det i en konvolutt, last det ned som bilde, eller send det på SMS, e-post eller WhatsApp. Vi sender ingenting til mottakeren – du bestemmer når gaven gis.',
+    svar: 'Rett etter betalingen får du gavekortet på skjermen, og en kopi på e-post. Skriv det ut og legg det i en konvolutt, last det ned som bilde, eller send det på SMS, e-post eller WhatsApp. Vi sender ingenting til mottakeren – du bestemmer når gaven gis.',
   },
   {
     sp: 'Trenger jeg en konto for å kjøpe?',
@@ -279,7 +279,7 @@ export default function GavekortPage() {
                       </Hovedknapp>
                       <Trygt>
                         <span><Icon name="faCheck" /> Kort, Apple Pay eller Google Pay via Stripe</span>
-                        <span><Icon name="faCheck" /> Klart på skjermen med én gang – skriv ut, last ned eller send</span>
+                        <span><Icon name="faCheck" /> Klart på skjermen med én gang, kopi på e-post</span>
                         <span><Icon name="faCheck" /> {isAuthenticated ? 'Lagres også under Min profil' : 'Ingen konto nødvendig – logget inn lagres det under Min profil'}</span>
                         <span><Icon name="faCheck" /> Gyldig i 3 år · ubrukt kort kan angres i 14 dager</span>
                       </Trygt>

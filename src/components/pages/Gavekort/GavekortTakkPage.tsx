@@ -22,9 +22,8 @@ import { Flate, Hovedknapp, Melding, Sekundaerknapp } from './gavekortFelles'
  * bildet av kortet), last ned som bilde, skriv ut, SMS, e-post, WhatsApp,
  * kopier melding eller kode.
  *
- * Siden sender ingen e-post til kunden (Formspree kan bare nå admin), så
- * giveren må ta vare på kortet her. Lenken til denne siden viser kortet igjen,
- * og er giveren innlogget, ligger det også under Min profil.
+ * Giveren får også kortet på e-post (Resend). Lenken til denne siden viser
+ * kortet igjen, og er giveren innlogget, ligger det også under Min profil.
  */
 
 type Tilstand = { t: 'laster' } | { t: 'klar'; kort: PlanGavekort } | { t: 'ubetalt' } | { t: 'feil'; melding: string }
@@ -232,9 +231,9 @@ export default function GavekortTakkPage() {
                     </Valg>
 
                     <Lagre>
-                      <b><Icon name="faTriangleExclamation" /> Ta vare på gavekortet nå</b>
+                      <b><Icon name="faEnvelope" /> En kopi er på vei til e-posten din</b>
                       <p>
-                        Vi sender det ikke på e-post. {isAuthenticated
+                        Vi sender gavekortet til e-posten du betalte med – sjekk søppelpost om det ikke dukker opp. {isAuthenticated
                           ? <>Det ligger også under <Link to="/min-profil">Min profil</Link>, og lenken til denne siden viser det igjen.</>
                           : <>Lagre bildet, skriv det ut – eller ta vare på lenken til denne siden, som viser kortet igjen.</>}
                       </p>
@@ -380,9 +379,9 @@ const Lagre = styled.div`
   margin: 0 0 1.1rem;
   padding: 1rem 1.1rem;
   border-radius: 16px;
-  background: ${({ theme }) => theme.colors.warningSoft};
+  background: ${({ theme }) => theme.colors.surface};
   b { display: flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; }
-  b svg { color: ${({ theme }) => theme.colors.warning}; }
+  b svg { color: ${({ theme }) => theme.colors.accent}; }
   p { margin: 0.35rem 0 0.6rem; font-size: 0.9rem; line-height: 1.5; color: ${({ theme }) => theme.colors.inkMuted}; }
   p a { color: ${({ theme }) => theme.colors.accent}; }
 `
