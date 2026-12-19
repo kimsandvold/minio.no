@@ -70,20 +70,44 @@ Samme beskrivelse som Shorten.
 
 ---
 
-## Selv (til eget bruk)
+## Selv (til eget bruk) – søn 3. jan kl. 17
+Video: byggeplan-selv-reel.mp4 (+ bred på YouTube). Priser sjekket 19. des.
+Lenke i bio fra 3. jan: minio.no/ferdige-design
 
-### Instagram + Facebook (reel)
+### Instagram (reel)
 Skal du bygge selv i år? 🔨
 
 Start med en plan som er ferdig tegnet: carport, garasje, drivhus, vedskjul og mer. Du får tegninger i målestokk, kappliste med vinkler, materialliste og montering trinn for trinn – som PDF.
 
 Kjøp planen som den er, eller tilpass mål og detaljer i 3D først. Du – eller snekkeren din – bygger etter planen.
 
-Byggeplaner fra 199 kr · carport 449 kr · drivhus 349 kr.
+Byggeplaner fra 199 kr · drivhus 349 kr · carport 449 kr
 
-👉 minio.no/ferdige-design (lenke i bio)
+Fikk du gavekort til jul? Det trekkes automatisk når du kjøper. 🎁
 
-#byggeselv #diy #carport #garasje #drivhus #vedskjul
+👉 minio.no/ferdige-design – lenke i bio
+
+Musikk: «Delta» Kevin MacLeod (incompetech.com), CC BY 4.0
+
+#byggeselv #gjørdetselv #byggetilvåren #carport #garasje #drivhus #vedskjul #byggeplan #hobbysnekker #nyttårsforsett
+
+### Facebook (reel + bred video)
+Skal du bygge selv i år? 🔨
+
+Start med en plan som er ferdig tegnet – carport, garasje, drivhus, vedskjul og mer. Hver plan er en PDF med tegninger i målestokk, kappliste med vinkler, materialliste og montering trinn for trinn. Kjøp den som den er, eller tilpass mål og detaljer i 3D først. Du – eller snekkeren din – bygger etter planen.
+
+Byggeplaner fra 199 kr – drivhus 349 kr, carport 449 kr.
+
+👉 https://minio.no/ferdige-design
+
+Fikk du gavekort til jul? Løs det inn her, så trekkes det automatisk: https://minio.no/gavekort/los-inn
+
+Musikk: «Delta» Kevin MacLeod (incompetech.com), CC BY 4.0
+
+#byggeselv #byggetilvåren
+
+### Story
+Del reelen · lenke-klistremerke minio.no/ferdige-design · tekst: SE PLANENE
 
 ### YouTube Short
 **Tittel:** Ferdig byggeplan for carport, garasje og drivhus – bygg selv i år 🔨 #shorts
@@ -100,20 +124,40 @@ http://creativecommons.org/licenses/by/4.0/
 
 ---
 
-## Gave (hele året)
+## Gave (hele året) – søn 17. jan kl. 17
+Video: byggeplan-gave-reel.mp4. Lenke i bio fra 17. jan: minio.no/gavekort
 
-### Instagram + Facebook (reel)
+### Instagram (reel)
 Kjenner du noen som skal bygge snart? 🎁
 
 En ferdig byggeplan er gaven som faktisk blir brukt: tegninger, kappliste, materialliste og montering trinn for trinn – som PDF. Til bursdag, farsdag eller innflytting.
 
-Betal, last ned og skriv den ut – klar på sekundet.
+Vet du ikke hvilken plan de vil ha? Gi et gavekort fra 100 kr – så velger de selv. Klart på sekundet, gyldig i 3 år.
 
-Vedskjul og drivhus 349 kr · pergola 249 kr · fra 199 kr.
+Vedskjul og drivhus 349 kr · pergola 249 kr · fra 199 kr
 
-👉 minio.no/ferdige-design (lenke i bio)
+👉 minio.no/gavekort – lenke i bio
 
-#gaveide #gavetips #byggeselv #diy #hobbysnekker
+Musikk: «Come Along» Kevin MacLeod (incompetech.com), CC BY 4.0
+
+#gaveide #gavetips #bursdagsgave #gavekort #byggeselv #gjørdetselv #hobbysnekker #gavetilhansomharalt
+
+### Facebook (reel)
+Kjenner du noen som skal bygge snart? 🎁
+
+En ferdig byggeplan er gaven som faktisk blir brukt: tegninger, kappliste, materialliste og montering trinn for trinn – som PDF. Til bursdag, farsdag eller innflytting. Vedskjul og drivhus 349 kr, pergola 249 kr – fra 199 kr.
+
+👉 Velg en plan: https://minio.no/ferdige-design
+
+Vet du ikke hvilken plan de vil ha? Gi et gavekort fra 100 kr, så velger de selv. Klart på sekundet, gyldig i 3 år.
+👉 https://minio.no/gavekort
+
+Musikk: «Come Along» Kevin MacLeod (incompetech.com), CC BY 4.0
+
+#gaveide #gavekort
+
+### Story
+Del reelen · lenke-klistremerke minio.no/gavekort · tekst: GI ET GAVEKORT
 
 ### YouTube Short
 **Tittel:** Gaven til den som skal bygge – ferdig byggeplan som PDF 🎁 #shorts
