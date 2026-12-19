@@ -13,7 +13,7 @@
 <style>
   :root { --ink: #faf7f2; --muted: #c9bdad; --accent: #e0895f; --gronn: #b9dca8; }
   * { box-sizing: border-box; }
-  html, body { margin: 0; width: 1080px; height: var(--h, 1920px); overflow: hidden; background: #110f0d; }
+  html, body { margin: 0; width: var(--w, 1080px); height: var(--h, 1920px); overflow: hidden; background: #110f0d; }
   body { font-family: "Geist", sans-serif; color: var(--ink); }
   .flate { position: absolute; inset: 0; background: radial-gradient(120% 70% at 50% 40%, #2c2520 0%, #110f0d 72%); }
   .rutenett { position: absolute; inset: 0; opacity: 0.5;
@@ -66,6 +66,9 @@
   .rad span { display: block; margin-top: 6px; font-size: 32px; color: var(--muted); }
   .rad .lenke { font-family: "Geist Mono", monospace; color: var(--ink); font-size: 30px; }
   .notis { font-size: 30px; color: var(--muted); }
+  .studio { position: absolute; border-radius: 40px; overflow: hidden; background: radial-gradient(80% 75% at 50% 42%, #ffffff 0%, #e6e8eb 100%); box-shadow: 0 40px 120px rgba(0,0,0,0.55); }
+  .studio img { position: absolute; inset: 6%; width: 88%; height: 88%; object-fit: contain; }
+  .studio .navn { position: absolute; left: 22px; top: 22px; padding: 8px 18px; border-radius: 999px; background: rgba(255,255,255,0.88); color: #3a3f47; font-size: 24px; font-weight: 600; }
   .sno i { position: absolute; border-radius: 50%; background: #faf7f2; }
   .tegning { fill: none; stroke: rgba(245,241,234,0.55); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
   .tegning .maal { stroke: rgba(224,137,95,0.6); stroke-width: 1.1; }
@@ -197,6 +200,34 @@
       </div>
       <div class="url" style="top:1110px"><span>minio.no/designverktoy</span></div>`,
 
+    // Januar – reel-forsider (1080 × 1920; viktig innhold innenfor midtre 1350 px = 4:5-utsnittet i rutenettet)
+    'jan-selv': `
+      <div class="tekst" style="top:330px">
+        <div class="eyebrow">Ferdige byggeplaner · Minio</div>
+        <h1 style="font-size:112px">Skal du bygge<br><em>selv</em> i år?</h1>
+      </div>
+      <div class="studio" data-modell="carport" style="left:90px; top:720px; width:900px; height:640px"></div>
+      <div class="tekst" style="top:1420px"><div class="piller">
+        <span class="pille">Fra 199 kr</span><span class="pille">Tegninger · kappliste · materialliste</span>
+      </div></div>`,
+    'jan-gave': `
+      <div class="tekst" style="top:330px">
+        <div class="eyebrow">Gavetips · Minio</div>
+        <h1 style="font-size:104px">Gaven til den<br>som skal <em>bygge</em>.</h1>
+      </div>
+      ${kort({ top: 760, rot: -2.5 })}
+      <div class="tekst" style="top:1400px"><div class="piller">
+        <span class="pille">Byggeplan fra 199 kr</span><span class="pille gronn">Gavekort fra 100 kr</span>
+      </div></div>`,
+    // YouTube-miniatyr 1280 × 720 for byggeplan-selv-bred
+    'jan-selv-yt': `
+      <div class="tekst" style="top:150px; left:80px; right:640px; text-align:left">
+        <div class="eyebrow" style="font-size:24px">Ferdige byggeplaner</div>
+        <h1 style="font-size:92px">Bygg <em>selv</em><br>i 2027</h1>
+        <div class="pille" style="display:inline-block; margin-top:34px; font-size:30px">Fra 199 kr · PDF</div>
+      </div>
+      <div class="studio" data-modell="carport" style="left:650px; top:90px; width:560px; height:540px; border-radius:32px"></div>`,
+
     // 25.–27. des – innløsning
     fatt: `
       <div class="tekst" style="top:290px">
@@ -214,14 +245,32 @@
   }
 
   const navn = new URLSearchParams(location.search).get('story') ?? 'usikker'
-  if (navn === 'feed' || navn === 'nyttar') {
-    document.documentElement.style.setProperty('--h', '1350px')
-    document.querySelector('.logo').style.top = '70px'
-  }
+  const STORRELSE = { feed: [1080, 1350], nyttar: [1080, 1350], 'jan-selv-yt': [1280, 720] }
+  const [w, h] = STORRELSE[navn] ?? [1080, 1920]
+  document.documentElement.style.setProperty('--w', `${w}px`)
+  document.documentElement.style.setProperty('--h', `${h}px`)
+  if (h === 1350) document.querySelector('.logo').style.top = '70px'
+  if (h === 720) Object.assign(document.querySelector('.logo').style, { top: '60px', left: '80px', right: 'auto' })
   document.getElementById('innhold').innerHTML = STORIES[navn] ?? STORIES.usikker
   // Feltet for klistremerket vises bare med ?hjelp – i de ferdige bildene er det tomt.
   if (!new URLSearchParams(location.search).has('hjelp')) document.querySelectorAll('.klistremerke').forEach((e) => (e.style.visibility = 'hidden'))
-  window.ready = document.fonts.ready.then(() => Promise.all([...document.images].map((i) => i.complete ? 0 : new Promise((r) => (i.onload = i.onerror = r)))))
+  // Ekte planbilder fra butikken (publiserte ferdigdesign i Firestore) – som i videoene.
+  const planbilder = async () => {
+    const flater = [...document.querySelectorAll('.studio[data-modell]')]
+    if (!flater.length) return
+    const svar = await fetch('https://firestore.googleapis.com/v1/projects/minio-7738e/databases/(default)/documents:runQuery', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'ferdigeDesign' }], where: { fieldFilter: { field: { fieldPath: 'publisert' }, op: 'EQUAL', value: { booleanValue: true } } } } }),
+    })
+    const rader = (await svar.json()).filter((r) => r.document).map((r) => r.document.fields)
+    for (const f of flater) {
+      const d = rader.find((x) => x.templateId?.stringValue === f.dataset.modell) ?? rader[0]
+      if (!d?.bilde) continue
+      const navn = (d.navn?.stringValue ?? '').split(' – ')[0]
+      f.innerHTML = `<img src="${d.bilde.stringValue}" alt=""><span class="navn">${navn}</span>`
+    }
+  }
+  window.ready = planbilder().then(() => document.fonts.ready).then(() => Promise.all([...document.images].map((i) => i.complete ? 0 : new Promise((r) => (i.onload = i.onerror = r)))))
 </script>
 </body>
 </html>

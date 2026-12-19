@@ -72,6 +72,7 @@ Samme beskrivelse som Shorten.
 
 ## Selv (til eget bruk) – søn 3. jan kl. 17
 Video: byggeplan-selv-reel.mp4 (+ bred på YouTube). Priser sjekket 19. des.
+Forside: stories/jan-selv.png (Instagram: «Rediger forside» → «Legg til fra kamerarull») · YouTube-miniatyr (bred): stories/jan-selv-yt.png
 Lenke i bio fra 3. jan: minio.no/ferdige-design
 
 ### Instagram (reel)
@@ -126,6 +127,7 @@ http://creativecommons.org/licenses/by/4.0/
 
 ## Gave (hele året) – søn 17. jan kl. 17
 Video: byggeplan-gave-reel.mp4. Lenke i bio fra 17. jan: minio.no/gavekort
+Forside: stories/jan-gave.png
 
 ### Instagram (reel)
 Kjenner du noen som skal bygge snart? 🎁
