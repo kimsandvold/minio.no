@@ -219,6 +219,18 @@
       <div class="tekst" style="top:1400px"><div class="piller">
         <span class="pille">Byggeplan fra 199 kr</span><span class="pille gronn">Gavekort fra 100 kr</span>
       </div></div>`,
+    // Februar – morsdag (søn 14. feb 2027), feed 1080 × 1350
+    'feb-morsdag': `
+      <div class="tekst" style="top:160px">
+        <div class="eyebrow">Morsdag 14. februar · Minio</div>
+        <h1 style="font-size:92px">Drivhuset hun har<br><em>snakket om</em>.</h1>
+      </div>
+      <div class="studio" data-modell="drivhus" style="left:110px; top:470px; width:860px; height:560px"></div>
+      <div class="tekst" style="top:1075px"><div class="piller">
+        <span class="pille">Byggeplan 349 kr</span><span class="pille gronn">Gavekort fra 100 kr</span>
+      </div></div>
+      <div class="url" style="top:1180px"><span>minio.no/gavekort</span></div>`,
+
     // YouTube-miniatyr 1280 × 720 for byggeplan-selv-bred
     'jan-selv-yt': `
       <div class="tekst" style="top:150px; left:80px; right:640px; text-align:left">
@@ -245,7 +257,7 @@
   }
 
   const navn = new URLSearchParams(location.search).get('story') ?? 'usikker'
-  const STORRELSE = { feed: [1080, 1350], nyttar: [1080, 1350], 'jan-selv-yt': [1280, 720] }
+  const STORRELSE = { feed: [1080, 1350], nyttar: [1080, 1350], 'feb-morsdag': [1080, 1350], 'jan-selv-yt': [1280, 720] }
   const [w, h] = STORRELSE[navn] ?? [1080, 1920]
   document.documentElement.style.setProperty('--w', `${w}px`)
   document.documentElement.style.setProperty('--h', `${h}px`)

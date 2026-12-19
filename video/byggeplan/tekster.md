@@ -179,7 +179,8 @@ http://creativecommons.org/licenses/by/4.0/
 ---
 
 ## Morsdag – søn 7. feb kl. 17 (morsdag er søn 14. feb 2027)
-Feed-post, ikke reel. Priser sjekket 19. des. – sjekk igjen før posting.
+Feed-post, ikke reel. Bilde: stories/feb-morsdag.png (1080 × 1350). Priser sjekket 19. des. – sjekk igjen før posting
+(bildet hentes fra butikken: kjør `node lag-gavekort-stories.mjs` på nytt hvis prisen eller drivhus-bildet endres).
 Lenke i bio 7.–14. feb: minio.no/gavekort
 Gravert morsdagsgave rekker ikke posten etter ca. 1. feb – nevn derfor bare byggeplan og gavekort.
 
