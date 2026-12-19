@@ -201,9 +201,23 @@ Står samlet i siste-sjanse.md (tekst 5 og 6 er gavekortet). Bilde: stories/gave
 
 ---
 
-## Story tor 24. des kl. 09
-«Fortsatt tid 🎄 Gavekort – klart på sekundet. Skriv ut før middagen.»
-To lenke-klistremerker: minio.no/gavekort · minio.no/gravering
+## Julaften (tor 24. des)
+
+### Story kl. 09 – siste salg
+Bilde: gavekort-fortsatt.png
+- Lenke-klistremerke 1: minio.no/gavekort · tekst: GAVEKORT BYGGEPLANER (legg på rad 1)
+- Lenke-klistremerke 2: minio.no/gravering · tekst: GAVEKORT GRAVERING (legg på rad 2)
+- Valgfri tekst øverst (liten, Instagram-tekst): «Til deg som ikke rakk det 😅»
+
+Facebook-story: samme bilde og samme to lenker.
+
+### Story kl. 12 – påminnelse
+Del 09-storyen på nytt med ny tekst: «Fortsatt tid – skriv ut før middagen 🎄» · lenke minio.no/gavekort · tekst: SKRIV UT I KVELD
+
+### Story kl. 15 – god jul (ingen lenke, ikke salg)
+Bilde: et rolig bilde fra verkstedet eller et produkt i snø/julelys.
+Tekst: «God jul fra Minio 🎄 Takk for i år – vi ses i det nye.»
+Stopp alt salg etter dette til 25. des kl. 11 («Fått gavekort?»).
 
 ---
 
