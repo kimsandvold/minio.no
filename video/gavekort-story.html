@@ -13,7 +13,7 @@
 <style>
   :root { --ink: #faf7f2; --muted: #c9bdad; --accent: #e0895f; --gronn: #b9dca8; }
   * { box-sizing: border-box; }
-  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #110f0d; }
+  html, body { margin: 0; width: 1080px; height: var(--h, 1920px); overflow: hidden; background: #110f0d; }
   body { font-family: "Geist", sans-serif; color: var(--ink); }
   .flate { position: absolute; inset: 0; background: radial-gradient(120% 70% at 50% 40%, #2c2520 0%, #110f0d 72%); }
   .rutenett { position: absolute; inset: 0; opacity: 0.5;
@@ -114,6 +114,18 @@
       </div>
       <div class="klistremerke" style="top:1530px; height:190px">KLISTREMERKER</div>`,
 
+    // Feed-bilde 1080 × 1350 (4:5) – Facebook-grupper og IG/FB-feed. Ingen klistremerke: lenken står i teksten.
+    feed: `
+      <div class="tekst" style="top:165px">
+        <div class="eyebrow">Julegavetips · Minio</div>
+        <h1 style="font-size:92px">Gi et <em>byggeprosjekt</em><br>i julegave.</h1>
+      </div>
+      ${kort({ top: 470, rot: -2 })}
+      <div class="tekst" style="top:1065px"><div class="piller">
+        <span class="pille">Fra 100 kr</span><span class="pille gronn">✓ Klart på sekundet</span><span class="pille">Gyldig i 3 år</span>
+      </div></div>
+      <div class="url" style="top:1170px"><span>minio.no/gavekort</span></div>`,
+
     // 25.–27. des – innløsning
     fatt: `
       <div class="tekst" style="top:290px">
@@ -131,6 +143,10 @@
   }
 
   const navn = new URLSearchParams(location.search).get('story') ?? 'usikker'
+  if (navn === 'feed') {
+    document.documentElement.style.setProperty('--h', '1350px')
+    document.querySelector('.logo').style.top = '70px'
+  }
   document.getElementById('innhold').innerHTML = STORIES[navn] ?? STORIES.usikker
   // Feltet for klistremerket vises bare med ?hjelp – i de ferdige bildene er det tomt.
   if (!new URLSearchParams(location.search).has('hjelp')) document.querySelectorAll('.klistremerke').forEach((e) => (e.style.visibility = 'hidden'))

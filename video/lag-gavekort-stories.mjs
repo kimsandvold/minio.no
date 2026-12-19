@@ -11,12 +11,14 @@ import { pathToFileURL } from 'node:url'
 
 const UT = join(process.env.MINIO_VIDEO_DIR ?? join(homedir(), 'Library/Mobile Documents/com~apple~CloudDocs/Video/Minio/Byggeplaner'), 'stories')
 mkdirSync(UT, { recursive: true })
-const STORIES = ['usikker', 'fortsatt', 'fatt']
+// «feed» er 1080 × 1350 (Facebook-grupper og feed), resten 1080 × 1920.
+const STORIES = ['usikker', 'fortsatt', 'fatt', 'feed']
 
 const browser = await puppeteer.launch({ headless: true, args: ['--allow-file-access-from-files'] })
 const page = await browser.newPage()
 await page.setViewport({ width: 1080, height: 1920, deviceScaleFactor: 1 })
 for (const s of STORIES) {
+  await page.setViewport({ width: 1080, height: s === 'feed' ? 1350 : 1920, deviceScaleFactor: 1 })
   await page.goto(`${pathToFileURL(resolve('gavekort-story.html')).href}?story=${s}`, { waitUntil: 'networkidle0' })
   await page.evaluate(() => window.ready)
   const fil = join(UT, `gavekort-${s}.png`)

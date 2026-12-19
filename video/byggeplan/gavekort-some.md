@@ -82,6 +82,7 @@ Julegave til den som skal bygge: gavekort på byggeplaner | Minio
 - **gavekort-usikker.png** – tir 22. des
 - **gavekort-fortsatt.png** – tor 24. des kl. 09 (to lenke-klistremerker)
 - **gavekort-fatt.png** – 25.–27. des
+- **gavekort-feed.png** (1080 × 1350) – Facebook-grupper og vanlige feed-poster
 
 Det tomme feltet nederst (på «fatt»: under kortet) er plassen til lenke-klistremerket.
 
@@ -107,7 +108,7 @@ Tre ting som rekker fram:
 ---
 
 ## Facebook-grupper (ons 23. des, fra egen profil)
-Les reglene i gruppa først. Legg ved et bilde av kortet, ikke bare lenken.
+Les reglene i gruppa først. Legg ved **gavekort-feed.png**, ikke bare lenken.
 
 ### Hobbysnekker- og byggeselv-grupper
 Tips til siste liten: kjenner du noen som skal bygge til våren, men vet ikke hva de vil ha?
