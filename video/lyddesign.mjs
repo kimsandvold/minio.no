@@ -1,6 +1,6 @@
 // Profesjonell lyd på en Short: musikk + lydeffekter synket med animasjonen,
 // musikken dukket under effektene og loudness-normalisert til −14 LUFS (YouTube).
-//   node lyddesign.mjs inn.mp4 ut.mp4 "lyd/Christmas Homecoming.mp3" [startSek] [--tidslinje gravering|produkt|designer|modell|minne]
+//   node lyddesign.mjs inn.mp4 ut.mp4 "lyd/Christmas Homecoming.mp3" [startSek] [--tidslinje gravering|produkt|designer|modell|minne|byggeplan]
 //
 // Effektene syntetiseres her (ingen lisenser å holde styr på):
 //   laser  – elektrisk summing + knitring mens motivet brennes fram
@@ -33,6 +33,12 @@ const T = TIDSLINJE === 'minne'
       const LASER_START = 0.8, LASER_TID = 4.6, FLERE_START = 7.8, KORT = 2.3
       const STR = FLERE_START + KORT * 3, CTA = STR + 4.6
       return { LASER_START, LASER_TID, FLERE_START, KORT, STR, CTA, KLIPP_START: [], DURATION: CTA + 6 }
+    })()
+  : TIDSLINJE === 'byggeplan'
+  ? (() => {
+      // speiler byggeplan/manus.ts
+      const KROK = 3.8, PRODUKT = 2.4, INNHOLD = KROK + PRODUKT * 3, STEG = INNHOLD + 4.8, CTA = STEG + 4.6
+      return { KROK, PRODUKT, INNHOLD, STEG, CTA, KLIPP_START: [], DURATION: CTA + 5.8 }
     })()
   : TIDSLINJE === 'modell'
   ? (() => {
@@ -165,6 +171,20 @@ if (TIDSLINJE === 'minne') {
   sus(CTA - 0.5, 0.8, 0.35)
   klokke(CTA + 0.05, 1046.5, 0.14)
   klokke(CTA + 0.6, 1568, 0.09)
+} else if (TIDSLINJE === 'byggeplan') {
+  for (let i = 0; i < 3; i++) {
+    const s = T.KROK + i * T.PRODUKT
+    sus(s - 0.4, 0.6, 0.4) // planen glir inn
+    tikk(s + 0.35, 0.2) // prisen
+  }
+  sus(T.INNHOLD - 0.5, 0.65, 0.45)
+  for (let i = 0; i < 4; i++) tikk(T.INNHOLD + 0.45 + i * 0.35, 0.2) // arkene
+  sus(T.STEG - 0.5, 0.65, 0.45)
+  for (let i = 0; i < 3; i++) tikk(T.STEG + 0.5 + i * 0.45, 0.22) // stegene
+  klokke(T.STEG + 2.0, 1760, 0.1) // merkelappen
+  sus(CTA - 0.55, 0.75, 0.5)
+  klokke(CTA + 0.05, 1318.5)
+  klokke(CTA + 1.0, 1975.5, 0.15)
 } else if (TIDSLINJE === 'modell') {
   sus(T.TEGN - 0.5, 0.65, 0.45)
   sus(T.FAKTA - 0.5, 0.65, 0.45)

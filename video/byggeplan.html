@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<title>Minio – byggeplan-video</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400..500&family=Cormorant+Garamond:ital,wght@1,500;1,600&display=block" rel="stylesheet">
+<style>
+  /* Størrelsen settes av main.tsx: 1080 × 1920 (reel) eller 1920 × 1080 (bred). */
+  html, body { margin: 0; width: var(--w, 1080px); height: var(--h, 1920px); overflow: hidden; background: #110f0d; }
+  #root { position: relative; width: var(--w, 1080px); height: var(--h, 1920px); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="module" src="./byggeplan/main.tsx"></script>
+</body>
+</html>
