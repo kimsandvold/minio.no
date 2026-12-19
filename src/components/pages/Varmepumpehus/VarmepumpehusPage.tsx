@@ -326,13 +326,14 @@ const FaqList = styled.div`
 /*
  * Prisene i FAQ-en er regnet ut med samme formel som PriceCalculator
  * (grunnpris 3 590 kr for 70 × 50 × 40 cm + 1 000 kr per ekstra m² kledd flate,
- * frittstående +25 %). Endres formelen, må tallene her oppdateres.
+ * frittstående +25 %, grunnet/malt 800/1 500 kr + 350/650 kr per ekstra m²).
+ * Endres formelen, må tallene her oppdateres.
  */
 /** Synlig på siden og i FAQPage-data – én kilde, så de alltid sier det samme. */
 const FAQ: Array<{ q: string; a: string }> = [
   {
     q: 'Hva koster et varmepumpehus i tre?',
-    a: 'Et varmepumpehus etter mål koster fra 3 590 kr for minste størrelse (70 × 50 × 40 cm innvendig). Et vegghengt hus på 100 × 75 × 50 cm koster for eksempel ca. 4 560 kr ubehandlet, og et på 120 × 100 × 60 cm ca. 5 680 kr. Frittstående koster 25 % mer, grunnet og malt 1 500 kr ekstra. Levering og montering kommer i tillegg. Priskalkulatoren viser prisen for akkurat dine mål.',
+    a: 'Et varmepumpehus etter mål koster fra 3 590 kr for minste størrelse (70 × 50 × 40 cm innvendig). Et vegghengt hus på 100 × 75 × 50 cm koster for eksempel ca. 4 560 kr ubehandlet, og et på 120 × 100 × 60 cm ca. 5 680 kr. Frittstående koster 25 % mer. Grunning og maling følger størrelsen: grunnet og malt koster fra 1 500 kr for minste hus, og ca. 2 130 kr på 100 × 75 × 50 cm. Levering og montering kommer i tillegg. Priskalkulatoren viser prisen for akkurat dine mål.',
   },
   {
     q: 'Hvorfor koster det mer enn et varmepumpehus fra butikken?',
@@ -442,7 +443,7 @@ export default function VarmepumpehusPage() {
         alternativeNavn: ['Varmepumpekasse', 'Varmepumpeskjerm', 'Overbygg til varmepumpe', 'Håndlaget varmepumpehus i tre etter mål'],
         kategori: 'Hus og hage > Varmepumpe > Varmepumpehus',
         // Største mål, frittstående, forsterket, grunnet og malt, impregnert tak – uten levering/montering.
-        hoyestePris: 23979,
+        hoyestePris: 34360,
         egenskaper: [
           ['Materiale', 'Tre'],
           ['Innvendig bredde', '70–200 cm'],
@@ -452,7 +453,7 @@ export default function VarmepumpehusPage() {
           ['Monteringstype', 'Vegghengt eller frittstående'],
           ['Tak', 'Panel, takpapp eller impregnert'],
           ['Kvalitet', 'Standard eller forsterket'],
-          ['Overflate', 'Ubehandlet, grunnet eller grunnet og malt'],
+          ['Overflate', 'Ubehandlet, grunnet eller grunnet og malt – pris etter størrelse'],
           ['Levering', 'Fra Lillehammer, 15 kr/km tur/retur inntil 200 km'],
           ['Montering', '1 000 kr'],
           ['Utførelse', 'Håndlaget på bestilling; egne ønsker prises i tilbudet'],
@@ -576,7 +577,7 @@ export default function VarmepumpehusPage() {
                 <li><strong>Tak</strong> – panel, takpapp eller impregnert, med valgfri takvinkel</li>
                 <li><strong>Standard utførelse</strong> – solid konstruksjon for vanlig bruk</li>
                 <li><strong>Forsterket utførelse</strong> – kraftigere materialer, anbefalt der snø og is fra hustaket faller ned på huset</li>
-                <li><strong>Overflate</strong> – ubehandlet (du beiser eller maler selv), grunnet (klar for maling i din farge) eller grunnet og malt (ferdig til montering)</li>
+                <li><strong>Overflate</strong> – ubehandlet (du beiser eller maler selv), grunnet (klar for maling i din farge) eller grunnet og malt (ferdig til montering). Prisen følger størrelsen på huset</li>
               </ul>
 
               <h3>Varmepumpehus, varmepumpekasse eller varmepumpetak?</h3>

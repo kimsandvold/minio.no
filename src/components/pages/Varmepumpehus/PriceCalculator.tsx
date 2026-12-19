@@ -22,6 +22,15 @@ interface PriceCalculatorProps {
 const VAT_PERCENTAGE = 0
 /** kr per m² flate (front + sider + tak) over minste størrelse. */
 const PRIS_PER_EKSTRA_M2 = 1000
+/*
+ * Overflatebehandling følger flaten som behandles: prisen for minste hus
+ * (70 × 50 × 40, vegghengt) + et tillegg per ekstra m². Frittstående har
+ * spiler også bak, så baksiden telles med der.
+ */
+const OVERFLATE = {
+  '800': { minste: 800, perEkstraM2: 350 }, // grunnet
+  '1500': { minste: 1500, perEkstraM2: 650 }, // grunnet og malt
+} as const
 const LILLEHAMMER_LAT = 61.1153
 const LILLEHAMMER_LON = 10.4662
 
@@ -478,7 +487,11 @@ export default function PriceCalculator({ basePrice, config, onDimensionsChange 
   const ekstraM2 = Math.max(0, flateM2(width, height, depth) - flateM2(70, 50, 40))
   let volumeCost = basePrice + ekstraM2 * PRIS_PER_EKSTRA_M2
   if (mounting === 'freestanding') volumeCost *= 1.25
-  const finishCost = parseInt(finish, 10)
+  const behandletM2 = flateM2(width, height, depth) + (mounting === 'freestanding' ? (width * height) / 10000 : 0)
+  const overflate = OVERFLATE[finish as keyof typeof OVERFLATE]
+  const finishCost = overflate
+    ? Math.round(overflate.minste + Math.max(0, behandletM2 - flateM2(70, 50, 40)) * overflate.perEkstraM2)
+    : 0
   const roofCost = parseInt(roofType, 10)
   // Forsterket: kraftigere stendere og tettere spiler – ca. 13 % mer.
   const qualityCost = quality === 'volume' ? Math.round(volumeCost * 0.13) : 0
