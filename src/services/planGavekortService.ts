@@ -50,6 +50,12 @@ export function startGavekortKjop(g: { belop: number; fra: string; til: string; 
   return kall<{ redirectUrl: string }>('gavekort/kjop', { ...g, returnOrigin: window.location.origin }, 'hvis')
 }
 
+/** Sender gavekortet på nytt til e-posten det ble betalt med. */
+export async function sendGavekortEpost(sessionId: string): Promise<string> {
+  const r = await kall<{ sendtTil: string }>('gavekort/send', { sessionId })
+  return r.sendtTil
+}
+
 export interface MittGavekort extends PlanGavekort {
   sessionId: string
   kjoptMs: number

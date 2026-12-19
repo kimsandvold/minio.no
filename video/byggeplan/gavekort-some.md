@@ -27,9 +27,9 @@ Samordnet med siste-sjanse.md (byggeplan-PDF og gravering).
 
 | Når | Hva | Hvor |
 |---|---|---|
-| Søn 20. des kl. 17 | Siste-liten-reel (byggeplan-siste) – som planlagt | IG + FB reel, YT Short |
-| **Man 21. des kl. 17** | **Gavekort-reel** (byggeplan-gavekort-reel) + pinn den | IG + FB reel, YT Short |
-| Man 21. des kveld | Bred versjon (byggeplan-gavekort-bred) | YouTube, FB-side |
+| **Søn 20. des kl. 19.30** | **Gavekort-reel** (byggeplan-gavekort-reel) + pinn den | IG + FB reel, YT Short |
+| Søn 20. des kveld | Bred versjon (byggeplan-gavekort-bred) | YouTube, FB-side |
+| Man 21. des kl. 17 | Siste-liten-reel (byggeplan-siste) – flyttet fra søndag | IG + FB reel, YT Short |
 | Tir 22. des kl. 12 | Gavekort-post **gravering** (som planlagt) | IG + FB |
 | Tir 22. des kveld | Story: gavekortet på byggeplaner, lenke-klistremerke | IG + FB |
 | Ons 23. des kl. 12 | «Siste sjanse» – **tre** ting som rekker (ny tekst under) | IG + FB + story |
@@ -40,7 +40,7 @@ Samordnet med siste-sjanse.md (byggeplan-PDF og gravering).
 
 ---
 
-## Gavekort-reel (man 21. des)
+## Gavekort-reel (søn 20. des)
 
 ### Instagram + Facebook
 Gave til en som skal bygge? 🎁

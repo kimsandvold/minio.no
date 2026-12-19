@@ -17,10 +17,10 @@ Video: `node lag-byggeplan.mjs siste reel` → iCloud/Video/Minio/Byggeplaner/by
 | Når | Hva | Hvor |
 |---|---|---|
 | Lør 19. des | Julereel (byggeplan-jul) hvis den ikke er ute ennå | IG, FB, YouTube Short |
-| Søn 20. des kl. 17 | **Siste-liten-reel** (byggeplan-siste) | IG + FB reel, YouTube Short |
+| Søn 20. des kl. 19.30 | **Gavekort-reel – byggeplaner** (se gavekort-some.md) | IG + FB reel, YouTube Short |
 | Søn 20.–man 21. des | Facebook-grupper (tekstene under) – fra din egen profil, én gruppe om gangen | FB-grupper |
 | Man 21. des | Story med lenke-klistremerke | IG + FB |
-| **Man 21. des kl. 17** | **Gavekort-reel – byggeplaner** (se gavekort-some.md) | IG + FB reel, YT Short |
+| Man 21. des kl. 17 | **Siste-liten-reel** (byggeplan-siste) | IG + FB reel, YouTube Short |
 | Tir 22. des kl. 12 | Gavekort-post (gravering) | IG + FB |
 | Ons 23. des kl. 12 | «Siste sjanse»-post + story – bruk teksten med **tre** ting i gavekort-some.md | IG + FB |
 | Tor 24. des kl. 09 | Siste story (begge gavekortene). Deretter stopp julestoff. | IG + FB |
@@ -67,7 +67,7 @@ Siste-liten-julegave til hobbysnekkeren: ferdig byggeplan som PDF (drivhus, veds
 
 ---
 
-## Siste-liten-reel (søn 20. des)
+## Siste-liten-reel (man 21. des)
 
 ### Instagram + Facebook
 Mangler du fortsatt en julegave? 🎄

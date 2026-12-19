@@ -9,7 +9,7 @@ import { useSEO } from '../../../hooks/useSEO'
 import { trackEvent } from '../../../utils/analytics'
 import { Seksjon, Wrap } from '../../editorial'
 import { useAuthContext } from '../../../context/AuthContext'
-import { delingstekst, hentGavekortKvittering, innlosLenke, kr, visGavekode, type PlanGavekort } from '../../../services/planGavekortService'
+import { delingstekst, hentGavekortKvittering, sendGavekortEpost, innlosLenke, kr, visGavekode, type PlanGavekort } from '../../../services/planGavekortService'
 import GavekortKortVisning from './GavekortKortVisning'
 import { Flate, Hovedknapp, Melding, Sekundaerknapp } from './gavekortFelles'
 
@@ -36,6 +36,16 @@ export default function GavekortTakkPage() {
   )
   const [kopiert, setKopiert] = useState<'' | 'kode' | 'melding' | 'lenke'>('')
   const [lagerBilde, setLagerBilde] = useState(false)
+  const [epost, setEpost] = useState<{ t: 'klar' } | { t: 'sender' } | { t: 'sendt'; til: string } | { t: 'feil'; melding: string }>({ t: 'klar' })
+
+  const sendEpostIgjen = async () => {
+    setEpost({ t: 'sender' })
+    try {
+      setEpost({ t: 'sendt', til: await sendGavekortEpost(sessionId) })
+    } catch (e) {
+      setEpost({ t: 'feil', melding: e instanceof Error ? e.message : 'Kunne ikke sende e-posten.' })
+    }
+  }
   const startet = useRef(false)
   const kortRef = useRef<HTMLDivElement>(null)
   const { isAuthenticated } = useAuthContext()
@@ -237,9 +247,16 @@ export default function GavekortTakkPage() {
                           ? <>Det ligger også under <Link to="/min-profil">Min profil</Link>, og lenken til denne siden viser det igjen.</>
                           : <>Lagre bildet, skriv det ut – eller ta vare på lenken til denne siden, som viser kortet igjen.</>}
                       </p>
-                      <LenkeKnapp type="button" onClick={() => kopier('lenke', window.location.href)}>
-                        <Icon name={kopiert === 'lenke' ? 'faCheck' : 'faLink'} /> {kopiert === 'lenke' ? 'Lenken er kopiert' : 'Kopier lenken til denne siden'}
-                      </LenkeKnapp>
+                      <LenkeRad>
+                        <LenkeKnapp type="button" onClick={sendEpostIgjen} disabled={epost.t === 'sender' || epost.t === 'sendt'}>
+                          <Icon name={epost.t === 'sendt' ? 'faCheck' : epost.t === 'sender' ? 'faSpinner' : 'faEnvelope'} spin={epost.t === 'sender'} />{' '}
+                          {epost.t === 'sendt' ? `Sendt til ${epost.til}` : 'Send til e-posten min igjen'}
+                        </LenkeKnapp>
+                        <LenkeKnapp type="button" onClick={() => kopier('lenke', window.location.href)}>
+                          <Icon name={kopiert === 'lenke' ? 'faCheck' : 'faLink'} /> {kopiert === 'lenke' ? 'Lenken er kopiert' : 'Kopier lenken til denne siden'}
+                        </LenkeKnapp>
+                      </LenkeRad>
+                      {epost.t === 'feil' && <EpostFeil role="alert">{epost.melding}</EpostFeil>}
                     </Lagre>
 
                     <Tips>
@@ -384,6 +401,17 @@ const Lagre = styled.div`
   b svg { color: ${({ theme }) => theme.colors.accent}; }
   p { margin: 0.35rem 0 0.6rem; font-size: 0.9rem; line-height: 1.5; color: ${({ theme }) => theme.colors.inkMuted}; }
   p a { color: ${({ theme }) => theme.colors.accent}; }
+`
+
+const LenkeRad = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+`
+
+const EpostFeil = styled.p`
+  margin: 0.5rem 0 0 !important;
+  color: ${({ theme }) => theme.colors.error} !important;
 `
 
 const LenkeKnapp = styled.button`
