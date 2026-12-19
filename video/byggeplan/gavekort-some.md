@@ -207,18 +207,37 @@ To lenke-klistremerker: minio.no/gavekort · minio.no/gravering
 
 ---
 
-## «Fått gavekort?» (25.–27. des)
+## «Fått gavekort?» (fre 25. des kl. 11 – pinnes til nyttår)
+Bilde: stories/gavekort-fatt.png (beskjær til 4:5, eller bruk gavekort-feed.png).
+Lenke i bio fra 25. des: minio.no/gavekort/los-inn
 
-### Instagram + Facebook
+### Instagram
 Fikk du et gavekort fra Minio under treet? 🎁
 
-**Gavekort på byggeplaner:** gå til minio.no/gavekort/los-inn, skriv inn koden og lag en gratis konto. Beløpet legges på kontoen din og trekkes automatisk når du velger en plan – eller designer ditt eget prosjekt i 3D.
+Gavekort på byggeplaner – slik løser du det inn:
+1. Gå til minio.no/gavekort/los-inn (lenke i bio)
+2. Skriv inn koden og lag en gratis konto
+3. Velg en byggeplan – eller design ditt eget prosjekt i 3D. Gavekortet trekkes automatisk, og resten blir stående.
 
-**Gavekort på gravering:** åpne lenken på gavekortet, så velger du navn og motiv selv.
+Gavekort på gravering? Åpne lenken på kortet, så velger du navn og motiv selv.
 
 God jul, og god planlegging til våren! 🪵
 
-👉 minio.no/gavekort/los-inn
+#gavekort #godjul #byggeplan #vedskjul #drivhus #byggetilvåren
 
-### Story
-«Fått gavekort? Løs det inn her 👇» – lenke-klistremerke: minio.no/gavekort/los-inn
+### Facebook
+Fikk du et gavekort fra Minio under treet? 🎁
+
+Gavekort på byggeplaner – slik løser du det inn:
+1. Gå til https://minio.no/gavekort/los-inn
+2. Skriv inn koden og lag en gratis konto
+3. Velg en byggeplan – eller design ditt eget prosjekt i 3D. Gavekortet trekkes automatisk, og resten blir stående til neste gang.
+
+Gavekortet er gyldig i 3 år, så du trenger ikke bestemme deg i romjula.
+
+Gavekort på gravering? Åpne lenken på kortet, så velger du navn og motiv selv.
+
+God jul, og god planlegging til våren! 🪵
+
+### Story (25. og 27. des)
+gavekort-fatt.png · lenke-klistremerke minio.no/gavekort/los-inn · tekst: LØS INN GAVEKORTET
