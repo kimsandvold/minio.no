@@ -9,7 +9,7 @@
  * checkout.session.async_payment_succeeded (betalt). Andre eventer kvitteres.
  *
  * Oppsett i Stripe-dashbordet: Developers → Webhooks → endpoint
- * https://europe-west1-minio-7738e.cloudfunctions.net/api/stripe/webhook med de to eventene over; kopier
+ * https://minio-api.minio-api-worker.workers.dev/api/stripe/webhook med de to eventene over; kopier
  * signeringsnøkkelen til STRIPE_WEBHOOK_SECRET.
  */
 import type { ApiRequest, ApiResponse } from '../_lib/typer'

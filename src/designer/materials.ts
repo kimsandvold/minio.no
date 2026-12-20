@@ -17,6 +17,13 @@ export const TRESLAG: Record<string, MaterialChoice & { prisFaktor: number }> = 
     note: 'Rimelig og råtebestandig. Klassisk grønnstikk som gråner.',
     prisFaktor: 1,
   },
+  furu: {
+    id: 'furu',
+    label: 'Høvlet furu (ubehandlet)',
+    hex: 0xdcbf8f,
+    note: 'Klassisk sløydmateriale – lett å kappe, pusse og bore.',
+    prisFaktor: 0.9,
+  },
   gran: {
     id: 'gran',
     label: 'Gran (ubehandlet)',

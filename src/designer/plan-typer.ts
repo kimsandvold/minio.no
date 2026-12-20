@@ -248,6 +248,62 @@ export interface MonteringSteg {
   tidTimer?: number
   /** Sikkerhets-/kvalitetsmerknad som fremheves. */
   advarsel?: string
+  /**
+   * Monteringshefte: delene (pid) som monteres i dette steget. `'tak-*'` =
+   * alle pid som starter med «tak-». Delene tegnes uthevet og trukket ut med
+   * piler, oppå det som er montert i stegene før.
+   */
+  deler?: string[]
+  /** Monteringshefte: vis bare disse delene (f.eks. fronten når hullet bores). */
+  fokus?: string[]
+  /** Monteringshefte: vis den ferdige modellen. */
+  ferdig?: boolean
+  /** Monteringshefte: festemidler som brukes i steget. */
+  festemidler?: Array<{ navn: string; antall: number }>
+}
+
+/** Ett kort med gjør/ikke gjør i monteringsheftet. */
+export interface HefteTips {
+  ok: boolean
+  tittel: string
+  tekst: string
+}
+
+/** Kursopplegg for kursledere (sløyd, kurs, skole). */
+export interface Kursopplegg {
+  deltakere: number
+  /** Kursets lengde i minutter. */
+  minutter: number
+  malgruppe: string
+  /** Tidsplan: minutter fra start, tittel og hva kurslederen gjør. */
+  plan: Array<{ min: number; tittel: string; tekst: string }>
+  forberedelser: string[]
+  /** Risikovurdering. */
+  hms: Array<{ aktivitet: string; fare: string; tiltak: string }>
+  /** Utstyr per arbeidsstasjon/gruppe. */
+  stasjoner: Array<{ navn: string; utstyr: string }>
+}
+
+/**
+ * Monteringshefte for små prosjekter (fuglekasser, benker, sløyd): byggeplanen
+ * blir et illustrert hefte i stedet for et byggesaksdokument – uten fundament,
+ * nordpil og byggesak, med deloversikt, maler i full størrelse og
+ * monteringssteg tegnet fra 3D-modellen.
+ */
+export interface HefteInfo {
+  /** 1–5. */
+  nivaa: number
+  nivaaNavn: string
+  /** Stor undertittel på omslaget, f.eks. modellnavnet «Klassisk». */
+  undertittel?: string
+  /** Kort salgstekst på omslaget. */
+  ingress?: string
+  /** Pakkenavn på forsiden, f.eks. «Hobby» eller «Kursleder». */
+  pakke: string
+  tips: HefteTips[]
+  /** Stell og vedlikehold på sluttsiden. */
+  stell: string[]
+  kurs?: Kursopplegg
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -258,6 +314,8 @@ export interface MonteringSteg {
 export interface PlanUtvidelser<C extends DesignConfig = DesignConfig> {
   beregningsgrunnlag?: (config: C) => Beregningsgrunnlag | undefined
   monteringPlan?: (config: C) => MonteringSteg[]
+  /** Monteringshefte i stedet for byggeplan (små prosjekter). */
+  hefte?: (config: C) => HefteInfo
 }
 
 export type ProductTemplateMedPlan = ProductTemplate & PlanUtvidelser

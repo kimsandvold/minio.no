@@ -306,6 +306,11 @@ const erKonstruksjon: Utvalg = (d) => d.trinn >= 0 && (d.trinn === 0 || d.trinn 
 export interface ModellTegnOpts {
   /** Posisjonsmerke (A, B …) for en del – samme som kapplista. */
   merkeFor?: (d: Del3D) => string | undefined
+  /**
+   * Småprosjekt (fuglekasse, benk): bare oversiktsriss av hele modellen –
+   * forfra, fra siden, ovenfra og snitt – uten terreng, nivåer og fundament.
+   */
+  smaa?: boolean
 }
 
 interface ByggArgs {
@@ -318,6 +323,7 @@ interface ByggArgs {
   kutt?: number
   merkeFor?: (d: Del3D) => string | undefined
   undertittel?: string
+  utenTerreng?: boolean
 }
 
 function rund(v: number, steg = 1) {
@@ -364,7 +370,7 @@ function byggVisning(a: ByggArgs): { tg: Tegning; synlige: Projisert[] } | null 
   const tg: Tegning = { id: a.id, navn: a.navn, type: a.type, el, geo: [x0, y0, x1, y1], undertittel: a.undertittel }
 
   // Terreng (y = 0) i oppriss/snitt.
-  if (a.v !== 'plan') el.unshift({ t: 'terreng', y: 0, x0: x0 - 300, x1: x1 + 300 })
+  if (a.v !== 'plan' && !a.utenTerreng) el.unshift({ t: 'terreng', y: 0, x0: x0 - 300, x1: x1 + 300 })
 
   // Posisjonsbobler: én per merke, på en synlig (ikke tildekket) del.
   if (a.merkeFor) {
@@ -472,6 +478,7 @@ export function byggModellTegninger(deler: Del3D[], opts: ModellTegnOpts = {}): 
   const ekte = deler.filter((d) => d.trinn >= 0)
   if (ekte.length === 0) return { tegninger: [], merker }
   const mf = opts.merkeFor
+  if (opts.smaa) return smaaTegninger(ekte, mf)
 
   // Modellens ytre mål (uten kontekst).
   const gz0 = Math.min(...ekte.map((d) => d.min[2]))
@@ -589,6 +596,40 @@ export function byggModellTegninger(deler: Del3D[], opts: ModellTegnOpts = {}): 
     ut.push(snitt.tg)
   }
 
+  for (const tg of ut) for (const e of tg.el) if (e.t === 'pos') merker.add(e.merke)
+  return { tegninger: ut, merker }
+}
+
+/** Oversiktsriss for småprosjekter: forfra, fra siden, ovenfra og snitt. */
+function smaaTegninger(ekte: Del3D[], mf?: (d: Del3D) => string | undefined): ModellTegninger {
+  const ut: Tegning[] = []
+  const alle: Utvalg = (d) => d.trinn >= 0
+  const maal = (tg: Tegning) => {
+    const [x0, y0, x1, y1] = tg.geo
+    tg.el.push({ t: 'maal', retning: 'h', punkter: [x0, x1], fra: y1, side: 1, niva: 0 })
+    tg.el.push({ t: 'maal', retning: 'v', punkter: [y0, y1], fra: x1, side: 1, niva: 0 })
+  }
+  for (const [id, navn, v, under] of [
+    ['s-front', 'Forfra', 'front', undefined],
+    ['s-side', 'Fra siden', 'venstre', 'Sett fra venstre'],
+    ['s-plan', 'Ovenfra', 'plan', undefined],
+  ] as Array<[string, string, Visning, string | undefined]>) {
+    const r = byggVisning({ id, navn, type: v === 'plan' ? 'plan' : 'oppriss', v, deler: ekte, utvalg: alle, merkeFor: mf, undertittel: under, utenTerreng: true })
+    if (!r) continue
+    maal(r.tg)
+    ut.push(r.tg)
+  }
+  // Snitt på langs midt gjennom (viser bunn, vegger og tak i tverrsnitt).
+  const x0 = Math.min(...ekte.map((d) => d.min[0]))
+  const x1 = Math.max(...ekte.map((d) => d.max[0]))
+  let xKutt = (x0 + x1) / 2 + 3
+  for (let i = 0; i < 6 && ekte.some((d) => Math.abs(d.min[0] - xKutt) < 1 || Math.abs(d.max[0] - xKutt) < 1); i++) xKutt += 4
+  const snitt = byggVisning({ id: 's-snitt', navn: 'Snitt A–A', type: 'snitt', v: 'venstre', deler: ekte, utvalg: alle, kutt: -xKutt, merkeFor: mf, undertittel: 'Snitt på langs gjennom midten', utenTerreng: true })
+  if (snitt && snitt.tg.el.some((e) => e.t === 'poly' && e.linje === 'snitt')) {
+    maal(snitt.tg)
+    ut.push(snitt.tg)
+  }
+  const merker = new Set<string>()
   for (const tg of ut) for (const e of tg.el) if (e.t === 'pos') merker.add(e.merke)
   return { tegninger: ut, merker }
 }

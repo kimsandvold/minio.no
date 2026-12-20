@@ -48,7 +48,7 @@ export async function behandleStripeSession(
   // Beløpet som faktisk ble betalt er fasit for reskontroen.
   const belopKr = typeof s.amount_total === 'number' ? s.amount_total / 100 : (p.stripe?.belop ?? 0)
   const kredittKr = Number(s.metadata?.kreditt) || 0
-  const { tilgangskode } = await fullforKjop({ ref, p, prosjektId, uid, vare, belopKr, kredittKr, leverandor: 'stripe', referanse: s.id })
+  const { tilgangskode } = await fullforKjop({ ref, p, prosjektId, uid, vare, belopKr, kredittKr, leverandor: 'stripe', referanse: s.id, epostFallback: s.customer_details?.email })
   return { betalt: true, tilgangskode, vare }
 }
 

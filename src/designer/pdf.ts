@@ -143,7 +143,9 @@ async function lagPlanInn(a: PlanArgs, laast: boolean): Promise<PlanInn> {
     tilJpeg(a.images?.assembled, 1800),
     ...(a.images?.trinn ?? []).map((t) => tilJpeg(t.bilde, 1000)),
   ])
-  const modellRot = template.buildMesh(cfg)
+  const hefte = (template as ProductTemplateMedPlan).hefte?.(cfg)
+  // Monteringshefte: modellen uten pynt (fas), så omriss og maler blir eksakte.
+  const modellRot = template.buildMesh(cfg, hefte ? { tegning: true } : undefined)
   const modell = lesModell(modellRot)
   // Frigjør GPU-ressurser som ble laget (geometri/materialer) – modellen er bare lest.
   modellRot.traverse((o) => {
@@ -179,16 +181,18 @@ async function lagPlanInn(a: PlanArgs, laast: boolean): Promise<PlanInn> {
     konfig: a.konfig ?? [],
     arbeidstimer: a.arbeidstimer ?? bom.arbeidstimer,
     laast,
+    hefte,
   }
 }
 
-const filnavn = (a: PlanArgs, planId: string) => `byggeplan-${String(a.template.id)}-${planId}.pdf`
+const erHefte = (a: PlanArgs) => typeof (a.template as ProductTemplateMedPlan).hefte === 'function'
+const filnavn = (a: PlanArgs, planId: string) => `${erHefte(a) ? 'monteringshefte' : 'byggeplan'}-${String(a.template.id)}-${planId}.pdf`
 
 async function lagPdf(a: PlanArgs) {
   const [{ jsPDF }, inn] = await Promise.all([import('jspdf'), lagPlanInn(a, false)])
   const { dok } = byggPlan(() => new PdfDok(jsPDF), inn)
   dok.doc.setProperties({
-    title: `Byggeplan – ${inn.tittel}`,
+    title: `${inn.hefte ? 'Monteringshefte' : 'Byggeplan'} – ${inn.tittel}`,
     subject: `${a.template.navn} · ${inn.planId}`,
     author: 'Minio designverktøy',
     creator: 'minio.no',

@@ -244,7 +244,7 @@ function CodeModal({ error, errorMsg, busy, belop, manuell, kreditt, onKredittEn
         <CodeClose onClick={onClose} aria-label="Lukk"><Icon name="faXmark" /></CodeClose>
         <CodeIcon><Icon name="faLock" /></CodeIcon>
         <h3>Lås opp byggeplan</h3>
-        <p>Skriv inn den 6-sifrede koden du fikk på e-post etter betaling.</p>
+        <p>Har du alt betalt eller fått koden på e-post? Skriv inn den 6-sifrede koden her. Betaler du nå, låses planen opp med én gang.</p>
         <CodeDigits $err={error} onPaste={onPaste}>
           {digits.map((d, i) => (
             <input
@@ -389,6 +389,21 @@ function ShapeIcon({ shape }: { shape: string }) {
           <path d="M4 4 H14 V12 H22 V18 H4 Z" {...stroke} />
         </svg>
       )
+    // Fuglekasse-modellene (templates/fuglekasse.ts).
+    case 'fk-klassisk':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M7 20 V10 L13 4 L19 10 V20 Z M5 11.5 L13 3 L21 11.5" {...stroke} /><circle cx="13" cy="12" r="2" {...stroke} /></svg>
+    case 'fk-pulttak':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M8 20 V9 H18 V20 Z M6 10 L20 6" {...stroke} /><circle cx="13" cy="13" r="2" {...stroke} /></svg>
+    case 'fk-ahytte':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M5 20 L13 3 L21 20 Z" {...stroke} /><circle cx="13" cy="13" r="2" {...stroke} /></svg>
+    case 'fk-funkis':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M8 18 V8 H18 V18 Z M4 7 H22 M6 20 H20" {...stroke} /><circle cx="11" cy="12" r="1.8" {...stroke} /></svg>
+    case 'fk-halvapen':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M8 9 V20 H18 V9 M6 10 L20 6 M8 14 H18" {...stroke} /></svg>
+    case 'fk-laft':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M7 20 V10 M19 20 V10 M5 20 H21 M5 16.5 H21 M5 13 H21 M4 11 L13 3 L22 11" {...stroke} /><circle cx="13" cy="14.7" r="1.6" {...stroke} /></svg>
+    case 'fk-foring':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M4 18 H22 M4 16 V18 M22 16 V18 M7 18 V10 L13 5 L19 10 V18 M5 11 L13 4 L21 11" {...stroke} /></svg>
     default:
       return null
   }
@@ -674,7 +689,7 @@ export default function DesignerPage() {
   }, [kildeFerdigId])
   const ferdigPrisGjelder = !!ferdig && ferdig.publisert && ferdig.templateId === template?.id && erUendret(ferdig, config, overrides)
   /** Prisen kunden betaler for byggeplanen akkurat nå (visning – serveren er autoritativ). */
-  const planPris = ferdigPrisGjelder ? ferdig!.pris : (template?.fraPris ?? 0)
+  const planPris = ferdigPrisGjelder ? ferdig!.pris : (template ? template.planPris?.(config) ?? template.fraPris ?? 0 : 0)
 
   // Fra butikken: ?design=<id>&kjop=1 → åpne kjøpet når designet er lastet.
   const kjopParamHandtert = useRef(false)
@@ -1024,7 +1039,7 @@ export default function DesignerPage() {
     flash('Sjekker betaling …')
     ;(async () => {
       let res = await sjekkStripeStatus(prosjektId, sessionId)
-      for (let forsok = 0; !res.betalt && forsok < 4; forsok++) {
+      for (let forsok = 0; !res.betalt && forsok < 8; forsok++) {
         await new Promise((r) => setTimeout(r, 1500))
         res = await sjekkStripeStatus(prosjektId, sessionId)
       }
@@ -1040,7 +1055,9 @@ export default function DesignerPage() {
         setKjopsKode(res.tilgangskode ?? '')
         setUnlockedModal(true)
       } else {
-        flash('Betalingen ble ikke fullført.')
+        // Stripe har ikke bekreftet ennå. Går betalingen gjennom, låser
+        // webhooken opp planen og sender koden på e-post.
+        flash('Vi har ikke fått bekreftet betalingen ennå. Er beløpet trukket, får du koden på e-post så snart den er bekreftet.')
       }
       searchParams.delete('stripe')
       searchParams.delete('session')
@@ -2330,7 +2347,7 @@ export default function DesignerPage() {
             <SmallClose onClick={closeUnlocked} aria-label="Lukk"><Icon name="faXmark" /></SmallClose>
             <UnlockBadge><Icon name="faCheckCircle" /></UnlockBadge>
             <h3>{kjopsKode !== null ? 'Takk for kjøpet!' : 'Låst opp!'}</h3>
-            <p>Byggeplanen din er klar. Materialliste, mål, kappliste og nedlasting er nå åpne for dette designet.</p>
+            <p>Byggeplanen din er klar. Materialliste, mål, kappliste og nedlasting er nå åpne for dette designet.{kjopsKode ? ' Vi har også sendt tilgangskoden til e-posten din, så du kan åpne planen på en annen enhet.' : ''}</p>
             {kjopsKode && (
               <KjopsKode>
                 <span>Tilgangskode</span>
@@ -2348,7 +2365,7 @@ export default function DesignerPage() {
             <SoknadNote>
               Du kan alltid laste den ned igjen under{' '}
               <Link to="/min-profil#kjop" onClick={closeUnlocked}>Min profil → Mine kjøp</Link>
-              {kjopsKode !== null ? '. Kvitteringen kommer på e-post fra Stripe.' : '.'}
+              .
             </SoknadNote>
           </SmallBox>
         </SmallOverlay>

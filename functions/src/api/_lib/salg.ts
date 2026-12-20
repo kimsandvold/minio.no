@@ -133,13 +133,30 @@ export async function fullforKjop(opts: {
   kredittKr?: number
   leverandor: Exclude<Leverandor, 'manuell'>
   referanse: string
+  /** E-post kunden oppga hos betalingsleverandøren – brukes om kontoen mangler e-post. */
+  epostFallback?: string | null
 }): Promise<{ tilgangskode: string }> {
   const { ref, p, prosjektId, uid, vare, belopKr, kredittKr = 0, leverandor, referanse } = opts
-  const tilgangskode = p.tilgangskode || nyTilgangskode()
+
+  // Lås per betaling: webhooken og klientens polling kan komme samtidig. Bare
+  // den som får opprettet låsen fullfører (én kode, én e-post, ett salg); den
+  // andre returnerer koden vinneren valgte. create() feiler (kode 6) om låsen
+  // finnes – atomisk både i Firestore og i workerens REST-klient.
+  const laas = db.collection('kjopLaas').doc(`${prosjektId}_${vare}_${referanse}`.replace(/[^\w-]/g, '_'))
+  const forslag = p.tilgangskode || nyTilgangskode()
+  try {
+    await laas.create({ prosjektId, vare, referanse, tilgangskode: forslag, createdAt: FieldValue.serverTimestamp() })
+  } catch (e) {
+    if ((e as { code?: number }).code !== 6) throw e
+    const eks = await laas.get()
+    const kode = (eks.data() as { tilgangskode?: string } | undefined)?.tilgangskode
+    return { tilgangskode: kode || p.tilgangskode || forslag }
+  }
+  const tilgangskode = forslag
   await laasOppLeveranse(ref, p, vare, tilgangskode, `${leverandor}.status`)
   if (leverandor === 'kreditt') await ref.update({ 'kreditt.belop': kredittKr })
 
-  const epost = await epostFor(uid)
+  const epost = (await epostFor(uid)) || opts.epostFallback || undefined
   await registrerSalg({ leverandor, referanse, belopKr, kredittKr, vare, prosjektId, p, uid, epost })
 
   // E-posten skal ikke kunne velte et gjennomført kjøp: feil logges i

@@ -74,6 +74,11 @@ export function retteTreUv(mesh: THREE.Mesh): void {
   const skala = mesh.scale.clone()
   const senter = new THREE.Vector3()
   const a = hovedakse(p, n, skala, senter)
+  // Templatet kan oppgi lengdeaksen selv (userData.akse, lokale koordinater) –
+  // nødvendig for plater med hull, der hullets mange punkter ellers drar
+  // hovedaksen ut av retning. Samme felt leses av plan-modell.ts.
+  const ua = mesh.userData.akse as unknown
+  if (Array.isArray(ua) && ua.length === 3 && ua.every((x) => typeof x === 'number')) a.set(ua[0], ua[1], ua[2]).normalize()
 
   // En fast vinkelrett referanse for endeflater (normal ∥ lengdeakse).
   const ref = Math.abs(a.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0)

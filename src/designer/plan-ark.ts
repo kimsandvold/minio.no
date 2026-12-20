@@ -12,7 +12,8 @@
  *   7  Råd om utførelse og vedlikehold
  */
 import type { Bom, Byggeregler, DesignConfig, KapplisteDel, ProductTemplate, Tegning2D } from './types'
-import type { Beregningsgrunnlag, BomLinePlan, KapplisteDelPlan, Materialkategori, MonteringSteg } from './plan-typer'
+import type { Beregningsgrunnlag, BomLinePlan, HefteInfo, KapplisteDelPlan, Materialkategori, MonteringSteg } from './plan-typer'
+import { tegnHefte } from './plan-hefte'
 import { brytTekst, type Dok, type Flate, type TekstStil } from './plan-flate'
 import { FARGE, mm, rissTilTegning, tegnTegning, tegningStorrelse, velgMalestokk, type Tegning } from './plan-tegning'
 import { byggModellTegninger, ccAvstand, delOmriss, type Del3D } from './plan-modell'
@@ -57,6 +58,8 @@ export interface PlanInn {
   arbeidstimer?: number
   /** Skjul tall (forhåndsvisning før kjøp). */
   laast?: boolean
+  /** Monteringshefte (småprosjekter) i stedet for byggeplan. */
+  hefte?: HefteInfo
 }
 
 // ── Konstanter og stil ──────────────────────────────────────────────────
@@ -576,7 +579,9 @@ function tegnArk(f: Flate, a: Ark, inn: PlanInn, posRader: PosRad[]) {
   f.strek(hx, by, hx, AB, { bredde: 0.5, strek: C.tekst })
 
   // Venstre del: merknader, målestokklinjal og posisjonsliste.
-  const notat = 'Alle mål i mm. Målestokk gjelder ved utskrift på A4 i faktisk størrelse (ikke «tilpass siden»). Kontroller mål på stedet før kapping.'
+  const notat = inn.hefte
+    ? 'Alle mål i mm. Målestokk gjelder ved utskrift på A4 i faktisk størrelse (ikke «tilpass siden»). Bokstavene viser til kapplista og monteringstrinnene.'
+    : 'Alle mål i mm. Målestokk gjelder ved utskrift på A4 i faktisk størrelse (ikke «tilpass siden»). Kontroller mål på stedet før kapping.'
   brytTekst(f, notat, hx - AL - 64, 6.2).forEach((l, i) => f.tekst(l, AL + 2, by + 4 + i * 2.6, { str: 6.2, farge: C.dempet }))
   skalastav(f, hx - 60, by + 2.2, a.celler[0].M)
   const sett = new Set<string>()
@@ -608,10 +613,10 @@ function tegnArk(f: Flate, a: Ark, inn: PlanInn, posRader: PosRad[]) {
     f.tekst(l, x + 1.4, y + 6.2, { str, vekt })
   }
   const lw = tegnLogo(f, inn, hx + 2, by + 1.6, 5.2)
-  f.tekst('Byggeplan · minio.no', hx + 4 + lw, by + 5.4, { str: 6.4, farge: C.dempet })
+  f.tekst(inn.hefte ? 'Monteringshefte · minio.no' : 'Byggeplan · minio.no', hx + 4 + lw, by + 5.4, { str: 6.4, farge: C.dempet })
   rad(by + 8)
   felt('Prosjekt', inn.tittel, hx, by + 8, 70)
-  felt('Tiltakshaver', inn.kunde ?? '', hx + 70, by + 8, 48, 6.8, 'normal')
+  felt(inn.hefte ? 'Bygget av' : 'Tiltakshaver', inn.kunde ?? '', hx + 70, by + 8, 48, 6.8, 'normal')
   f.strek(hx + 70, by + 8, hx + 70, by + 16, { bredde: 0.15, strek: C.tekst })
   rad(by + 16)
   felt('Tegning', a.tittel, hx, by + 16, 118, 8.6)
@@ -788,8 +793,8 @@ function prosjektinfo(s: Skriver, inn: PlanInn, ark: Ark[], seksjoner: Array<[st
 
 // ── Materialliste ───────────────────────────────────────────────────────
 
-function materialliste(s: Skriver, inn: PlanInn) {
-  s.seksjon('3', 'Materialliste', 'Alt du trenger å handle, gruppert etter bruk. Mengdene inkluderer kapp og svinn der det står. Prisene er veiledende ca-priser fra norske byggevarehus – sjekk mot din lokale forhandler.')
+function materialliste(s: Skriver, inn: PlanInn, nr = '3') {
+  s.seksjon(nr, 'Materialliste', 'Alt du trenger å handle, gruppert etter bruk. Mengdene inkluderer kapp og svinn der det står. Prisene er veiledende ca-priser fra norske byggevarehus – sjekk mot din lokale forhandler.')
   const tre = String(inn.config.treslag ?? '')
   const faktor = TRESLAG[tre]?.prisFaktor ?? 1
   const linjer = inn.bom.linjer as BomLinePlan[]
@@ -844,8 +849,8 @@ function materialliste(s: Skriver, inn: PlanInn) {
 
 // ── Kappliste + kappeplan ───────────────────────────────────────────────
 
-function kappliste(s: Skriver, inn: PlanInn, pos: PosRad[]) {
-  s.seksjon('4', 'Kappliste og kappeplan', 'Hver unik del med posisjonsmerke (som på tegningene), ferdig lengde og kappvinkler. Lengden er målt spiss til spiss (lengste side). Vinkelen er sagens innstilling i hver ende – 0° er rett kapp.')
+function kappliste(s: Skriver, inn: PlanInn, pos: PosRad[], nr = '4') {
+  s.seksjon(nr, 'Kappliste og kappeplan', 'Hver unik del med posisjonsmerke (som på tegningene), ferdig lengde og kappvinkler. Lengden er målt spiss til spiss (lengste side). Vinkelen er sagens innstilling i hver ende – 0° er rett kapp.')
   const skjul = (v: string) => (inn.laast ? '•••' : v)
   tabell(s, [
     { tittel: 'Pos', b: 10, juster: 'center' },
@@ -1264,9 +1269,10 @@ export function byggPlan<D extends Dok>(lagDok: () => D, inn: PlanInn): { dok: D
   return { dok, res }
 }
 
-interface Sidetall { arkSider: Array<number | undefined>; seksjoner: Array<[string, string]>; infoSide: number }
+export interface Sidetall { arkSider: Array<number | undefined>; seksjoner: Array<[string, string]>; infoSide: number }
 
 function tegnPlan(dok: Dok, inn: PlanInn, ref?: Sidetall): PlanResultat & Sidetall {
+  if (inn.hefte) return tegnHefte(dok, inn, inn.hefte, ref)
   const { rader: pos, merkeFor } = byggPosisjoner(inn)
 
   // Tegninger: A = templatets riss, K = fra 3D-modellen, D = detaljer.
@@ -1363,3 +1369,6 @@ function tegnPlan(dok: Dok, inn: PlanInn, ref?: Sidetall): PlanResultat & Sideta
   }
   return { ark, antallSider: N, sider, arkSider: ark.map((a) => a.side), seksjoner: seksjonSider, infoSide }
 }
+
+// Brukes av monteringsheftet (plan-hefte.ts).
+export { Skriver, C, SL, SR, BREDDE, TOPP, BUNN, tabell, materialliste, kappliste, planleggArk, tegnArk, tegnLogo, kr, desimal }

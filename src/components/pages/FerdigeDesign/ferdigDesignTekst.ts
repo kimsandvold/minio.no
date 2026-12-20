@@ -2,6 +2,7 @@
 export const MODELLNAVN: Record<string, string> = {
   plantekasse: 'Plantekasse',
   varmepumpehus: 'Varmepumpehus',
+  fuglekasse: 'Fuglekasse',
   carport: 'Carport',
   terrasse: 'Terrasse',
   pergola: 'Pergola',

@@ -11,6 +11,7 @@ import { postkassestativ } from './templates/postkassestativ'
 import { utedo } from './templates/utedo'
 import { garasje } from './templates/garasje'
 import { drivhus } from './templates/drivhus'
+import { fuglekasse } from './templates/fuglekasse'
 
 /**
  * Alle produkter i designverktøyet. Nye produkter migreres inn ett om gangen
@@ -34,6 +35,7 @@ export const TEMPLATES: ProductTemplate[] = [
   utedo as unknown as ProductTemplate,
   garasje as unknown as ProductTemplate,
   drivhus as unknown as ProductTemplate,
+  fuglekasse as unknown as ProductTemplate,
 ]
 
 export interface KommerSnart {

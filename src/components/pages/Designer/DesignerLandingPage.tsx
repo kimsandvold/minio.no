@@ -16,7 +16,10 @@ import FerdigDesignKort from '../FerdigeDesign/FerdigDesignKort'
 /* ── Data ─────────────────────────────────────────────────────────────── */
 
 // Samme default som DesignerPage: utelatt `leveranser` = ['ferdig', 'plan'].
+// Små hobbyprosjekter (sløyd) selges bare som plan, men hører hjemme blant de små.
+const SMA_HOBBY = new Set(['fuglekasse'])
 const kanBestillesFerdig = (t: ProductTemplate) => (t.leveranser ?? ['ferdig', 'plan']).includes('ferdig')
+const erLiten = (t: ProductTemplate) => SMA_HOBBY.has(t.id) || kanBestillesFerdig(t)
 
 /** Korte énlinjere til galleriet. Faller tilbake på templatets egen beskrivelse. */
 const KORT: Record<string, string> = {
@@ -32,14 +35,15 @@ const KORT: Record<string, string> = {
   utedo: 'Pulttak, saltak eller valmtak – bygget opp steg for steg.',
   garasje: 'Enkel eller dobbel, på betongplate, med seksjonsport og takstoler.',
   drivhus: 'Bygd rundt brukte vinduer – med glasstak og lufting gavl til gavl.',
+  fuglekasse: 'Klassisk, A-hytte, funkis eller foringshus – av ett høvlet bord.',
 }
 
 type Filter = 'alle' | 'store' | 'sma'
 
 const FILTRE: Array<{ id: Filter; navn: string; passer: (t: ProductTemplate) => boolean }> = [
   { id: 'alle', navn: 'Alle', passer: () => true },
-  { id: 'store', navn: 'Store prosjekter', passer: (t) => !kanBestillesFerdig(t) },
-  { id: 'sma', navn: 'Små produkter', passer: kanBestillesFerdig },
+  { id: 'store', navn: 'Store prosjekter', passer: (t) => !erLiten(t) },
+  { id: 'sma', navn: 'Små produkter', passer: erLiten },
 ]
 
 const GRATIS = TEMPLATES.filter((t) => t.gratis)

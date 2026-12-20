@@ -37,6 +37,7 @@ const PRISER: Record<string, Partial<Record<Vare, number>>> = {
   postkassestativer: { plan: 249 },
   utedo: { plan: 349 },
   drivhus: { plan: 349 },
+  fuglekasse: { plan: 129 },
 }
 
 /**
@@ -58,6 +59,21 @@ export function normaliserVare(v: unknown): Vare {
 
 export function prisFor(templateId: string, vare: Vare): number {
   return PRISER[templateId]?.[vare] ?? DEFAULT_PRIS[vare]
+}
+
+/**
+ * Byggeplan-pakker som prises etter config (speiler `planPris` i templatene,
+ * f.eks. src/designer/templates/fuglekasse.ts). Configen fryses ved kjøp, så
+ * pakken kan ikke byttes etterpå.
+ */
+const PAKKE_PRIS: Record<string, Record<string, number>> = {
+  fuglekasse: { hobby: 129, kursleder: 349 },
+}
+
+/** Planprisen for et design (pakke fra config, ellers standardprisen). */
+export function planPrisFor(templateId: string, config?: Record<string, unknown>): number {
+  const pakke = typeof config?.pakke === 'string' ? config.pakke : undefined
+  return (pakke && PAKKE_PRIS[templateId]?.[pakke]) || prisFor(templateId, 'plan')
 }
 
 /** Stabil, nøkkelsortert serialisering – for å sammenligne config-objekter. */
@@ -90,7 +106,7 @@ export async function prisForProsjekt(
   vare: Vare,
   hentFerdig: (id: string) => Promise<{ pris?: number; publisert?: boolean; templateId?: string; config?: Record<string, unknown>; overrides?: Record<string, unknown> } | null>,
 ): Promise<number> {
-  const standard = prisFor(p.templateId, vare)
+  const standard = vare === 'plan' ? planPrisFor(p.templateId, p.config) : prisFor(p.templateId, vare)
   if (vare !== 'plan' || !p.ferdigDesignId) return standard
   const f = await hentFerdig(p.ferdigDesignId).catch(() => null)
   if (!f || !f.publisert || f.templateId !== p.templateId || typeof f.pris !== 'number' || f.pris < 1) return standard

@@ -153,6 +153,11 @@ export interface PartMaterial {
 export interface BuildOptions {
   overrides?: Record<string, PartMaterial>
   woodTexture?: THREE.Texture | null
+  /**
+   * Modellen leses til tegninger (byggeplan): templatet kan droppe ren pynt
+   * som fas på kanter, så omriss og maler blir eksakte.
+   */
+  tegning?: boolean
 }
 
 /** En malbar del (brukes av paint bucket-paletten). */
@@ -317,6 +322,11 @@ export interface ProductTemplate<C extends DesignConfig = DesignConfig> {
    * samme pris begge steder. Utelatt = materialestimat + skalert arbeidstid.
    */
   ferdigPris?: (config: C) => number
+  /**
+   * Pris på byggeplanen for denne config-en (f.eks. kurslederpakke). Utelatt =
+   * fraPris. Må speile serverens pris i functions/src/api/_lib/pricing.ts.
+   */
+  planPris?: (config: C) => number
   /** Bygg 3D-modellen (sentrert i x/z, y fra 0 og opp), mål i meter. */
   buildMesh: (config: C, opts?: BuildOptions) => THREE.Group
   /** Ytterdimensjoner i meter for gjeldende config. */

@@ -34,7 +34,16 @@ export interface PrisPost {
 //   48×98 stender = verifisert 48×98 imp. → 32 · Limtre 90×225 ≈ 358 (Hornbach) – beholdt 330
 //   Leddport 2700 m/motor 13 950–25 000 – beholdt 19 900 · Ferdigbetong levert: ikke verifisert
 // Terrasse-gjennomgang 29.11.2026: 36×48 imp. 15–20,45 kr/m (Obs Bygg-oppskrift-PDF, butikkpris sitert på FINN) → 18.
+// Fuglekasse/sløyd 20.12.2026 – ANSLAG, ikke kontrollert mot butikk: høvlet furu
+//   21×95 ≈ 22, 21×120 ≈ 28, 21×145 ≈ 34, 21×195 ≈ 48 kr/m; rustfri skrue 4×40 ≈ 1 kr/stk;
+//   utendørs trelim D3 liten flaske ≈ 89 kr. Kontroller før prisene brukes i markedsføring.
 export const PRISER: Record<string, PrisPost> = {
+  'hovlet-21x95': { id: 'hovlet-21x95', navn: 'Høvlet bord 21×95 mm', enhet: 'lm', pris: 22 },
+  'hovlet-21x120': { id: 'hovlet-21x120', navn: 'Høvlet bord 21×120 mm', enhet: 'lm', pris: 28 },
+  'hovlet-21x145': { id: 'hovlet-21x145', navn: 'Høvlet bord 21×145 mm', enhet: 'lm', pris: 34 },
+  'hovlet-21x195': { id: 'hovlet-21x195', navn: 'Høvlet bord 21×195 mm', enhet: 'lm', pris: 48 },
+  'skrue-4x40-rustfri': { id: 'skrue-4x40-rustfri', navn: 'Rustfri treskrue 4 × 40 mm', enhet: 'stk', pris: 1 },
+  'lim-d3': { id: 'lim-d3', navn: 'Utendørs trelim D3', enhet: 'stk', pris: 89 },
   'bord-21x98': { id: 'bord-21x98', navn: 'Kledningsbord 21×98 mm', enhet: 'lm', pris: 31 },
   'bord-28x120': { id: 'bord-28x120', navn: 'Kledningsbord 28×120 mm', enhet: 'lm', pris: 20 },
   'bord-19x98': { id: 'bord-19x98', navn: 'Kledning 19×98 mm', enhet: 'lm', pris: 30 },

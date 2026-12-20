@@ -37,6 +37,7 @@ export async function hentSalg(maks = 2000): Promise<Salg[]> {
 const PRODUKTNAVN: Record<string, string> = {
   plantekasse: 'Plantekasse',
   varmepumpehus: 'Varmepumpehus',
+  fuglekasse: 'Fuglekasse',
   carport: 'Carport',
   terrasse: 'Terrasse',
   pergola: 'Pergola',
