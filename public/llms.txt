@@ -12,7 +12,7 @@ veiledende; endelig pris settes i tilbudet. Frakt kommer i tillegg.
 ## Designverktøy og byggeplaner
 
 - [Designverktøy](https://minio.no/designverktoy): Gratis 3D-designverktøy i nettleseren (PC, iPad og mobil). Brukeren tegner med egne mål og velger tak, treslag og farge; materialliste og prisestimat regnes ut fortløpende. Der modellen har bærende tak, dimensjoneres sperrer, takstoler og bjelker for snølasten på byggestedet etter Eurokode 5 (NS-EN 1995).
-- Modeller: [Carport](https://minio.no/designverktoy/carport), [Terrasse](https://minio.no/designverktoy/terrasse), [Pergola](https://minio.no/designverktoy/pergola), [Utekjøkken](https://minio.no/designverktoy/utekjokken), [Garasje](https://minio.no/designverktoy/garasje), [Vedskjul](https://minio.no/designverktoy/vedskjul), [Søppelbod](https://minio.no/designverktoy/soppelboder), [Plantekasse](https://minio.no/designverktoy/plantekasse), [Varmepumpehus](https://minio.no/designverktoy/varmepumpehus), [Postkassestativ](https://minio.no/designverktoy/postkassestativer), [Utedo](https://minio.no/designverktoy/utedo), [Drivhus](https://minio.no/designverktoy/drivhus) (bygd rundt brukte vinduer, lufting gavl til gavl).
+- Modeller: [Carport](https://minio.no/designverktoy/carport), [Terrasse](https://minio.no/designverktoy/terrasse), [Pergola](https://minio.no/designverktoy/pergola), [Utekjøkken](https://minio.no/designverktoy/utekjokken), [Garasje](https://minio.no/designverktoy/garasje), [Vedskjul](https://minio.no/designverktoy/vedskjul), [Søppelbod](https://minio.no/designverktoy/soppelboder), [Plantekasse](https://minio.no/designverktoy/plantekasse), [Varmepumpehus](https://minio.no/designverktoy/varmepumpehus), [Postkassestativ](https://minio.no/designverktoy/postkassestativer), [Utedo](https://minio.no/designverktoy/utedo), [Drivhus](https://minio.no/designverktoy/drivhus) (bygd rundt brukte vinduer, lufting gavl til gavl), [Fuglekasse](https://minio.no/designverktoy/fuglekasse) (sju modeller fra nybegynner til avansert).
 - [Ferdige byggeplaner](https://minio.no/ferdige-design): Ferdigdesignede prosjekter som kan kjøpes som digital byggeplan (PDF) med fast pris per plan. Kunden kan også tilpasse designet i 3D før kjøp.
 
 Fakta som ofte etterspørres om byggeplanene:
@@ -75,6 +75,15 @@ Graverte gaver etter anledning (frister, tekstideer og vanlige spørsmål for hv
 - Pris varmepumpehus: fra 3 590 kr (70 × 50 × 40 cm). Eksempler, ubehandlet: 100 × 75 × 50 cm ca. 4 560 kr, 120 × 100 × 60 cm ca. 5 680 kr. Grunning og maling følger størrelsen: grunnet fra 800 kr og grunnet og malt fra 1 500 kr for minste hus (ca. 1 140 / 2 130 kr på 100 × 75 × 50 cm). Levering fra Lillehammer 15 kr per km tur/retur inntil 200 km; montering 1 000 kr. Forespørsel kan sendes hele året; leveringstid avtales i svaret.
 - Klaring: følg monteringsanvisningen for varmepumpen; som tommelfingerregel minst 10–15 cm klaring til viften, og fronten der lufta blåses ut må aldri stenges. Et varmepumpehus demper lite lyd – det er beskyttelse mot snø, is, regn og slag.
 - Bygge selv: [Byggeguide – bygge varmepumpehus](https://minio.no/byggeguider/bygge-varmepumpehus) [3D-designverktøy for varmepumpehus](https://minio.no/designverktoy/varmepumpehus) med gratis materialliste og prisestimat, og [ferdige byggeplaner for varmepumpehus](https://minio.no/ferdige-design?modell=varmepumpehus) som PDF.
+
+## Fuglekasser – monteringshefte og kurspakke
+
+- [3D-designverktøy for fuglekasse](https://minio.no/designverktoy/fuglekasse): gratis å tegne. Sju modeller, fra enkel til avansert: pulttak (nybegynner), klassisk med saltak og halvåpen (litt øvet), fôringshus og funkis (middels), A-hytte med blikktak (øvet) og laftet hytte med spontak (avansert). Velg fugleart, mål, takvinkel, tekking (tre, blikk, kobber, spon), hullbeskytter og farge. Alle tredeler kappes av ett ubehandlet høvlet bord (21 mm furu eller gran).
+- Monteringshefte (PDF) – Hobby, 149 kr: forside med bilde av designet, verktøy og verneutstyr, deleoversikt med bokstavmerker, materialliste, kappliste, maler i full størrelse (1:1) med kontrollinjal, målsatte tegninger og illustrerte monteringssteg i stil med en møbelanvisning.
+- Kurslederpakke (PDF) – 249 kr: alt i hobbyheftet pluss ferdig kursopplegg med tidsplan, klassesett og forhåndskapp for hele gruppa, HMS-risikovurdering, elevark og kursbevis. For sløyd, skole, SFO, speider og kurs for voksne.
+- Materialer: alt fås hos vanlige byggevare- og jernvarekjeder (for eksempel Byggmax, Maxbo, Biltema og Jula). Bruk aldri impregnert trevirke i fuglekasser; behandle bare utsiden.
+- Inngangshull etter art (samme mål som i verktøyet): blåmeis ca. 27 mm, kjøttmeis og svarthvit fluesnapper 32 mm, pilfink og gråspurv 35 mm, stær 45–50 mm. Halvåpen front passer rødstrupe, linerle og gråfluesnapper.
+- Gratis guide: [Bygge fuglehus – materialliste med mål og fremgangsmåte](https://minio.no/byggeguider/prosjekter/fuglehus).
 
 ## Planlegging og byggeguider
 

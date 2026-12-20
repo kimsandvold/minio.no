@@ -431,9 +431,9 @@ export default function DesignerPage() {
     description: template
       ? template.seoBeskrivelse ?? `${template.beskrivelse} Få materialliste, prisestimat og byggeplan.`.slice(0, 155)
       : 'Design uteprosjektet ditt i 3D – gratis. Tegn terrasse, pergola, carport, utekjøkken eller plantekasse, og få materialliste, prisestimat og byggeplan.',
-    keywords: template
+    keywords: template?.seoNokkelord ?? (template
       ? `${template.navn.toLowerCase()} 3d, tegne ${template.navn.toLowerCase()}, ${template.navn.toLowerCase()} materialliste, bygge ${template.navn.toLowerCase()}, ${template.navn.toLowerCase()} byggeplan, design selv`
-      : '3d design, terrasse, pergola, carport, utekjøkken, plantekasse, materialliste, byggeplan, tegne selv',
+      : '3d design, terrasse, pergola, carport, utekjøkken, plantekasse, materialliste, byggeplan, tegne selv'),
     ogImage: template?.bilde,
     ogImageAlt: template ? `${template.navn} tegnet i Minios 3D-designer` : 'Minios 3D-designverktøy',
     jsonLd: template
@@ -450,6 +450,26 @@ export default function DesignerPage() {
             description: template.beskrivelse,
             offers: { '@type': 'Offer', price: '0', priceCurrency: 'NOK' },
           },
+          ...(template.seoProdukt
+            ? [{
+                '@context': 'https://schema.org',
+                '@type': 'Product',
+                '@id': `https://minio.no/designverktoy/${template.id}#plan`,
+                name: template.seoProdukt.navn,
+                description: template.seoProdukt.beskrivelse,
+                image: template.bilde ? `https://minio.no${template.bilde}` : undefined,
+                brand: { '@type': 'Brand', name: 'Minio' },
+                category: 'Byggeplan / monteringsanvisning (PDF)',
+                offers: template.seoProdukt.tilbud.map((t) => ({
+                  '@type': 'Offer',
+                  name: t.navn,
+                  price: String(t.pris),
+                  priceCurrency: 'NOK',
+                  availability: 'https://schema.org/InStock',
+                  url: `https://minio.no/designverktoy/${template.id}`,
+                })),
+              }]
+            : []),
           {
             '@context': 'https://schema.org',
             '@type': 'BreadcrumbList',

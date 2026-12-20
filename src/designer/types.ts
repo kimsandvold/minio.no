@@ -260,6 +260,13 @@ export interface ProductTemplate<C extends DesignConfig = DesignConfig> {
    * så hold denne kort og nøkkelordnær. Utelatt = `beskrivelse` kuttes.
    */
   seoBeskrivelse?: string
+  /** Egne søkeord (kommaseparert). Utelatt = generert fra navnet. */
+  seoNokkelord?: string
+  /**
+   * Byggeplanen som produkt i strukturerte data (schema.org Product/Offer),
+   * så søk og AI-assistenter kan oppgi hva planen inneholder og koster.
+   */
+  seoProdukt?: { navn: string; beskrivelse: string; tilbud: Array<{ navn: string; pris: number }> }
   /** Bilde/render til produktvelger og forside-promo. */
   bilde?: string
   /** Ligger verktøyet klart, eller «kommer snart»? */

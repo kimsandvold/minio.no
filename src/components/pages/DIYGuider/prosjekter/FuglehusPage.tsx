@@ -16,7 +16,7 @@ const SITE_URL = 'https://minio.no'
 const FAQ = [
   {
     q: 'Hvor stort skal innflygningshullet i fuglehuset være?',
-    a: 'Hullstørrelsen bestemmer hvilke fugler som flytter inn. 28 mm passer blåmeis, 32 mm passer kjøttmeis og svarthvit fluesnapper, mens 45 mm passer større arter som spurv og stær. Vil du ha meiser, er 30–32 mm et trygt allround-mål.',
+    a: 'Hullstørrelsen bestemmer hvilke fugler som flytter inn. Ca. 27 mm passer blåmeis, 32 mm passer kjøttmeis og svarthvit fluesnapper, 35 mm passer pilfink og gråspurv, og 45–50 mm passer stær. Et lite hull holder større fugler ute, så velg målet etter arten du vil ha.',
   },
   {
     q: 'Hvilket tre bør jeg bruke til et fuglehus?',
@@ -38,6 +38,38 @@ const FAQ = [
     q: 'Hvordan vedlikeholder jeg fuglehuset?',
     a: 'Tøm og rengjør huset én gang i året, helst på høsten etter at ungene har forlatt reiret. Børst ut gammelt reirmateriale og la kassa lufte og tørke. Lag noen dreneringshull i bunnen og luftehull høyt oppe så det holder seg tørt.',
   },
+  {
+    q: 'Hvor får jeg kjøpt materialer til en fuglekasse?',
+    a: 'Alt fås hos vanlige byggevare- og jernvarekjeder som Byggmax, Maxbo, Biltema og Jula: ubehandlet høvlet bord i furu eller gran (21 mm tykt), rustfrie treskruer, utendørs trelim (D3) og eventuelt vannbasert utendørsmaling. Én fuglekasse krever sjelden mer enn 1–2 meter bord.',
+  },
+  {
+    q: 'Finnes det tegninger og byggeplan for andre typer fuglekasser?',
+    a: 'Ja. I Minios gratis 3D-designverktøy kan du tegne sju modeller – pulttak, klassisk, halvåpen, fôringshus, funkis, A-hytte og laftet hytte – fra nybegynner til avansert. Hullet tilpasses fuglearten, og du kan kjøpe et monteringshefte (PDF) med deleoversikt, kappliste, maler i full størrelse og illustrerte monteringssteg for 149 kr.',
+  },
+  {
+    q: 'Kan jeg holde kurs i å bygge fuglekasser?',
+    a: 'Ja. Kurslederpakken (249 kr) har alt i monteringsheftet pluss ferdig kursopplegg med tidsplan, klassesett og forhåndskapp for hele gruppa, HMS-risikovurdering, elevark og kursbevis. Den passer for sløyd, skole, SFO, speider og kurs for voksne.',
+  },
+]
+
+/** Hullstørrelse og innvendig mål per art – samme tall som 3D-designverktøyet bruker. */
+const ARTER = [
+  { art: 'Blåmeis', hull: '27 mm', bunn: '11 × 10 cm', hoyde: '20 cm' },
+  { art: 'Kjøttmeis, svarthvit fluesnapper', hull: '32 mm', bunn: '12 × 10 cm', hoyde: '22 cm' },
+  { art: 'Pilfink, gråspurv', hull: '35 mm', bunn: '13 × 10 cm', hoyde: '22 cm' },
+  { art: 'Stær', hull: '45–50 mm', bunn: '15 × 15 cm', hoyde: '30 cm' },
+  { art: 'Rødstrupe, linerle, gråfluesnapper', hull: 'Halvåpen front', bunn: '12 × 10 cm', hoyde: '16 cm' },
+]
+
+/** Modellene i designverktøyet, fra enkel til avansert. */
+const MODELLER = [
+  { navn: 'Pulttak', niva: 'Nybegynner' },
+  { navn: 'Klassisk', niva: 'Litt øvet' },
+  { navn: 'Halvåpen', niva: 'Litt øvet' },
+  { navn: 'Fôringshus', niva: 'Middels' },
+  { navn: 'Funkis', niva: 'Middels' },
+  { navn: 'A-hytte', niva: 'Øvet' },
+  { navn: 'Laftet hytte', niva: 'Avansert' },
 ]
 
 const Header = styled.header`
@@ -237,7 +269,7 @@ export default function FuglehusPage() {
     description:
       'Slik bygger du et fuglehus selv: komplett materialliste med mål, riktig størrelse på innflygningshullet og fremgangsmåte steg for steg. Gratis byggeguide.',
     keywords:
-      'bygge fuglehus, fuglehus mål, fuglehus tegning, fuglekasse, lage fuglehus, fuglehus selv, innflygningshull fuglehus, fuglehus materialliste',
+      'bygge fuglehus, fuglehus mål, fuglehus tegning, fuglekasse, bygge fuglekasse, fuglekasse mål, fuglekasse blåmeis, fuglekasse kjøttmeis, lage fuglehus, innflygningshull fuglehus, fuglehus materialliste, fuglekasse kurs, sløyd fuglekasse',
     ogImage: '/images/byggeguider/fuglehus.webp',
     ogImageAlt: '3D-tegning av et ferdig fuglehus med saltak, innflygningshull og sittepinne',
     jsonLd: [
@@ -514,9 +546,10 @@ export default function FuglehusPage() {
 
               <Section id="slik-bygger-du">
                 <h2>Slik bygger du</h2>
-                <Callout variant="tip" title="Detaljert fremgangsmåte kommer">
-                  Steg-for-steg med bilder for hvert trinn legges inn så snart byggebildene er klare.
-                  Under er hovedtrinnene i rekkefølge.
+                <Callout variant="tip" title="Vil du ha illustrerte steg og maler i full størrelse?">
+                  Tegn fuglekassen i <Link to="/designverktoy/fuglekasse">3D-designverktøyet</Link> og
+                  last ned et monteringshefte med deleoversikt, kappliste, maler du skriver ut i 1:1 og
+                  illustrerte monteringssteg. Under er hovedtrinnene for fuglehuset i denne guiden.
                 </Callout>
                 <Ol>
                   <li>
@@ -568,6 +601,72 @@ export default function FuglehusPage() {
                 </P>
               </Section>
 
+              <Section id="hullstorrelse">
+                <h2>Hullstørrelse og mål etter fugleart</h2>
+                <P>
+                  Innflygningshullet avgjør hvem som flytter inn. Målene under er vanlige anbefalinger
+                  for norske hagefugler, og de samme som Minios designverktøy bruker når du velger art.
+                </P>
+                <DataTable>
+                  <caption>Fuglekasse – mål etter art (innvendig)</caption>
+                  <thead>
+                    <tr>
+                      <th>Art</th>
+                      <th>Inngangshull</th>
+                      <th>Bunn</th>
+                      <th>Høyde</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {ARTER.map((a) => (
+                      <tr key={a.art}>
+                        <td>{a.art}</td>
+                        <td>{a.hull}</td>
+                        <td>{a.bunn}</td>
+                        <td>{a.hoyde}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </DataTable>
+              </Section>
+
+              <Section id="flere-modeller">
+                <h2>Sju fuglekasser du kan tegne selv</h2>
+                <P>
+                  Vil du bygge noe annet enn den klassiske kassen? I{' '}
+                  <Link to="/designverktoy/fuglekasse">Minios 3D-designverktøy for fuglekasser</Link>{' '}
+                  velger du modell og fugleart, justerer målene og ser kassen fra alle kanter – gratis.
+                  Alle modellene bygges av ett høvlet bord.
+                </P>
+                <DataTable>
+                  <caption>Modeller og vanskelighetsgrad</caption>
+                  <thead>
+                    <tr>
+                      <th>Modell</th>
+                      <th>Nivå</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {MODELLER.map((m) => (
+                      <tr key={m.navn}>
+                        <td>{m.navn}</td>
+                        <td>{m.niva}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </DataTable>
+                <Ul>
+                  <li>
+                    <strong>Monteringshefte – 149 kr:</strong> deleoversikt, materialliste, kappliste,
+                    maler i full størrelse, målsatte tegninger og illustrerte monteringssteg (PDF).
+                  </li>
+                  <li>
+                    <strong>Kurslederpakke – 249 kr:</strong> alt i monteringsheftet pluss kursopplegg
+                    med tidsplan, klassesett og forhåndskapp, HMS-risikovurdering, elevark og kursbevis.
+                  </li>
+                </Ul>
+              </Section>
+
               <Section>
                 <h2>Ofte stilte spørsmål</h2>
                 {FAQ.map(({ q, a }) => (
@@ -579,9 +678,9 @@ export default function FuglehusPage() {
               </Section>
 
               <Cta>
-                <h3>Lyst til å bygge mer?</h3>
-                <p>Finn flere prosjekter og grunnleggende byggeguider.</p>
-                <Link to="/byggeguider">Til byggeguidene</Link>
+                <h3>Tegn din egen fuglekasse</h3>
+                <p>Sju modeller fra nybegynner til avansert – gratis å tegne, med monteringshefte fra 149 kr.</p>
+                <Link to="/designverktoy/fuglekasse">Åpne designverktøyet</Link>
               </Cta>
             </Container>
           </Body>

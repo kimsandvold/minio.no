@@ -66,7 +66,7 @@ const MODELLER: Record<string, { navn: string; nivaa: number; kasse: boolean; no
   pulttak: { navn: 'Pulttak', nivaa: 1, kasse: true, note: 'Rette kapp og ett skråsnitt – det perfekte første prosjektet.' },
   klassisk: { navn: 'Klassisk', nivaa: 2, kasse: true, note: 'Saltak med mønelist og hullbeskytter – den tidløse kassen.' },
   halvapen: { navn: 'Halvåpen', nivaa: 2, kasse: true, note: 'Åpen front for rødstrupe, linerle og gråfluesnapper.' },
-  foringshus: { navn: 'Foringshus', nivaa: 3, kasse: false, note: 'Fuglebrett med saltak og pyntehull i gavlene.' },
+  foringshus: { navn: 'Fôringshus', nivaa: 3, kasse: false, note: 'Fuglebrett med saltak og pyntehull i gavlene.' },
   funkis: { navn: 'Funkis', nivaa: 3, kasse: true, note: 'Svevende flatt tak, delt front og metallring rundt hullet.' },
   ahytte: { navn: 'A-hytte', nivaa: 4, kasse: true, note: 'Bratt blikktak helt ned til bakken – falset og beslått.' },
   laft: { navn: 'Laftet hytte', nivaa: 5, kasse: true, note: 'Laftede stokker med laftehoder og spontak i fiskeskjell.' },
@@ -1138,7 +1138,7 @@ function monteringPlan(c: FuglekasseConfig): MonteringSteg[] {
     advarsel: 'Ikke bruk impregnert virke, olje eller maling på innsiden – det kan skade fuglene.',
   })
   steg.push(c.modell === 'foringshus'
-    ? { tittel: 'Heng opp eller sett på stolpe', tekst: 'Plasser foringshuset 1,5–2 m over bakken, gjerne nær busker der fuglene kan søke ly – men minst 2 m fra steder katter kan gjemme seg. Hold brettet rent og tørt.', ferdig: true, verktoy: ['Drill'], tidTimer: 0.2 }
+    ? { tittel: 'Heng opp eller sett på stolpe', tekst: 'Plasser fôringshuset 1,5–2 m over bakken, gjerne nær busker der fuglene kan søke ly – men minst 2 m fra steder katter kan gjemme seg. Hold brettet rent og tørt.', ferdig: true, verktoy: ['Drill'], tidTimer: 0.2 }
     : {
         tittel: 'Heng opp',
         tekst: 'Heng kassen 2–5 m over bakken på et tre eller en vegg, loddrett eller litt framoverlent. Unngå at hullet vender mot sterk middagssol og den vanligste vindretningen. Heng den opp før mars.',
@@ -1239,11 +1239,20 @@ export const fuglekasse: ProductTemplate<FuglekasseConfig> & { monteringPlan: (c
   id: 'fuglekasse',
   navn: 'Fuglekasse',
   ikon: 'faDove',
-  beskrivelse: 'Tegn fuglekassen eller foringshuset i 3D – fra enkel pulttak-kasse for nybegynnere til laftet hytte med spontak. Hullet tilpasses fuglearten, og treverket kommer fra ett høvlet bord.',
-  seoBeskrivelse: 'Tegn fuglekasse i 3D – fra enkel pulttak-kasse til laftet hytte med spontak. Riktig hull for blåmeis, kjøttmeis og stær. Kappliste og byggeplan.',
+  beskrivelse: 'Tegn fuglekassen eller fôringshuset i 3D – fra enkel pulttak-kasse for nybegynnere til laftet hytte med spontak. Hullet tilpasses fuglearten, og treverket kommer fra ett høvlet bord.',
+  seoBeskrivelse: 'Tegn fuglekasse i 3D – sju modeller fra enkel pulttak-kasse til laftet hytte. Riktig hull for blåmeis og kjøttmeis. Monteringshefte fra 149 kr.',
   tilgjengelig: true,
   fraPris: 149,
   bilde: '/images/products/fuglekasse-3d.webp',
+  seoNokkelord: 'fuglekasse tegning, bygge fuglekasse, fuglekasse mål, fuglekasse blåmeis, fuglekasse kjøttmeis, fuglehus byggeplan, fôringshus, fuglekasse kurs, sløyd fuglekasse, monteringsanvisning fuglekasse',
+  seoProdukt: {
+    navn: 'Monteringshefte for fuglekasse (PDF)',
+    beskrivelse: 'Monteringshefte for fuglekassen du har tegnet: deleoversikt, materialliste, kappliste, maler i full størrelse, målsatte tegninger og illustrerte monteringssteg. Kurslederpakken har i tillegg kursopplegg, klassesett, HMS-risikovurdering, elevark og kursbevis.',
+    tilbud: [
+      { navn: 'Hobby', pris: 149 },
+      { navn: 'Kursleder', pris: 249 },
+    ],
+  },
   leveranser: ['plan'],
   defaultConfig: {
     modell: 'klassisk',
