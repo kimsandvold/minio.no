@@ -20,7 +20,7 @@ import { ikonFor, tegnIkon, type IkonNavn } from './plan-ikoner'
 import { normalProfil } from './plan-kapp'
 import { mm } from './plan-tegning'
 import {
-  BREDDE, BUNN, C, SL, SR, Skriver, TOPP, arbeidstimer, byggPosisjoner, desimal, kappliste, kr, materialliste,
+  BREDDE, BUNN, C, SL, SR, Skriver, TOPP, arbeidstimer, byggPosisjoner, desimal, kappliste, materialliste,
   planleggArk, tabell, tegnArk, tegnLogo, type Ark, type PlanInn, type PlanResultat, type PosRad, type Sidetall,
 } from './plan-ark'
 
@@ -89,7 +89,7 @@ function ikonCelle(f: Flate, x: number, y: number, w: number, ikon: IkonNavn | n
 // ── Omslag og innhold ───────────────────────────────────────────────────
 
 /** Omslaget – som forsiden på en bok eller et produkt: illustrasjon, stor tittel og nøkkeltall. */
-function omslag(f: Flate, inn: PlanInn, h: HefteInfo, deler: Del3D[]) {
+function omslag(f: Flate, inn: PlanInn, h: HefteInfo, deler: Del3D[], antallSteg: number) {
   const BG = '#f2f1ee'
   const MORK = '#1b1d21'
   f.rekt(0, 0, W, 297, { strek: null, fyll: BG })
@@ -118,7 +118,7 @@ function omslag(f: Flate, inn: PlanInn, h: HefteInfo, deler: Del3D[]) {
   const timer = arbeidstimer(inn)
   const tall: Array<[string, string]> = [
     ['Byggetid ca.', `${desimal(timer, timer % 1 ? 1 : 0)} timer`],
-    ['Materialer ca.', inn.laast ? '• • •' : kr(inn.bom.estimatKr)],
+    ['Monteringssteg', `${antallSteg}`],
     ['Tredeler', `${deler.filter((d) => d.tre).length}`],
   ]
   const kw = (W - SL - SR - 52) / 3
@@ -574,10 +574,7 @@ function klassesett(s: Skriver, inn: PlanInn, nr: string, h: HefteInfo, pos: Pos
   })
   s.under('Handleliste')
   tabell(s, [{ tittel: 'Materiale', b: 105 }, { tittel: 'Per kasse', b: 34, juster: 'right' }, { tittel: `Totalt (${n})`, b: 38, juster: 'right' }], rader)
-  s.plass(14)
-  s.f.tekst('Materialkostnad for hele kurset ca.', SL, s.y + 5, { str: 9.5, vekt: 'bold' })
-  s.f.tekst(inn.laast ? '•••' : kr(inn.bom.estimatKr * n * 1.05), SL + BREDDE, s.y + 5, { str: 11, vekt: 'bold', juster: 'right' })
-  s.y += 11
+  s.avsnitt('Alt fås hos vanlige byggevare- og jernvarekjeder som Byggmax, Maxbo, Biltema og Jula. Spør gjerne om rabatt når du kjøper til en hel klasse.', { str: 7.8, farge: C.dempet })
   s.under('Forhåndskapp – deler per kasse og totalt')
   s.avsnitt('Kapper du delene på forhånd, rekker deltakerne mer av det morsomme: montering, boring og finish. Sorter delene i en pose eller kasse per deltaker.', { str: 8, farge: C.dempet })
   tabell(s, [{ tittel: 'Pos', b: 12, juster: 'center' }, { tittel: 'Del', b: 64 }, { tittel: 'Mål (mm)', b: 45 }, { tittel: 'Per kasse', b: 26, juster: 'right' }, { tittel: 'Totalt', b: 30, juster: 'right' }],
@@ -663,7 +660,7 @@ export function tegnHefte(dok: Dok, inn: PlanInn, h: HefteInfo, ref?: Sidetall):
   const s = new Skriver(dok)
   forDuStarter(s, inn, h, steg, metall, start(s.sider, 'Før du starter'))
   s.nyDel()
-  materialliste(s, inn, start(s.sider, 'Materialliste'))
+  materialliste(s, inn, start(s.sider, 'Materialliste'), true)
   s.ny()
   delene(s, inn, start(s.sider, 'Delene'), grupper, pos)
   s.nyDel()
@@ -701,7 +698,7 @@ export function tegnHefte(dok: Dok, inn: PlanInn, h: HefteInfo, ref?: Sidetall):
     seksjoner.push([String(bevisSide + 1), 'Kursbevis'])
   }
 
-  omslag(f0, inn, h, deler)
+  omslag(f0, inn, h, deler, steg.length)
   innholdSide(f1, inn, h, ref?.seksjoner ?? seksjoner)
 
   // Topp- og bunntekst.

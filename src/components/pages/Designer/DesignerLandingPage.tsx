@@ -35,7 +35,7 @@ const KORT: Record<string, string> = {
   utedo: 'Pulttak, saltak eller valmtak – bygget opp steg for steg.',
   garasje: 'Enkel eller dobbel, på betongplate, med seksjonsport og takstoler.',
   drivhus: 'Bygd rundt brukte vinduer – med glasstak og lufting gavl til gavl.',
-  fuglekasse: 'Klassisk, A-hytte, funkis eller foringshus – av ett høvlet bord.',
+  fuglekasse: 'Fra enkel pulttak-kasse til laftet hytte og fôringshus – av ett høvlet bord.',
 }
 
 type Filter = 'alle' | 'store' | 'sma'

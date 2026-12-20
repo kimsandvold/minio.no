@@ -22,6 +22,8 @@ interface Props {
   maal: string
   arealTekst: string
   estimatKr: number
+  /** Små gjør-det-selv-prosjekter: vis verken areal eller materialkostnad. */
+  utenMaterialpris?: boolean
   prisEstimatKr: number
   userId: string
   userEmail: string
@@ -183,8 +185,8 @@ export default function ForesporselModal(props: Props) {
               <Rows>
                 <Row><em>Type</em><span>{foresporselTypeLabel[props.type]}</span></Row>
                 <Row><em>Mål</em><span>{props.maal}</span></Row>
-                <Row><em>Areal</em><span>{props.arealTekst}</span></Row>
-                <Row><em>Materialkostnad</em><span>{formatKr(props.estimatKr)}</span></Row>
+                {!props.utenMaterialpris && <Row><em>Areal</em><span>{props.arealTekst}</span></Row>}
+                {!props.utenMaterialpris && <Row><em>Materialkostnad</em><span>{formatKr(props.estimatKr)}</span></Row>}
                 <Row>
                   <em>{props.type === 'byggeplan' ? 'Pris' : 'Prisestimat'}</em>
                   <span>{props.type === 'byggeplan' ? '' : 'fra '}{formatKr(props.prisEstimatKr)}</span>

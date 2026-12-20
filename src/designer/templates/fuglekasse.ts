@@ -67,8 +67,8 @@ const MODELLER: Record<string, { navn: string; nivaa: number; kasse: boolean; no
   klassisk: { navn: 'Klassisk', nivaa: 2, kasse: true, note: 'Saltak med mønelist og hullbeskytter – den tidløse kassen.' },
   halvapen: { navn: 'Halvåpen', nivaa: 2, kasse: true, note: 'Åpen front for rødstrupe, linerle og gråfluesnapper.' },
   foringshus: { navn: 'Foringshus', nivaa: 3, kasse: false, note: 'Fuglebrett med saltak og pyntehull i gavlene.' },
-  funkis: { navn: 'Funkis', nivaa: 3, kasse: true, note: 'Svevende flatt tak, delt front og kobberring rundt hullet.' },
-  ahytte: { navn: 'A-hytte', nivaa: 4, kasse: true, note: 'Bratt kobbertak helt ned til bakken – falset og beslått.' },
+  funkis: { navn: 'Funkis', nivaa: 3, kasse: true, note: 'Svevende flatt tak, delt front og metallring rundt hullet.' },
+  ahytte: { navn: 'A-hytte', nivaa: 4, kasse: true, note: 'Bratt blikktak helt ned til bakken – falset og beslått.' },
   laft: { navn: 'Laftet hytte', nivaa: 5, kasse: true, note: 'Laftede stokker med laftehoder og spontak i fiskeskjell.' },
 }
 
@@ -94,8 +94,8 @@ const UTSEENDE: Record<string, Partial<FuglekasseConfig>> = {
   klassisk: { art: 'kjottmeis', bredde: 12, dybde: 10, hoyde: 22, hull: 32, takvinkel: 50, tekking: 'tre', hullring: 'tre', opphengslist: true, treslag: 'furu', farge: 'lysgra', takfarge: 'morkegra' },
   halvapen: { bredde: 12, dybde: 10, hoyde: 16, takvinkel: 12, tekking: 'tre', hullring: 'ingen', opphengslist: true, treslag: 'furu', farge: 'ubehandlet', takfarge: 'gronn' },
   foringshus: { bredde: 30, dybde: 20, hoyde: 16, takvinkel: 40, tekking: 'tre', hullring: 'ingen', opphengslist: false, treslag: 'furu', farge: 'klar', takfarge: 'gronn' },
-  funkis: { art: 'kjottmeis', bredde: 12, dybde: 10, hoyde: 22, hull: 32, takvinkel: 4, tekking: 'tre', hullring: 'kobber', opphengslist: true, treslag: 'furu', farge: 'sort', takfarge: 'klar' },
-  ahytte: { art: 'blameis', bredde: 16, dybde: 11, hoyde: 20, hull: 27, takvinkel: 70, tekking: 'kobber', hullring: 'kobber', opphengslist: true, treslag: 'lerk', farge: 'klar', takfarge: 'klar' },
+  funkis: { art: 'kjottmeis', bredde: 12, dybde: 10, hoyde: 22, hull: 32, takvinkel: 4, tekking: 'tre', hullring: 'sink', opphengslist: true, treslag: 'furu', farge: 'sort', takfarge: 'klar' },
+  ahytte: { art: 'blameis', bredde: 16, dybde: 11, hoyde: 20, hull: 27, takvinkel: 70, tekking: 'sink', hullring: 'sink', opphengslist: true, treslag: 'furu', farge: 'klar', takfarge: 'klar' },
   laft: { art: 'kjottmeis', bredde: 12, dybde: 10, hoyde: 20, hull: 32, takvinkel: 42, tekking: 'spon', hullring: 'tre', opphengslist: true, treslag: 'furu', farge: 'klar', takfarge: 'lysgra' },
 }
 
@@ -443,7 +443,7 @@ function hullring(front: Plate, type: string, pid: string): Plate | null {
     fas: metall ? 0 : 0.12,
     mat: metall ? (type as 'sink' | 'kobber') : 'aksent',
     morkHull: false,
-    merknad: metall ? undefined : 'Sages av 6 mm finér eller hardtre · beskytter hullkanten mot hakkespett',
+    merknad: metall ? undefined : 'Sages av 6 mm kryssfiner eller hardtre · beskytter hullkanten mot hakkespett',
     ut: front.N,
   }
 }
@@ -968,21 +968,24 @@ function beregn(c: FuglekasseConfig): Bom {
   const spon = g.plater.filter((p) => p.navn === 'Spon')
   if (spon.length) {
     const sponLm = Math.ceil(spon.reduce((s, p) => s + utstrekning(p).lengde, 0) * 1.15) / 100
-    linjer.push({ navn: 'Spon: lister 4 × 35 mm (osp eller furu)', antall: Math.round(sponLm * 10) / 10, enhet: 'lm', kategori: 'tak', kommentar: `${spon.length} spon à ${SPON.l * 10} mm, limes i rader` })
+    linjer.push({ navn: 'Spon: trestrimler 4 × 35 mm', antall: Math.round(sponLm * 10) / 10, enhet: 'lm', kategori: 'tak', kommentar: `Kløyv en list 12 × 34 mm, eller kapp strimler av 4 mm kryssfiner · ${spon.length} spon à ${SPON.l * 10} mm, limes i rader` })
     ekstraKr += sponLm * 20
   }
   const metall = g.plater.filter((p) => erMetall(p) && p.part === 'tak' && /^Takplate [a-z]+$/.test(p.navn))
   if (metall.length) {
     const m2 = metall.reduce((s, p) => { const { du, dv } = spenn(p); return s + (du + 2.5) * (dv + 2.5) }, 0) / 10000
-    linjer.push({ navn: `${c.tekking === 'kobber' ? 'Kobberplate' : 'Sinkplate'} 0,5 mm`, antall: Math.ceil(m2 * 100) / 100, enhet: 'm²', kategori: 'tak', kommentar: 'Hobby-/modellplate · klippes med blikksaks' })
-    linjer.push({ navn: `${c.tekking === 'kobber' ? 'Kobberstifter' : 'Rustfrie stifter'} 20 mm`, antall: 20, enhet: 'stk', kategori: 'festemidler' })
+    linjer.push(c.tekking === 'kobber'
+      ? { navn: 'Kobberplate 0,5 mm', antall: Math.ceil(m2 * 100) / 100, enhet: 'm²', kategori: 'tak', kommentar: 'Klippes med blikksaks · finner du ikke kobber, gir galvanisert stål- eller aluminiumsplate samme form' }
+      : { navn: 'Tynn metallplate 0,5 mm – galvanisert stål eller aluminium', antall: Math.ceil(m2 * 100) / 100, enhet: 'm²', kategori: 'tak', kommentar: 'Flatt beslag eller plate · klippes med blikksaks' })
+    linjer.push({ navn: 'Pappspiker 20 mm, galvanisert', antall: 20, enhet: 'stk', kategori: 'festemidler' })
     ekstraKr += m2 * (c.tekking === 'kobber' ? 1400 : 800) + 30
   }
   if (c.hullring === 'kobber' || c.hullring === 'sink') {
-    linjer.push({ navn: `Hullbeskytter i ${c.hullring} (Ø${c.hull + 26} mm, 0,5 mm plate)`, antall: 1, enhet: 'stk', kategori: 'beslag', kommentar: 'Klippes av en platerest og festes med 4 stifter' })
+    linjer.push({ navn: `Hullbeskytter i ${c.hullring} (Ø${c.hull + 26} mm, 0,5 mm plate)`, antall: 1, enhet: 'stk', kategori: 'beslag', kommentar: 'Klippes av en platerest og festes med 4 pappspiker' })
   } else if (c.hullring === 'tre' && g.plater.some((p) => p.navn === 'Hullring')) {
-    linjer.push({ navn: 'Finér 6 mm til hullring (rest)', antall: 1, enhet: 'stk', kategori: 'konstruksjon', kvalitet: 'utendørs' })
+    linjer.push({ navn: 'Kryssfiner 6 mm til hullring (liten plate eller rest)', antall: 1, enhet: 'stk', kategori: 'konstruksjon', kvalitet: 'Utendørs' })
   }
+  if (g.plater.some((p) => p.navn === 'Mønelist')) linjer.push({ navn: 'Dykkert 25 mm, galvanisert', antall: 4, enhet: 'stk', kategori: 'festemidler', kommentar: 'Til mønelistene' })
   if (MODELLER[c.modell]?.kasse && c.modell !== 'funkis' && c.modell !== 'laft' && c.modell !== 'ahytte') {
     linjer.push({ navn: 'Spiker 50 mm til hengsel på svingbar side', antall: 2, enhet: 'stk', kategori: 'festemidler', kommentar: 'Gjør det lett å rengjøre kassen hver høst' })
   }
@@ -991,7 +994,8 @@ function beregn(c: FuglekasseConfig): Bom {
   if (c.farge !== 'ubehandlet' || c.takfarge !== 'ubehandlet') linjer.push({ navn: 'Vannbasert utendørs maling, beis eller olje – kun utvendig', antall: 1, enhet: 'stk', kategori: 'overflate', kommentar: 'Ikke behandle innsiden eller hullkanten' })
 
   const prisBord = PRISER[prisId]?.pris ?? 35
-  const estimatKr = Math.round(lmKjop * prisBord + skruer * prisFor('skrue-4x40-rustfri') + 30 + ekstraKr)
+  // Rundes til en «..9»-pris (104 → 99, 148 → 149), slik priser vises i Norge.
+  const estimatKr = niPris(lmKjop * prisBord + skruer * prisFor('skrue-4x40-rustfri') + 30 + ekstraKr)
   const m = MODELLER[c.modell] ?? MODELLER.klassisk
   const art = m.kasse && c.modell !== 'halvapen' ? ` · ${ARTER[c.art]?.navn ?? ''} (hull Ø${c.hull} mm)` : ''
   return {
@@ -1088,7 +1092,7 @@ function monteringPlan(c: FuglekasseConfig): MonteringSteg[] {
   if (metall) {
     steg.push({
       tittel: `Kle taket med ${c.tekking}`,
-      tekst: 'Klipp platen 3 mm større enn takflaten pluss 11 mm til brett. Brett kantene ned over takfoten og gavlene rundt en rett trekloss, og fest med stifter på undersiden. Falsene brettes opp og klemmes sammen. Mønebeslaget brettes over mønet til slutt.',
+      tekst: 'Klipp platen 3 mm større enn takflaten pluss 11 mm til brett. Brett kantene ned over takfoten og gavlene rundt en rett trekloss, og fest med pappspiker på undersiden. Falsene brettes opp og klemmes sammen. Mønebeslaget brettes over mønet til slutt.',
       deler: ['tekking-*'],
       trinn: 'tak',
       verktoy: ['Blikksaks', 'Trekloss', 'Hammer', 'Fil'],
@@ -1112,8 +1116,8 @@ function monteringPlan(c: FuglekasseConfig): MonteringSteg[] {
     steg.push({
       tittel: 'Hullbeskytter',
       tekst: c.hullring === 'tre'
-        ? 'Sag ut hullringen av 6 mm finér (bruk malen), bor hullet og lim ringen på fronten med hullene i flukt.'
-        : `Klipp en rund plate i ${c.hullring} (Ø${c.hull + 26} mm), bor hullet og fil kanten glatt. Fest med fire stifter – ringen hindrer hakkespett og ekorn i å gnage hullet større.`,
+        ? 'Sag ut hullringen av 6 mm kryssfiner (bruk malen), bor hullet og lim ringen på fronten med hullene i flukt.'
+        : `Klipp en rund plate i ${c.hullring} (Ø${c.hull + 26} mm), bor hullet og fil kanten glatt. Fest med fire pappspiker – ringen hindrer hakkespett og ekorn i å gnage hullet større.`,
       deler: ['hullring'],
       trinn: 'kledning',
       verktoy: c.hullring === 'tre' ? ['Løvsag eller hullsag', 'Lim'] : ['Blikksaks', 'Fil', 'Hammer'],
@@ -1221,8 +1225,11 @@ function hefte(c: FuglekasseConfig): HefteInfo {
   }
 }
 
-/** Byggeplan: hobby 129 kr, kurslederpakke 349 kr (speiles i api/_lib/pricing.ts). */
-const planPris = (c: FuglekasseConfig) => (c.pakke === 'kursleder' ? 349 : 129)
+/** Nærmeste pris som slutter på 9 (minst 49 kr). */
+export const niPris = (kr: number) => Math.max(49, Math.round(kr / 10) * 10 - 1)
+
+/** Byggeplan: hobby 149 kr, kurslederpakke 249 kr (speiles i api/_lib/pricing.ts). */
+const planPris = (c: FuglekasseConfig) => (c.pakke === 'kursleder' ? 249 : 149)
 
 // ── Template ─────────────────────────────────────────────────────────
 
@@ -1235,7 +1242,8 @@ export const fuglekasse: ProductTemplate<FuglekasseConfig> & { monteringPlan: (c
   beskrivelse: 'Tegn fuglekassen eller foringshuset i 3D – fra enkel pulttak-kasse for nybegynnere til laftet hytte med spontak. Hullet tilpasses fuglearten, og treverket kommer fra ett høvlet bord.',
   seoBeskrivelse: 'Tegn fuglekasse i 3D – fra enkel pulttak-kasse til laftet hytte med spontak. Riktig hull for blåmeis, kjøttmeis og stær. Kappliste og byggeplan.',
   tilgjengelig: true,
-  fraPris: 129,
+  fraPris: 149,
+  bilde: '/images/products/fuglekasse-3d.webp',
   leveranser: ['plan'],
   defaultConfig: {
     modell: 'klassisk',
@@ -1284,8 +1292,8 @@ export const fuglekasse: ProductTemplate<FuglekasseConfig> & { monteringPlan: (c
       key: 'pakke',
       label: 'Pakke',
       choices: [
-        { id: 'hobby', label: 'Hobby – 129 kr', note: 'Monteringshefte med deloversikt, kappliste, maler i full størrelse og illustrerte monteringssteg.' },
-        { id: 'kursleder', label: 'Kursleder – 349 kr', note: 'Alt i hobbypakken + kursopplegg med tidsplan, klassesett og forhåndskapp, HMS-risikovurdering, elevark og kursbevis.' },
+        { id: 'hobby', label: 'Hobby – 149 kr', note: 'Monteringshefte med deloversikt, kappliste, maler i full størrelse og illustrerte monteringssteg.' },
+        { id: 'kursleder', label: 'Kursleder – 249 kr', note: 'Alt i hobbypakken + kursopplegg med tidsplan, klassesett og forhåndskapp, HMS-risikovurdering, elevark og kursbevis.' },
       ],
     },
     {
@@ -1306,7 +1314,7 @@ export const fuglekasse: ProductTemplate<FuglekasseConfig> & { monteringPlan: (c
         { id: 'tre', label: 'Tre', note: 'Takbord med fas og mønelist.' },
         { id: 'spon', label: 'Spon', note: 'Fiskeskjell-spon i rader – tradisjonelt og vakkert.' },
         { id: 'kobber', label: 'Kobber', note: 'Falset kobberplate som får patina med årene.' },
-        { id: 'sink', label: 'Sink', note: 'Falset sinkplate – lys grå og moderne.' },
+        { id: 'sink', label: 'Blikk', note: 'Falset metallplate (galvanisert stål eller aluminium) – lys grå og moderne.' },
       ],
     },
     {
@@ -1315,9 +1323,9 @@ export const fuglekasse: ProductTemplate<FuglekasseConfig> & { monteringPlan: (c
       visibleWhen: (c) => !['foringshus', 'halvapen'].includes(String(c.modell)),
       choices: [
         { id: 'ingen', label: 'Ingen' },
-        { id: 'tre', label: 'Tre', note: 'Ring av 6 mm finér rundt hullet.' },
+        { id: 'tre', label: 'Tre', note: 'Ring av 6 mm kryssfiner rundt hullet.' },
         { id: 'kobber', label: 'Kobber', note: 'Hindrer hakkespett i å gnage hullet større.' },
-        { id: 'sink', label: 'Sink' },
+        { id: 'sink', label: 'Blikk' },
       ],
     },
   ],

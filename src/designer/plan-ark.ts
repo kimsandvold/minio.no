@@ -793,8 +793,10 @@ function prosjektinfo(s: Skriver, inn: PlanInn, ark: Ark[], seksjoner: Array<[st
 
 // ── Materialliste ───────────────────────────────────────────────────────
 
-function materialliste(s: Skriver, inn: PlanInn, nr = '3') {
-  s.seksjon(nr, 'Materialliste', 'Alt du trenger å handle, gruppert etter bruk. Mengdene inkluderer kapp og svinn der det står. Prisene er veiledende ca-priser fra norske byggevarehus – sjekk mot din lokale forhandler.')
+function materialliste(s: Skriver, inn: PlanInn, nr = '3', utenPris = false) {
+  s.seksjon(nr, 'Materialliste', utenPris
+    ? 'Alt du trenger å handle, gruppert etter bruk. Alt fås hos vanlige byggevare- og jernvarekjeder som Byggmax, Maxbo, Biltema og Jula. Mengdene inkluderer kapp og svinn der det står.'
+    : 'Alt du trenger å handle, gruppert etter bruk. Mengdene inkluderer kapp og svinn der det står. Prisene er veiledende ca-priser fra norske byggevarehus – sjekk mot din lokale forhandler.')
   const tre = String(inn.config.treslag ?? '')
   const faktor = TRESLAG[tre]?.prisFaktor ?? 1
   const linjer = inn.bom.linjer as BomLinePlan[]
@@ -814,7 +816,7 @@ function materialliste(s: Skriver, inn: PlanInn, nr = '3') {
     if (!g?.length) continue
     const sum = g.reduce((s, e) => s + (e.pris ?? 0), 0)
     sumPrisa += sum
-    rader.push({ gruppe: KATEGORI_NAVN[k], hoyre: sum > 0 ? skjul(kr(sum)) : undefined })
+    rader.push({ gruppe: KATEGORI_NAVN[k], hoyre: sum > 0 && !utenPris ? skjul(kr(sum)) : undefined })
     for (const e of g) {
       const besk = [e.l.spesifikasjon, e.l.kommentar].filter(Boolean).join(' · ')
       rader.push([
@@ -824,9 +826,20 @@ function materialliste(s: Skriver, inn: PlanInn, nr = '3') {
         e.kval || '–',
         skjul(desimal(e.l.antall, Number.isInteger(e.l.antall) ? 0 : 1)),
         e.l.enhet,
-        e.pris !== undefined ? skjul(kr(e.pris)) : '–',
+        ...(utenPris ? [] : [e.pris !== undefined ? skjul(kr(e.pris)) : '–']),
       ])
     }
+  }
+  if (utenPris) {
+    tabell(s, [
+      { tittel: 'Pos', b: 9 },
+      { tittel: 'Materiale', b: 60 },
+      { tittel: 'Spesifikasjon / merknad', b: 56 },
+      { tittel: 'Kvalitet', b: 25 },
+      { tittel: 'Mengde', b: 16, juster: 'right' },
+      { tittel: 'Enh.', b: 11 },
+    ], rader)
+    return
   }
   tabell(s, [
     { tittel: 'Pos', b: 9 },

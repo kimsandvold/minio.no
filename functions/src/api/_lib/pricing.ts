@@ -37,7 +37,7 @@ const PRISER: Record<string, Partial<Record<Vare, number>>> = {
   postkassestativer: { plan: 249 },
   utedo: { plan: 349 },
   drivhus: { plan: 349 },
-  fuglekasse: { plan: 129 },
+  fuglekasse: { plan: 149 },
 }
 
 /**
@@ -67,7 +67,7 @@ export function prisFor(templateId: string, vare: Vare): number {
  * pakken kan ikke byttes etterpå.
  */
 const PAKKE_PRIS: Record<string, Record<string, number>> = {
-  fuglekasse: { hobby: 129, kursleder: 349 },
+  fuglekasse: { hobby: 149, kursleder: 249 },
 }
 
 /** Planprisen for et design (pakke fra config, ellers standardprisen). */

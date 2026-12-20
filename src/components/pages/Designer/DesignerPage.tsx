@@ -127,7 +127,10 @@ const SEKSJON_IKON: Record<string, string> = {
 const STANDARD_LEVERANSER: Array<'ferdig' | 'materialpakke' | 'plan'> = ['ferdig', 'plan']
 
 /** Små produkter uten snø-/vindlast – «Byggested» vises ikke for disse. */
-const UTEN_BYGGESTED = new Set(['plantekasse', 'postkassestativ', 'postkassestativer'])
+const UTEN_BYGGESTED = new Set(['plantekasse', 'postkassestativ', 'postkassestativer', 'fuglekasse'])
+
+/** Prosjektpakker (små hobbyprosjekter): toppfeltet viser heftets pris, ikke materialkostnaden. */
+const PROSJEKTPAKKER = new Set(['fuglekasse'])
 
 /** Byggestedet følger med når kunden bytter produkt eller starter nytt design. */
 const medByggested = (base: DesignConfig, fra: DesignConfig): DesignConfig => overforByggested(base, fra)
@@ -1340,6 +1343,8 @@ export default function DesignerPage() {
   // fjernes fra config i stedet for å lagres som undefined.
   const settByggested = (b: Byggested) => setConfig((c) => skrivByggested(c as DesignConfig, b))
   const visByggested = !!template && !UTEN_BYGGESTED.has(template.id)
+  // Små gjør-det-selv-prosjekter: materialpriser er uinteressante, heftet er produktet.
+  const prosjektpakke = !!template && PROSJEKTPAKKER.has(template.id)
   // Panelet flyter over lerretet på desktop: modellen sentreres i det frie
   // området til høyre for det (PANEL_FRI), under topplinja og over docken.
   const panelFri = configOpen && !smal ? PANEL_FRI : 0
@@ -1533,11 +1538,13 @@ export default function DesignerPage() {
               </NameRow>
 
               <Hero>
-                <HeroLabel>Veiledende materialkostnad</HeroLabel>
-                <HeroPris>{formatKr(bom.estimatKr)}</HeroPris>
+                <HeroLabel>{prosjektpakke ? 'Monteringshefte (PDF)' : 'Veiledende materialkostnad'}</HeroLabel>
+                <HeroPris>{formatKr(prosjektpakke ? planPris : bom.estimatKr)}</HeroPris>
                 <HeroFakta>
                   <span><Icon name="faRulerCombined" /> {maalTekst}</span>
-                  <span><Icon name="faBorderAll" /> {arealTekst}</span>
+                  {prosjektpakke
+                    ? <span><Icon name="faFilePdf" /> {cfg.pakke === 'kursleder' ? 'Kursleder' : 'Hobby'}</span>
+                    : <span><Icon name="faBorderAll" /> {arealTekst}</span>}
                 </HeroFakta>
               </Hero>
 
@@ -1788,22 +1795,24 @@ export default function DesignerPage() {
                     )
                   })()}
 
-                  <Section id="priser" title="Priser" meta="Juster selv" open={openSection === 'priser'} onToggle={toggleSection}>
-                    <PriceNote>Veiledende ca-priser (impregnert). Juster hvis butikken din har andre priser – alle mål og kostnader oppdateres.</PriceNote>
-                    {alleprisposter().map((p) => (
-                      <PriceRow key={p.id}>
-                        <span>{p.navn}</span>
-                        <PriceInput
-                          type="number"
-                          min={0}
-                          step={0.5}
-                          defaultValue={p.pris}
-                          onChange={(e) => endrePris(p.id, Number(e.target.value))}
-                        />
-                        <em>kr/{p.enhet}</em>
-                      </PriceRow>
-                    ))}
-                  </Section>
+                  {!prosjektpakke && (
+                    <Section id="priser" title="Priser" meta="Juster selv" open={openSection === 'priser'} onToggle={toggleSection}>
+                      <PriceNote>Veiledende ca-priser (impregnert). Juster hvis butikken din har andre priser – alle mål og kostnader oppdateres.</PriceNote>
+                      {alleprisposter().map((p) => (
+                        <PriceRow key={p.id}>
+                          <span>{p.navn}</span>
+                          <PriceInput
+                            type="number"
+                            min={0}
+                            step={0.5}
+                            defaultValue={p.pris}
+                            onChange={(e) => endrePris(p.id, Number(e.target.value))}
+                          />
+                          <em>kr/{p.enhet}</em>
+                        </PriceRow>
+                      ))}
+                    </Section>
+                  )}
                   <SumFoot><Icon name="faWandMagicSparkles" /> Design selv – helt gratis</SumFoot>
                 </ConfigBlock>
               ) : (
@@ -2434,6 +2443,7 @@ export default function DesignerPage() {
           maal={maalTekst}
           arealTekst={arealTekst}
           estimatKr={bom.estimatKr}
+          utenMaterialpris={prosjektpakke}
           prisEstimatKr={
             foresporsel === 'byggeplan'
               ? planPris
