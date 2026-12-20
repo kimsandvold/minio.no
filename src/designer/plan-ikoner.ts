@@ -11,6 +11,7 @@ export type IkonNavn =
   | 'sag' | 'drill' | 'hullsag' | 'vinkelhake' | 'tommestokk' | 'blyant' | 'tvinge' | 'lim' | 'sandpapir'
   | 'hovel' | 'hammer' | 'pensel' | 'blikksaks' | 'stemjern' | 'skrutrekker' | 'stige' | 'fil'
   | 'vernebriller' | 'horselvern' | 'stovmaske' | 'hansker' | 'skrue' | 'spiker' | 'stift'
+  | 'bor' | 'fastnokkel' | 'rettholt' | 'kloss'
 
 /** Finner ikonet for en verktøytekst («Fintannet sag eller kappsag» → sag). */
 export function ikonFor(tekst: string): IkonNavn | null {
@@ -18,6 +19,10 @@ export function ikonFor(tekst: string): IkonNavn | null {
   const regler: Array<[RegExp, IkonNavn]> = [
     [/hullsag|kunstbor|forstnerbor/, 'hullsag'],
     [/drill|skrumaskin|borr?maskin/, 'drill'],
+    [/fastnøkkel|skiftenøkkel|pipenøkkel|nøkkel/, 'fastnokkel'],
+    [/rettholt|retteskinne|vater/, 'rettholt'],
+    [/avstandskloss|klosser/, 'kloss'],
+    [/^bor\b|bor ø|boreføring|forsenker/, 'bor'],
     [/blikksaks|saks/, 'blikksaks'],
     [/sag/, 'sag'],
     [/vinkelhake|vinkel/, 'vinkelhake'],
@@ -179,6 +184,32 @@ export function tegnIkon(f: Flate, navn: IkonNavn, x: number, y: number, s: numb
     case 'stift':
       L([[3.6, 2.4], [6.4, 2.4], [6.4, 3], [3.6, 3]], true)
       L([[4.7, 3], [5.3, 3], [5.3, 7.2], [5, 8], [4.7, 7.2]], true)
+      break
+    case 'bor':
+      // Spiralbor: glatt skaft oppe, spiral nede og spiss.
+      L([[4.4, 0.8], [5.6, 0.8], [5.6, 3.6], [4.4, 3.6]], true)
+      L([[4.4, 3.6], [5.6, 3.6], [5.6, 8.4], [5, 9.6], [4.4, 8.4]], true)
+      for (let i = 0; i < 4; i++) S(4.4, 4.4 + i * 1.1, 5.6, 5.0 + i * 1.1, 0.2)
+      break
+    case 'fastnokkel':
+      // Fastnøkkel på skrå: skaft med åpen kjeft i hver ende.
+      S(3, 7, 7, 3, 0.9)
+      L([[1.2, 7.0], [2.2, 6.0], [3.6, 6.4], [4.0, 7.8], [3.0, 8.8], [2.4, 8.2], [3.0, 7.6], [2.4, 7.0], [1.8, 7.6]], true)
+      L([[8.8, 3.0], [7.8, 4.0], [6.4, 3.6], [6.0, 2.2], [7.0, 1.2], [7.6, 1.8], [7.0, 2.4], [7.6, 3.0], [8.2, 2.4]], true)
+      break
+    case 'rettholt':
+      // Rettholt på kant med siktelinje.
+      L([[0.6, 4.6], [9.4, 4.6], [9.4, 6.0], [0.6, 6.0]], true)
+      S(0.6, 3.4, 9.4, 3.4, 0.16)
+      S(0.6, 3.0, 0.6, 3.8, 0.2)
+      S(9.4, 3.0, 9.4, 3.8, 0.2)
+      break
+    case 'kloss':
+      L([[1.5, 4.5], [4.5, 4.5], [4.5, 8], [1.5, 8]], true)
+      L([[5.5, 4.5], [8.5, 4.5], [8.5, 8], [5.5, 8]], true)
+      S(4.5, 3.2, 5.5, 3.2, 0.2)
+      S(4.5, 2.6, 4.5, 3.8, 0.18)
+      S(5.5, 2.6, 5.5, 3.8, 0.18)
       break
   }
 }

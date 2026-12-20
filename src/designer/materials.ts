@@ -64,6 +64,7 @@ export const FARGER: Record<string, MaterialChoice> = {
   sort: { id: 'sort', label: 'Sort', hex: 0x2a2a28, swatch: '#2a2a28' },
   brun: { id: 'brun', label: 'Brun', hex: 0x5a3a22, swatch: '#5a3a22' },
   gronn: { id: 'gronn', label: 'Skoggrønn', hex: 0x3c4a3a, swatch: '#3c4a3a' },
+  marine: { id: 'marine', label: 'Marineblå', hex: 0x252d3d, swatch: '#252d3d' },
 }
 
 /** Bland grunnfarge (treslag) med valgt overflatefarge for 3D-modellen. */

@@ -87,6 +87,8 @@ export interface ToggleSpec {
   key: string
   label: string
   note?: string
+  /** Vis valget kun når betingelsen er sann. */
+  visibleWhen?: (config: DesignConfig) => boolean
 }
 
 /** Én rad i materiallisten. */
@@ -248,6 +250,23 @@ export interface Tittelfelt {
   kommune?: string
 }
 
+/**
+ * Tilvalg som kan legges til rett i 3D-modellen: en prikk på modellen med et
+ * kort ved hover (som IKEA). `buildMesh` legger et tomt `THREE.Object3D` med
+ * `userData.hotspot = id` der prikken skal stå – også når tilvalget er av.
+ */
+export interface Hotspot {
+  id: string
+  tittel: string
+  tekst: string
+  /** Er tilvalget med nå? */
+  aktiv: boolean
+  /** Config-endring som legger til tilvalget. */
+  paa: Partial<DesignConfig>
+  /** Config-endring som fjerner det. */
+  av: Partial<DesignConfig>
+}
+
 export interface ProductTemplate<C extends DesignConfig = DesignConfig> {
   id: string
   navn: string
@@ -334,6 +353,8 @@ export interface ProductTemplate<C extends DesignConfig = DesignConfig> {
    * fraPris. Må speile serverens pris i functions/src/api/_lib/pricing.ts.
    */
   planPris?: (config: C) => number
+  /** Tilvalg-prikker i 3D (ankrene legges i `buildMesh`). */
+  hotspots?: (config: C) => Hotspot[]
   /** Bygg 3D-modellen (sentrert i x/z, y fra 0 og opp), mål i meter. */
   buildMesh: (config: C, opts?: BuildOptions) => THREE.Group
   /** Ytterdimensjoner i meter for gjeldende config. */

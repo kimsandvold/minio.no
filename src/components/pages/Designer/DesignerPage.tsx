@@ -127,10 +127,10 @@ const SEKSJON_IKON: Record<string, string> = {
 const STANDARD_LEVERANSER: Array<'ferdig' | 'materialpakke' | 'plan'> = ['ferdig', 'plan']
 
 /** Små produkter uten snø-/vindlast – «Byggested» vises ikke for disse. */
-const UTEN_BYGGESTED = new Set(['plantekasse', 'postkassestativ', 'postkassestativer', 'fuglekasse'])
+const UTEN_BYGGESTED = new Set(['plantekasse', 'postkassestativ', 'postkassestativer', 'fuglekasse', 'arbeidsbenk'])
 
 /** Prosjektpakker (små hobbyprosjekter): toppfeltet viser heftets pris, ikke materialkostnaden. */
-const PROSJEKTPAKKER = new Set(['fuglekasse'])
+const PROSJEKTPAKKER = new Set(['fuglekasse', 'arbeidsbenk'])
 
 /** Byggestedet følger med når kunden bytter produkt eller starter nytt design. */
 const medByggested = (base: DesignConfig, fra: DesignConfig): DesignConfig => overforByggested(base, fra)
@@ -407,6 +407,13 @@ function ShapeIcon({ shape }: { shape: string }) {
       return <svg viewBox="0 0 26 22" aria-hidden><path d="M7 20 V10 M19 20 V10 M5 20 H21 M5 16.5 H21 M5 13 H21 M4 11 L13 3 L22 11" {...stroke} /><circle cx="13" cy="14.7" r="1.6" {...stroke} /></svg>
     case 'fk-foring':
       return <svg viewBox="0 0 26 22" aria-hidden><path d="M4 18 H22 M4 16 V18 M22 16 V18 M7 18 V10 L13 5 L19 10 V18 M5 11 L13 4 L21 11" {...stroke} /></svg>
+    // Arbeidsbenk-nivåene (templates/arbeidsbenk.ts).
+    case 'ab-enkel':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M3 7 H23 V10 H3 Z M6 10 V20 M20 10 V20 M6 16 H20" {...stroke} /></svg>
+    case 'ab-verksted':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M3 6 H23 V10 H3 Z M6 10 V20 M20 10 V20 M6 17 H20 M3 10 V13 H8" {...stroke} /><circle cx="12" cy="8" r="0.6" {...stroke} /><circle cx="16" cy="8" r="0.6" {...stroke} /></svg>
+    case 'ab-snekker':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M2 5 H24 V10 H2 Z M6 10 V20 M20 10 V20 M5 17 H21 M2 10 V14 H7 M24 5 V12 M13 10 V17" {...stroke} /></svg>
     default:
       return null
   }
@@ -1563,7 +1570,7 @@ export default function DesignerPage() {
                 <HeroFakta>
                   <span><Icon name="faRulerCombined" /> {maalTekst}</span>
                   {prosjektpakke
-                    ? <span><Icon name="faFilePdf" /> {cfg.pakke === 'kursleder' ? 'Kursleder' : 'Hobby'}</span>
+                    ? <span><Icon name="faFilePdf" /> {template.id === 'arbeidsbenk' ? ({ enkel: 'Nybegynner', verksted: 'Viderekommen', snekker: 'Profesjonell' } as Record<string, string>)[String(cfg.modell)] ?? 'Viderekommen' : cfg.pakke === 'kursleder' ? 'Kursleder' : 'Hobby'}</span>
                     : <span><Icon name="faBorderAll" /> {arealTekst}</span>}
                 </HeroFakta>
               </Hero>
@@ -1708,13 +1715,13 @@ export default function DesignerPage() {
                       id="tilvalg"
                       title="Tilvalg"
                       meta={(() => {
-                        const paa = template.valg.filter((t) => Boolean(cfg[t.key]))
+                        const paa = template.valg.filter((t) => Boolean(cfg[t.key]) && (!t.visibleWhen || t.visibleWhen(cfg)))
                         return paa.length ? paa.map((t) => t.label.split(' ')[0]).join(', ') : 'Ingen valgt'
                       })()}
                       open={openSection === 'tilvalg'}
                       onToggle={toggleSection}
                     >
-                      {template.valg.map((t) => (
+                      {template.valg.filter((t) => !t.visibleWhen || t.visibleWhen(cfg)).map((t) => (
                         <Toggle key={t.key} $on={Boolean(cfg[t.key])} onClick={() => patch({ [t.key]: !cfg[t.key] })}>
                           <span>
                             {t.label}
@@ -1975,6 +1982,7 @@ export default function DesignerPage() {
             innfelt={innfelt}
             byggetrinn={byggetrinn}
             onModellInfo={setModellInfo}
+            visTilvalg={!frozenView && !paintMode && !showcase && byggetrinn === null && viewMode === 'assembled'}
           />
 
           {(viewMode === 'parts' || viewMode === 'tegning') && (

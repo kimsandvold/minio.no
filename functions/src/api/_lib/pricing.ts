@@ -38,6 +38,7 @@ const PRISER: Record<string, Partial<Record<Vare, number>>> = {
   utedo: { plan: 349 },
   drivhus: { plan: 349 },
   fuglekasse: { plan: 149 },
+  arbeidsbenk: { plan: 349 },
 }
 
 /**
@@ -62,12 +63,13 @@ export function prisFor(templateId: string, vare: Vare): number {
 }
 
 /**
- * Byggeplan-pakker som prises etter config (speiler `planPris` i templatene,
- * f.eks. src/designer/templates/fuglekasse.ts). Configen fryses ved kjøp, så
- * pakken kan ikke byttes etterpå.
+ * Byggeplaner som prises etter ett felt i config (speiler `planPris` i
+ * templatene: src/designer/templates/fuglekasse.ts og arbeidsbenk.ts).
+ * Configen fryses ved kjøp, så pakke/nivå kan ikke byttes etterpå.
  */
-const PAKKE_PRIS: Record<string, Record<string, number>> = {
-  fuglekasse: { hobby: 149, kursleder: 249 },
+const PAKKE_PRIS: Record<string, { felt: string; priser: Record<string, number> }> = {
+  fuglekasse: { felt: 'pakke', priser: { hobby: 149, kursleder: 249 } },
+  arbeidsbenk: { felt: 'modell', priser: { enkel: 249, verksted: 349, snekker: 449 } },
 }
 
 /**
@@ -82,16 +84,17 @@ export function configForBetalt(
 ): Record<string, unknown> | undefined {
   const pakker = PAKKE_PRIS[templateId]
   if (!pakker || planPrisFor(templateId, config) <= betaltKr) return config
-  const beste = Object.entries(pakker)
+  const beste = Object.entries(pakker.priser)
     .filter(([, pris]) => pris <= betaltKr)
     .sort((a, b) => b[1] - a[1])[0]
-  return beste ? { ...(config ?? {}), pakke: beste[0] } : config
+  return beste ? { ...(config ?? {}), [pakker.felt]: beste[0] } : config
 }
 
-/** Planprisen for et design (pakke fra config, ellers standardprisen). */
+/** Planprisen for et design (pakke/nivå fra config, ellers standardprisen). */
 export function planPrisFor(templateId: string, config?: Record<string, unknown>): number {
-  const pakke = typeof config?.pakke === 'string' ? config.pakke : undefined
-  return (pakke && PAKKE_PRIS[templateId]?.[pakke]) || prisFor(templateId, 'plan')
+  const p = PAKKE_PRIS[templateId]
+  const verdi = p && typeof config?.[p.felt] === 'string' ? (config[p.felt] as string) : undefined
+  return (verdi && p?.priser[verdi]) || prisFor(templateId, 'plan')
 }
 
 /** Stabil, nøkkelsortert serialisering – for å sammenligne config-objekter. */

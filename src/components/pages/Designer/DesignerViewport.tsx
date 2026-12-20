@@ -1,9 +1,9 @@
-import { useRef, useEffect, type MutableRefObject } from 'react'
+import { useRef, useEffect, useState, type MutableRefObject } from 'react'
 import styled from 'styled-components'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import type { DesignConfig, DimensionSpec, PartMaterial, ProductTemplate } from '../../../designer/types'
+import type { DesignConfig, DimensionSpec, Hotspot, PartMaterial, ProductTemplate } from '../../../designer/types'
 import { makeWoodTexture } from '../../../designer/woodTexture'
 import { retteTreUv } from '../../../designer/treUv'
 import { trinnIModell } from '../../../designer/byggetrinn'
@@ -113,6 +113,8 @@ interface Props {
   byggetrinn?: number | null
   /** Rapporterer byggetrinnene og del-lagene som finnes i modellen. */
   onModellInfo?: (info: { trinn: number[]; parts: string[] }) => void
+  /** Vis tilvalg-prikker på modellen (template.hotspots). */
+  visTilvalg?: boolean
 }
 
 const HANDLE_R = 0.055
@@ -122,8 +124,15 @@ interface HandleData {
   sign: number // 1 for symmetriske akser, brukt til plassering
 }
 
-export default function DesignerViewport({ template, config, onConfigChange, onDragLabel, shadows = true, explode = 0, showHandles = true, lightIntensity = 1, sunAzimuth = 40, sunElevation = 55, fog = false, showGrid = false, woodTexture = false, hiddenParts = '', overrides, paintMode = false, onPaint, onHoverPart, onSelectPart, apiRef, showcase = false, onInteract, innfelt, byggetrinn = null, onModellInfo }: Props) {
+export default function DesignerViewport({ template, config, onConfigChange, onDragLabel, shadows = true, explode = 0, showHandles = true, lightIntensity = 1, sunAzimuth = 40, sunElevation = 55, fog = false, showGrid = false, woodTexture = false, hiddenParts = '', overrides, paintMode = false, onPaint, onHoverPart, onSelectPart, apiRef, showcase = false, onInteract, innfelt, byggetrinn = null, onModellInfo, visTilvalg = true }: Props) {
   const mountRef = useRef<HTMLDivElement>(null)
+  // Tilvalg-prikker: ankre i modellen (userData.hotspot) og DOM-prikkene som
+  // følger dem – posisjonen settes direkte i render-loopen, uten React.
+  const ankreRef = useRef(new Map<string, THREE.Object3D>())
+  const prikkRef = useRef(new Map<string, HTMLDivElement>())
+  const visTilvalgRef = useRef(visTilvalg)
+  const [aapenTilvalg, setAapenTilvalg] = useState<string | null>(null)
+  const lukkTimer = useRef<number | undefined>(undefined)
 
   // Ferske verdier til event-handlere uten å bygge scenen på nytt hver render.
   const templateRef = useRef(template)
@@ -170,6 +179,7 @@ export default function DesignerViewport({ template, config, onConfigChange, onD
     onSelectPartRef.current = onSelectPart
     onInteractRef.current = onInteract
     onModellInfoRef.current = onModellInfo
+    visTilvalgRef.current = visTilvalg
   })
 
   // Nye innfelt (panel åpnet/lukket, mobil/desktop): ramm inn på nytt.
@@ -998,6 +1008,7 @@ export default function DesignerViewport({ template, config, onConfigChange, onD
       for (const m of s.mats) { hiSaved.push({ m, hex: m.emissive.getHex(), intn: m.emissiveIntensity }); m.emissive.setHex(0xff9a3c) }
     }
     const forrigeKam = new Float64Array(32)
+    const prikkPos = new THREE.Vector3()
     const loop = () => {
       // «Vis frem»: kinematisk kamerakjøring – kretsing (skiftende retning),
       // inn/ut-zoom, splittvisning som avdekker sammenføyninger, og puls på
@@ -1175,6 +1186,24 @@ export default function DesignerViewport({ template, config, onConfigChange, onD
       const cw = mount.clientWidth
       const ch = mount.clientHeight
 
+      // Tilvalg-prikker følger ankrene sine i modellen.
+      if (prikkRef.current.size) {
+        const synlig = visTilvalgRef.current && !showcaseRef.current
+        for (const [id, el] of prikkRef.current) {
+          const a = ankreRef.current.get(id)
+          if (!a || !synlig) { el.style.visibility = 'hidden'; continue }
+          prikkPos.setFromMatrixPosition(a.matrixWorld).project(camera)
+          if (prikkPos.z > 1) { el.style.visibility = 'hidden'; continue }
+          el.style.visibility = 'visible'
+          const px = ((prikkPos.x + 1) / 2) * cw
+          const py = ((1 - prikkPos.y) / 2) * ch
+          el.style.transform = `translate(${px}px, ${py}px)`
+          // Kortet åpnes mot den siden det er plass.
+          el.dataset.side = px > cw - 270 ? 'v' : 'h'
+          el.dataset.hoyde = py > ch - 200 ? 'opp' : 'ned'
+        }
+      }
+
       // Hovedscene.
       renderer.setViewport(0, 0, cw, ch)
       renderer.setScissorTest(false)
@@ -1316,6 +1345,9 @@ export default function DesignerViewport({ template, config, onConfigChange, onD
       woodTexture: woodOnRef.current ? woodTexRef.current : null,
     })
     modelGroup.add(built)
+    ankreRef.current = new Map()
+    built.traverse((o) => { if (typeof o.userData.hotspot === 'string') ankreRef.current.set(o.userData.hotspot, o) })
+    vekk()
     // Treverk: årene langs delen (nye UV-er fra delens lengdeakse) og også i
     // bump-kartet, så lyset fanger strukturen.
     const woodBump = woodTexRef.current?.userData.bump as THREE.Texture | undefined
@@ -1448,5 +1480,155 @@ export default function DesignerViewport({ template, config, onConfigChange, onD
     if (rammeRef.current?.modus !== 'iso') rammeRef.current = { modus: 'behold', animer: true, tid: performance.now() + 260 }
   }, [geomKey])
 
-  return <Viewport ref={mountRef} />
+  const tilvalg: Hotspot[] = visTilvalg ? (template.hotspots?.(config) ?? []) : []
+  const tilvalgNokkel = tilvalg.map((t) => `${t.id}:${t.aktiv}`).join(',')
+  // Nye prikker trenger én rendring for å få posisjon.
+  useEffect(() => { vekk() }, [tilvalgNokkel, visTilvalg])
+  const aapne = (id: string | null) => { window.clearTimeout(lukkTimer.current); setAapenTilvalg(id) }
+  const lukkSnart = () => { window.clearTimeout(lukkTimer.current); lukkTimer.current = window.setTimeout(() => setAapenTilvalg(null), 220) }
+
+  return (
+    <Viewport ref={mountRef}>
+      {tilvalg.length > 0 && (
+        <TilvalgLag>
+          {tilvalg.map((t) => (
+            <TilvalgPrikk
+              key={t.id}
+              ref={(el) => { if (el) prikkRef.current.set(t.id, el); else prikkRef.current.delete(t.id) }}
+              style={{ visibility: 'hidden' }}
+              $aapen={aapenTilvalg === t.id}
+              onPointerEnter={(e) => { if (e.pointerType === 'mouse') aapne(t.id) }}
+              onPointerLeave={(e) => { if (e.pointerType === 'mouse') lukkSnart() }}
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              <PrikkKnapp
+                type="button"
+                $aktiv={t.aktiv}
+                aria-label={`${t.tittel}: ${t.aktiv ? 'lagt til' : 'ikke lagt til'}`}
+                aria-expanded={aapenTilvalg === t.id}
+                onClick={() => aapne(aapenTilvalg === t.id ? null : t.id)}
+              >
+                <span />
+              </PrikkKnapp>
+              {aapenTilvalg === t.id && (
+                <TilvalgKort role="dialog" aria-label={t.tittel}>
+                  <small>{t.aktiv ? 'Lagt til' : 'Tilvalg'}</small>
+                  <strong>{t.tittel}</strong>
+                  <p>{t.tekst}</p>
+                  <TilvalgHandling
+                    type="button"
+                    $aktiv={t.aktiv}
+                    onClick={() => { onConfigChange(t.aktiv ? t.av : t.paa) }}
+                  >
+                    {t.aktiv ? 'Fjern' : 'Legg til'}
+                  </TilvalgHandling>
+                </TilvalgKort>
+              )}
+            </TilvalgPrikk>
+          ))}
+        </TilvalgLag>
+      )}
+    </Viewport>
+  )
 }
+
+const TilvalgLag = styled.div`
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+`
+
+const TilvalgPrikk = styled.div<{ $aapen: boolean }>`
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: auto;
+  z-index: ${({ $aapen }) => ($aapen ? 3 : 2)};
+`
+
+const PrikkKnapp = styled.button<{ $aktiv: boolean }>`
+  position: absolute;
+  left: -12px;
+  top: -12px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  opacity: 0.55;
+  background: ${({ $aktiv }) => ($aktiv ? 'rgba(38, 44, 54, 0.72)' : 'rgba(38, 44, 54, 0.38)')};
+  box-shadow: 0 2px 10px rgba(20, 24, 32, 0.28);
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.15s ease, background 0.15s ease, opacity 0.15s ease;
+
+  span {
+    width: ${({ $aktiv }) => ($aktiv ? '8px' : '7px')};
+    height: ${({ $aktiv }) => ($aktiv ? '8px' : '7px')};
+    border-radius: 50%;
+    background: ${({ $aktiv }) => ($aktiv ? '#f7f8fa' : 'transparent')};
+    border: 1.5px solid #f7f8fa;
+  }
+
+  &:hover,
+  &:focus-visible,
+  &[aria-expanded='true'] {
+    opacity: 1;
+    transform: scale(1.15);
+    background: rgba(38, 44, 54, 0.82);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--d-accent, #c2622d);
+    outline-offset: 2px;
+  }
+`
+
+const TilvalgKort = styled.div`
+  position: absolute;
+  left: 20px;
+  top: -20px;
+  [data-side='v'] > & { left: auto; right: 20px; }
+  [data-hoyde='opp'] > & { top: auto; bottom: -20px; }
+  width: 230px;
+  padding: 0.8rem 0.9rem 0.85rem;
+  border-radius: 12px;
+  background: rgba(250, 251, 252, 0.97);
+  color: var(--d-ink, #1d2430);
+  box-shadow: 0 10px 30px rgba(20, 24, 32, 0.22);
+  border: 1px solid var(--d-line, #e3e6eb);
+  display: grid;
+  gap: 0.25rem;
+
+  small {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--d-accent, #c2622d);
+  }
+  strong { font-size: 0.98rem; }
+  p {
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.4;
+    color: var(--d-muted, #5b6472);
+  }
+`
+
+const TilvalgHandling = styled.button<{ $aktiv: boolean }>`
+  justify-self: start;
+  margin-top: 0.4rem;
+  min-height: 36px;
+  padding: 0 1rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  border: 1px solid ${({ $aktiv }) => ($aktiv ? 'var(--d-line, #d7dbe1)' : 'transparent')};
+  background: ${({ $aktiv }) => ($aktiv ? 'transparent' : 'var(--d-accent, #c2622d)')};
+  color: ${({ $aktiv }) => ($aktiv ? 'var(--d-ink, #1d2430)' : '#fff')};
+`

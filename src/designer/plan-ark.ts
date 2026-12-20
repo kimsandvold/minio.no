@@ -12,13 +12,13 @@
  *   7  Råd om utførelse og vedlikehold
  */
 import type { Bom, Byggeregler, DesignConfig, KapplisteDel, ProductTemplate, Tegning2D } from './types'
-import type { Beregningsgrunnlag, BomLinePlan, HefteInfo, KapplisteDelPlan, Materialkategori, MonteringSteg } from './plan-typer'
+import type { Beregningsgrunnlag, BomLinePlan, HefteInfo, KapplisteDelPlan, Materialkategori, MonteringSteg, ProductTemplateMedPlan } from './plan-typer'
 import { tegnHefte } from './plan-hefte'
 import { brytTekst, type Dok, type Flate, type TekstStil } from './plan-flate'
 import { FARGE, mm, rissTilTegning, tegnTegning, tegningStorrelse, velgMalestokk, type Tegning } from './plan-tegning'
 import { byggModellTegninger, ccAvstand, delOmriss, type Del3D } from './plan-modell'
 import { takvinkelFraModell, velgDetaljer } from './plan-detaljer'
-import { lagKappeplan, normalProfil } from './plan-kapp'
+import { erPlate, lagKappeplan, lagPlateplan, normalProfil, plateMaal, PLATE_B, PLATE_L, type PlateBehov } from './plan-kapp'
 import { TRINN, TRINN_NAVN } from './byggetrinn'
 import { PRISER, prisFor } from './priser'
 import { TRESLAG } from './materials'
@@ -886,7 +886,9 @@ function kappliste(s: Skriver, inn: PlanInn, pos: PosRad[], nr = '4') {
   ]))
 
   // Kappskisser (eksakte omriss fra 3D med vinkler).
-  const skisser = pos.filter((p) => p.omriss && p.omriss.length >= 3)
+  const plateRader = pos.filter((p) => erPlate(p.kvalitet, p.navn))
+  const planker = pos.filter((p) => !erPlate(p.kvalitet, p.navn))
+  const skisser = planker.filter((p) => p.omriss && p.omriss.length >= 3)
   if (skisser.length) {
     s.under('Kappskisser')
     s.avsnitt('Delene sett fra siden, tegnet i samme forhold. Skrå ender viser kappvinkelen.', { str: 7.6, farge: C.dempet })
@@ -910,13 +912,15 @@ function kappliste(s: Skriver, inn: PlanInn, pos: PosRad[], nr = '4') {
   }
 
   // Kappeplan – innkjøpslengder.
-  const plan = lagKappeplan(pos.map((p) => ({ profil: p.profil, pos: p.merke, lengdeMm: p.lengdeMm, antall: p.antall })))
+  const lager = (inn.template as ProductTemplateMedPlan).lagerlengder?.(inn.config)
+  const plan = lagKappeplan(planker.map((p) => ({ profil: p.profil, pos: p.merke, lengdeMm: p.lengdeMm, antall: p.antall })), lager)
+  const maksM = desimal((lager ?? [6000])[(lager ?? [6000]).length - 1] / 1000, 1)
   if (plan.length) {
     s.under('Kappeplan – lengder å kjøpe')
-    s.avsnitt('Forslag til innkjøp i standardlengder (30 cm sprang) med minst mulig svinn. Hver rad er én planke: kapp delene i rekkefølgen som står, med 4 mm sagsnitt.', { str: 7.6, farge: C.dempet })
+    s.avsnitt(`Forslag til innkjøp i standardlengder (30 cm sprang${lager ? `, maks ${maksM} m` : ''}) med minst mulig svinn. Hver rad er én planke: kapp delene i rekkefølgen som står, med 4 mm sagsnitt.`, { str: 7.6, farge: C.dempet })
     const rader: Array<Celle[] | { gruppe: string; hoyre?: string }> = []
     for (const p of plan) {
-      rader.push({ gruppe: `${p.profil} mm`, hoyre: inn.laast ? '•••' : `${p.antallPlanker} planker · ${desimal(p.kjoptLm)} lm · svinn ${Math.round(p.svinnPst)} %` })
+      rader.push({ gruppe: `${p.profil} mm`, hoyre: inn.laast ? '•••' : `${p.antallPlanker} ${p.antallPlanker === 1 ? 'planke' : 'planker'} · ${desimal(p.kjoptLm)} lm · svinn ${Math.round(p.svinnPst)} %` })
       for (const g of p.grupper) {
         rader.push([
           skjul(`${g.antall} ×`),
@@ -925,7 +929,7 @@ function kappliste(s: Skriver, inn: PlanInn, pos: PosRad[], nr = '4') {
           skjul(mm(g.rest)),
         ])
       }
-      for (const fl of p.forLange) rader.push(['', { tekst: 'Over 6 m', farge: C.adv }, { tekst: `${fl.pos} ${mm(fl.lengdeMm)} × ${fl.antall} – bestill spesiallengde eller skjøt over opplegg`, farge: C.adv }, ''])
+      for (const fl of p.forLange) rader.push(['', { tekst: `Over ${maksM} m`, farge: C.adv }, { tekst: `${fl.pos} ${mm(fl.lengdeMm)} × ${fl.antall} – bestill spesiallengde eller skjøt over opplegg`, farge: C.adv }, ''])
     }
     tabell(s, [
       { tittel: 'Antall', b: 16, juster: 'right' },
@@ -933,6 +937,47 @@ function kappliste(s: Skriver, inn: PlanInn, pos: PosRad[], nr = '4') {
       { tittel: 'Kapp (pos + lengde mm)', b: 121 },
       { tittel: 'Rest mm', b: 22, juster: 'right' },
     ], rader, { str: 7.6 })
+  }
+  if (plateRader.length) plateoppdeling(s, inn, plateRader)
+}
+
+/** Oppdeling av hele plater (122 × 244 cm), tegnet i målestokk med posisjonsmerker. */
+function plateoppdeling(s: Skriver, inn: PlanInn, rader: PosRad[]) {
+  const behov: PlateBehov[] = []
+  for (const p of rader) {
+    const m = plateMaal(p.profil)
+    if (m) behov.push({ tykk: m.tykk, pos: p.merke, b: m.b, l: p.lengdeMm, antall: p.antall })
+  }
+  const plan = lagPlateplan(behov)
+  if (!plan.length) return
+  s.under('Plateoppdeling – hele plater 122 × 244 cm')
+  s.avsnitt('Sag først de lange snittene på tvers av plata (hver stripe), og del deretter stripene opp. Bruk sirkelsag med føring eller få plata delt på byggevarehuset. Tegnet i målestokk; 4 mm sagsnitt er regnet med.', { str: 7.6, farge: C.dempet })
+  const PW = 56
+  const k = PW / PLATE_B
+  const PH = PLATE_L * k
+  const gap = 8
+  const perRad = Math.max(1, Math.floor((BREDDE + gap) / (PW + gap)))
+  const ark = plan.flatMap((t) => t.plater.map((pl, i) => ({ t, pl, i })))
+  ark.forEach(({ t, pl, i }, n) => {
+    const kol = n % perRad
+    if (kol === 0) { if (n > 0) s.y += PH + 14; s.plass(PH + 14) }
+    const x0 = SL + kol * (PW + gap)
+    const y0 = s.y + 6
+    s.f.tekst(`Kryssfiner ${t.tykk} mm`, x0, s.y + 3, { str: 7.6, vekt: 'bold' })
+    s.f.tekst(`Plate ${i + 1} av ${t.plater.length}`, x0 + PW, s.y + 3, { str: 6.6, farge: C.dempet, juster: 'right' })
+    s.f.rekt(x0, y0, PW, PH, { bredde: 0.3, strek: C.tekst, fyll: '#f6f4ef' })
+    for (const b of pl.biter) {
+      const bx = x0 + b.x * k
+      const by = y0 + b.y * k
+      s.f.rekt(bx, by, b.w * k, b.h * k, { bredde: 0.25, strek: C.tekst, fyll: '#efe2cc' })
+      if (b.w * k > 5 && b.h * k > 2.2) {
+        s.f.tekst(inn.laast ? '•' : b.pos, bx + (b.w * k) / 2, by + (b.h * k) / 2 + 0.1, { str: Math.min(7, Math.max(4.6, b.h * k * 1.6)), vekt: 'bold', farge: C.aksent, juster: 'center', grunnlinje: 'middle' })
+      }
+    }
+  })
+  s.y += PH + 12
+  for (const t of plan) {
+    for (const f of t.forStore) s.avsnitt(`${f.pos}: ${f.b} × ${f.l} mm får ikke plass på én plate – skjøt eller bruk større plate.`, { str: 7.4, farge: C.adv })
   }
 }
 

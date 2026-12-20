@@ -50,6 +50,7 @@ export const LAZY_ROUTES: Array<{ path: string; Page: LazyPage }> = [
   { path: '/byggeguider/prosjekter/hagebenk', Page: lazyPage(() => import('./components/pages/DIYGuider/prosjekter/HagebenkPage')) },
   { path: '/byggeguider/prosjekter/pidestall-utendors', Page: lazyPage(() => import('./components/pages/DIYGuider/prosjekter/PidestallUtendorsPage')) },
   { path: '/byggeguider/prosjekter/fuglehus', Page: lazyPage(() => import('./components/pages/DIYGuider/prosjekter/FuglehusPage')) },
+  { path: '/byggeguider/prosjekter/arbeidsbenk', Page: lazyPage(() => import('./components/pages/DIYGuider/prosjekter/ArbeidsbenkPage')) },
   { path: '/byggeguider/design-og-tegning', Page: lazyPage(() => import('./components/pages/DIYGuider/articles/DesignTegningPage')) },
   { path: '/byggeguider/konstruksjon-og-styrke', Page: lazyPage(() => import('./components/pages/DIYGuider/articles/KonstruksjonStyrkePage')) },
   { path: '/byggeguider/trevirke', Page: lazyPage(() => import('./components/pages/DIYGuider/articles/TrevirkePage')) },

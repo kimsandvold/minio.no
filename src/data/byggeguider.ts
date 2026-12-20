@@ -723,6 +723,16 @@ export const guideProjects: GuideProject[] = [
     image: '/images/byggeguider/fuglehus.webp',
     available: true,
   },
+  {
+    slug: 'arbeidsbenk',
+    published: '2026-12-20',
+    title: 'Arbeidsbenk',
+    teaser: 'En stødig arbeidsbenk av 2×4 i tre nivåer – fra enkel benk med kryssfinertopp til snekkerbenk med skrustikker og benkhakehull.',
+    difficulty: 'Nybegynner–profesjonell',
+    time: '8–32 timer',
+    image: '/images/products/arbeidsbenk-3d.webp',
+    available: true,
+  },
 ]
 
 export const projectHref = (project: GuideProject): string =>

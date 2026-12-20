@@ -51,7 +51,8 @@ export default function FerdigDesignModal({ template, config, overrides, maalTek
   const [slugRort, setSlugRort] = useState(!!eksisterende)
   const [kort, setKort] = useState(eksisterende?.kortBeskrivelse ?? forslag.kortBeskrivelse)
   const [beskrivelse, setBeskrivelse] = useState(eksisterende?.beskrivelse ?? forslag.beskrivelse)
-  const [pris, setPris] = useState<number>(eksisterende?.pris ?? template.fraPris)
+  // Standard: nivå- eller pakkeprisen for akkurat dette designet, ikke «fra»-prisen.
+  const [pris, setPris] = useState<number>(eksisterende?.pris ?? template.planPris?.(config) ?? template.fraPris)
   const [rekkefolge, setRekkefolge] = useState<number>(eksisterende?.rekkefolge ?? 100)
   const [publisert, setPublisert] = useState(eksisterende?.publisert ?? true)
   const [bilde, setBilde] = useState(eksisterende?.bilde ?? '')

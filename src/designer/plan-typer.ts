@@ -300,6 +300,8 @@ export interface HefteInfo {
   ingress?: string
   /** Pakkenavn på forsiden, f.eks. «Hobby» eller «Kursleder». */
   pakke: string
+  /** Etikett over pakkenavnet på omslaget (standard «Pakke»). */
+  pakkeEtikett?: string
   tips: HefteTips[]
   /** Stell og vedlikehold på sluttsiden. */
   stell: string[]
@@ -316,6 +318,8 @@ export interface PlanUtvidelser<C extends DesignConfig = DesignConfig> {
   monteringPlan?: (config: C) => MonteringSteg[]
   /** Monteringshefte i stedet for byggeplan (små prosjekter). */
   hefte?: (config: C) => HefteInfo
+  /** Lagerlengder (mm) kappeplanen skal bruke, f.eks. maks 4,8 m for å få det hjem i bil. */
+  lagerlengder?: (config: C) => number[]
 }
 
 export type ProductTemplateMedPlan = ProductTemplate & PlanUtvidelser

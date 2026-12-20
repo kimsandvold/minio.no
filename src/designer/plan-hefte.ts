@@ -89,7 +89,7 @@ function ikonCelle(f: Flate, x: number, y: number, w: number, ikon: IkonNavn | n
 // ── Omslag og innhold ───────────────────────────────────────────────────
 
 /** Omslaget – som forsiden på en bok eller et produkt: illustrasjon, stor tittel og nøkkeltall. */
-function omslag(f: Flate, inn: PlanInn, h: HefteInfo, deler: Del3D[], antallSteg: number) {
+function omslag(f: Flate, inn: PlanInn, h: HefteInfo, deler: Del3D[], antallSteg: number, harMaler: boolean) {
   const BG = '#f2f1ee'
   const MORK = '#1b1d21'
   f.rekt(0, 0, W, 297, { strek: null, fyll: BG })
@@ -130,16 +130,16 @@ function omslag(f: Flate, inn: PlanInn, h: HefteInfo, deler: Del3D[], antallSteg
   const pk = h.pakke.toUpperCase()
   const pw = Math.max(46, f.maal(pk, 7.4, 'bold') + 10)
   f.rekt(W - SR - pw, by + 11, pw, 14, { strek: null, fyll: C.aksent })
-  f.tekst('PAKKE', W - SR - pw / 2, by + 16.2, { str: 5.6, vekt: 'bold', farge: '#f6d9c9', juster: 'center', sperring: 0.6 })
+  f.tekst((h.pakkeEtikett ?? 'Pakke').toUpperCase(), W - SR - pw / 2, by + 16.2, { str: 5.6, vekt: 'bold', farge: '#f6d9c9', juster: 'center', sperring: 0.6 })
   f.tekst(pk, W - SR - pw / 2, by + 21.6, { str: 7.4, vekt: 'bold', farge: '#ffffff', juster: 'center', sperring: 0.3 })
   f.strek(SL, by + 36, W - SR, by + 36, { bredde: 0.2, strek: '#3a3d42' })
-  f.tekst('Deloversikt · kappliste · maler i full størrelse · illustrerte monteringssteg', SL, by + 44, { str: 7.6, farge: '#c9ccd1' })
+  f.tekst(harMaler ? 'Deloversikt · kappliste · maler i full størrelse · illustrerte monteringssteg' : 'Materialliste · deloversikt · kappliste · tegninger med mål · illustrerte monteringssteg', SL, by + 44, { str: 7.6, farge: '#c9ccd1' })
   f.tekst('minio.no', W - SR, by + 44, { str: 7.6, vekt: 'bold', farge: '#ffffff', juster: 'right' })
   f.tekst(`Plan-ID ${inn.planId} · ${inn.dato}`, SL, by + 50.5, { str: 6, farge: '#7d838b' })
 }
 
 /** Side 2: innhold og hvordan heftet brukes. */
-function innholdSide(f: Flate, inn: PlanInn, h: HefteInfo, innhold: Array<[string, string]>) {
+function innholdSide(f: Flate, inn: PlanInn, h: HefteInfo, innhold: Array<[string, string]>, harMaler: boolean) {
   f.tekst('Innhold', SL, 40, { str: 26, vekt: 'bold' })
   f.rekt(SL, 44, 14, 0.9, { strek: null, fyll: C.aksent })
   let y = 58
@@ -156,7 +156,7 @@ function innholdSide(f: Flate, inn: PlanInn, h: HefteInfo, innhold: Array<[strin
   y += 10
   const punkter: Array<[string, string]> = [
     ['Handle', 'Materiallista viser alt du trenger. Mengdene har litt ekstra til kapp.'],
-    ['Kapp', 'Kapplista og malene i full størrelse gir hver del en bokstav – skriv den på delen.'],
+    ['Kapp', harMaler ? 'Kapplista og malene i full størrelse gir hver del en bokstav – skriv den på delen.' : 'Kapplista gir hver del en bokstav og lengde – skriv bokstaven på delen.'],
     ['Bygg', 'Følg monteringsstegene i rekkefølge. Nye deler er uthevet, pilene viser hvor de skal.'],
   ]
   const kw = (W - SL - SR - 12) / 3
@@ -239,8 +239,8 @@ function forDuStarter(s: Skriver, inn: PlanInn, h: HefteInfo, steg: MonteringSte
 
 // ── 3 Delene ────────────────────────────────────────────────────────────
 
-function delene(s: Skriver, inn: PlanInn, nr: string, grupper: Map<string, Del3D[]>, pos: PosRad[]) {
-  s.seksjon(nr, 'Delene', 'Alle tredelene, tegnet i samme forhold. Bokstaven følger delen gjennom hele heftet – i kapplista, på malene og i monteringstrinnene. Merk delene med blyant når de er kappet.')
+function delene(s: Skriver, inn: PlanInn, nr: string, grupper: Map<string, Del3D[]>, pos: PosRad[], harMaler: boolean) {
+  s.seksjon(nr, 'Delene', `Alle tredelene, tegnet i samme forhold. Bokstaven følger delen gjennom hele heftet – i kapplista, ${harMaler ? 'på malene ' : ''}og i monteringstrinnene. Merk delene med blyant når de er kappet.`)
   const k = kamera()
   const cw = BREDDE / 3
   const ch = 50
@@ -274,7 +274,7 @@ function kontrollLinjal(f: Flate, x: number, y: number, kort = false) {
   else f.tekst('Kontroll: denne linjen skal være nøyaktig 100 mm', x + 104, y + 1.2, { str: 7, farge: C.dempet })
 }
 
-function maler(s: Skriver, inn: PlanInn, nr: string, grupper: Map<string, Del3D[]>, pos: PosRad[]) {
+function maler(s: Skriver | null, inn: PlanInn, nr: string, grupper: Map<string, Del3D[]>, pos: PosRad[]): number {
   type Brudd = { fra: number; til: number; lengde: number }
   const liste: Array<{ m: string; p: PosRad; mal: MalOmriss; roter: boolean; antall: number; tykk: number; brudd?: Brudd; egenSide?: boolean }> = []
   // Egen side med smale marger for store maler (A4 med 10 mm kant).
@@ -308,13 +308,14 @@ function maler(s: Skriver, inn: PlanInn, nr: string, grupper: Map<string, Del3D[
     const tall = (normalProfil(p.profil).match(/\d+/g) ?? []).map(Number)
     liste.push({ m: p.merke, p, mal, roter, antall: g.length, tykk: tall.length ? Math.min(...tall) : 21, brudd, egenSide })
   }
-  if (!liste.length) return
+  if (!liste.length || !s) return liste.length
+  s.ny()
   s.seksjon(nr, 'Maler i full størrelse', 'Skriv ut disse sidene i 100 % / «faktisk størrelse» (ikke «tilpass til siden»). Klipp ut malen, legg den på bordet med pilen langs fiberretningen, og tegn rundt. Hullet merkes med et prikk i senter før du borer.')
   kontrollLinjal(s.f, SL, s.y + 2)
   s.y += 8
   if (inn.laast) {
     s.avsnitt('Malene låses opp når du kjøper planen.', { str: 9, vekt: 'bold', farge: C.aksent })
-    return
+    return liste.length
   }
   let x = SL
   let radH = 0
@@ -419,6 +420,7 @@ function maler(s: Skriver, inn: PlanInn, nr: string, grupper: Map<string, Del3D[
   }
   s.y += radH + 4
   if (forStore.length) s.avsnitt(`Del ${forStore.join(', ')} er større enn et A4-ark – mål opp etter kapplista og tegningene.`, { str: 7.8, farge: C.dempet })
+  return liste.length
 }
 
 // ── 6 Montering ─────────────────────────────────────────────────────────
@@ -498,7 +500,9 @@ function montering(s: Skriver, nr: string, steg: MonteringSteg[], deler: Del3D[]
       let x = SL + 16
       const cy = y + hoyde - chips + 4
       const tell = grupperPaaMerke(nye, merkeFor)
-      for (const [m, l] of [...tell].sort((a, b) => a[0].localeCompare(b[0]))) {
+      const merker = [...tell].sort((a, b) => a[0].length - b[0].length || a[0].localeCompare(b[0]))
+      for (const [m, l] of merker) {
+        if (x > SL + BREDDE - 22) { f.tekst('…', x, cy + 4.4, { str: 9.5, vekt: 'bold' }); break }
         boble(f, x + 3.2, cy + 3, m, 3.2)
         f.tekst(`${l.length}×`, x + 8, cy + 4.4, { str: 9.5, vekt: 'bold' })
         x += 20
@@ -662,13 +666,11 @@ export function tegnHefte(dok: Dok, inn: PlanInn, h: HefteInfo, ref?: Sidetall):
   s.nyDel()
   materialliste(s, inn, start(s.sider, 'Materialliste'), true)
   s.ny()
-  delene(s, inn, start(s.sider, 'Delene'), grupper, pos)
+  const harMaler = maler(null, inn, '', grupper, pos) > 0
+  delene(s, inn, start(s.sider, 'Delene'), grupper, pos, harMaler)
   s.nyDel()
   kappliste(s, inn, pos, start(s.sider, 'Kappliste'))
-  s.ny()
-  const forMaler = s.sider.length
-  maler(s, inn, start(s.sider, 'Maler i full størrelse'), grupper, pos)
-  if (s.sider.length === forMaler && s.y <= TOPP + 2) seksjoner.pop()
+  if (harMaler) maler(s, inn, start([...s.sider, s.sider[s.sider.length - 1] + 1], 'Maler i full størrelse'), grupper, pos)
 
   // Tegningsark (liggende).
   if (ref) ark.forEach((a, i) => { a.side = ref.arkSider[i] })
@@ -698,8 +700,8 @@ export function tegnHefte(dok: Dok, inn: PlanInn, h: HefteInfo, ref?: Sidetall):
     seksjoner.push([String(bevisSide + 1), 'Kursbevis'])
   }
 
-  omslag(f0, inn, h, deler, steg.length)
-  innholdSide(f1, inn, h, ref?.seksjoner ?? seksjoner)
+  omslag(f0, inn, h, deler, steg.length, harMaler)
+  innholdSide(f1, inn, h, ref?.seksjoner ?? seksjoner, harMaler)
 
   // Topp- og bunntekst.
   const N = dok.antallSider

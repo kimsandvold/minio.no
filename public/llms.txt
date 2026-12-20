@@ -12,7 +12,7 @@ veiledende; endelig pris settes i tilbudet. Frakt kommer i tillegg.
 ## Designverktøy og byggeplaner
 
 - [Designverktøy](https://minio.no/designverktoy): Gratis 3D-designverktøy i nettleseren (PC, iPad og mobil). Brukeren tegner med egne mål og velger tak, treslag og farge; materialliste og prisestimat regnes ut fortløpende. Der modellen har bærende tak, dimensjoneres sperrer, takstoler og bjelker for snølasten på byggestedet etter Eurokode 5 (NS-EN 1995).
-- Modeller: [Carport](https://minio.no/designverktoy/carport), [Terrasse](https://minio.no/designverktoy/terrasse), [Pergola](https://minio.no/designverktoy/pergola), [Utekjøkken](https://minio.no/designverktoy/utekjokken), [Garasje](https://minio.no/designverktoy/garasje), [Vedskjul](https://minio.no/designverktoy/vedskjul), [Søppelbod](https://minio.no/designverktoy/soppelboder), [Plantekasse](https://minio.no/designverktoy/plantekasse), [Varmepumpehus](https://minio.no/designverktoy/varmepumpehus), [Postkassestativ](https://minio.no/designverktoy/postkassestativer), [Utedo](https://minio.no/designverktoy/utedo), [Drivhus](https://minio.no/designverktoy/drivhus) (bygd rundt brukte vinduer, lufting gavl til gavl), [Fuglekasse](https://minio.no/designverktoy/fuglekasse) (sju modeller fra nybegynner til avansert).
+- Modeller: [Carport](https://minio.no/designverktoy/carport), [Terrasse](https://minio.no/designverktoy/terrasse), [Pergola](https://minio.no/designverktoy/pergola), [Utekjøkken](https://minio.no/designverktoy/utekjokken), [Garasje](https://minio.no/designverktoy/garasje), [Vedskjul](https://minio.no/designverktoy/vedskjul), [Søppelbod](https://minio.no/designverktoy/soppelboder), [Plantekasse](https://minio.no/designverktoy/plantekasse), [Varmepumpehus](https://minio.no/designverktoy/varmepumpehus), [Postkassestativ](https://minio.no/designverktoy/postkassestativer), [Utedo](https://minio.no/designverktoy/utedo), [Drivhus](https://minio.no/designverktoy/drivhus) (bygd rundt brukte vinduer, lufting gavl til gavl), [Fuglekasse](https://minio.no/designverktoy/fuglekasse) (sju modeller fra nybegynner til avansert), [Arbeidsbenk](https://minio.no/designverktoy/arbeidsbenk) (tre nivåer fra nybegynner til profesjonell).
 - [Ferdige byggeplaner](https://minio.no/ferdige-design): Ferdigdesignede prosjekter som kan kjøpes som digital byggeplan (PDF) med fast pris per plan. Kunden kan også tilpasse designet i 3D før kjøp.
 
 Fakta som ofte etterspørres om byggeplanene:
@@ -84,6 +84,17 @@ Graverte gaver etter anledning (frister, tekstideer og vanlige spørsmål for hv
 - Materialer: alt fås hos vanlige byggevare- og jernvarekjeder (for eksempel Byggmax, Maxbo, Biltema og Jula). Bruk aldri impregnert trevirke i fuglekasser; behandle bare utsiden.
 - Inngangshull etter art (samme mål som i verktøyet): blåmeis ca. 27 mm, kjøttmeis og svarthvit fluesnapper 32 mm, pilfink og gråspurv 35 mm, stær 45–50 mm. Halvåpen front passer rødstrupe, linerle og gråfluesnapper.
 - Gratis guide: [Bygge fuglehus – materialliste med mål og fremgangsmåte](https://minio.no/byggeguider/prosjekter/fuglehus).
+
+## Arbeidsbenk – monteringshefte i tre nivåer
+
+- [3D-designverktøy for arbeidsbenk](https://minio.no/designverktoy/arbeidsbenk): gratis å tegne. Velg nivå, lengde (120–250 cm), dybde (48–82 cm) og høyde (78–105 cm), eller la høyden settes etter kroppshøyden. Tilvalg legges til rett på 3D-modellen. Alt bygges av høvlet konstruksjonsvirke 48 × 98 mm (2×4) og fås hos vanlige byggevarehus som Byggmax, Maxbo, Biltema og Jula; ingen planke er lengre enn 4,8 m.
+- Nybegynner – Arbeidsbenk, 249 kr: understell i 2×4, topp av to lag 18 mm kryssfiner, hylle og benkeskrustikke som tilvalg. Ca. 8 timer.
+- Viderekommen – Verkstedbenk, 349 kr: topp av laminert 2×4 på høykant, doble bein, limt og skrudd understell med franske treskruer, én rad benkhakehull Ø20 mm og hylle. Ingen skrustikke. Ca. 14 timer.
+- Profesjonell – Snekkerbenk, 449 kr: laminert topp, boltet understell (gjengestang M10), for- og bakskrustikke, rutenett av benkhakehull Ø20 mm, planke-støtte, skuffeseksjon med fire skuffer og tvingestativ. Ca. 32 timer.
+- Monteringsheftet (PDF) har materialliste med lengder å kjøpe, kappliste og kappeplan, plateoppdeling for kryssfiner, målsatte tegninger og illustrerte monteringssteg for akkurat de valgte målene.
+- Benkhøyde etter kroppshøyde (omtrent til håndleddet): 160 cm → 83 cm, 170 cm → 88 cm, 180 cm → 93 cm, 190 cm → 98 cm, 200 cm → 103 cm.
+- Som gave: et Minio-[gavekort](https://minio.no/gavekort) på 500 kr dekker alle tre nivåene.
+- Gratis guide: [Bygge arbeidsbenk – mål, høyde og byggeplan i tre nivåer](https://minio.no/byggeguider/prosjekter/arbeidsbenk).
 
 ## Planlegging og byggeguider
 
