@@ -594,6 +594,10 @@ export default function BadstuePage() {
                   snekker. Alle materialer fås hos vanlige byggevarehus som Byggmax, Maxbo, Biltema og
                   Jula. Ovn, pipesett og badstudør kjøpes ferdig.
                 </P>
+                <P>
+                  Vil du gi bort en badstue, passer et <Link to="/gavekort?gave=badstue">gavekort</Link> –
+                  999 kr dekker byggeplanen til alle tre modellene.
+                </P>
               </Section>
 
               <Section>

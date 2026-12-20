@@ -36,7 +36,26 @@ const HILSEN_FORSLAG = [
   'Til drømmeprosjektet. Jeg holder gjerne i den andre enden av planken.',
 ]
 
-const SNEKKERBENK_HILSEN = 'Nå blir det endelig bygget en ordentlig benk. God bygging!'
+/** Kampanjelenker fra SoMe: /gavekort?gave=<id> – egen boks, ferdig hilsen og forslag til beløp. */
+const KAMPANJER: Record<string, { tittel: string; tekst: string; lenke: string; lenkeTekst: string; etter: string; hilsen: string; belop?: number }> = {
+  snekkerbenk: {
+    tittel: 'Gi en snekkerbenk:',
+    tekst: '499 kr dekker monteringsheftet til snekkerbenken (profesjonell, 449 kr). Mottakeren tegner benken med egne mål i',
+    lenke: '/designverktoy/arbeidsbenk',
+    lenkeTekst: 'designverktøyet',
+    etter: 'og løser inn koden når heftet lastes ned.',
+    hilsen: 'Nå blir det endelig bygget en ordentlig benk. God bygging!',
+  },
+  badstue: {
+    tittel: 'Gi en badstue:',
+    tekst: '999 kr dekker byggeplanen til alle tre badstuene – Glød (599 kr), Ly (799 kr) og Lysning med veranda (999 kr). Mottakeren tegner badstuen med egne mål i',
+    lenke: '/designverktoy/badstue',
+    lenkeTekst: 'designverktøyet',
+    etter: 'og løser inn koden når planen lastes ned.',
+    hilsen: 'Til varme kvelder i egen badstue. God bygging!',
+    belop: 999,
+  },
+}
 
 const STEG = [
   { ikon: 'faPen', tittel: 'Lag kortet', tekst: 'Velg beløp og skriv en hilsen. Du ser kortet mens du skriver.' },
@@ -95,13 +114,13 @@ function lesSkisse(): Skisse | null {
 export default function GavekortPage() {
   const [params, setParams] = useSearchParams()
   const avbrutt = params.get('avbrutt') === '1'
-  /** Kampanjelenke fra SoMe: /gavekort?gave=snekkerbenk */
-  const snekkerbenk = params.get('gave') === 'snekkerbenk'
-  const hilsenForslag = snekkerbenk ? [SNEKKERBENK_HILSEN, ...HILSEN_FORSLAG] : HILSEN_FORSLAG
+  /** Kampanjelenke fra SoMe: /gavekort?gave=snekkerbenk | badstue */
+  const kampanje = KAMPANJER[params.get('gave') ?? '']
+  const hilsenForslag = kampanje ? [kampanje.hilsen, ...HILSEN_FORSLAG] : HILSEN_FORSLAG
   const start = useMemo(() => (avbrutt ? lesSkisse() : null), [avbrutt])
 
   const [belop, setBelop] = useState<number>(start?.belop ?? 499)
-  const [egetBelop, setEgetBelop] = useState(start?.egetBelop ?? '')
+  const [egetBelop, setEgetBelop] = useState(start?.egetBelop ?? (kampanje?.belop ? String(kampanje.belop) : ''))
   const [til, setTil] = useState(start?.til ?? '')
   const [fra, setFra] = useState(start?.fra ?? '')
   const [hilsen, setHilsen] = useState(start?.hilsen ?? '')
@@ -216,12 +235,12 @@ export default function GavekortPage() {
                       </Melding>
                     )}
 
-                    {snekkerbenk && (
+                    {kampanje && (
                       <Melding $type="info" role="note">
                         <Icon name="faGift" />
                         <span>
-                          <b>Gi en snekkerbenk:</b> 499 kr dekker monteringsheftet til snekkerbenken (profesjonell, 449 kr). Mottakeren tegner benken med egne mål i{' '}
-                          <Link to="/designverktoy/arbeidsbenk">designverktøyet</Link> og løser inn koden når heftet lastes ned.
+                          <b>{kampanje.tittel}</b> {kampanje.tekst}{' '}
+                          <Link to={kampanje.lenke}>{kampanje.lenkeTekst}</Link> {kampanje.etter}
                         </span>
                       </Melding>
                     )}
