@@ -633,7 +633,7 @@ export default function ArbeidsbenkPage() {
                 <P>
                   Heftet har materialliste med lengder å kjøpe, kappliste og kappeplan, plateoppdeling
                   for kryssfineren, målsatte tegninger og illustrerte monteringssteg. Vil du gi bort
-                  prosjektet, passer et <Link to="/gavekort">gavekort</Link> – 500 kr dekker alle tre
+                  prosjektet, passer et <Link to="/gavekort?gave=snekkerbenk">gavekort</Link> – 500 kr dekker alle tre
                   nivåene.
                 </P>
               </Section>

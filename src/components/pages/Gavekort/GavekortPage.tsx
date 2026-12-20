@@ -36,6 +36,8 @@ const HILSEN_FORSLAG = [
   'Til drømmeprosjektet. Jeg holder gjerne i den andre enden av planken.',
 ]
 
+const SNEKKERBENK_HILSEN = 'Nå blir det endelig bygget en ordentlig benk. God bygging!'
+
 const STEG = [
   { ikon: 'faPen', tittel: 'Lag kortet', tekst: 'Velg beløp og skriv en hilsen. Du ser kortet mens du skriver.' },
   { ikon: 'faBolt', tittel: 'Klart på sekundet', tekst: 'Betal med kort. Gavekortet er klart med én gang – skriv det ut, last det ned som bilde eller send det på SMS, e-post eller WhatsApp.' },
@@ -93,6 +95,9 @@ function lesSkisse(): Skisse | null {
 export default function GavekortPage() {
   const [params, setParams] = useSearchParams()
   const avbrutt = params.get('avbrutt') === '1'
+  /** Kampanjelenke fra SoMe: /gavekort?gave=snekkerbenk */
+  const snekkerbenk = params.get('gave') === 'snekkerbenk'
+  const hilsenForslag = snekkerbenk ? [SNEKKERBENK_HILSEN, ...HILSEN_FORSLAG] : HILSEN_FORSLAG
   const start = useMemo(() => (avbrutt ? lesSkisse() : null), [avbrutt])
 
   const [belop, setBelop] = useState<number>(start?.belop ?? 499)
@@ -211,6 +216,16 @@ export default function GavekortPage() {
                       </Melding>
                     )}
 
+                    {snekkerbenk && (
+                      <Melding $type="info" role="note">
+                        <Icon name="faGift" />
+                        <span>
+                          <b>Gi en snekkerbenk:</b> 499 kr dekker monteringsheftet til snekkerbenken (profesjonell, 449 kr). Mottakeren tegner benken med egne mål i{' '}
+                          <Link to="/designverktoy/arbeidsbenk">designverktøyet</Link> og løser inn koden når heftet lastes ned.
+                        </span>
+                      </Melding>
+                    )}
+
                     <fieldset>
                       <legend>1. Velg beløp</legend>
                       <Belopvalg>
@@ -264,7 +279,7 @@ export default function GavekortPage() {
                         <textarea value={hilsen} onChange={(e) => setHilsen(e.target.value.slice(0, 300))} placeholder="Skriv noe personlig – eller velg et forslag under." rows={3} />
                       </Felt>
                       <Forslag>
-                        {HILSEN_FORSLAG.map((h) => (
+                        {hilsenForslag.map((h) => (
                           <button key={h} type="button" onClick={() => setHilsen(h)}>{h}</button>
                         ))}
                       </Forslag>
