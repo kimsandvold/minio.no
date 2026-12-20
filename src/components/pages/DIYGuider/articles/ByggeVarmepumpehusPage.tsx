@@ -237,7 +237,7 @@ const sections: ArticleSection[] = [
         ))}
         <Callout variant="tip" title="Vil du heller ha det ferdig?">
           Minio lager også <a href="/produkter/varmepumpehus">varmepumpehus i tre etter mål</a>,
-          vegghengt eller frittstående, med levering og montering fra Lillehammer.
+          med levering og montering fra Lillehammer.
         </Callout>
       </>
     ),

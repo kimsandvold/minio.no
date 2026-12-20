@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 import Icon from '../../shared/Icon'
@@ -15,7 +15,6 @@ import { useProductBySlug } from '../../../hooks/useProducts'
 import { productJsonLd } from '../../../utils/productJsonLd'
 import RelatedProducts from '../../shared/RelatedProducts'
 import KundeOmtaler from '../../shared/KundeOmtaler'
-import { produktISesong } from '../../../data/sesong'
 
 const Hero = styled.section`
   min-height: 50vh;
@@ -327,14 +326,14 @@ const FaqList = styled.div`
 /*
  * Prisene i FAQ-en er regnet ut med samme formel som PriceCalculator
  * (grunnpris 3 590 kr for 70 × 50 × 40 cm + 1 000 kr per ekstra m² kledd flate,
- * frittstående +25 %, grunnet/malt 800/1 500 kr + 350/650 kr per ekstra m²).
+ * grunnet/malt 800/1 500 kr + 350/650 kr per ekstra m²).
  * Endres formelen, må tallene her oppdateres.
  */
 /** Synlig på siden og i FAQPage-data – én kilde, så de alltid sier det samme. */
 const FAQ: Array<{ q: string; a: string }> = [
   {
     q: 'Hva koster et varmepumpehus i tre?',
-    a: 'Et varmepumpehus etter mål koster fra 3 590 kr for minste størrelse (70 × 50 × 40 cm innvendig). Et vegghengt hus på 100 × 75 × 50 cm koster for eksempel ca. 4 560 kr ubehandlet, og et på 120 × 100 × 60 cm ca. 5 680 kr. Frittstående koster 25 % mer. Grunning og maling følger størrelsen: grunnet og malt koster fra 1 500 kr for minste hus, og ca. 2 130 kr på 100 × 75 × 50 cm. Levering og montering kommer i tillegg. Priskalkulatoren viser prisen for akkurat dine mål.',
+    a: 'Et varmepumpehus etter mål koster fra 3 590 kr for minste størrelse (70 × 50 × 40 cm innvendig). Et hus på 100 × 75 × 50 cm koster for eksempel ca. 4 560 kr ubehandlet, og et på 120 × 100 × 60 cm ca. 5 680 kr. Grunning og maling følger størrelsen: grunnet og malt koster fra 1 500 kr for minste hus, og ca. 2 130 kr på 100 × 75 × 50 cm. Levering og montering kommer i tillegg. Priskalkulatoren viser prisen for akkurat dine mål.',
   },
   {
     q: 'Hvorfor koster det mer enn et varmepumpehus fra butikken?',
@@ -361,12 +360,8 @@ const FAQ: Array<{ q: string; a: string }> = [
     a: 'Taket tar imot snø og is som drypper eller faller fra takkanten. Står varmepumpen rett under en takkant der snøen raser, anbefaler vi forsterket utførelse, der hele huset bygges i kraftigere 36×48 lekt. Et stort takras kan likevel skade både hus og varmepumpe – mangler hustaket snøfangere over varmepumpen, er det lurt å vurdere det.',
   },
   {
-    q: 'Vegghengt eller frittstående – hva skal jeg velge?',
-    a: 'Vegghengt passer når varmepumpen står inntil husveggen: huset har skrå spjeld foran og på begge sider, og skrus fast i veggen. Frittstående passer når varmepumpen står for seg selv i hagen eller på et dekke: da har huset skrå spjeld på alle fire sider.',
-  },
-  {
     q: 'Hva er forskjellen på varmepumpehus, varmepumpekasse og varmepumpetak?',
-    a: 'Det er ulike navn på omtrent det samme: et overbygg som skjermer utedelen av varmepumpen. Et varmepumpetak er bare taket, mens et varmepumpehus eller en varmepumpekasse også har sider og front – hos oss med skrå spjeld. Hos oss velger du selv om huset skal være vegghengt eller frittstående.',
+    a: 'Det er ulike navn på omtrent det samme: et overbygg som skjermer utedelen av varmepumpen. Et varmepumpetak er bare taket, mens et varmepumpehus eller en varmepumpekasse også har sider og front – hos oss med skrå spjeld.',
   },
   {
     q: 'Kan jeg bygge varmepumpehuset selv?',
@@ -374,7 +369,7 @@ const FAQ: Array<{ q: string; a: string }> = [
   },
   {
     q: 'Når kan jeg få varmepumpehuset?',
-    a: 'Varmepumpehus lages mest fra mars til oktober. Du kan sende forespørsel hele året – om vinteren lager vi dem når været tillater det. Leveringstiden får du i svaret på forespørselen.',
+    a: 'Du kan sende forespørsel hele året. Leveringstiden avtaler vi med deg i svaret på forespørselen.',
   },
   {
     q: 'Leverer og monterer dere?',
@@ -382,7 +377,7 @@ const FAQ: Array<{ q: string; a: string }> = [
   },
   {
     q: 'Hvordan bestiller jeg?',
-    a: 'Velg mål, monteringstype, tak, kvalitet og overflate i kalkulatoren, og legg varmepumpehuset i forespørselen. Skriv eventuelle egne ønsker i feltet for tilleggsinformasjon. Du får et endelig tilbud med pris og leveringstid før noe blir bestemt.',
+    a: 'Velg mål, takvinkel, tak, kvalitet og overflate i kalkulatoren, og legg varmepumpehuset i forespørselen. Skriv eventuelle egne ønsker i feltet for tilleggsinformasjon. Du får et endelig tilbud med pris og leveringstid før noe blir bestemt.',
   },
 ]
 
@@ -420,24 +415,6 @@ const PlanCta = styled(AdvancedCta)`
   > svg:last-child { color: #8b877e; }
 `
 
-/* Vinterbeskjed over kalkulatoren (nov–feb) – bestilling er åpen hele året. */
-const Vinterpause = styled.div`
-  display: flex;
-  gap: 0.65rem;
-  align-items: flex-start;
-  margin: 0 0 1.25rem;
-  padding: 0.85rem 1rem;
-  border-radius: 12px;
-  background: ${({ theme }) => theme.colors.sunken};
-  border-left: 3px solid ${({ theme }) => theme.colors.accent};
-  font-size: 0.85rem;
-  line-height: 1.5;
-  color: #3f3f3f;
-
-  > svg { margin-top: 0.2rem; color: ${({ theme }) => theme.colors.accent}; flex-shrink: 0; }
-  strong { color: ${({ theme }) => theme.colors.textDark}; }
-`
-
 const REVIEWS = [
   {
     stars: 5,
@@ -465,19 +442,11 @@ const DEFAULT_BASE_PRICE = 3590
 
 export default function VarmepumpehusPage() {
   const { data: product } = useProductBySlug('varmepumpehus')
-  // Avgjøres i nettleseren, ikke ved prerender: HTML-en kan være bygd i en
-  // annen måned enn den besøkende ser siden.
-  const [vinterpause, setVinterpause] = useState(false)
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- dato er bare kjent i nettleseren
-    setVinterpause(!produktISesong('varmepumpehus'))
-  }, [])
   const [dims, setDims] = useState<VisualizerDims>({
-    width: 70,
-    height: 50,
-    depth: 40,
+    width: 90,
+    height: 60,
+    depth: 50,
     angle: 22,
-    mounting: 'wall',
     finish: 'ubehandlet',
     roof: 'faspanel',
     quality: 'standard',
@@ -487,21 +456,21 @@ export default function VarmepumpehusPage() {
     ? productJsonLd(product, '/produkter/varmepumpehus', {
         alternativeNavn: ['Varmepumpekasse', 'Varmepumpeskjerm', 'Overbygg til varmepumpe', 'Håndlaget varmepumpehus i tre etter mål'],
         kategori: 'Hus og hage > Varmepumpe > Varmepumpehus',
-        // Største mål, frittstående, forsterket, grunnet og malt, over-/underligger – uten levering/montering.
-        hoyestePris: 34360,
+        // Største mål, forsterket, grunnet og malt, over-/underligger – uten levering/montering.
+        hoyestePris: 27364,
         egenskaper: [
           ['Materiale', 'Tre'],
           ['Innvendig bredde', '70–200 cm'],
           ['Innvendig høyde', '50–200 cm'],
           ['Innvendig dybde', '40–150 cm'],
           ['Takvinkel', '0–45°'],
-          ['Monteringstype', 'Vegghengt eller frittstående'],
+          ['Montering', 'Skrus fast i husveggen'],
           ['Tak', 'Faspanel, takpapp eller over-/underligger, pulttak med fall framover'],
           ['Kledning', 'Skrå spjeld av lekt kløyvd i 45°'],
           ['Kvalitet', 'Standard eller forsterket'],
           ['Overflate', 'Ubehandlet, grunnet eller grunnet og malt – pris etter størrelse'],
           ['Levering', 'Fra Lillehammer, 15 kr/km tur/retur inntil 200 km'],
-          ['Montering', '1 000 kr'],
+          ['Montering av Minio', '1 000 kr'],
           ['Utførelse', 'Håndlaget på bestilling; egne ønsker prises i tilbudet'],
         ],
       })
@@ -510,11 +479,11 @@ export default function VarmepumpehusPage() {
   useSEO({
     title: 'Håndlaget varmepumpehus i tre etter mål | Minio',
     description:
-      'Håndlaget varmepumpehus i tre etter målene på din varmepumpe – vegghengt eller frittstående, med plass til egne ønsker. Se prisen med en gang. Fra 3 590 kr.',
+      'Håndlaget varmepumpehus i tre etter målene på din varmepumpe, med plass til egne ønsker. Se prisen med en gang. Fra 3 590 kr.',
     keywords: [
       'varmepumpehus', 'varmepumpehus i tre', 'varmepumpehus etter mål', 'skreddersydd varmepumpehus', 'håndlaget varmepumpehus',
       'varmepumpekasse', 'varmepumpeskjerm', 'varmepumpetak', 'tak over varmepumpe', 'overbygg varmepumpe',
-      'kasse til varmepumpe', 'stort varmepumpehus', 'varmepumpehus luft til vann', 'frittstående varmepumpehus',
+      'kasse til varmepumpe', 'stort varmepumpehus', 'varmepumpehus luft til vann',
       'vegghengt varmepumpehus', 'varmepumpehus pris', 'kjøpe varmepumpehus', 'varmepumpehus med montering',
       'varmepumpehus Lillehammer', 'varmepumpehus Hamar', 'varmepumpehus Gjøvik', 'varmepumpehus Innlandet',
     ].join(', '),
@@ -548,7 +517,7 @@ export default function VarmepumpehusPage() {
                 utedeler til luft-til-vann.
               </p>
               <p>
-                Du velger mål, monteringstype, tak, kvalitet og overflate i kalkulatoren, og ser huset
+                Du velger mål, takvinkel, tak, kvalitet og overflate i kalkulatoren, og ser huset
                 i 3D og prisen med en gang.
               </p>
 
@@ -612,11 +581,11 @@ export default function VarmepumpehusPage() {
                 fritt ned. Tenk også på at installatøren skal komme til for service.
               </p>
 
-              <h3>Vegghengt eller frittstående</h3>
-              <ul>
-                <li><strong>Vegghengt</strong> – skrå spjeld foran og på begge sider, skrus fast i husveggen</li>
-                <li><strong>Frittstående</strong> – skrå spjeld på alle fire sider, til varmepumper som står fritt på en flate i hagen eller på et dekke</li>
-              </ul>
+              <h3>Festes til husveggen</h3>
+              <p>
+                Huset har skrå spjeld foran og på begge sider, er åpent mot veggen og skrus fast i
+                husveggen gjennom de bakre hjørnebeina.
+              </p>
 
               <h3>Tak, kvalitet og overflate</h3>
               <ul>
@@ -668,22 +637,11 @@ export default function VarmepumpehusPage() {
                 height={dims.height}
                 depth={dims.depth}
                 angle={dims.angle}
-                mounting={dims.mounting}
                 finish={dims.finish}
                 roof={dims.roof}
                 quality={dims.quality}
                 onConfigChange={setDims}
               />
-              {vinterpause && (
-                <Vinterpause role="note">
-                  <Icon name="faClock" />
-                  <span>
-                    <strong>Vinter:</strong> du kan fortsatt sende forespørsel. Varmepumpehus lages
-                    mest fra mars til oktober, men om vinteren lager vi dem når været tillater det.
-                    Leveringstiden får du i svaret.
-                  </span>
-                </Vinterpause>
-              )}
               <SidebarTitle>Priskalkulator</SidebarTitle>
               <PriceCalculator basePrice={product?.basePrice ?? DEFAULT_BASE_PRICE} config={dims} onDimensionsChange={setDims} />
 

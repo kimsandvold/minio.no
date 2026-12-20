@@ -4,7 +4,7 @@
  * aldri får to priser.
  *
  * Grunnlag: ca. 6 timers arbeid + materialer for minste hus (70 × 50 × 40 cm
- * innvendig, vegghengt) = grunnprisen. Større hus prises etter flaten som kles
+ * innvendig) = grunnprisen. Større hus prises etter flaten som kles
  * (front + to sider + tak): 1 000 kr per ekstra m². Minio er ikke
  * mva-registrert, så prisene er endelige.
  */
@@ -12,8 +12,6 @@
 export const VPH_GRUNNPRIS = 3590
 /** kr per m² flate (front + sider + tak) over minste størrelse. */
 const PRIS_PER_EKSTRA_M2 = 1000
-/** Frittstående har spjeld også bak. */
-const FRITTSTAENDE_FAKTOR = 1.25
 /** Forsterket: kraftigere lekt (36×48) i hele huset. */
 const FORSTERKET_FAKTOR = 0.13
 export const VPH_MONTERING = 1000
@@ -32,7 +30,7 @@ export const VPH_TAK: Record<VphTak, { navn: string; tillegg: number }> = {
 
 /*
  * Grunning og maling følger flaten som behandles: prisen for minste hus +
- * et tillegg per ekstra m². Frittstående får baksiden med.
+ * et tillegg per ekstra m².
  */
 const OVERFLATE: Record<Exclude<VphOverflate, 'ubehandlet'>, { minste: number; perEkstraM2: number }> = {
   grunnet: { minste: 800, perEkstraM2: 350 },
@@ -50,7 +48,6 @@ export interface VphValg {
   bredde: number
   hoyde: number
   dybde: number
-  frittstaende: boolean
   forsterket: boolean
   tak: VphTak
   overflate: VphOverflate
@@ -67,14 +64,13 @@ const MINSTE_FLATE = vphFlateM2(VPH_MINSTE.bredde, VPH_MINSTE.hoyde, VPH_MINSTE.
 export function vphOverflatePris(v: VphValg, overflate: VphOverflate = v.overflate): number {
   if (overflate === 'ubehandlet') return 0
   const o = OVERFLATE[overflate]
-  const behandlet = vphFlateM2(v.bredde, v.hoyde, v.dybde) + (v.frittstaende ? (v.bredde * v.hoyde) / 10000 : 0)
+  const behandlet = vphFlateM2(v.bredde, v.hoyde, v.dybde)
   return Math.round(o.minste + Math.max(0, behandlet - MINSTE_FLATE) * o.perEkstraM2)
 }
 
 /** Pris for et ferdig hus, uten levering og montering. */
 export function vphPris(v: VphValg, grunnpris = VPH_GRUNNPRIS): number {
-  let hus = grunnpris + Math.max(0, vphFlateM2(v.bredde, v.hoyde, v.dybde) - MINSTE_FLATE) * PRIS_PER_EKSTRA_M2
-  if (v.frittstaende) hus *= FRITTSTAENDE_FAKTOR
+  const hus = grunnpris + Math.max(0, vphFlateM2(v.bredde, v.hoyde, v.dybde) - MINSTE_FLATE) * PRIS_PER_EKSTRA_M2
   const kvalitet = v.forsterket ? Math.round(hus * FORSTERKET_FAKTOR) : 0
   return Math.round(hus + vphOverflatePris(v) + VPH_TAK[v.tak].tillegg + kvalitet)
 }

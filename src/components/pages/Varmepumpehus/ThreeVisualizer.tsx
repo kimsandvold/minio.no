@@ -18,7 +18,6 @@ export interface VisualizerConfig {
   height: number
   depth: number
   angle: number
-  mounting: 'wall' | 'freestanding'
   finish: VphOverflate
   roof: VphTak
   quality: 'standard' | 'forsterket'
@@ -177,7 +176,6 @@ function buildHouseModel(houseGroup: THREE.Group, props: VisualizerConfig) {
     hoyde: props.height,
     dybde: props.depth,
     takvinkel: props.angle,
-    montering: props.mounting === 'freestanding' ? 'frittstaende' : 'vegg',
     kvalitet: props.quality,
     taktype: props.roof,
     farge: FARGE[props.finish],
@@ -388,7 +386,7 @@ export default function ThreeVisualizer(props: ThreeVisualizerProps) {
     centerCamera(sceneRef.current.houseGroup, sceneRef.current.controls)
     sceneRef.current.renderer.shadowMap.needsUpdate = true
     sceneRef.current.tegn()
-  }, [props.width, props.height, props.depth, props.angle, props.mounting, props.finish, props.roof, props.quality])
+  }, [props.width, props.height, props.depth, props.angle, props.finish, props.roof, props.quality])
 
   const [isFullscreen, setIsFullscreen] = useState(false)
   useScrollLock(isFullscreen)
@@ -432,7 +430,6 @@ export default function ThreeVisualizer(props: ThreeVisualizerProps) {
     height: props.height,
     depth: props.depth,
     angle: props.angle,
-    mounting: props.mounting,
     finish: props.finish,
     roof: props.roof,
     quality: props.quality,
@@ -465,14 +462,6 @@ export default function ThreeVisualizer(props: ThreeVisualizerProps) {
             <SidebarClose onClick={() => setIsFullscreen(false)} aria-label="Lukk">&times;</SidebarClose>
           </SidebarHeader>
           <SidebarBody>
-            <SbSection>
-              <SbLabel>Monteringstype</SbLabel>
-              <SegRow>
-                <SegBtn $active={props.mounting === 'wall'} onClick={() => update({ mounting: 'wall' })}>Vegghengt</SegBtn>
-                <SegBtn $active={props.mounting === 'freestanding'} onClick={() => update({ mounting: 'freestanding' })}>Frittstående</SegBtn>
-              </SegRow>
-            </SbSection>
-
             <SbSection>
               <SbLabel>Mål</SbLabel>
               <SbSliderGroup>

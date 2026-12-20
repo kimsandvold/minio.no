@@ -571,9 +571,8 @@ export default function PriceCalculator({ basePrice, config, onDimensionsChange 
   // Form state
   // Valgene leses rett fra siden (ingen egen kopi å synkronisere): ett trekk
   // i en slider gir én oppdatering og én ny modell.
-  const { mounting, angle, width, height, depth, finish, roof: roofType, quality } = config
+  const { angle, width, height, depth, finish, roof: roofType, quality } = config
   const sett = (p: Partial<VarmepumpehusConfig>) => onDimensionsChange({ ...config, ...p })
-  const setMounting = (v: VarmepumpehusConfig['mounting']) => sett({ mounting: v })
   const setAngle = (v: number) => sett({ angle: v })
   const setWidth = (v: number) => sett({ width: v })
   const setHeight = (v: number) => sett({ height: v })
@@ -606,7 +605,6 @@ export default function PriceCalculator({ basePrice, config, onDimensionsChange 
     bredde: width,
     hoyde: height,
     dybde: depth,
-    frittstaende: mounting === 'freestanding',
     forsterket: quality === 'forsterket',
     tak: roofType,
     overflate: finish,
@@ -743,8 +741,7 @@ export default function PriceCalculator({ basePrice, config, onDimensionsChange 
     addItem({
       type: 'Varmepumpehus',
       dimensions: { width, height, depth },
-      // Samme ord som knappene – ikke den interne id-en («wall»/«freestanding»).
-      mounting: mounting === 'wall' ? 'Vegghengt' : 'Frittstående',
+      mounting: 'Vegghengt',
       angle: String(angle),
       finish: VPH_OVERFLATE_NAVN[finish],
       roof: `${VPH_TAK[roofType].navn} (tak)`,
@@ -761,12 +758,6 @@ export default function PriceCalculator({ basePrice, config, onDimensionsChange 
 
   return (
     <CalculatorContainer>
-      {/* Mounting type */}
-      <ButtonGroup>
-        <ButtonGroupBtn $active={mounting === 'wall'} onClick={() => setMounting('wall')}>Vegghengt</ButtonGroupBtn>
-        <ButtonGroupBtn $active={mounting === 'freestanding'} onClick={() => setMounting('freestanding')}>Frittstående (+25%)</ButtonGroupBtn>
-      </ButtonGroup>
-
       {/* Roof angle */}
       <SliderGroup>
         <SliderLabel>
