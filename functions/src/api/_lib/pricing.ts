@@ -70,6 +70,24 @@ const PAKKE_PRIS: Record<string, Record<string, number>> = {
   fuglekasse: { hobby: 149, kursleder: 249 },
 }
 
+/**
+ * Configen som skal fryses for et betalt plankjøp. Kunden kan endre pakken
+ * (f.eks. til kursleder) i en annen fane mens betalingen pågår; da fryses den
+ * dyreste pakken som faktisk er betalt for, ikke den som står i designet nå.
+ */
+export function configForBetalt(
+  templateId: string,
+  config: Record<string, unknown> | undefined,
+  betaltKr: number,
+): Record<string, unknown> | undefined {
+  const pakker = PAKKE_PRIS[templateId]
+  if (!pakker || planPrisFor(templateId, config) <= betaltKr) return config
+  const beste = Object.entries(pakker)
+    .filter(([, pris]) => pris <= betaltKr)
+    .sort((a, b) => b[1] - a[1])[0]
+  return beste ? { ...(config ?? {}), pakke: beste[0] } : config
+}
+
 /** Planprisen for et design (pakke fra config, ellers standardprisen). */
 export function planPrisFor(templateId: string, config?: Record<string, unknown>): number {
   const pakke = typeof config?.pakke === 'string' ? config.pakke : undefined

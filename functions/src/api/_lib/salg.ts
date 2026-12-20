@@ -22,7 +22,7 @@
 import { FieldValue, type DocumentReference } from 'firebase-admin/firestore'
 import { adminAuth, db } from './firebaseAdmin'
 import { laasOppLeveranse, type ProsjektDoc } from './entitlements'
-import { VARER_FOR_KJOP, type Vare } from './pricing'
+import { VARER_FOR_KJOP, configForBetalt, type Vare } from './pricing'
 import { nyTilgangskode } from './kode'
 import { sendTilgangskode } from './email'
 import { hentFerdigDesign } from './ferdigDesign'
@@ -153,7 +153,11 @@ export async function fullforKjop(opts: {
     return { tilgangskode: kode || p.tilgangskode || forslag }
   }
   const tilgangskode = forslag
-  await laasOppLeveranse(ref, p, vare, tilgangskode, `${leverandor}.status`)
+  // Frys pakken det faktisk ble betalt for (se configForBetalt).
+  const frysP = vare === 'plan' && !p.ferdigDesignId && !p.frosset
+    ? { ...p, config: configForBetalt(p.templateId, p.config, belopKr + kredittKr) }
+    : p
+  await laasOppLeveranse(ref, frysP, vare, tilgangskode, `${leverandor}.status`)
   if (leverandor === 'kreditt') await ref.update({ 'kreditt.belop': kredittKr })
 
   const epost = (await epostFor(uid)) || opts.epostFallback || undefined
