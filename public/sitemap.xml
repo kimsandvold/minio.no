@@ -444,6 +444,12 @@
     <changefreq>monthly</changefreq>
   </url>
   <url>
+    <loc>https://minio.no/designverktoy/badstue</loc>
+    <lastmod>2026-12-20</lastmod>
+    <priority>0.8</priority>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
     <loc>https://minio.no/gravering/julegave</loc>
     <lastmod>2026-12-11</lastmod>
     <priority>0.7</priority>
