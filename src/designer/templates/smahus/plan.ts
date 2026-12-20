@@ -203,7 +203,7 @@ export function materialliste(m: Modell, c: { treslag: string; bredde: number; d
   linjer.sort((a, b) => KAT_REKKE.indexOf(a.kategori ?? 'annet') - KAT_REKKE.indexOf(b.kategori ?? 'annet'))
   // Taktekking-kostnad er med i m²-postene over. Treslagfaktoren gjelder trelast.
   const estimatKr = Math.round(kr / 10) * 10
-  const ks = kledSpec(m.inn.kledning, m.inn.spalte)
+  const ks = kledSpec(m.inn.kledning, m.inn.spalte, m.inn.kledLekt ?? 0)
   const sammendrag = `${c.bredde} × ${c.dybde} cm · vegghøyde ${c.hoyde} cm · ${m.inn.taktype} ${fmtGrader(m.vinkel)} · ${ks.navn.toLowerCase()}`
   return { linjer, estimatKr, sammendrag, arealM2: (c.bredde * c.dybde) / 10000, maal: `${c.bredde} × ${c.dybde} × ${c.hoyde} cm`, arbeidstimer: ekstraTimer }
 }
@@ -581,7 +581,7 @@ export function monteringPlan(m: Modell, _produkt: string, ekstra: MonteringSteg
   const { B, D, H } = m.inn
   const s = m.statikk
   const diag = Math.round(Math.hypot(B, D))
-  const ks = kledSpec(m.inn.kledning, m.inn.spalte)
+  const ks = kledSpec(m.inn.kledning, m.inn.spalte, m.inn.kledLekt ?? 0)
   const gs = gulvSpec(m.inn.gulvbord)
   const fm = m.sg.fuglemunn
   const nPad = m.gulv.pads.length
@@ -671,7 +671,7 @@ export function monteringPlan(m: Modell, _produkt: string, ekstra: MonteringSteg
   steg.push({
     trinn: 'kledning',
     tittel: 'Kledning',
-    tekst: `${ks.lekt > 0 ? `Først: stift ${m.inn.kledning === 'lekt' ? 'UV-bestandig sort fasadeduk' : 'vindsperre'} på utsiden av stenderne med 100 mm omlegg og tape rundt alle åpninger. Skru stående utlekting 23 × 48 i hver stender og liggende lekter 23 × 48 c/c 600 utenpå (krysslekting), så lufta kan strømme fra sokkel til takfot bak kledningen (Byggforsk 542.003). Kledningen skrus i de liggende lektene. ` : ''}${ks.navn}. Start i et hjørne og la bordene på front/bak dekke endeveden på sideveggene. Underkant ${m.niva.fund - m.niva.kledBunn} mm under bjelkelaget (dryppkant), minst ${m.niva.kledBunn} mm over terreng. Bordene skrus i bunnsvill/kantbjelke, losholter og toppsvill. På gavlene kappes toppen til takfallet ${fmtGrader(m.vinkel)} – hold 8–10 mm klaring opp mot sutaket.${m.inn.lufting ? ' Stift insektnett i sperrefeltene over kledningen (lufting av taket og rommet).' : ''} Gerikt 19 × 98 rundt åpningene.`,
+    tekst: `${ks.lekt > 0 ? `Først: stift ${m.inn.kledning === 'lekt' ? 'UV-bestandig sort fasadeduk' : 'vindsperre'} på utsiden av stenderne med 100 mm omlegg, og tape rundt alle åpninger. ` : ''}${ap.some((o) => o.blad === 'vindu' && !o.vindu?.dor && o.vindu?.stkMat) ? 'Sett inn de ferdige vinduene: karmen i flukt med utlektingen, kilt og fuget med fugeskum, med beslag over. ' : ''}${ks.lekt > 0 ? 'Skru stående utlekting 23 × 48 i hver stender og liggende lekter 23 × 48 c/c 600 utenpå (krysslekting), så lufta kan strømme fra sokkel til takfot bak kledningen (Byggforsk 542.003). Kledningen skrus i de liggende lektene. ' : ''}${ks.navn}. Start i et hjørne og la bordene på front/bak dekke endeveden på sideveggene. Underkant ${m.niva.fund - m.niva.kledBunn} mm under bjelkelaget (dryppkant), minst ${m.niva.kledBunn} mm over terreng. Bordene skrus i bunnsvill/kantbjelke, losholter og toppsvill. På gavlene kappes toppen til takfallet ${fmtGrader(m.vinkel)} – hold 8–10 mm klaring opp mot sutaket.${m.inn.lufting ? ' Stift insektnett i sperrefeltene over kledningen (lufting av taket og rommet).' : ''} Gerikt 19 × 98 rundt åpningene.`,
     tidTimer: m.deler.filter((d) => d.gruppe === 'kledning').length * 0.08,
   })
   if (ap.some((o) => o.blad === 'dor' || o.blad === 'luke')) steg.push({ trinn: 'kledning', tittel: 'Dører og luker', tekst: `Bygg bladene liggende: bord på to-tre tverrtre 48 × 98 og skråbånd som går fra hengselsiden nede til låssiden oppe (Z-dør – hindrer at døra henger). Bladet er 10 mm smalere enn åpningen. Heng opp med T-hengsler og monter vrider/hasp.`, tidTimer: ap.filter((o) => o.blad === 'dor' || o.blad === 'luke').length * 1.5 })

@@ -53,7 +53,7 @@ import { frostForConfig, grunnForConfig, snolastForConfig } from '../../byggeste
 import { FUNDAMENTER, dimensjonerPunktfundament, type Frostresultat, type Fundamentresultat } from '../../fundament'
 import type { SnolastPaMark } from '../../snolast-data'
 import type { DesignConfig } from '../../types'
-import { byggBadstue, type BadstueInn, type BadstueResultat } from './badstue'
+import { badstueRom, byggBadstue, PIPE_KLARING, type BadstueInn, type BadstueResultat } from './badstue'
 import type { KappEnde, Materialkategori } from '../../plan-typer'
 import {
   add,
@@ -1117,6 +1117,25 @@ export function lagModell(inn: SmahusInput): Modell {
   const sperreV: number[] = []
   const nSp = Math.max(2, Math.ceil((M - T) / ccSp - 1e-9) + 1)
   for (let i = 0; i < nSp; i++) sperreV.push(-M / 2 + T / 2 + (i * (M - T)) / (nSp - 1))
+  // Badstue med vedovn: sperrene legges utenom pipa (flyttes til siden, og en
+  // ekstra sperre settes inn der avstanden ellers ville blitt over c/c).
+  if (inn.badstue?.ovn === 'ved' && inn.taktype === 'pulttak') {
+    const rom = badstueRom(inn)
+    const v0 = tilR(rom.ox, rom.oz)[1]
+    const kl = PIPE_KLARING
+    for (let i = 1; i < sperreV.length - 1; i++) {
+      const d = sperreV[i] - v0
+      if (Math.abs(d) < kl) sperreV[i] = v0 + (d >= 0 ? kl : -kl)
+    }
+    sperreV.sort((p, q) => p - q)
+    for (let i = 0; i < sperreV.length - 1; i++) {
+      const a = sperreV[i]
+      const b = sperreV[i + 1]
+      if (b - a <= ccSp + 1) continue
+      const kand = [(a + b) / 2, v0 - kl, v0 + kl].find((c) => Math.abs(c - v0) >= kl - 0.5 && c - a >= T + 50 && b - c >= T + 50 && c - a <= ccSp + 1 && b - c <= ccSp + 1)
+      if (kand !== undefined) sperreV.splice(i + 1, 0, kand)
+    }
+  }
   // valmtak-layout
   const vR = valm ? (M - L) / 2 : 0
   const harMone = valm && M - L >= 250
@@ -2089,14 +2108,16 @@ export function lagModell(inn: SmahusInput): Modell {
     // Glassdør: hengsler + vrider
     if (vs.dor) {
       const metall = 0x3a3d40
+      // Ferdig dør (kjøpt komplett): hengsler og håndtak følger med.
+      const ferdigDor = !vs.egenRamme && !!vs.stkMat
       const hV = o.hengsel !== 'hoyre'
       for (const y of [y0 + 180, y1 - 260]) {
         const sa = hV ? s0 - 30 : s1 - 70
-        legg({ navn: 'Dørhengsel', profil: '', mat: 'hengsel', part: 'beslag', kategori: 'beslag', gruppe: 'dor', tre: false, farge: metall, stk: true }, prisme(O3, exw, ey, ezw, [[sa, y], [sa + 100, y], [sa + 100, y + 80], [sa, y + 80]], t0 - 4, t0), exw)
+        legg({ navn: 'Dørhengsel', profil: '', mat: ferdigDor ? '' : 'hengsel', part: 'beslag', kategori: 'beslag', gruppe: 'dor', tre: false, farge: metall, stk: !ferdigDor }, prisme(O3, exw, ey, ezw, [[sa, y], [sa + 100, y], [sa + 100, y + 80], [sa, y + 80]], t0 - 4, t0), exw)
       }
       const vx = hV ? s1 - r / 2 - 15 : s0 + r / 2 - 15
       const vy = Math.min(y0 + 1050, (y0 + y1) / 2 + 100)
-      legg({ navn: 'Vrider/hasp', profil: '', mat: 'vrider', part: 'beslag', kategori: 'beslag', gruppe: 'dor', tre: false, farge: metall, stk: true }, prisme(O3, exw, ey, ezw, [[vx, vy], [vx + 30, vy], [vx + 30, vy + 140], [vx, vy + 140]], t0 - 25, t0), ey)
+      legg({ navn: ferdigDor ? 'Håndtak (følger døra)' : 'Vrider/hasp', profil: '', mat: ferdigDor ? '' : 'vrider', part: 'beslag', kategori: 'beslag', gruppe: 'dor', tre: false, farge: metall, stk: !ferdigDor }, prisme(O3, exw, ey, ezw, [[vx, vy], [vx + 30, vy], [vx + 30, vy + 140], [vx, vy + 140]], t0 - 25, t0), ey)
     }
   }
   const kledVegg = (v: Vegg) => {

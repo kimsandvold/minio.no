@@ -1,5 +1,6 @@
 import type { ProductTemplate } from '../types'
-import type { PlanUtvidelser } from '../plan-typer'
+import type { BomLinePlan, PlanUtvidelser } from '../plan-typer'
+import { prisFor } from '../priser'
 import { treslagValg, fargeValg } from '../materials'
 import { basisInn, FELLES_PARTS, KLEDNING_VALG, smahusMetoder, TAK_DIMENSJONER, type SmahusConfig } from './smahus/template'
 import type { ApningInn, VinduSpec } from './smahus/modell'
@@ -140,6 +141,7 @@ export function tilInn(c: BadstueConfig) {
     dekkeSprekk: 5,
     fundSynlig: c.plassering === 'terrasse' ? 48 : 250,
     paTerrasse: c.plassering === 'terrasse',
+    presisFundament: c.plassering !== 'terrasse',
     bruk: 'bod' as const,
     apninger,
     skillevegger: skilleX !== undefined ? [skilleX] : undefined,
@@ -156,7 +158,7 @@ function raad(m: Modell, c: BadstueConfig): string[] {
   const bs = m.badstue
   if (!bs) return []
   const r: string[] = []
-  r.push(`Rommet blir ${fmt(bs.innB / 1000, 2)} × ${fmt(bs.innD / 1000, 2)} m innvendig, ${fmt(bs.innH / 1000, 2)} m under himlingen – ${fmt(bs.volumM3)} m³. Overbenken ligger ${bs.benk.over} mm over gulvet (≈ ${bs.innH - bs.benk.over} mm takhøyde over benken), underbenken ${bs.benk.under} mm. Benkene er ${fmt(bs.benk.lengde / 1000, 2)} m lange – plass til ca. ${bs.benk.plasser + 1} personer.`)
+  r.push(`Rommet blir ${fmt(bs.innB / 1000, 2)} × ${fmt(bs.innD / 1000, 2)} m innvendig, ${fmt(bs.innH / 1000, 2)} m under himlingen – ${fmt(bs.volumM3)} m³. Overbenken ligger ${bs.benk.over} mm over gulvet (≈ ${bs.innH - bs.benk.over} mm takhøyde over benken), underbenken ${bs.benk.under} mm. Benkene er ${fmt(bs.benk.lengde / 1000, 2)} m lange – ${bs.benk.plasser} sitteplasser på overbenken (ca. 60 cm hver) og like mange på underbenken.`)
   if (bs.ovn === 'ved') {
     r.push(`Vedovn: velg en CE-merket badstuovn der ${fmt(bs.regneVolumM3)} m³ ligger innenfor volumområdet (rommet er ${fmt(bs.volumM3)} m³, og ${fmt(bs.glassM2)} m² glass teller 1,2 m³ per m²). Planen har ovnen ${bs.avstand.vegg} mm fra panelet bak strålingsvernet, ${bs.avstand.benk} mm fra underbenken og ${bs.avstand.himling} mm under himlingen. Kontroller ALLTID mot ovnens monteringsanvisning – flytt ovnen eller bruk ovnsmantel/strålingsskjerm hvis den krever mer.`)
     r.push('Nytt ildsted skal meldes til kommunen (feiervesenet) før det tas i bruk (forskrift om brannforebygging § 7). Bruk et komplett, typegodkjent pipesett for badstue med himlings- og takgjennomføring, og la feieren se på installasjonen. Pipa skal stå minst 800 mm over takflaten og ha gnistfanger.')
@@ -182,7 +184,7 @@ function ekstraSteg(m: Modell) {
   return [
     {
       trinn: 'ferdig' as const,
-      tittel: ved ? 'Strålingsvern, pipe og elektrisk' : 'Elektrisk: tomrør til ovn og lys',
+      tittel: ved ? 'Pipegjennomføring og elektrisk' : 'Elektrisk: kabel til ovn og lys',
       tekst: ved
         ? 'Før isolasjonen: merk av pipas plass, sag hull i himlingen og taket etter pipesettets anvisning (avstand til brennbart), og monter himlings- og takgjennomføringen. Lys i badstuen må være for badstue (min. IP24, tåler 125 °C) og legges av elektriker.'
         : 'Før isolasjonen: elektrikeren trekker tilførsel til el-ovnen og styringen, og til badstuelyset (IP24, tåler 125 °C). Bestem nøyaktig hvor ovnen henger – kabelen skal inn bak veggfestet.',
@@ -217,11 +219,27 @@ function ekstraSteg(m: Modell) {
     },
     {
       trinn: 'ferdig' as const,
-      tittel: 'Ventiler og glassdør',
-      tekst: 'Bor hull Ø100 og sett inn tilluftsventilen lavt ved ovnen og avtrekksventilen høyt på motsatt vegg, med rør gjennom veggen og rist på utsiden. Monter badstudøra (slår UTOVER, uten lås) og fastvinduene med fugeskum og listverk.',
+      tittel: 'Ventiler, badstudør og listverk',
+      tekst: 'Bor hull Ø100 og sett inn tilluftsventilen lavt ved ovnen og avtrekksventilen høyt på motsatt vegg, med rør gjennom veggen og rist på utsiden. Monter badstudøra (slår UTOVER, uten lås) med kiler og fugeskum. Avslutt med listverk i osp: taklist rundt himlingen, hjørnelister og list rundt dør og vinduer.',
       tidTimer: 3,
     },
   ]
+}
+
+/** Poster modellen ikke tegner som egne deler: listverk, dykkert og beslag over åpningene. */
+function ekstraLinjer(m: Modell): BomLinePlan[] {
+  const bs = m.badstue
+  if (!bs) return []
+  const linje = (prisId: string, navn: string, antall: number, enhet: BomLinePlan['enhet'], kategori: BomLinePlan['kategori'], spesifikasjon?: string, kommentar?: string): BomLinePlan => ({ navn, spesifikasjon, antall, enhet, kategori, prisId, prisKr: Math.round(antall * prisFor(prisId)), kommentar })
+  const bord = m.deler.filter((d) => d.mat.startsWith('badstuepanel'))
+  // Én dykkert per bord per lekt (lekter c/c 550–600).
+  const dykkert = bord.reduce((a, d) => a + Math.ceil(d.lengdeMm / 600) + 1, 0)
+  const ut: BomLinePlan[] = [
+    linje('listverk-osp', 'Listverk osp 15 × 42 mm', Math.ceil(bs.listverkM * 1.1), 'lm', 'innvendig', 'taklist, hjørnelister og list rundt dør og vinduer', 'inkl. 10 % svinn'),
+    linje('dykkert-rustfri', 'Dykkert rustfri 1,6 × 35 mm (pakke 250)', Math.max(1, Math.ceil((dykkert * 1.15) / 250)), 'stk', 'festemidler', `≈ ${dykkert} stk – skjult spikring i fjæra`),
+  ]
+  if (bs.glassApninger) ut.push(linje('beslag-vindu', 'Beslag over dør og vinduer', bs.glassApninger, 'stk', 'beslag', 'vannbrett med fall ut, over karmen'))
+  return ut
 }
 
 const metoder = smahusMetoder<BadstueConfig>({
@@ -229,6 +247,7 @@ const metoder = smahusMetoder<BadstueConfig>({
   tilInn,
   raad,
   ekstraSteg,
+  ekstraLinjer,
 })
 
 export const badstue: ProductTemplate<BadstueConfig> & PlanUtvidelser<BadstueConfig> = {

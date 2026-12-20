@@ -224,6 +224,9 @@ export const PRISER: Record<string, PrisPost> = {
   'vindu-fast-badstue': { id: 'vindu-fast-badstue', navn: 'Fastkarmvindu, 2-lags isolerglass', enhet: 'stk', pris: 2990 },
   'vindu-lysband': { id: 'vindu-lysband', navn: 'Lysbånd, fastkarmvindu 2-lags isolerglass', enhet: 'stk', pris: 2790 },
   'bjelke-48x98-ubeh': { id: 'bjelke-48x98-ubeh', navn: 'Konstruksjonsvirke 48×98 mm, ubehandlet (benkerammer)', enhet: 'lm', pris: 29 },
+  'listverk-osp': { id: 'listverk-osp', navn: 'Listverk osp 15 × 42 mm (taklist, hjørne- og dørlist)', enhet: 'lm', pris: 29 },
+  'dykkert-rustfri': { id: 'dykkert-rustfri', navn: 'Dykkert rustfri 1,6 × 35 mm, pakke 250 stk', enhet: 'stk', pris: 119 },
+  'beslag-vindu': { id: 'beslag-vindu', navn: 'Beslag over dør/vindu (vannbrett, lakkert stål)', enhet: 'stk', pris: 149 },
   'ventil-100': { id: 'ventil-100', navn: 'Ventil Ø100 med rør og utvendig rist', enhet: 'stk', pris: 249 },
 }
 

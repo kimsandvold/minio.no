@@ -50,6 +50,10 @@ export interface BadstueResultat {
   pipe?: { x: number; z: number; overTak: number }
   himlingY: number
   veranda?: { bredde: number; dybde: number }
+  /** Listverk i rommet (taklist, hjørnelister, foring rundt dør og vinduer), m. */
+  listverkM: number
+  /** Antall åpninger med glass (dør + vinduer) – beslag over hver. */
+  glassApninger: number
 }
 
 interface Meta {
@@ -103,6 +107,45 @@ const OVN = {
 
 type Hull = [number, number, number, number] // a0, a1, y0, y1
 
+const SB0 = 98
+const T0 = 48
+
+/**
+ * Rommet, benkene og ovnens plass – regnet ut fra inndataene alene, så
+ * taket kan legge sperrene utenom pipa før resten av badstuen bygges.
+ */
+export function badstueRom(inn: SmahusInput) {
+  const bs = inn.badstue!
+  const { B, D } = inn
+  const rx0 = -B / 2 + SB0
+  const rx1 = bs.skilleX !== undefined ? bs.skilleX - SB0 / 2 : B / 2 - SB0
+  const rz0 = -D / 2 + SB0
+  const rz1 = D / 2 - SB0
+  const xi0 = rx0 + INN
+  const xi1 = rx1 - INN
+  const zi0 = rz0 + INN
+  const zi1 = rz1 - INN
+  // Himling: bjelker 98 mm under dobbel toppsvill, så folie, lekt og panel.
+  const innH = inn.H - 2 * T0 - 98 - INN
+  const overH = Math.round(Math.max(850, Math.min(1000, innH - 1100)) / 10) * 10
+  const underH = overH - 440
+  const zOverF = zi0 + 600
+  const zUnderF = zOverF + 450
+  const frontSone = zi1 - zUnderF
+  const ov = OVN[bs.ovn] ?? OVN.ved
+  // Ovnen står i høyre fremre hjørne, foran benkene.
+  let ox = xi1 - 120 - ov.b / 2
+  let oz = Math.min(zi1 - 80 - ov.d / 2, zUnderF + Math.max(100, (frontSone - ov.d) / 2) + ov.d / 2)
+  if (bs.ovn === 'el') {
+    ox = xi1 - 60 - ov.d / 2 // veggmontert på høyre vegg (smalsiden inn)
+    oz = Math.min(zi1 - 120 - ov.b / 2, zUnderF + Math.max(100, (frontSone - ov.b) / 2) + ov.b / 2)
+  }
+  return { rx0, rx1, rz0, rz1, xi0, xi1, zi0, zi1, innH, overH, underH, zOverF, zUnderF, frontSone, ox, oz, ov }
+}
+
+/** Senteravstand fra pipas senter til nærmeste sperre: pipe Ø200 + 60 mm klaring + halv sperre. */
+export const PIPE_KLARING = 100 + 60 + T0 / 2 + 6
+
 interface Flate {
   navn: string
   akse: 'x' | 'z'
@@ -154,10 +197,19 @@ export function byggBadstue(k: BadstueKtx): BadstueResultat {
       })
   const hullFor = (side: string, a0: number, a1: number): Hull[] =>
     apVerden(side)
-      .filter((h) => h.a1 > a0 + 1 && h.a0 < a1 - 1)
+      .filter((h) => h.a1 > a0 + 50 && h.a0 < a1 - 50)
       .map((h) => [Math.max(a0, h.a0), Math.min(a1, h.a1), Math.max(yD, h.o.bunnAbs), h.o.toppAbs] as Hull)
   let glassM2 = 0
-  for (const s of ['front', 'bak', 'venstre', 'hoyre']) for (const h of hullFor(s, s === 'front' || s === 'bak' ? rx0 : rz0, s === 'front' || s === 'bak' ? rx1 : rz1)) if (h[1] - h[0] > 50) glassM2 += ((h[1] - h[0]) * (Math.min(h[3], yHim) - h[2])) / 1e6
+  const glassSider = bs.skilleX !== undefined ? ['front', 'bak', 'venstre'] : ['front', 'bak', 'venstre', 'hoyre']
+  for (const sd of glassSider) {
+    const langs = sd === 'front' || sd === 'bak'
+    for (const h of apVerden(sd)) {
+      if (h.o.blad !== 'vindu') continue
+      const a0 = Math.max(h.a0, langs ? rx0 : rz0)
+      const a1 = Math.min(h.a1, langs ? rx1 : rz1)
+      if (a1 - a0 > 50) glassM2 += ((a1 - a0) * (Math.min(h.o.toppAbs, yHim) - Math.max(yD, h.o.bunnAbs))) / 1e6
+    }
+  }
 
   const flater: Flate[] = [
     { navn: 'Bakvegg', akse: 'x', c: rz0, n: 1, a0: rx0, a1: rx1, hull: hullFor('bak', rx0, rx1), helt: true },
@@ -213,7 +265,7 @@ export function byggBadstue(k: BadstueKtx): BadstueResultat {
     const hi = hullPoly(f, yD + T, yIsoTopp, f.a0, f.a1)
     const ai = arealMinusHull(f.a0, f.a1, yD + T, yIsoTopp, hi)
     isoM2 += ai
-    put({ navn: 'Mineralull 100 mm (vegg)', profil: '', mat: 'mineralull-100', part: 'isolasjon', kategori: 'innvendig', gruppe: 'isolasjon', tre: false, farge: 0xd9c27e, m2: ai, merknad: `${f.navn}: klem plater 100 mm (λ ≤ 0,037) mellom stenderne. Kutt 10 mm bredere enn feltet så de står av seg selv.` }, flatePrisme(f, rekt(f.a0, f.a1, yD + T, yIsoTopp), -SB + 5, -5, hi.map(([h0, h1, y0, y1]) => rekt(h0, h1, y0, y1))), aksVec(f))
+    put({ navn: 'Mineralull 100 mm', profil: '', mat: 'mineralull-100', part: 'isolasjon', kategori: 'innvendig', gruppe: 'isolasjon', tre: false, farge: 0xd9c27e, m2: ai, merknad: `${f.navn}: klem plater 100 mm (λ ≤ 0,037) mellom stenderne. Kutt 10 mm bredere enn feltet så de står av seg selv.` }, flatePrisme(f, rekt(f.a0, f.a1, yD + T, yIsoTopp), -SB + 5, -5, hi.map(([h0, h1, y0, y1]) => rekt(h0, h1, y0, y1))), aksVec(f))
     // Aluminiumsfolie (dampsperre) – over hele flaten, opp til himlingsbjelkene.
     const hf = hullPoly(f, yD, yBjBunn, f.a0, f.a1)
     const af = arealMinusHull(f.a0, f.a1, yD, yBjBunn, hf)
@@ -237,7 +289,23 @@ export function byggBadstue(k: BadstueKtx): BadstueResultat {
     const bw = (pa1 - pa0) / n
     for (let i = 0; i < n; i++) {
       const p = pa0 + i * bw
-      for (const [s0, s1, y0, y1] of kutt(p, p + bw - 1, yD + 10, yHim, f.hull)) {
+      // Bordet rippes langs åpningens kant: står midten av bordet utenfor åpningen,
+      // går det i full høyde (smalere); står midten i åpningen, kappes det over og under.
+      const mid = p + bw / 2
+      let b0 = p
+      let b1 = p + bw - 1
+      const hs: Hull[] = []
+      for (const h of f.hull) {
+        if (b1 <= h[0] || b0 >= h[1]) continue
+        if (mid > h[0] && mid < h[1]) {
+          b0 = Math.max(b0, h[0])
+          b1 = Math.min(b1, h[1])
+          hs.push([b0 - 1, b1 + 1, h[2], h[3]])
+        } else if (mid <= h[0]) b1 = Math.min(b1, h[0])
+        else b0 = Math.max(b0, h[1])
+      }
+      if (b1 - b0 < 15) continue
+      for (const [s0, s1, y0, y1] of kutt(b0, b1, yD + 10, yHim, hs)) {
         put({ navn: 'Badstuepanel', profil: '15 × 90 mm', mat: pan.mat, part: 'innvendig', kategori: 'innvendig', gruppe: 'innvendig', treFarge: pan.farge, darken: i % 5 === 0 ? 0.97 : 1, kvalitet: pan.navn.replace(' 15 × 90', ''), merknad: `${f.navn}: stående, 10 mm over gulvet (lufting). Skjult spikring i fjæra med rustfri dykkert.` }, flatePrisme(f, rekt(s0, s1, y0, y1), 24, 39), ey)
       }
     }
@@ -255,27 +323,11 @@ export function byggBadstue(k: BadstueKtx): BadstueResultat {
   const kAkse: V3 = spennZ ? [1, 0, 0] : [0, 0, 1]
 
   // ── Ovn og pipe (plasseres før himlingsbjelkene, som legges utenom pipa) ──
-  const ov = OVN[bs.ovn] ?? OVN.ved
-  const xi0 = rx0 + INN
-  const xi1 = rx1 - INN
-  const zi0 = rz0 + INN
-  const zi1 = rz1 - INN
-  // Benker langs bakveggen: overbenk 600 dyp, underbenk 450 foran.
-  const overH = Math.round(Math.max(850, Math.min(1000, innH - 1100)) / 10) * 10
-  const underH = overH - 440
-  const overD = 600
-  const underD = 450
-  const zOverF = zi0 + overD
-  const zUnderF = zOverF + underD
-  const frontSone = zi1 - zUnderF
+  const rom = badstueRom(inn)
+  const { xi0, xi1, zi0, zi1, overH, underH, zOverF, zUnderF, frontSone, ov } = rom
   if (frontSone < ov.d + 160) advarsler.push(`Det er bare ${Math.round(frontSone)} mm fra underbenken til frontveggen – for trangt for ovnen (${ov.d} mm + avstand). Øk dybden.`)
-  // Ovnen står i høyre fremre hjørne, foran benkene.
-  let ox = xi1 - 120 - ov.b / 2
-  let oz = Math.min(zi1 - 80 - ov.d / 2, zUnderF + Math.max(100, (frontSone - ov.d) / 2) + ov.d / 2)
-  if (bs.ovn === 'el') {
-    ox = xi1 - 60 - ov.d / 2 // veggmontert på høyre vegg (smalsiden inn)
-    oz = Math.min(zi1 - 120 - ov.b / 2, zUnderF + Math.max(100, (frontSone - ov.b) / 2) + ov.b / 2)
-  }
+  let ox = rom.ox
+  const oz = rom.oz
   let pipe: BadstueResultat['pipe']
   if (bs.ovn === 'ved') {
     // Finn en plass for pipa mellom sperrene, nær ovnen (isolert pipe Ø200 + 60 mm klaring).
@@ -284,7 +336,7 @@ export function byggBadstue(k: BadstueKtx): BadstueResultat {
       for (const sx of [-1, 1]) {
         const x = ox + sx * dx
         if (x + ov.b / 2 > xi1 - 60 || x - ov.b / 2 < xi0 + 300) continue
-        if (!k.iFot(x, oz, 160)) {
+        if (!k.iFot(x, oz, PIPE_KLARING - T0 / 2)) {
           best = [x, oz]
           break
         }
@@ -312,7 +364,7 @@ export function byggBadstue(k: BadstueKtx): BadstueResultat {
   const himM2 = ((rx1 - rx0) * (rz1 - rz0)) / 1e6
   isoM2 += himM2
   folieM2 += himM2
-  put({ navn: 'Mineralull 100 mm (himling)', profil: '', mat: 'mineralull-100', part: 'isolasjon', kategori: 'innvendig', gruppe: 'isolasjon', tre: false, farge: 0xd9c27e, m2: himM2, merknad: 'Legges mellom himlingsbjelkene. Hold åpen luftespalte over mot taket.' }, G(rx0, yBjBunn + 2, rz0, rx1, yBjTopp - 2, rz1), [1, 0, 0])
+  put({ navn: 'Mineralull 100 mm', profil: '', mat: 'mineralull-100', part: 'isolasjon', kategori: 'innvendig', gruppe: 'isolasjon', tre: false, farge: 0xd9c27e, m2: himM2, merknad: 'Legges mellom himlingsbjelkene. Hold åpen luftespalte over mot taket.' }, G(rx0, yBjBunn + 2, rz0, rx1, yBjTopp - 2, rz1), [1, 0, 0])
   put({ navn: 'Aluminiumsfolie (dampsperre)', profil: '', mat: 'dampsperre-alu', part: 'isolasjon', kategori: 'innvendig', gruppe: 'isolasjon', tre: false, farge: 0xc4c8cc, darken: 1, m2: himM2, merknad: 'Himling: blank side ned, lapper over veggfolien med 100 mm og tapes.' }, G(rx0, yBjBunn - 1, rz0, rx1, yBjBunn, rz1), [1, 0, 0])
   // Lekter på tvers av bjelkene, panel på tvers av lektene.
   for (let j = jA0 + 30; j + 48 <= jA1 - 10; j += 550) put({ navn: 'Lekt (bak panel)', profil: '23 × 48 mm', mat: 'lekt-23x48', part: 'innvendig', kategori: 'innvendig', gruppe: 'innvendig', merknad: 'Himling: på tvers av bjelkene c/c 550.' }, J(j, j + 48, kA0, kA1, yBjBunn - 24, yBjBunn - 1), kAkse)
@@ -351,7 +403,7 @@ export function byggBadstue(k: BadstueKtx): BadstueResultat {
   benk(yD + underH, zOverF, zUnderF, false, 'Underbenk')
   // Ryggstø: to lister på kneklosser foran bakveggen.
   for (const [h, dz] of [[380, 55], [560, 40]] as Array<[number, number]>) put(liste('Ryggstø', 'Avstand 40–55 mm fra panelet så lufta sirkulerer bak ryggen.'), G(bxa + 60, yD + overH + h, zi0 + dz, bxb - 60, yD + overH + h + 90, zi0 + dz + 28), [1, 0, 0])
-  const plasser = Math.max(2, Math.floor(benkLengde / 550))
+  const plasser = Math.max(2, Math.floor(benkLengde / 600))
 
   // ── Ovnen ──
   const ovnFarge = 0x2b2d30
@@ -462,6 +514,19 @@ export function byggBadstue(k: BadstueKtx): BadstueResultat {
   if (innH < 1950) advarsler.push(`Innvendig takhøyde er bare ${innH} mm. Øk vegghøyden – 2 000–2 200 mm gir best varme over overbenken.`)
   if (volumM3 > 16 && bs.ovn === 'ved') k.merknader.push('Rommet er over 16 m³ – velg en større vedovn.')
   const regneVolumM3 = Math.round((volumM3 + glassM2 * 1.2) * 10) / 10
+  // Listverk: taklist rundt himlingen, hjørnelister og foring/list rundt dør og vinduer i rommet.
+  let rundtApninger = 0
+  let glassApninger = 0
+  for (const sd of ['front', 'bak', 'venstre', 'hoyre'])
+    for (const h of apVerden(sd)) {
+      if (h.o.blad !== 'vindu') continue
+      glassApninger++
+      const w = h.a1 - h.a0
+      const ht = Math.min(h.o.toppAbs, yHim) - Math.max(yD, h.o.bunnAbs)
+      const iRom = sd === 'front' || sd === 'bak' ? h.a0 < rx1 && h.a1 > rx0 : !(sd === 'hoyre' && bs.skilleX !== undefined)
+      if (iRom) rundtApninger += h.o.vindu?.dor ? 2 * ht + w : 2 * (w + ht)
+    }
+  const listverkM = Math.round((2 * (innB + innD) + 4 * innH + rundtApninger) / 100) / 10
   void isoM2
   void folieM2
   return {
@@ -479,5 +544,7 @@ export function byggBadstue(k: BadstueKtx): BadstueResultat {
     pipe,
     himlingY: Math.round(yHim),
     veranda,
+    listverkM,
+    glassApninger,
   }
 }
