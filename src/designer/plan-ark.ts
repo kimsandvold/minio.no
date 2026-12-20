@@ -202,6 +202,7 @@ const KATEGORI_NAVN: Record<Materialkategori, string> = {
   bjelkelag: 'Bjelkelag',
   tak: 'Tak og tekking',
   kledning: 'Kledning og vegger',
+  innvendig: 'Isolasjon og innvendig',
   dekke: 'Gulv og dekke',
   beslag: 'Beslag',
   festemidler: 'Festemidler',
@@ -209,7 +210,7 @@ const KATEGORI_NAVN: Record<Materialkategori, string> = {
   utstyr: 'Utstyr og innredning',
   annet: 'Annet',
 }
-const KATEGORI_REKKE: Materialkategori[] = ['fundament', 'bjelkelag', 'konstruksjon', 'dekke', 'tak', 'kledning', 'beslag', 'festemidler', 'overflate', 'utstyr', 'annet']
+const KATEGORI_REKKE: Materialkategori[] = ['fundament', 'bjelkelag', 'konstruksjon', 'dekke', 'tak', 'kledning', 'innvendig', 'beslag', 'festemidler', 'overflate', 'utstyr', 'annet']
 
 export function kategoriFor(navn: string, spes = ''): Materialkategori {
   const s = `${navn} ${spes}`.toLowerCase()

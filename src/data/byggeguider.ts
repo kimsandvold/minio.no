@@ -733,6 +733,16 @@ export const guideProjects: GuideProject[] = [
     image: '/images/products/arbeidsbenk-3d.webp',
     available: true,
   },
+  {
+    slug: 'badstue',
+    published: '2026-12-20',
+    title: 'Badstue',
+    teaser: 'Bygg en isolert utebadstue i hagen eller på terrassen – mål, benker, aluminiumsfolie, panel, ved- eller el-ovn og pipe.',
+    difficulty: 'Erfaren',
+    time: '2–4 helger',
+    image: '/images/products/badstue-3d.webp',
+    available: true,
+  },
 ]
 
 export const projectHref = (project: GuideProject): string =>

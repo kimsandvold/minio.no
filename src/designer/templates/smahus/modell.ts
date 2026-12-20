@@ -53,6 +53,7 @@ import { frostForConfig, grunnForConfig, snolastForConfig } from '../../byggeste
 import { FUNDAMENTER, dimensjonerPunktfundament, type Frostresultat, type Fundamentresultat } from '../../fundament'
 import type { SnolastPaMark } from '../../snolast-data'
 import type { DesignConfig } from '../../types'
+import { byggBadstue, type BadstueInn, type BadstueResultat } from './badstue'
 import type { KappEnde, Materialkategori } from '../../plan-typer'
 import {
   add,
@@ -228,6 +229,16 @@ export interface SmahusInput {
   pukkM3?: boolean
   /** Ta med selve hullbåndet (40 × 2 mm, ruller à 10 m) i materiallista når vindkryss brukes. */
   vindkryssBand?: boolean
+  /**
+   * Luftet kledning (isolerte bygg): vindsperre på stenderne og liggende
+   * lekter mellom vindsperre og kledning. Verdien er avstanden fra stenderne
+   * til baksiden av kledningen, mm (1 mm duk + 23 mm lekt = 24).
+   */
+  kledLekt?: number
+  /** Står på en eksisterende terrasse: liggende strøer i stedet for punktfundament. */
+  paTerrasse?: boolean
+  /** Badstue: isolert varmt rom, himling, benker, ovn og pipe (se `badstue.ts`). */
+  badstue?: BadstueInn
 }
 
 // ── Utdata ─────────────────────────────────────────────────────────
@@ -250,6 +261,8 @@ export interface Del {
   endeB?: KappEnde
   merknad?: string
   farge?: number
+  /** Naturlig tre med egen farge (innvendig panel, benker) – følger ikke valgt beis. */
+  treFarge?: number
   darken?: number
   opasitet?: number
   m2?: number
@@ -371,6 +384,8 @@ export interface Modell {
   skiver: Array<{ side?: Veggside; b: number; h: number }>
   /** Senteravstand sperrer brukt, mm. */
   sperreCC: number
+  /** Badstue: rom, ovn, benker og kontrollmål (kun når `inn.badstue`). */
+  badstue?: BadstueResultat
 }
 
 const T = 48
@@ -382,7 +397,13 @@ const KV = '48 × 98 mm'
 const KVMAT = 'bjelke-48x98'
 const sq2 = Math.SQRT2
 
-export function kledSpec(id: string, spalte: number) {
+export function kledSpec(id: string, spalte: number, lekt = 0) {
+  const k = kledSpecGrunn(id, spalte)
+  if (!lekt) return { ...k, lekt: 0 }
+  return { ...k, kt: k.kt + lekt, lekt, lag: k.lag.map((l) => ({ ...l, t0: l.t0 + lekt, t1: l.t1 + lekt })) }
+}
+
+function kledSpecGrunn(id: string, spalte: number) {
   if (id === '19x148')
     return {
       type: 'tommermann' as const,
@@ -461,7 +482,7 @@ export function lagModell(inn: SmahusInput): Modell {
   const ar = a * RAD
   const tan = Math.tan(ar)
   const cos = Math.cos(ar)
-  const ks = kledSpec(inn.kledning, inn.spalte)
+  const ks = kledSpec(inn.kledning, inn.spalte, inn.kledLekt ?? 0)
   const kt = ks.kt
   const gs = inn.utenGulv ? { ...gulvSpec(inn.gulvbord), t: 0 } : gulvSpec(inn.gulvbord)
   const ohU = kt + inn.utstikk
@@ -733,6 +754,7 @@ export function lagModell(inn: SmahusInput): Modell {
     merknad?: string
     tre?: boolean
     farge?: number
+    treFarge?: number
     darken?: number
     opasitet?: number
     m2?: number
@@ -763,6 +785,7 @@ export function lagModell(inn: SmahusInput): Modell {
       endeB: m.endeB,
       merknad: m.merknad,
       farge: m.farge,
+      treFarge: m.treFarge,
       darken: m.darken,
       opasitet: m.opasitet,
       m2: m.m2,
@@ -2331,6 +2354,82 @@ export function lagModell(inn: SmahusInput): Modell {
   }
   for (const v of vegger) if (v.ytter) kledVegg(v)
 
+  // ── Luftet kledning (isolerte bygg): vindsperre + krysslekting ──
+  // Byggforsk 542.003: stående kledning på krysslekting – loddrette sløyfer
+  // 23 × 48 på stenderne og liggende lekter 23 × 48 c/c 600 utenpå, så lufta
+  // kan strømme fritt fra sokkel til takfot.
+  if (ks.lekt > 0) {
+    const ytreLekt = Math.min(23, ks.lekt - 1)
+    const sloyfe = ks.lekt - 1 - ytreLekt
+    for (const v of vegger) {
+      if (!v.ytter) continue
+      const O3: V3 = [v.start[0], 0, v.start[1]]
+      const exw: V3 = [v.dir[0], 0, v.dir[1]]
+      const ezw: V3 = [v.nrm[0], 0, v.nrm[1]]
+      const tf = v.rolle === 'takfotA' || v.rolle === 'takfotC'
+      const s0 = tf ? 0 : -SB
+      const s1 = tf ? v.len : v.len + SB
+      const tp = (s: number) => v.toppAbs(Math.max(0, Math.min(v.len, s)))
+      const omriss: P2[] = [[s0, yF], [s1, yF], ...linjePkt(s0, s1, tp, v.brudd)]
+      const aps = v.apninger.filter((o) => o.x1 - o.x0 > 20)
+      const hull = aps.map((o) => [[o.x0, Math.max(yF + 5, o.bunnAbs)], [o.x1, Math.max(yF + 5, o.bunnAbs)], [o.x1, o.toppAbs], [o.x0, o.toppAbs]] as P2[])
+      let areal = 0
+      for (let i = 0; i < omriss.length; i++) {
+        const p = omriss[i]
+        const q = omriss[(i + 1) % omriss.length]
+        areal += p[0] * q[1] - q[0] * p[1]
+      }
+      areal = Math.abs(areal) / 2 - aps.reduce((a, o) => a + (o.x1 - o.x0) * (o.toppAbs - Math.max(yF, o.bunnAbs)), 0)
+      legg({ navn: ks.type === 'spalte' && inn.kledning === 'lekt' ? 'Fasadeduk, UV-bestandig (sort)' : 'Vindsperre', profil: '', mat: ks.type === 'spalte' && inn.kledning === 'lekt' ? 'fasadeduk-uv' : 'vindsperre', part: 'kledning', kategori: 'kledning', gruppe: 'kledning', tre: false, farge: 0x1c1f22, m2: Math.max(0, areal) / 1e6, merknad: 'Diffusjonsåpen vindsperre stiftet på stenderne med 100 mm omlegg. Tapes rundt alle åpninger.' }, prisme(O3, exw, ey, ezw, omriss, -1, 0, hull), exw)
+      // Loddrette sløyfer c/c 600 (skrus i stenderne), brutt ved åpningene.
+      const toppMin = (a: number, b: number) => Math.min(tp(a), tp(b), tp((a + b) / 2))
+      if (sloyfe > 0) {
+        const pos: number[] = []
+        for (let x = s0; x < s1 - 30; x += 600) pos.push(x)
+        pos.push(s1 - 48)
+        for (const x of pos) {
+          const yt = toppMin(x, x + 48) - 15
+          const deler2: Array<[number, number]> = [[yF, yt]]
+          for (const o of aps) {
+            if (x + 48 <= o.x0 || x >= o.x1) continue
+            for (let i = deler2.length - 1; i >= 0; i--) {
+              const [a, b] = deler2[i]
+              if (b <= o.bunnAbs || a >= o.toppAbs) continue
+              deler2.splice(i, 1, ...([[a, o.bunnAbs], [o.toppAbs, b]] as Array<[number, number]>).filter(([p, q]) => q - p > 60))
+            }
+          }
+          for (const [a, b] of deler2) legg({ navn: 'Utlekting, stående (luftespalte)', profil: '23 × 48 mm', mat: 'lekt-23x48', part: 'kledning', darken: inn.kledning === 'lekt' ? 0.4 : undefined, kategori: 'kledning', gruppe: 'kledning', merknad: 'Loddrett på stenderne, utenpå vindsperra (krysslekting).' }, prisme(O3, exw, ey, ezw, [[x, a], [x + 48, a], [x + 48, b], [x, b]], -1 - sloyfe, -1), ey)
+        }
+      }
+      // Liggende lekter c/c 600 – spikerslag for den stående kledningen.
+      const yMax = Math.max(...omriss.map((p) => p[1]))
+      const rader: number[] = []
+      for (let y = yF + 30; y + 48 <= yMax - 40; y += 600) rader.push(y)
+      for (const y of rader) {
+        const lop: Array<[number, number]> = []
+        let a: number | undefined
+        for (let x = s0; x <= s1 + 0.1; x += 20) {
+          const ok = tp(x) - 12 >= y + 48
+          if (ok && a === undefined) a = x
+          if ((!ok || x + 20 > s1 + 0.1) && a !== undefined) {
+            const b = ok ? s1 : x - 20
+            if (b - a > 100) lop.push([a, b])
+            a = undefined
+          }
+        }
+        for (const o of aps) {
+          if (o.bunnAbs >= y + 48 || o.toppAbs <= y) continue
+          for (let i = lop.length - 1; i >= 0; i--) {
+            const [p, q] = lop[i]
+            if (q <= o.x0 || p >= o.x1) continue
+            lop.splice(i, 1, ...([[p, o.x0], [o.x1, q]] as Array<[number, number]>).filter(([c, d]) => d - c > 100))
+          }
+        }
+        for (const [p, q] of lop) legg({ navn: 'Lekt (luftet kledning)', profil: '23 × 48 mm', mat: 'lekt-23x48', part: 'kledning', darken: inn.kledning === 'lekt' ? 0.4 : undefined, kategori: 'kledning', gruppe: 'kledning', merknad: 'Liggende c/c 600 utenpå sløyfene – spikerslag for kledningen.' }, prisme(O3, exw, ey, ezw, [[p, y], [q, y], [q, y + 48], [p, y + 48]], -ks.lekt, -ks.lekt + ytreLekt), exw)
+      }
+    }
+  }
+
   // ════════════════════════════════════════════════════════════════
   // FUNDAMENT (statikk + 3D)
   // ════════════════════════════════════════════════════════════════
@@ -2366,7 +2465,16 @@ export function lagModell(inn: SmahusInput): Modell {
   }
   const pads: Array<[number, number]> = []
   padX.forEach((x, i) => padZ.forEach((z) => { if (padErBrukt(i, z)) pads.push([x, z]) }))
-  for (const [x, z] of pads)
+  if (inn.paTerrasse) {
+    // På terrassen: liggende strøer under hver kantbjelke-rad (front, bak, ev. midt) i hele bredden.
+    for (const z of padZ) {
+      const zc = Math.abs(z) < 1 ? 0 : Math.sign(z) * (D / 2 - SB / 2)
+      legg({ navn: 'Strø (liggende)', profil: '48 × 98 mm', mat: 'bjelke-48x98', part: 'fundament', kategori: 'fundament', gruppe: 'fundament', kvalitet: 'NTR AB', merknad: 'Liggende på terrassebordene, på tvers av terrassens bjelker. Impregnert. Gir lufting under bygget.' }, G(-B / 2, 0, zc - SB / 2, B / 2, yF, zc + SB / 2), [1, 0, 0], false)
+    }
+    // Eksisterende terrasse (illustrasjon, ikke i materiallista).
+    const ex = 600
+    for (const p of dekkePosisjoner(D + 2 * ex, 120, 6)) legg({ navn: 'Eksisterende terrasse (illustrasjon)', profil: '', mat: '', part: 'kontekst', kategori: 'annet', gruppe: 'utstyr', tre: false, farge: 0x9a8a72 }, G(-B / 2 - ex, -28, p.z0, B / 2 + ex, 0, p.z1), [1, 0, 0], false)
+  } else for (const [x, z] of pads)
       legg(
         { navn: 'Fundament (pilarrør)', profil: `Ø${dia} mm`, mat: 'pilarror', part: 'fundament', kategori: 'fundament', gruppe: 'fundament', tre: false, farge: 0x9a9a94, stk: true, merknad: `${fundament.valgt.navn}, underkant ${frost.anbefaltDybdeM.toFixed(1).replace('.', ',')} m under terreng (frostfritt). Synlig ${yF} mm.` },
         { type: 'sylinder', c: [x, 0, z], h: yF, r: dia / 2, segs: 24 },
@@ -2518,6 +2626,13 @@ export function lagModell(inn: SmahusInput): Modell {
     }
   }
 
+  // ════════════════════════════════════════════════════════════════
+  // BADSTUE (isolert rom, himling, benker, ovn, pipe, veranda)
+  // ════════════════════════════════════════════════════════════════
+  const badstue = inn.badstue
+    ? byggBadstue({ inn, B, D, SB, T, yD, yP, vegger, apninger: alleApninger, legg, W, iFot, takOverkantVerden, advarsler, merknader })
+    : undefined
+
   // ── Nøkkeltall ──
   const alleY = deler.flatMap((d) => punkter(d.geo).map((p) => p[1]))
   const toppY = Math.max(...alleY)
@@ -2574,6 +2689,7 @@ export function lagModell(inn: SmahusInput): Modell {
     luker,
     skiver,
     sperreCC: ccSp,
+    badstue,
   }
 }
 

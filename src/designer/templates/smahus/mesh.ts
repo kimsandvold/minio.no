@@ -117,10 +117,22 @@ export function byggMesh(m: Modell, c: { treslag: string; farge: string }, opts?
     return mat
   }
   const kryssfiner = new THREE.MeshStandardMaterial({ color: 0xcdb48a, roughness: 0.85 })
+  // Naturlig tre innvendig (badstuepanel, benker): egen lys farge, tretekstur, uavhengig av beis.
+  const naturTre = (farge: number, darken: number) => {
+    const key = `natur|${farge}|${darken.toFixed(3)}`
+    let mat = fastMat.get(key)
+    if (!mat) {
+      mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(farge).multiplyScalar(darken), roughness: 0.78, metalness: 0.02 })
+      if (tex) mat.map = tex
+      fastMat.set(key, mat)
+    }
+    return mat
+  }
   m.deler.forEach((d: Del, i) => {
     let mesh: THREE.Mesh
     let mat: THREE.Material
     if (d.mat === 'kryssfiner-18') mat = kryssfiner
+    else if (d.treFarge !== undefined) mat = naturTre(d.treFarge, d.darken ?? 1)
     else if (d.farge !== undefined) mat = fast(d.farge, d.opasitet, d.part === 'beslag')
     else mat = treMat(d.pid, (d.darken ?? MORK[d.part] ?? 0.9) * (d.gruppe === 'tak' ? 0.97 : 1) * (i % 7 === 0 ? 0.985 : 1))
     if (d.geo.type === 'prisme') mesh = new THREE.Mesh(prismeGeo(d.geo), mat)

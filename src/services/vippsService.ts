@@ -44,6 +44,7 @@ const VIPPS_BELOP: Record<string, Partial<Record<Vare, number>>> = {
   drivhus: { plan: 349 },
   fuglekasse: { plan: 149 },
   arbeidsbenk: { plan: 349 },
+  badstue: { plan: 799 },
 }
 
 export function vippsBelopFor(templateId: string, vare: Vare | 'bundle' = 'plan'): number {

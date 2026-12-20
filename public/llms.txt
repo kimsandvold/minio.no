@@ -12,7 +12,7 @@ veiledende; endelig pris settes i tilbudet. Frakt kommer i tillegg.
 ## Designverktøy og byggeplaner
 
 - [Designverktøy](https://minio.no/designverktoy): Gratis 3D-designverktøy i nettleseren (PC, iPad og mobil). Brukeren tegner med egne mål og velger tak, treslag og farge; materialliste og prisestimat regnes ut fortløpende. Der modellen har bærende tak, dimensjoneres sperrer, takstoler og bjelker for snølasten på byggestedet etter Eurokode 5 (NS-EN 1995).
-- Modeller: [Carport](https://minio.no/designverktoy/carport), [Terrasse](https://minio.no/designverktoy/terrasse), [Pergola](https://minio.no/designverktoy/pergola), [Utekjøkken](https://minio.no/designverktoy/utekjokken), [Garasje](https://minio.no/designverktoy/garasje), [Vedskjul](https://minio.no/designverktoy/vedskjul), [Søppelbod](https://minio.no/designverktoy/soppelboder), [Plantekasse](https://minio.no/designverktoy/plantekasse), [Varmepumpehus](https://minio.no/designverktoy/varmepumpehus), [Postkassestativ](https://minio.no/designverktoy/postkassestativer), [Utedo](https://minio.no/designverktoy/utedo), [Drivhus](https://minio.no/designverktoy/drivhus) (bygd rundt brukte vinduer, lufting gavl til gavl), [Fuglekasse](https://minio.no/designverktoy/fuglekasse) (sju modeller fra nybegynner til avansert), [Arbeidsbenk](https://minio.no/designverktoy/arbeidsbenk) (tre nivåer fra nybegynner til profesjonell).
+- Modeller: [Carport](https://minio.no/designverktoy/carport), [Terrasse](https://minio.no/designverktoy/terrasse), [Pergola](https://minio.no/designverktoy/pergola), [Utekjøkken](https://minio.no/designverktoy/utekjokken), [Garasje](https://minio.no/designverktoy/garasje), [Vedskjul](https://minio.no/designverktoy/vedskjul), [Søppelbod](https://minio.no/designverktoy/soppelboder), [Plantekasse](https://minio.no/designverktoy/plantekasse), [Varmepumpehus](https://minio.no/designverktoy/varmepumpehus), [Postkassestativ](https://minio.no/designverktoy/postkassestativer), [Utedo](https://minio.no/designverktoy/utedo), [Drivhus](https://minio.no/designverktoy/drivhus) (bygd rundt brukte vinduer, lufting gavl til gavl), [Fuglekasse](https://minio.no/designverktoy/fuglekasse) (sju modeller fra nybegynner til avansert), [Arbeidsbenk](https://minio.no/designverktoy/arbeidsbenk) (tre nivåer fra nybegynner til profesjonell), [Badstue](https://minio.no/designverktoy/badstue) (terrassebadstue, hagebadstue og badstue med veranda, ved- eller el-ovn).
 - [Ferdige byggeplaner](https://minio.no/ferdige-design): Ferdigdesignede prosjekter som kan kjøpes som digital byggeplan (PDF) med fast pris per plan. Kunden kan også tilpasse designet i 3D før kjøp.
 
 Fakta som ofte etterspørres om byggeplanene:
@@ -95,6 +95,19 @@ Graverte gaver etter anledning (frister, tekstideer og vanlige spørsmål for hv
 - Benkhøyde etter kroppshøyde (omtrent til håndleddet): 160 cm → 83 cm, 170 cm → 88 cm, 180 cm → 93 cm, 190 cm → 98 cm, 200 cm → 103 cm.
 - Som gave: et Minio-[gavekort](https://minio.no/gavekort) på 500 kr dekker alle tre nivåene.
 - Gratis guide: [Bygge arbeidsbenk – mål, høyde og byggeplan i tre nivåer](https://minio.no/byggeguider/prosjekter/arbeidsbenk).
+
+## Badstue – byggeplan i tre modeller
+
+- [3D-designverktøy for badstue](https://minio.no/designverktoy/badstue): gratis å tegne. Tre modeller i samme moderne nordiske arkitektur, med pulttak som løfter seg mot glassfronten, dypt takutstikk, stående mørke spiler og lyst panel inne. Bredde, dybde, vegghøyde, ovn, panel, kledning og farge kan endres fritt.
+- Glød – terrassebadstue, 599 kr: 2–3 personer, ca. 180 × 210 cm. Står på en eksisterende terrasse på liggende strøer. El-ovn anbefales.
+- Ly – hagebadstue, 799 kr: 4 personer, ca. 220 × 240 cm, på frostsikre punktfundament. Vedovn med isolert stålpipe eller el-ovn.
+- Lysning – badstue med veranda, 999 kr: 4 personer pluss overbygd, åpen veranda med benk under samme tak, ca. 360 × 240 cm.
+- Byggeplanen (PDF) har materialliste med pris, kappliste, målsatte tegninger og steg-for-steg montering for akkurat de valgte målene. Den dekker fundament, stenderverk, tak, vindsperre og luftet kledning, 100 mm mineralull, aluminiumsfolie, badstuepanel (osp, termo-osp eller or), himling, benker i to nivåer, ovn, pipe og ventiler.
+- Oppbygging etter SINTEF Byggforsk 553.151 (badstuer): panel 15 mm, lekter 23 × 48 (luftespalte), aluminiumsfolie, 100 mm mineralull, vindsperre og luftet kledning. Tilluftsventil lavt ved ovnen og avtrekk høyt på motsatt vegg.
+- Ovnsvalg: hver m² glass regnes som 1,2 m³ ekstra volum. Nytt ildsted (vedovn) skal meldes til kommunen før bruk, pipa skal stå minst 800 mm over takflaten, og el-ovn kobles til av elektriker (NEK 400 del 7-703).
+- Materialer: alt fås hos vanlige byggevarehus (for eksempel Byggmax, Maxbo, Biltema og Jula). Ovn, pipesett og badstudør kjøpes ferdig.
+- Minio bygger ikke badstuen. Planen er for deg som bygger selv eller med en snekker.
+- Gratis guide: [Bygge badstue selv – mål, isolering, benker og ovn](https://minio.no/byggeguider/prosjekter/badstue).
 
 ## Planlegging og byggeguider
 

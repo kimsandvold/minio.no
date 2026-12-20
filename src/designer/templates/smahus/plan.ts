@@ -35,7 +35,7 @@ export const pris = (id: string) => prisFor(id)
 const prisNavn = (id: string) => PRISER[id]?.navn ?? id
 const SVINN = 1.1
 
-const KAT_REKKE: Materialkategori[] = ['fundament', 'bjelkelag', 'dekke', 'konstruksjon', 'tak', 'kledning', 'beslag', 'festemidler', 'utstyr', 'annet']
+const KAT_REKKE: Materialkategori[] = ['fundament', 'bjelkelag', 'dekke', 'konstruksjon', 'tak', 'kledning', 'innvendig', 'beslag', 'festemidler', 'utstyr', 'annet']
 
 // ── Kappliste ──────────────────────────────────────────────────────
 
@@ -73,6 +73,7 @@ const KAT_NAVN: Partial<Record<Materialkategori, string>> = {
   tak: 'tak',
   kledning: 'kledning',
   dekke: 'gulv',
+  innvendig: 'innvendig',
   utstyr: 'innredning',
 }
 
@@ -136,6 +137,9 @@ export function materialliste(m: Modell, c: { treslag: string; bredde: number; d
   const saaleM = saale ? Number(saale[1]) / 1000 : 0
   const volum = nPad * (Math.PI * r * r * (m.gulv.dybde + m.niva.fund / 1000) + saaleM * saaleM * 0.15)
   const rorLengde = m.gulv.dybde + m.niva.fund / 1000 + 0.1
+  if (m.inn.paTerrasse) {
+    leggStk('vinkelbeslag', 'Vinkelbeslag strø–terrasse', m.deler.filter((d) => d.navn === 'Strø (liggende)').length * 4, 'beslag', 'skrus i terrassens bjelker gjennom bordene')
+  } else {
   if (m.inn.presisFundament) {
     // Pilarrør selges i 1,2 m lengder (skjøtes); betong over ~0,5 m³ bestilles med bil.
     const rorId = m.gulv.dia >= 300 ? 'pilarror-300' : m.gulv.dia >= 250 ? 'pilarror-250' : 'pilarror'
@@ -167,8 +171,9 @@ export function materialliste(m: Modell, c: { treslag: string; bredde: number; d
     leggStk('fiberduk', 'Fiberduk under pukken', Math.max(1, Math.ceil(m2 / 10)), 'fundament', 'Skiller pukken fra jorda')
   }
   leggStk('stolpefot', 'Forankring bjelkelag–fundament', nPad, 'beslag', 'vinkelbeslag + betongskrue')
+  }
   // Beslag
-  const bjelker = m.deler.filter((d) => d.navn === 'Gulvbjelke').length
+  const bjelker = m.deler.filter((d) => d.navn === 'Gulvbjelke' || d.navn === 'Himlingsbjelke').length
   leggStk('bjelkesko', 'Bjelkesko 48 mm', bjelker * 2, 'beslag', 'med kamspiker 4,0 × 40')
   const sperrer = m.deler.filter((d) => /^(Sperre|Skiftesperre|Valmsperre)$/.test(d.navn)).length
   const gratN = m.deler.filter((d) => d.navn === 'Gratsperre').length
@@ -583,7 +588,15 @@ export function monteringPlan(m: Modell, _produkt: string, ekstra: MonteringSteg
   const ug = m.gulv.utenGulv
   const ap = m.apninger
   const steg: MonteringSteg[] = []
-  steg.push({
+  if (m.inn.paTerrasse) steg.push({
+    trinn: 'fundament',
+    tittel: 'Kontroller terrassen og legg strøer',
+    tekst: `Bygget veier mye på liten flate (snø på taket, benker, ovn og folk). Kontroller at terrassen under har bjelker c/c ≤ 600, solide stolper/fundamenter og ingen råte – er du i tvil, legg ekstra bjelker eller stolper rett under strøene. Legg liggende strøer 48 × 98 (impregnert) på tvers av terrassebjelkene der bjelkelagets kantbjelker kommer, og skru dem gjennom bordene ned i bjelkene med vinkelbeslag. Strøene gir lufting under bygget. Kontroller diagonalene (${diag} mm) og at strøene ligger i vater.`,
+    verktoy: ['vater/laser', 'skrutrekker', 'sirkelsag'],
+    tidTimer: 2,
+    advarsel: 'En vanlig terrasse er dimensjonert for 2 kN/m² nyttelast. Står badstuen langt ut på en høy terrasse, bør du la en fagperson vurdere bæringen.',
+  })
+  else steg.push({
     trinn: 'fundament',
     tittel: 'Sett ut og støp fundamentene',
     tekst: `Sett ut ${ug ? 'bunnrammens' : 'bjelkelagets'} yttermål ${B} × ${D} mm med snor og kontroller at diagonalene er like (${diag} mm). Fundamentene står med senter ${Math.round(m.gulv.padX[0] + B / 2)} mm inn fra ytterkant (rett under ${ug ? 'bunnrammen' : 'kantbjelkene'}): ${nPad} stk ${s.fundament.valgt.navn}${ug ? ' – langs bakveggen og i fronthjørnene (ingen fundamenter i den åpne fronten)' : ` i ${m.gulv.padZ.length} rader`} (c/c ${Math.round(m.gulv.padX[1] - m.gulv.padX[0])} mm langs bredden). Grav til frostfri dybde ${fmt(m.gulv.dybde, 1)} m, legg 150 mm komprimert pukk, still pilarrørene i lodd og støp. Alle topper i samme høyde, ${m.niva.fund} mm over ferdig terreng – bruk laser/slangevater.`,
@@ -658,7 +671,7 @@ export function monteringPlan(m: Modell, _produkt: string, ekstra: MonteringSteg
   steg.push({
     trinn: 'kledning',
     tittel: 'Kledning',
-    tekst: `${ks.navn}. Start i et hjørne og la bordene på front/bak dekke endeveden på sideveggene. Underkant ${m.niva.fund - m.niva.kledBunn} mm under bjelkelaget (dryppkant), minst ${m.niva.kledBunn} mm over terreng. Bordene skrus i bunnsvill/kantbjelke, losholter og toppsvill. På gavlene kappes toppen til takfallet ${fmtGrader(m.vinkel)} – hold 8–10 mm klaring opp mot sutaket.${m.inn.lufting ? ' Stift insektnett i sperrefeltene over kledningen (lufting av taket og rommet).' : ''} Gerikt 19 × 98 rundt åpningene.`,
+    tekst: `${ks.lekt > 0 ? `Først: stift ${m.inn.kledning === 'lekt' ? 'UV-bestandig sort fasadeduk' : 'vindsperre'} på utsiden av stenderne med 100 mm omlegg og tape rundt alle åpninger. Skru stående utlekting 23 × 48 i hver stender og liggende lekter 23 × 48 c/c 600 utenpå (krysslekting), så lufta kan strømme fra sokkel til takfot bak kledningen (Byggforsk 542.003). Kledningen skrus i de liggende lektene. ` : ''}${ks.navn}. Start i et hjørne og la bordene på front/bak dekke endeveden på sideveggene. Underkant ${m.niva.fund - m.niva.kledBunn} mm under bjelkelaget (dryppkant), minst ${m.niva.kledBunn} mm over terreng. Bordene skrus i bunnsvill/kantbjelke, losholter og toppsvill. På gavlene kappes toppen til takfallet ${fmtGrader(m.vinkel)} – hold 8–10 mm klaring opp mot sutaket.${m.inn.lufting ? ' Stift insektnett i sperrefeltene over kledningen (lufting av taket og rommet).' : ''} Gerikt 19 × 98 rundt åpningene.`,
     tidTimer: m.deler.filter((d) => d.gruppe === 'kledning').length * 0.08,
   })
   if (ap.some((o) => o.blad === 'dor' || o.blad === 'luke')) steg.push({ trinn: 'kledning', tittel: 'Dører og luker', tekst: `Bygg bladene liggende: bord på to-tre tverrtre 48 × 98 og skråbånd som går fra hengselsiden nede til låssiden oppe (Z-dør – hindrer at døra henger). Bladet er 10 mm smalere enn åpningen. Heng opp med T-hengsler og monter vrider/hasp.`, tidTimer: ap.filter((o) => o.blad === 'dor' || o.blad === 'luke').length * 1.5 })

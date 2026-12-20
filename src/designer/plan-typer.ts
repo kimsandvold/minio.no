@@ -133,6 +133,7 @@ export type Materialkategori =
   | 'bjelkelag'
   | 'tak'
   | 'kledning'
+  | 'innvendig'
   | 'dekke'
   | 'beslag'
   | 'festemidler'

@@ -202,6 +202,29 @@ export const PRISER: Record<string, PrisPost> = {
   'garasjeport-2400': { id: 'garasjeport-2400', navn: 'Leddport/seksjonsport 2400 mm bred inkl. motor', enhet: 'stk', pris: 17900 },
   'garasjeport-2700': { id: 'garasjeport-2700', navn: 'Leddport/seksjonsport 2700 mm bred inkl. motor', enhet: 'stk', pris: 19900 },
   'beslag-port': { id: 'beslag-port', navn: 'Beslag/foring rundt port (vannbrett + listverk)', enhet: 'stk', pris: 690 },
+
+  // ── Badstue ───────────────────────────────────────────────────────
+  // 20.12.2026: Byggmax vedfyrt badstuovn 8 330–8 820 kr (10–20 m³), Kota Inari 12 599;
+  // badstudør 7×19 glass 3 199–4 699 (godpris.no, Harvia); ospepanel 550–810 kr/m²
+  // (FINN-butikker). Øvrige poster er ANSLAG – kontroller før bruk i markedsføring.
+  'fasadeduk-uv': { id: 'fasadeduk-uv', navn: 'Fasadeduk, UV-bestandig sort (bak åpen kledning)', enhet: 'm²', pris: 59 },
+  'mineralull-100': { id: 'mineralull-100', navn: 'Mineralull 100 mm (plater)', enhet: 'm²', pris: 69 },
+  'dampsperre-alu': { id: 'dampsperre-alu', navn: 'Aluminiumsfolie for badstue (inkl. alutape)', enhet: 'm²', pris: 45 },
+  'badstuepanel-osp': { id: 'badstuepanel-osp', navn: 'Badstuepanel osp 15 × 90 mm', enhet: 'lm', pris: 55 },
+  'badstuepanel-termo': { id: 'badstuepanel-termo', navn: 'Badstuepanel termo-osp 15 × 90 mm', enhet: 'lm', pris: 79 },
+  'badstuepanel-or': { id: 'badstuepanel-or', navn: 'Badstuepanel or (older) 15 × 90 mm', enhet: 'lm', pris: 69 },
+  'benkeliste-osp': { id: 'benkeliste-osp', navn: 'Benkeliste osp 28 × 90 mm, kvistfri', enhet: 'lm', pris: 69 },
+  'badstueovn-ved': { id: 'badstueovn-ved', navn: 'Vedfyrt badstuovn (8–16 m³)', enhet: 'stk', pris: 8990 },
+  'badstueovn-el': { id: 'badstueovn-el', navn: 'Elektrisk badstuovn 4,5–8 kW med styring', enhet: 'stk', pris: 6990 },
+  badstustein: { id: 'badstustein', navn: 'Badstustein 20 kg', enhet: 'stk', pris: 299 },
+  'pipe-isolert': { id: 'pipe-isolert', navn: 'Isolert stålpipe-sett Ø115 for badstue (himling + tak, gnistfanger)', enhet: 'stk', pris: 9990 },
+  'gulvplate-ovn': { id: 'gulvplate-ovn', navn: 'Gulvplate under ovn (stål/stein)', enhet: 'stk', pris: 1290 },
+  stralevern: { id: 'stralevern', navn: 'Strålingsvern (ikke-brennbar plate med luftspalte)', enhet: 'm²', pris: 690 },
+  'badstudor-glass': { id: 'badstudor-glass', navn: 'Badstudør 7 × 19 i herdet glass', enhet: 'stk', pris: 3990 },
+  'vindu-fast-badstue': { id: 'vindu-fast-badstue', navn: 'Fastkarmvindu, 2-lags isolerglass', enhet: 'stk', pris: 2990 },
+  'vindu-lysband': { id: 'vindu-lysband', navn: 'Lysbånd, fastkarmvindu 2-lags isolerglass', enhet: 'stk', pris: 2790 },
+  'bjelke-48x98-ubeh': { id: 'bjelke-48x98-ubeh', navn: 'Konstruksjonsvirke 48×98 mm, ubehandlet (benkerammer)', enhet: 'lm', pris: 29 },
+  'ventil-100': { id: 'ventil-100', navn: 'Ventil Ø100 med rør og utvendig rist', enhet: 'stk', pris: 249 },
 }
 
 export function prisFor(id: string): number {

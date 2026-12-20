@@ -13,6 +13,7 @@ import { garasje } from './templates/garasje'
 import { drivhus } from './templates/drivhus'
 import { fuglekasse } from './templates/fuglekasse'
 import { arbeidsbenk } from './templates/arbeidsbenk'
+import { badstue } from './templates/badstue'
 
 /**
  * Alle produkter i designverktøyet. Nye produkter migreres inn ett om gangen
@@ -38,6 +39,7 @@ export const TEMPLATES: ProductTemplate[] = [
   drivhus as unknown as ProductTemplate,
   fuglekasse as unknown as ProductTemplate,
   arbeidsbenk as unknown as ProductTemplate,
+  badstue as unknown as ProductTemplate,
 ]
 
 export interface KommerSnart {

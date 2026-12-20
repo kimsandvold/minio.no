@@ -39,6 +39,7 @@ const PRODUKTNAVN: Record<string, string> = {
   varmepumpehus: 'Varmepumpehus',
   fuglekasse: 'Fuglekasse',
   arbeidsbenk: 'Arbeidsbenk',
+  badstue: 'Badstue',
   carport: 'Carport',
   terrasse: 'Terrasse',
   pergola: 'Pergola',

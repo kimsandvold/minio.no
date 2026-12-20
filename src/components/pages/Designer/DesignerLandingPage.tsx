@@ -37,6 +37,7 @@ const KORT: Record<string, string> = {
   drivhus: 'Bygd rundt brukte vinduer – med glasstak og lufting gavl til gavl.',
   fuglekasse: 'Fra enkel pulttak-kasse til laftet hytte og fôringshus – av ett høvlet bord.',
   arbeidsbenk: 'Tre nivåer – fra enkel benk i 2×4 til snekkerbenk med skrustikker og skuffer.',
+  badstue: 'Terrasse-, hage- eller verandabadstue – isolert, med panel, benker, ved- eller el-ovn.',
 }
 
 type Filter = 'alle' | 'store' | 'sma'

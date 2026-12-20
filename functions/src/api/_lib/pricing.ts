@@ -39,6 +39,7 @@ const PRISER: Record<string, Partial<Record<Vare, number>>> = {
   drivhus: { plan: 349 },
   fuglekasse: { plan: 149 },
   arbeidsbenk: { plan: 349 },
+  badstue: { plan: 799 },
 }
 
 /**
@@ -64,12 +65,13 @@ export function prisFor(templateId: string, vare: Vare): number {
 
 /**
  * Byggeplaner som prises etter ett felt i config (speiler `planPris` i
- * templatene: src/designer/templates/fuglekasse.ts og arbeidsbenk.ts).
+ * templatene: src/designer/templates/fuglekasse.ts, arbeidsbenk.ts og badstue.ts).
  * Configen fryses ved kjøp, så pakke/nivå kan ikke byttes etterpå.
  */
 const PAKKE_PRIS: Record<string, { felt: string; priser: Record<string, number> }> = {
   fuglekasse: { felt: 'pakke', priser: { hobby: 149, kursleder: 249 } },
   arbeidsbenk: { felt: 'modell', priser: { enkel: 249, verksted: 349, snekker: 449 } },
+  badstue: { felt: 'modell', priser: { terrasse: 599, hage: 799, veranda: 999 } },
 }
 
 /**
