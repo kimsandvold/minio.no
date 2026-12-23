@@ -12,7 +12,7 @@ veiledende; endelig pris settes i tilbudet. Frakt kommer i tillegg.
 ## Designverktøy og byggeplaner
 
 - [Designverktøy](https://minio.no/designverktoy): Gratis 3D-designverktøy i nettleseren (PC, iPad og mobil). Brukeren tegner med egne mål og velger tak, treslag og farge; materialliste og prisestimat regnes ut fortløpende. Der modellen har bærende tak, dimensjoneres sperrer, takstoler og bjelker for snølasten på byggestedet etter Eurokode 5 (NS-EN 1995).
-- Modeller: [Carport](https://minio.no/designverktoy/carport), [Terrasse](https://minio.no/designverktoy/terrasse), [Pergola](https://minio.no/designverktoy/pergola), [Utekjøkken](https://minio.no/designverktoy/utekjokken), [Garasje](https://minio.no/designverktoy/garasje), [Vedskjul](https://minio.no/designverktoy/vedskjul), [Søppelbod](https://minio.no/designverktoy/soppelboder), [Plantekasse](https://minio.no/designverktoy/plantekasse), [Varmepumpehus](https://minio.no/designverktoy/varmepumpehus), [Postkassestativ](https://minio.no/designverktoy/postkassestativer), [Utedo](https://minio.no/designverktoy/utedo), [Drivhus](https://minio.no/designverktoy/drivhus) (bygd rundt brukte vinduer, lufting gavl til gavl), [Fuglekasse](https://minio.no/designverktoy/fuglekasse) (sju modeller fra nybegynner til avansert), [Hagebenk](https://minio.no/designverktoy/hagebenk) (slanke gavler i 48 × 98 mm, uten rygg, med rygg eller med armlener), [Arbeidsbenk](https://minio.no/designverktoy/arbeidsbenk) (tre nivåer fra nybegynner til profesjonell), [Badstue](https://minio.no/designverktoy/badstue) (terrassebadstue, hagebadstue og badstue med veranda, ved- eller el-ovn).
+- Modeller: [Carport](https://minio.no/designverktoy/carport), [Terrasse](https://minio.no/designverktoy/terrasse), [Pergola](https://minio.no/designverktoy/pergola), [Utekjøkken](https://minio.no/designverktoy/utekjokken), [Garasje](https://minio.no/designverktoy/garasje), [Vedskjul](https://minio.no/designverktoy/vedskjul), [Søppelbod](https://minio.no/designverktoy/soppelboder), [Plantekasse](https://minio.no/designverktoy/plantekasse), [Varmepumpehus](https://minio.no/designverktoy/varmepumpehus), [Postkassestativ](https://minio.no/designverktoy/postkassestativer), [Utedo](https://minio.no/designverktoy/utedo), [Drivhus](https://minio.no/designverktoy/drivhus) (bygd rundt brukte vinduer, lufting gavl til gavl), [Fuglekasse](https://minio.no/designverktoy/fuglekasse) (sju modeller fra nybegynner til avansert), [Hagebenk](https://minio.no/designverktoy/hagebenk) (slanke gavler i 48 × 98 mm, uten rygg, med rygg eller med armlener), [Hagebord](https://minio.no/designverktoy/hagebord) (spisebord eller sofabord), [Hagesofa](https://minio.no/designverktoy/hagesofa) (stol, toseter eller treseter, puter følger ikke med), [Hjørnesofa](https://minio.no/designverktoy/hjornesofa) (fire eller fem plasser, puter følger ikke med), [Arbeidsbenk](https://minio.no/designverktoy/arbeidsbenk) (tre nivåer fra nybegynner til profesjonell), [Badstue](https://minio.no/designverktoy/badstue) (terrassebadstue, hagebadstue og badstue med veranda, ved- eller el-ovn).
 - [Ferdige byggeplaner](https://minio.no/ferdige-design): Ferdigdesignede prosjekter som kan kjøpes som digital byggeplan (PDF) med fast pris per plan. Kunden kan også tilpasse designet i 3D før kjøp.
 
 Fakta som ofte etterspørres om byggeplanene:
@@ -106,6 +106,16 @@ Graverte gaver etter anledning (frister, tekstideer og vanlige spørsmål for hv
 - Konstruksjon: to gavler og en seteramme i 48 × 98 mm C24 bærer lasten. Setet skrus nedenfra og gavlene fra innsiden, så ingen skruer synes på setet eller utsiden. 6–8 mm fuger slipper vannet gjennom.
 - Monteringsheftet (PDF) har materialliste med lengder å kjøpe, kappliste med vinkler, kappeplan, målsatte tegninger og illustrerte monteringssteg for akkurat de valgte målene.
 - Minio selger heftet, ikke en ferdig benk. En benk limt av terrassebord finnes som gratis guide: [Bygg en hagebenk](https://minio.no/byggeguider/prosjekter/hagebenk).
+
+## Hagebord, hagesofa og hjørnesofa – samme serie som hagebenken
+
+- [Hagebord](https://minio.no/designverktoy/hagebord): sofabord 149 kr (70–160 cm langt, 34–48 cm høyt) eller spisebord 199 kr (120–260 cm langt, 74–78 cm høyt, 73–88 cm bredt).
+- [Hagesofa](https://minio.no/designverktoy/hagesofa): loungestol 199 kr, toseter 249 kr eller treseter 299 kr. Hver ende kan ha armlene, sidebord (45 cm) eller være åpen.
+- [Hjørnesofa](https://minio.no/designverktoy/hjornesofa): fire plasser 349 kr eller fem plasser 399 kr. Hjørnet til høyre eller venstre. Bygges i to moduler. Endene kan ha armlene, sidebord eller være åpne.
+- Kledd bakvegg er valgfritt på begge sofaene.
+- Puter følger ikke med. Kunden ordner puter selv. Sofaene er tegnet for seteputer på 60 × 60 cm, ca. 12 cm tykke.
+- Konstruksjon: gavler og ramme i 48 × 98 mm C24, flate av spiler 36 × 73 mm, planker 48 × 98 mm eller terrassebord 28 × 120 mm. Sofaryggene heller 15° bakover. Bordene har bare rette kapp.
+- Prisene gjelder monteringsheftet (PDF), ikke ferdige møbler eller materialer.
 
 ## Badstue – byggeplan i tre modeller
 

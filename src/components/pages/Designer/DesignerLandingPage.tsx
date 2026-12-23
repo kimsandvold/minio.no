@@ -17,7 +17,7 @@ import FerdigDesignKort from '../FerdigeDesign/FerdigDesignKort'
 
 // Samme default som DesignerPage: utelatt `leveranser` = ['ferdig', 'plan'].
 // Små hobbyprosjekter (sløyd) selges bare som plan, men hører hjemme blant de små.
-const SMA_HOBBY = new Set(['fuglekasse', 'hagebenk'])
+const SMA_HOBBY = new Set(['fuglekasse', 'hagebenk', 'hagebord', 'hagesofa', 'hjornesofa'])
 const kanBestillesFerdig = (t: ProductTemplate) => (t.leveranser ?? ['ferdig', 'plan']).includes('ferdig')
 const erLiten = (t: ProductTemplate) => SMA_HOBBY.has(t.id) || kanBestillesFerdig(t)
 
@@ -38,6 +38,9 @@ const KORT: Record<string, string> = {
   fuglekasse: 'Fra enkel pulttak-kasse til laftet hytte og fôringshus – av ett høvlet bord.',
   arbeidsbenk: 'Tre nivåer – fra enkel benk i 2×4 til snekkerbenk med skrustikker og skuffer.',
   hagebenk: 'Slanke gavler med spiler imellom – uten rygg, med rygg eller med armlener.',
+  hagebord: 'Spisebord eller lavt sofabord – samme stil som hagebenken.',
+  hagesofa: 'Stol, toseter eller treseter med armlener. Puter ordner du selv.',
+  hjornesofa: 'Fire eller fem plasser, hjørne til høyre eller venstre. Puter ordner du selv.',
   badstue: 'Terrasse-, hage- eller verandabadstue – isolert, med panel, benker, ved- eller el-ovn.',
 }
 

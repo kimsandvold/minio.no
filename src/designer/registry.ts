@@ -15,6 +15,9 @@ import { fuglekasse } from './templates/fuglekasse'
 import { arbeidsbenk } from './templates/arbeidsbenk'
 import { badstue } from './templates/badstue'
 import { hagebenk } from './templates/hagebenk'
+import { hagebord } from './templates/hagebord'
+import { hagesofa } from './templates/hagesofa'
+import { hjornesofa } from './templates/hjornesofa'
 
 /**
  * Alle produkter i designverktøyet. Nye produkter migreres inn ett om gangen
@@ -42,6 +45,9 @@ export const TEMPLATES: ProductTemplate[] = [
   arbeidsbenk as unknown as ProductTemplate,
   badstue as unknown as ProductTemplate,
   hagebenk as unknown as ProductTemplate,
+  hagebord as unknown as ProductTemplate,
+  hagesofa as unknown as ProductTemplate,
+  hjornesofa as unknown as ProductTemplate,
 ]
 
 export interface KommerSnart {

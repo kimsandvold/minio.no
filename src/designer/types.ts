@@ -313,6 +313,8 @@ export interface ProductTemplate<C extends DesignConfig = DesignConfig> {
    * som inkluderte den gjorde at to produkter tilbød en tjeneste vi ikke selger.
    */
   leveranser?: Array<'ferdig' | 'materialpakke' | 'plan'>
+  /** Viktig beskjed som alltid står øverst i panelet (f.eks. noe som ikke følger med). */
+  merknad?: (c: C) => string
   defaultConfig: C
   /** Ferdige oppsett kunden kan starte fra (f.eks. «Enkel carport»). */
   presets?: Array<{ id: string; navn: string; beskrivelse?: string; config: Partial<C> }>

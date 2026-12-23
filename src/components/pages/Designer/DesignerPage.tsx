@@ -126,11 +126,13 @@ const SEKSJON_IKON: Record<string, string> = {
  */
 const STANDARD_LEVERANSER: Array<'ferdig' | 'materialpakke' | 'plan'> = ['ferdig', 'plan']
 
+const HAGEMOBLER = ['hagebenk', 'hagebord', 'hagesofa', 'hjornesofa']
+
 /** Små produkter uten snø-/vindlast – «Byggested» vises ikke for disse. */
-const UTEN_BYGGESTED = new Set(['plantekasse', 'postkassestativ', 'postkassestativer', 'fuglekasse', 'arbeidsbenk', 'hagebenk'])
+const UTEN_BYGGESTED = new Set(['plantekasse', 'postkassestativ', 'postkassestativer', 'fuglekasse', 'arbeidsbenk', ...HAGEMOBLER])
 
 /** Prosjektpakker (små hobbyprosjekter): toppfeltet viser heftets pris, ikke materialkostnaden. */
-const PROSJEKTPAKKER = new Set(['fuglekasse', 'arbeidsbenk', 'hagebenk'])
+const PROSJEKTPAKKER = new Set(['fuglekasse', 'arbeidsbenk', ...HAGEMOBLER])
 
 /** Byggestedet følger med når kunden bytter produkt eller starter nytt design. */
 const medByggested = (base: DesignConfig, fra: DesignConfig): DesignConfig => overforByggested(base, fra)
@@ -414,6 +416,21 @@ function ShapeIcon({ shape }: { shape: string }) {
       return <svg viewBox="0 0 26 22" aria-hidden><path d="M22 11 V20 H18.5 V14.5 H10 M9 20 H5.5 L7 13 L4 2 H7.5 L10 11 H22 M10 14.5 L9 20" {...stroke} /></svg>
     case 'hb-arm':
       return <svg viewBox="0 0 26 22" aria-hidden><path d="M22 8 V20 H18.5 V14.5 H10 M9 20 H5.5 L7 13 L4 2 H7.5 L10 11.5 H18.5 M10 14.5 L9 20 M9 8 H22 M18.5 8 V14.5" {...stroke} /></svg>
+    // Hagemøbler i samme serie (hagebord.ts, hagesofa.ts, hjornesofa.ts).
+    case 'hm-bord-spise':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M3 5 H23 V20 H20 V8.5 H6 V20 H3 Z" {...stroke} /></svg>
+    case 'hm-bord-sofa':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M3 10 H23 V19 H20 V13.5 H6 V19 H3 Z" {...stroke} /></svg>
+    case 'hm-sofa-stol':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M7 19 V9 M19 19 V9 M7 15 H19 M9 12 V4 H17 V12 Z M5 9 H9 M17 9 H21" {...stroke} /></svg>
+    case 'hm-sofa-to':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M4 19 V9 M22 19 V9 M4 15 H22 M6 12 V5 H20 V12 Z M13 5 V12" {...stroke} /></svg>
+    case 'hm-sofa-tre':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M2 19 V9 M24 19 V9 M2 15 H24 M4 12 V5 H22 V12 Z M10 5 V12 M16 5 V12" {...stroke} /></svg>
+    case 'hm-hjorne-fire':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M3 3 H23 V17 H16 V10 H3 Z M9.5 3 V10 M16 3 V10 M16 10 H23" {...stroke} /></svg>
+    case 'hm-hjorne-fem':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M3 2 H23 V21 H16 V9 H3 Z M9.5 2 V9 M16 2 V9 M16 9 H23 M16 15 H23" {...stroke} /></svg>
     // Arbeidsbenk-nivåene (templates/arbeidsbenk.ts).
     case 'ab-enkel':
       return <svg viewBox="0 0 26 22" aria-hidden><path d="M3 7 H23 V10 H3 Z M6 10 V20 M20 10 V20 M6 16 H20" {...stroke} /></svg>
@@ -1577,9 +1594,10 @@ export default function DesignerPage() {
                 <HeroFakta>
                   <span><Icon name="faRulerCombined" /> {maalTekst}</span>
                   {prosjektpakke
-                    ? <span><Icon name="faFilePdf" /> {template.id === 'hagebenk' ? (cfg.modell === 'arm' ? 'Rygg og armlener' : cfg.modell === 'rygg' ? 'Med rygg' : 'Uten rygg') : template.id === 'arbeidsbenk' ? ({ enkel: 'Nybegynner', verksted: 'Viderekommen', snekker: 'Profesjonell' } as Record<string, string>)[String(cfg.modell)] ?? 'Viderekommen' : cfg.pakke === 'kursleder' ? 'Kursleder' : 'Hobby'}</span>
+                    ? <span><Icon name="faFilePdf" /> {HAGEMOBLER.includes(template.id) ? template.former?.choices.find((f) => f.id === cfg.modell)?.label : template.id === 'arbeidsbenk' ? ({ enkel: 'Nybegynner', verksted: 'Viderekommen', snekker: 'Profesjonell' } as Record<string, string>)[String(cfg.modell)] ?? 'Viderekommen' : cfg.pakke === 'kursleder' ? 'Kursleder' : 'Hobby'}</span>
                     : <span><Icon name="faBorderAll" /> {arealTekst}</span>}
                 </HeroFakta>
+                {template.merknad && <HeroMerknad><Icon name="faInfoCircle" /> {template.merknad(cfg)}</HeroMerknad>}
               </Hero>
 
               <Faner role="tablist">
@@ -2990,6 +3008,17 @@ const HeroPris = styled.div`
   font-weight: 600;
   letter-spacing: -0.035em;
   font-variant-numeric: tabular-nums;
+  color: var(--d-ink);
+`
+
+const HeroMerknad = styled.p`
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  margin: 0.6rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  font-weight: 500;
   color: var(--d-ink);
 `
 

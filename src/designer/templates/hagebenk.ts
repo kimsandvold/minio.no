@@ -38,8 +38,8 @@ export interface HagebenkConfig {
 }
 
 /** Tverrsnittet på 48 × 98 (cm). */
-const T = 4.8
-const B = 9.8
+export const T = 4.8
+export const B = 9.8
 /** Bredden på planken bakbeinet sages ut av. */
 const EMNE = 19.8
 /** Ryggen lener seg 12° bakover, og bakbeinet står 6° ut for stabilitet. */
@@ -49,18 +49,18 @@ const COS = Math.cos((GRAD * Math.PI) / 180)
 const SIN = Math.sin((GRAD * Math.PI) / 180)
 const TAN_FOT = Math.tan((6 * Math.PI) / 180)
 /** Vangene ligger så langt inn fra seteforkanten. */
-const INNTREKK = 2
+export const INNTREKK = 2
 /** Overkant armlene over setet. */
 const ARM = 22
 /** Benk med rygg: ryggspilene skal ikke spenne lenger enn dette. */
 const MAKS_RYGG = 200
 
-const P98 = '48 × 98 mm'
+export const P98 = '48 × 98 mm'
 const P198 = '48 × 198 mm'
-const P48 = '48 × 48 mm'
+export const P48 = '48 × 48 mm'
 
 /** Sitteflaten: tykkelse, bredde, antall, mellomrom og største avstand mellom traversene (cm). */
-const FLATER: Record<string, { navn: string; ental: string; t: number; b: number; n: number; fuge: number; profil: string; maksCc: number }> = {
+export const FLATER: Record<string, { navn: string; ental: string; t: number; b: number; n: number; fuge: number; profil: string; maksCc: number }> = {
   spiler: { navn: 'Spiler 36 × 73', ental: 'Spile', t: 3.6, b: 7.3, n: 6, fuge: 0.8, profil: '36 × 73 mm', maksCc: 60 },
   planker: { navn: 'Planker 48 × 98', ental: 'Planke', t: 4.8, b: 9.8, n: 4, fuge: 0.8, profil: P98, maksCc: 90 },
   terrasse: { navn: 'Terrassebord 28 × 120', ental: 'Terrassebord', t: 2.8, b: 12, n: 4, fuge: 0.6, profil: '28 × 120 mm', maksCc: 50 },
@@ -80,9 +80,9 @@ const lengdeAv = (c: HagebenkConfig) => (harRygg(c) ? Math.min(c.lengde, MAKS_RY
 
 // ── Geometri ─────────────────────────────────────────────────────────
 
-type P2 = [number, number]
+export type P2 = [number, number]
 
-interface Del {
+export interface Del {
   navn: string
   part: 'sete' | 'rygg' | 'bein' | 'ramme' | 'arm'
   pid: string
@@ -107,7 +107,7 @@ interface Del {
 
 interface Geo { deler: Del[]; dybde: number; total: number; traverser: number; ryggbord: number }
 
-const rekt = (u0: number, u1: number, v0: number, v1: number): P2[] => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]
+export const rekt = (u0: number, u1: number, v0: number, v1: number): P2[] => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]
 
 function geo(c: HagebenkConfig): Geo {
   const rygg = harRygg(c)
@@ -225,7 +225,7 @@ function geo(c: HagebenkConfig): Geo {
   return { deler, dybde: D, total: Math.max(...zs) - Math.min(...zs), traverser: felt + 1, ryggbord }
 }
 
-function delGeom(d: Del, tegning = false): THREE.BufferGeometry {
+export function delGeom(d: Del, tegning = false): THREE.BufferGeometry {
   const s = 0.01
   const fas = tegning ? 0 : 0.25
   const g = new THREE.ExtrudeGeometry(new THREE.Shape(d.pts.map(([u, v]) => new THREE.Vector2(u * s, v * s))), {
@@ -283,7 +283,7 @@ function kappliste(c: HagebenkConfig): KapplisteDelPlan[] {
 }
 
 /** Lagerlengder: maks 4,8 m, så virket kan hentes med tilhenger. */
-const LAGER = [2400, 2700, 3000, 3300, 3600, 3900, 4200, 4500, 4800]
+export const LAGER = [2400, 2700, 3000, 3300, 3600, 3900, 4200, 4500, 4800]
 
 /** Antall skruer per bruk. */
 function skruer(c: HagebenkConfig) {
@@ -358,7 +358,7 @@ function beregn(c: HagebenkConfig): Bom {
 
 // ── Montering ────────────────────────────────────────────────────────
 
-const PPE = 'Bruk vernebriller og hørselvern ved saging, og støvmaske når du sager og pusser impregnert virke.'
+export const PPE = 'Bruk vernebriller og hørselvern ved saging, og støvmaske når du sager og pusser impregnert virke.'
 
 function monteringPlan(c: HagebenkConfig): MonteringSteg[] {
   const rygg = harRygg(c)

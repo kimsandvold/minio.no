@@ -126,9 +126,11 @@ export function trinnIModell(root: THREE.Object3D): number[] {
   })
   const dekkeY = dekkeUnderkant(meshes.map((x) => ({ part: x.part, navn: x.navn, minY: x.bb.min.y })))
   for (const x of meshes) {
-    const t = trinnFor(x.part, x.navn, x.bb, dekkeY, x.kontekst)
+    // Tilbehør som ikke er en del av planen (puter) vises først når alt er bygget.
+    const tilbehor = x.m.userData.tilbehor === true
+    const t = tilbehor ? TRINN.length : trinnFor(x.part, x.navn, x.bb, dekkeY, x.kontekst)
     x.m.userData.trinn = t
-    if (t >= 0) funnet.add(t)
+    if (t >= 0 && !tilbehor) funnet.add(t)
   }
   return [...funnet].sort((a, b) => a - b)
 }
