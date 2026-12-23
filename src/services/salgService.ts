@@ -40,6 +40,7 @@ const PRODUKTNAVN: Record<string, string> = {
   fuglekasse: 'Fuglekasse',
   arbeidsbenk: 'Arbeidsbenk',
   badstue: 'Badstue',
+  hagebenk: 'Hagebenk',
   carport: 'Carport',
   terrasse: 'Terrasse',
   pergola: 'Pergola',

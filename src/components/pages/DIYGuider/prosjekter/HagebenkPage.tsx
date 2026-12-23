@@ -472,9 +472,12 @@ export default function HagebenkPage() {
               </Section>
 
               <Cta>
-                <h3>Lyst til å bygge mer?</h3>
-                <p>Finn flere prosjekter og grunnleggende byggeguider.</p>
-                <Link to="/byggeguider">Til byggeguidene</Link>
+                <h3>Vil du ha en benk etter egne mål?</h3>
+                <p>
+                  Tegn en moderne hagebenk i vanlig 48 × 98 mm, med eller uten rygg og armlener. Det er gratis å
+                  tegne, og monteringsheftet koster fra 149 kr.
+                </p>
+                <Link to="/designverktoy/hagebenk">Tegn hagebenken i 3D</Link>
               </Cta>
             </Container>
           </Body>

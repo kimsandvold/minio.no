@@ -42,6 +42,10 @@ export interface Del3D {
   vinkelB?: number | null
   /** Nøkkel som i UI/kappliste: navn|profil|lengdeCm. */
   nokkel: string
+  /** Knekt (ikke-konveks) del: hjørnene i sideflaten i verdens-mm. */
+  omriss?: Array<[number, number, number]>
+  /** Bredden på planken en knekt del sages ut av (mm) – gir egen oppmerkingstegning. */
+  emne?: number
 }
 
 const PROFIL_RE = /(\d+(?:[.,]\d+)?)\s*[×xX]\s*(\d+(?:[.,]\d+)?)/
@@ -102,7 +106,14 @@ export function lesModell(root: THREE.Object3D): Del3D[] {
       const ax = new THREE.Vector3(ua[0], ua[1], ua[2]).transformDirection(m.matrixWorld)
       d.akse = [ax.x, ax.y, ax.z]
     }
+    // Knekt del: templatet oppgir omrisset (lokale koordinater), siden skallet ville fylt knekken.
+    const uo = m.userData.omriss as Array<[number, number, number]> | undefined
+    if (Array.isArray(uo) && uo.length > 3) {
+      d.omriss = uo.map((p) => { v.set(...p).applyMatrix4(m.matrixWorld).multiplyScalar(1000); return [v.x, v.y, v.z] })
+      if (typeof m.userData.emne === 'number') d.emne = m.userData.emne
+    }
     analyserDel(d)
+    if (d.omriss) d.vinkelA = d.vinkelB = null // sammensatt: «Se skisse» i kapplista
     deler.push(d)
   })
   // Bærende deler under et (høyt) dekke bygges før dekket – juster trinn.
@@ -237,6 +248,24 @@ function forenkle(pts: P[]): P[] {
   return ut.length >= 3 ? ut : pts
 }
 
+function areal(pts: P[]): number {
+  let a = 0
+  for (let i = 0; i < pts.length; i++) {
+    const [x0, y0] = pts[i]
+    const [x1, y1] = pts[(i + 1) % pts.length]
+    a += x0 * y1 - x1 * y0
+  }
+  return Math.abs(a) / 2
+}
+
+/** Konturen av en knekt del når den ses rett fra siden; ellers undefined (skallet er riktig). */
+function knektKontur(d: Del3D, alle: P[], til: (p: [number, number, number]) => P): P[] | undefined {
+  if (!d.omriss) return undefined
+  const o = d.omriss.map(til)
+  // Ses delen fra siden, dekker omrisset hele skallet.
+  return areal(skall(o)) > 0.97 * areal(skall(alle)) ? o : undefined
+}
+
 function inniKonveks(p: P, poly: P[]): boolean {
   if (poly.length < 3) return false
   let tegn = 0
@@ -291,9 +320,10 @@ function projiserDel(d: Del3D, v: Visning, kutt?: { dybde: number }): Projisert 
   if (kutt) {
     if (bak.length < 3) return null // helt foran snittplanet
     const snitt = kuttPts.length >= 3 ? forenkle(skall(kuttPts)) : undefined
-    return { d, pts: forenkle(skall(bak)), dybde: dsum / n, snitt }
+    const hel = bak.length >= pts.length ? knektKontur(d, pts, (p) => { const q = proj(v, ...p); return [q[0], q[1]] }) : undefined
+    return { d, pts: hel ?? forenkle(skall(bak)), dybde: dsum / n, snitt }
   }
-  return { d, pts: forenkle(skall(pts)), dybde: dsum / n }
+  return { d, pts: knektKontur(d, pts, (p) => { const q = proj(v, ...p); return [q[0], q[1]] }) ?? forenkle(skall(pts)), dybde: dsum / n }
 }
 
 // ── Utvalg ──────────────────────────────────────────────────────────────
@@ -629,6 +659,30 @@ function smaaTegninger(ekte: Del3D[], mf?: (d: Del3D) => string | undefined): Mo
     maal(snitt.tg)
     ut.push(snitt.tg)
   }
+  // Oppmerking av knekte deler: hvert hjørne målt fra enden og fra bakkanten av planken.
+  const sett = new Set<string>()
+  for (const d of ekte) {
+    if (!d.emne || !d.omriss || !d.akse || sett.has(d.nokkel)) continue
+    sett.add(d.nokkel)
+    const o = delOmriss(d)
+    if (!o) continue
+    const b = d.emne
+    const L = Math.max(...o.map((p) => p[0]))
+    const pts = o.map(([u, w]) => [u, b - w] as P) // bakkanten nederst på arket
+    const el: TElement[] = [
+      { t: 'poly', pts: [[0, 0], [L, 0], [L, b], [0, b]], lukket: true, linje: 'skjult' },
+      { t: 'poly', pts, lukket: true, linje: 'synlig', fyll: 'tone' },
+    ]
+    pts.forEach(([x, y], i) => {
+      const inn: P = [L / 2, b / 2]
+      const [u, w] = o[i]
+      el.push({ t: 'paaskrift', x, y, tekst: `${i + 1}: ${Math.round(u)} / ${Math.round(w)}`, dx: x < inn[0] ? 7 : -7, dy: w > b * 0.3 ? -9 : 9 })
+    })
+    const m = mf?.(d)
+    if (m) el.push({ t: 'pos', x: L * 0.3, y: b * 0.52, merke: m })
+    el.push({ t: 'maal', retning: 'h', punkter: [0, L], fra: b, side: 1, niva: 2 }, { t: 'maal', retning: 'v', punkter: [0, b], fra: L, side: 1, niva: 0 })
+    ut.push({ id: `s-merk-${sett.size}`, navn: `Oppmerking – ${d.navn}`, type: 'detalj', el, geo: [0, 0, L, b], undertittel: 'Punkt: mm fra venstre ende / mm fra nedre kant av planken' })
+  }
   const merker = new Set<string>()
   for (const tg of ut) for (const e of tg.el) if (e.t === 'pos') merker.add(e.merke)
   return { tegninger: ut, merker }
@@ -672,6 +726,23 @@ export function kontrollerModell(deler: Del3D[], kappliste: Array<{ navn: string
   return avvik
 }
 
+/** Omrisset av en knekt del i mm, med lengdeaksen langs u og bakkanten på v = 0. */
+function knektOmriss(o: Array<[number, number, number]>, a: [number, number, number]): P[] {
+  const A = new THREE.Vector3(...a)
+  const n = new THREE.Vector3()
+  const p0 = new THREE.Vector3(...o[0])
+  const e = new THREE.Vector3(...o[1]).sub(p0)
+  for (let i = 2; i < o.length && n.lengthSq() < 1; i++) n.crossVectors(e, new THREE.Vector3(...o[i]).sub(p0))
+  const V = n.normalize().cross(A).normalize()
+  let uv = o.map((p) => { const q = new THREE.Vector3(...p); return [q.dot(A), q.dot(V)] as P })
+  // Bakkanten er siden der to hjørner ligger på samme linje.
+  const minV = Math.min(...uv.map((p) => p[1]))
+  if (uv.filter((p) => p[1] - minV < 0.5).length < 2) uv = uv.map(([u, w]) => [u, -w] as P)
+  const u0 = Math.min(...uv.map((p) => p[0]))
+  const v0 = Math.min(...uv.map((p) => p[1]))
+  return uv.map(([u, w]) => [u - u0, w - v0] as P)
+}
+
 /**
  * Delens omriss sett fra siden (i planet der kappvinklene synes), i mm med
  * lengdeaksen langs u. Brukes til eksakte kappskisser i kapplista.
@@ -679,6 +750,7 @@ export function kontrollerModell(deler: Del3D[], kappliste: Array<{ navn: string
 export function delOmriss(d: Del3D): P[] | null {
   const a = d.akse
   if (!a) return null
+  if (d.omriss) return knektOmriss(d.omriss, a)
   const t = d.tri
   // Finn en skrå endeflate; dens normal (uten aksekomponent) gir sideplanet.
   let np: [number, number, number] | null = null

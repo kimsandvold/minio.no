@@ -2,7 +2,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import {
   faHome, faBriefcase, faGears, faTools, faEnvelope,
-  faComments, faCube, faPalette, faHammer, faTruck,
+  faComments, faCube, faPalette, faHammer, faChair, faTruck,
   faTree, faBurn, faShoppingCart, faBars, faTimes,
   faArrowLeft, faArrowRight, faRulerCombined,
   faMinus, faPlus, faTrash, faPaperPlane,
@@ -33,7 +33,7 @@ import { faFacebookF, faInstagram, faYoutube, faGoogle } from '@fortawesome/free
 
 const iconMap: Record<string, IconProp> = {
   faHome, faBriefcase, faGears, faTools, faEnvelope,
-  faComments, faCube, faPalette, faHammer, faTruck,
+  faComments, faCube, faPalette, faHammer, faChair, faTruck,
   faTree, faBurn, faShoppingCart, faBars, faTimes,
   faArrowLeft, faArrowRight, faRulerCombined,
   faMinus, faPlus, faTrash, faPaperPlane,

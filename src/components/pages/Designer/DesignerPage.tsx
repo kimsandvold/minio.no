@@ -127,10 +127,10 @@ const SEKSJON_IKON: Record<string, string> = {
 const STANDARD_LEVERANSER: Array<'ferdig' | 'materialpakke' | 'plan'> = ['ferdig', 'plan']
 
 /** Små produkter uten snø-/vindlast – «Byggested» vises ikke for disse. */
-const UTEN_BYGGESTED = new Set(['plantekasse', 'postkassestativ', 'postkassestativer', 'fuglekasse', 'arbeidsbenk'])
+const UTEN_BYGGESTED = new Set(['plantekasse', 'postkassestativ', 'postkassestativer', 'fuglekasse', 'arbeidsbenk', 'hagebenk'])
 
 /** Prosjektpakker (små hobbyprosjekter): toppfeltet viser heftets pris, ikke materialkostnaden. */
-const PROSJEKTPAKKER = new Set(['fuglekasse', 'arbeidsbenk'])
+const PROSJEKTPAKKER = new Set(['fuglekasse', 'arbeidsbenk', 'hagebenk'])
 
 /** Byggestedet følger med når kunden bytter produkt eller starter nytt design. */
 const medByggested = (base: DesignConfig, fra: DesignConfig): DesignConfig => overforByggested(base, fra)
@@ -407,6 +407,13 @@ function ShapeIcon({ shape }: { shape: string }) {
       return <svg viewBox="0 0 26 22" aria-hidden><path d="M7 20 V10 M19 20 V10 M5 20 H21 M5 16.5 H21 M5 13 H21 M4 11 L13 3 L22 11" {...stroke} /><circle cx="13" cy="14.7" r="1.6" {...stroke} /></svg>
     case 'fk-foring':
       return <svg viewBox="0 0 26 22" aria-hidden><path d="M4 18 H22 M4 16 V18 M22 16 V18 M7 18 V10 L13 5 L19 10 V18 M5 11 L13 4 L21 11" {...stroke} /></svg>
+    // Hagebenk-modellene (templates/hagebenk.ts), sett fra siden.
+    case 'hb-apen':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M4 8 H22 V19 H18.5 V11.5 H7.5 V19 H4 Z" {...stroke} /></svg>
+    case 'hb-rygg':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M22 11 V20 H18.5 V14.5 H10 M9 20 H5.5 L7 13 L4 2 H7.5 L10 11 H22 M10 14.5 L9 20" {...stroke} /></svg>
+    case 'hb-arm':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M22 8 V20 H18.5 V14.5 H10 M9 20 H5.5 L7 13 L4 2 H7.5 L10 11.5 H18.5 M10 14.5 L9 20 M9 8 H22 M18.5 8 V14.5" {...stroke} /></svg>
     // Arbeidsbenk-nivåene (templates/arbeidsbenk.ts).
     case 'ab-enkel':
       return <svg viewBox="0 0 26 22" aria-hidden><path d="M3 7 H23 V10 H3 Z M6 10 V20 M20 10 V20 M6 16 H20" {...stroke} /></svg>
@@ -1570,7 +1577,7 @@ export default function DesignerPage() {
                 <HeroFakta>
                   <span><Icon name="faRulerCombined" /> {maalTekst}</span>
                   {prosjektpakke
-                    ? <span><Icon name="faFilePdf" /> {template.id === 'arbeidsbenk' ? ({ enkel: 'Nybegynner', verksted: 'Viderekommen', snekker: 'Profesjonell' } as Record<string, string>)[String(cfg.modell)] ?? 'Viderekommen' : cfg.pakke === 'kursleder' ? 'Kursleder' : 'Hobby'}</span>
+                    ? <span><Icon name="faFilePdf" /> {template.id === 'hagebenk' ? (cfg.modell === 'arm' ? 'Rygg og armlener' : cfg.modell === 'rygg' ? 'Med rygg' : 'Uten rygg') : template.id === 'arbeidsbenk' ? ({ enkel: 'Nybegynner', verksted: 'Viderekommen', snekker: 'Profesjonell' } as Record<string, string>)[String(cfg.modell)] ?? 'Viderekommen' : cfg.pakke === 'kursleder' ? 'Kursleder' : 'Hobby'}</span>
                     : <span><Icon name="faBorderAll" /> {arealTekst}</span>}
                 </HeroFakta>
               </Hero>
