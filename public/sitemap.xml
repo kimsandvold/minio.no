@@ -492,6 +492,36 @@
     <changefreq>monthly</changefreq>
   </url>
   <url>
+    <loc>https://minio.no/designverktoy/hagebod</loc>
+    <lastmod>2026-12-24</lastmod>
+    <priority>0.8</priority>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://minio.no/designverktoy/lekehus</loc>
+    <lastmod>2026-12-24</lastmod>
+    <priority>0.8</priority>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://minio.no/designverktoy/levegg</loc>
+    <lastmod>2026-12-24</lastmod>
+    <priority>0.8</priority>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://minio.no/designverktoy/solseng</loc>
+    <lastmod>2026-12-24</lastmod>
+    <priority>0.8</priority>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://minio.no/designverktoy/utedusj</loc>
+    <lastmod>2026-12-24</lastmod>
+    <priority>0.8</priority>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
     <loc>https://minio.no/gravering/julegave</loc>
     <lastmod>2026-12-11</lastmod>
     <priority>0.7</priority>
