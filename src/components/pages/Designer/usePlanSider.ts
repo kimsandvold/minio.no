@@ -9,6 +9,27 @@ export interface PlanSide {
   liggende: boolean
 }
 
+/** Sidene som vises skarpt før kjøp – ved kjøpsknappen og i forhåndsvisningen. */
+export type Utvalg = 'forside' | 'tegning' | 'detalj' | 'montering' | 'kappliste'
+
+/**
+ * Plukker ut sidene som best viser hva kunden får. Monteringshefter har
+ * illustrerte steg; de store planene har byggedetaljer i stedet.
+ */
+export function utvalgteSider(sider: PlanSide[]): Array<{ id: Utvalg; tittel: string; indeks: number }> {
+  const finn = (...m: RegExp[]) => m.reduce((i, r) => (i >= 0 ? i : sider.findIndex((s) => r.test(s.navn))), -1)
+  const steg = sider.flatMap((s, i) => (s.navn.startsWith('Montering steg') ? [i] : []))
+  return [
+    { id: 'forside' as const, tittel: 'Forside', indeks: sider.length ? 0 : -1 },
+    { id: 'tegning' as const, tittel: 'Tegninger', indeks: finn(/^K-.*oppriss/i, /^[KT]-/, /^A-/) },
+    { id: 'detalj' as const, tittel: 'Detaljer', indeks: steg.length ? -1 : finn(/^D-/) },
+    // Første side er mest kapping og forberedelser; den neste viser delene.
+    { id: 'montering' as const, tittel: 'Montering', indeks: steg[1] ?? steg[0] ?? -1 },
+    { id: 'kappliste' as const, tittel: 'Kappliste', indeks: finn(/^Kappliste/) },
+    ...(finn(/^Kappliste/) < 0 ? [{ id: 'kappliste' as const, tittel: 'Materialer', indeks: finn(/^Materialliste/) }] : []),
+  ].filter((u) => u.indeks >= 0)
+}
+
 /**
  * Lager byggeplanens sider som SVG-bilder (samme komposisjon som PDF-en) for
  * forhåndsvisning. Regenereres når `nokkel` endres (design/opplåsing), med

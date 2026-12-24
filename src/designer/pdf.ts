@@ -135,6 +135,13 @@ function eksponer(ctx: CanvasRenderingContext2D, w: number, h: number) {
 
 // ── Komposisjon ─────────────────────────────────────────────────────────
 
+/**
+ * Bytter ut sifrene i mål og antall («c/c 600 mm», «4 stk») med prikker. Den
+ * låste forhåndsvisningen ligger i nettleseren, så uskarphet skjuler ingenting.
+ */
+const skjulMaal = (t: string) =>
+  t.replace(/\d[\d\s,.×x–/-]*(?:mm|cm|lm|m|stk)(?![a-zæøå])/gi, (m) => m.replace(/\d/g, '•'))
+
 async function lagPlanInn(a: PlanArgs, laast: boolean): Promise<PlanInn> {
   const { template, config, bom } = a
   const cfg = { ...template.defaultConfig, ...config }
@@ -154,7 +161,9 @@ async function lagPlanInn(a: PlanArgs, laast: boolean): Promise<PlanInn> {
     const mats = Array.isArray(m.material) ? m.material : m.material ? [m.material] : []
     mats.forEach((x) => x.dispose())
   })
+  const tekst = (t: string) => (laast ? skjulMaal(t) : t)
   const monteringPlan: MonteringSteg[] | undefined = (template as ProductTemplateMedPlan).monteringPlan?.(cfg)
+    ?.map((s) => ({ ...s, tittel: tekst(s.tittel), tekst: tekst(s.tekst), ...(s.advarsel ? { advarsel: tekst(s.advarsel) } : {}) }))
   return {
     template,
     config: cfg,
@@ -165,7 +174,7 @@ async function lagPlanInn(a: PlanArgs, laast: boolean): Promise<PlanInn> {
     revisjon: 'A',
     dato: new Date().toLocaleDateString('nb-NO', { day: 'numeric', month: 'long', year: 'numeric' }),
     deler: a.deler ?? template.kappliste?.(cfg) ?? [],
-    montering: a.montering ?? template.montering?.(cfg) ?? [],
+    montering: (a.montering ?? template.montering?.(cfg) ?? []).map(tekst),
     monteringPlan,
     raad: a.raad ?? template.raad?.(cfg) ?? [],
     byggeregler: a.byggeregler ?? template.byggeregler?.(cfg),

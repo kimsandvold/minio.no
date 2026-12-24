@@ -1,13 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import styled, { keyframes } from 'styled-components'
 import Icon from '../../shared/Icon'
 import type { PlanArgs } from '../../../designer/pdf'
-import { usePlanSider } from './usePlanSider'
+import { usePlanSider, utvalgteSider, type Utvalg } from './usePlanSider'
 
 /**
  * Forhåndsvisning av byggeplanen – de ekte sidene (samme komposisjon som
- * PDF-en). Før kjøp vises forside og prosjektinfo åpent; resten er uskarpt
- * og alle tall/mål er skjult, så kunden ser omfanget uten å få planen gratis.
+ * PDF-en). Før kjøp vises forside, prosjektinfo og smakebitene fra
+ * `utvalgteSider` skarpt; resten er uskarpt. Alle tall/mål er skjult, så kunden ser omfanget uten å få planen gratis.
  */
 
 interface Props {
@@ -15,6 +15,8 @@ interface Props {
   nokkel: string
   laast: boolean
   pris: string
+  /** Siden som vises først (kunden trykket på den i smakebiten). */
+  start?: Utvalg
   onKjop: () => void
   onLastNed: () => void
   onClose: () => void
@@ -22,21 +24,29 @@ interface Props {
 
 const APNE = 2 // forside + prosjektinfo er synlige før kjøp
 
-export default function ByggeplanForhandsvisning({ lagArgs, nokkel, laast, pris, onKjop, onLastNed, onClose }: Props) {
+export default function ByggeplanForhandsvisning({ lagArgs, nokkel, laast, pris, start, onKjop, onLastNed, onClose }: Props) {
   const { sider, laster, feil } = usePlanSider(lagArgs, nokkel, laast, true)
-  const [valgt, setValgt] = useState(0)
+  const utvalg = utvalgteSider(sider)
+  const [bladd, setValgt] = useState<number | null>(null)
+  const valgt = bladd ?? utvalg.find((u) => u.id === start)?.indeks ?? 0
   const side = sider[Math.min(valgt, sider.length - 1)]
-  const skjult = (i: number) => laast && i >= APNE
+  const skjult = (i: number) => laast && i >= APNE && !utvalg.some((u) => u.indeks === i)
 
   useEffect(() => {
     const tast = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
-      if (e.key === 'ArrowRight') setValgt((v) => Math.min(sider.length - 1, v + 1))
-      if (e.key === 'ArrowLeft') setValgt((v) => Math.max(0, v - 1))
+      if (e.key === 'ArrowRight') setValgt(Math.min(sider.length - 1, valgt + 1))
+      if (e.key === 'ArrowLeft') setValgt(Math.max(0, valgt - 1))
     }
     window.addEventListener('keydown', tast)
     return () => window.removeEventListener('keydown', tast)
-  }, [onClose, sider.length])
+  }, [onClose, sider.length, valgt])
+
+  // Hold den valgte siden synlig i miniatyrlisten.
+  const aktivRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    aktivRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [valgt, sider.length])
 
   const antallArk = sider.filter((s) => s.type === 'ark').length
 
@@ -62,7 +72,7 @@ export default function ByggeplanForhandsvisning({ lagArgs, nokkel, laast, pris,
           <Thumbs>
             {laster && !sider.length && Array.from({ length: 8 }).map((_, i) => <ThumbSkel key={i} />)}
             {sider.map((s, i) => (
-              <Thumb key={s.url} $aktiv={i === valgt} $liggende={s.liggende} onClick={() => setValgt(i)} aria-label={`Side ${i + 1}: ${s.navn}`}>
+              <Thumb key={s.url} ref={i === valgt ? aktivRef : undefined} $aktiv={i === valgt} $liggende={s.liggende} onClick={() => setValgt(i)} aria-label={`Side ${i + 1}: ${s.navn}`}>
                 <img src={s.url} alt="" style={skjult(i) ? { filter: 'blur(2px)' } : undefined} />
                 <span>{i + 1}</span>
                 {skjult(i) && <ThumbLock><Icon name="faLock" /></ThumbLock>}
@@ -85,11 +95,14 @@ export default function ByggeplanForhandsvisning({ lagArgs, nokkel, laast, pris,
                 )}
               </Page>
             )}
+            {side && laast && !skjult(valgt) && valgt >= APNE && (
+              <Prikker>Prikkene er mål og antall. De fylles inn når du har kjøpt planen.</Prikker>
+            )}
             {side && (
               <PageNav>
-                <button type="button" onClick={() => setValgt((v) => Math.max(0, v - 1))} disabled={valgt === 0} aria-label="Forrige side"><Icon name="faArrowLeft" /></button>
+                <button type="button" onClick={() => setValgt(Math.max(0, valgt - 1))} disabled={valgt === 0} aria-label="Forrige side"><Icon name="faArrowLeft" /></button>
                 <span>{valgt + 1} / {sider.length} · {side.navn}</span>
-                <button type="button" onClick={() => setValgt((v) => Math.min(sider.length - 1, v + 1))} disabled={valgt >= sider.length - 1} aria-label="Neste side"><Icon name="faArrowRight" /></button>
+                <button type="button" onClick={() => setValgt(Math.min(sider.length - 1, valgt + 1))} disabled={valgt >= sider.length - 1} aria-label="Neste side"><Icon name="faArrowRight" /></button>
               </PageNav>
             )}
           </Viewer>
@@ -266,7 +279,7 @@ const Viewer = styled.div`
 const Page = styled.div<{ $liggende: boolean }>`
   position: relative;
   max-width: 100%;
-  max-height: calc(100% - 3rem);
+  max-height: calc(100% - 5rem);
   aspect-ratio: ${({ $liggende }) => ($liggende ? '297 / 210' : '210 / 297')};
   height: ${({ $liggende }) => ($liggende ? 'auto' : '100%')};
   width: ${({ $liggende }) => ($liggende ? '100%' : 'auto')};
@@ -274,6 +287,12 @@ const Page = styled.div<{ $liggende: boolean }>`
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35);
   overflow: hidden;
   img { width: 100%; height: 100%; display: block; object-fit: contain; }
+`
+const Prikker = styled.p`
+  margin: 0;
+  font-size: 0.8rem;
+  text-align: center;
+  color: #faf7f2;
 `
 const LockCard = styled.div`
   position: absolute;

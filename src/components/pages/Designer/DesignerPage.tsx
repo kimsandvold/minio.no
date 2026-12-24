@@ -31,6 +31,8 @@ import ForesporselModal from './ForesporselModal'
 import ByggestedPanel from './ByggestedPanel'
 import { erIntetkjonn, dinEgen } from './navnGrammatikk'
 import StatikkPanel from './StatikkPanel'
+import PlanSmakebit from './PlanSmakebit'
+import type { Utvalg } from './usePlanSider'
 import ByggeplanForhandsvisning from './ByggeplanForhandsvisning'
 import FerdigDesignModal from './FerdigDesignModal'
 import { lagFerdigTekst } from '../../../designer/ferdigTekst'
@@ -200,7 +202,7 @@ function skalertTimer(stdTimer: number, estimatKr: number, refEstimat: number, m
 }
 
 // 6-sifret kode-inntasting (én boks per siffer, som 2FA).
-function CodeModal({ error, errorMsg, busy, belop, manuell, kreditt, pakke, onPakke, onKredittEndret, onSubmit, onVipps, onStripe, onFaktura, onClose }: { error: boolean; errorMsg?: string; busy?: boolean; belop: number; manuell?: boolean; /** Gavekortsaldo; null = ikke hentet (eller ikke innlogget). */ kreditt: number | null; /** Hagepakken: ledig plass for dette møbelet, eller et tilbud om å kjøpe den. */ pakke?: 'ledig' | 'tilbud'; onPakke: () => Promise<void>; onKredittEndret: (saldo: number) => void; onSubmit: (code: string) => void; onVipps?: () => void; onStripe?: () => void; onFaktura: () => void; onClose: () => void }) {
+function CodeModal({ smakebit, error, errorMsg, busy, belop, manuell, kreditt, pakke, onPakke, onKredittEndret, onSubmit, onVipps, onStripe, onFaktura, onClose }: { /** Ekte sider fra planen, øverst i vinduet. */ smakebit: ReactNode; error: boolean; errorMsg?: string; busy?: boolean; belop: number; manuell?: boolean; /** Gavekortsaldo; null = ikke hentet (eller ikke innlogget). */ kreditt: number | null; /** Hagepakken: ledig plass for dette møbelet, eller et tilbud om å kjøpe den. */ pakke?: 'ledig' | 'tilbud'; onPakke: () => Promise<void>; onKredittEndret: (saldo: number) => void; onSubmit: (code: string) => void; onVipps?: () => void; onStripe?: () => void; onFaktura: () => void; onClose: () => void }) {
   const kr = belop.toLocaleString('nb-NO')
   // Gavekortsaldo trekkes automatisk ved kortbetaling (serveren regner ut det
   // samme). Stripe tar ikke under 3 kr, så en liten rest dekkes ikke av saldoen.
@@ -262,7 +264,7 @@ function CodeModal({ error, errorMsg, busy, belop, manuell, kreditt, pakke, onPa
     <CodeOverlay onClick={onClose}>
       <CodeBox onClick={(e) => e.stopPropagation()}>
         <CodeClose onClick={onClose} aria-label="Lukk"><Icon name="faXmark" /></CodeClose>
-        <CodeIcon><Icon name="faLock" /></CodeIcon>
+        <Smakebit>{smakebit}</Smakebit>
         <h3>Lås opp byggeplan</h3>
         <p>Har du alt betalt eller fått koden på e-post? Skriv inn den 6-sifrede koden her. Betaler du nå, låses planen opp med én gang.</p>
         <CodeDigits $err={error} onPaste={onPaste}>
@@ -881,7 +883,11 @@ export default function DesignerPage() {
 
   // Nøkkel for å bygge forhåndsvisning/2D-ark på nytt når designet endres.
   const planNokkel = JSON.stringify({ id: template?.id, cfg, overrides, navn: currentDesign?.navn, prisVersjon })
-  const [visPlan, setVisPlan] = useState(false)
+  const [visPlan, setVisPlan] = useState<{ start?: Utvalg } | null>(null)
+  const apnePlan = (sted: string, start?: Utvalg) => {
+    trackEvent('plan_forhandsvist', 'designer', sted)
+    setVisPlan({ start })
+  }
 
   const endrePris = (id: string, verdi: number) => {
     settPris(id, verdi)
@@ -918,11 +924,11 @@ export default function DesignerPage() {
 
   const chooseProduct = (id: string) => navigate(`/designverktoy/${id}`)
 
-  const planArgs = (medBilder = true): PlanArgs | null => {
+  const planArgs = (medBilder: boolean | 'forside' = true): PlanArgs | null => {
     if (!template || !bom) return null
     const v = medBilder ? viewApi.current : null
     // Bilder i fast format (uavhengig av skjermen): forside + ett per byggetrinn.
-    const trinnBilder = v && modellInfo.trinn.length > 1
+    const trinnBilder = v && medBilder === true && modellInfo.trinn.length > 1
       ? modellInfo.trinn.map((t) => ({ trinn: t, bilde: v.snapshot(0, 'iso', { bredde: 1100, hoyde: 780, maksTrinn: t }) }))
       : []
     return {
@@ -946,6 +952,10 @@ export default function DesignerPage() {
       arbeidstimer: bom.arbeidstimer,
     }
   }
+
+  const smakebit = (sted: string) => (
+    <PlanSmakebit lagArgs={() => planArgs('forside')} nokkel={planNokkel} laast={!unlocked} onApne={(s) => apnePlan(sted, s)} />
+  )
 
   const runExport = async (mode: 'pdf' | 'print') => {
     const a = planArgs()
@@ -2132,11 +2142,12 @@ export default function DesignerPage() {
                       </OptRow>
                     )}
                   </OptList>
-                  <PreviewLink type="button" onClick={() => setVisPlan(true)}>
+                  <Smakebit $luft>{smakebit('bestill')}</Smakebit>
+                  <PreviewLink type="button" onClick={() => apnePlan('bestill')}>
                     <PreviewIco><Icon name="faBookOpen" /></PreviewIco>
                     <span>
                       <b>{unlocked ? 'Bla i byggeplanen' : 'Se hva byggeplanen inneholder'}</b>
-                      <em>Forhåndsvis sidene før du bestemmer deg</em>
+                      <em>{unlocked ? 'Alle sidene med mål og mengder' : 'Ekte sider fra planen din – målene vises etter kjøp'}</em>
                     </span>
                     <Icon name="faChevronRight" />
                   </PreviewLink>
@@ -2161,6 +2172,11 @@ export default function DesignerPage() {
             </PanelScroll>
 
             <PanelFooter>
+              {!unlocked && (
+                <SeSidene type="button" onClick={() => apnePlan('kjopsknapp')}>
+                  <Icon name="faBookOpen" /> Se sidene i planen først
+                </SeSidene>
+              )}
               <CtaBtn onClick={() => exportPlan('pdf')} title="Last ned byggeplan som PDF">
                 <Icon name={unlocked || gratis ? 'faFilePdf' : 'faLock'} />
                 <span>Last ned byggeplan</span>
@@ -2577,6 +2593,7 @@ export default function DesignerPage() {
 
       {showCode && (
         <CodeModal
+          smakebit={smakebit('kjopsvindu')}
           error={codeErr}
           errorMsg={codeErrMsg}
           busy={codeBusy}
@@ -2729,9 +2746,10 @@ export default function DesignerPage() {
           nokkel={planNokkel}
           laast={!unlocked}
           pris={formatKr(planPris)}
-          onKjop={() => { setVisPlan(false); exportPlan('pdf') }}
-          onLastNed={() => { setVisPlan(false); exportPlan('pdf') }}
-          onClose={() => setVisPlan(false)}
+          start={visPlan.start}
+          onKjop={() => { setVisPlan(null); if (!showCode) exportPlan('pdf') }}
+          onLastNed={() => { setVisPlan(null); exportPlan('pdf') }}
+          onClose={() => setVisPlan(null)}
         />
       )}
 
@@ -3903,6 +3921,29 @@ const OptArrow = styled.span`
   font-size: 0.95rem;
 `
 
+const Smakebit = styled.div<{ $luft?: boolean }>`
+  margin: ${({ $luft }) => ($luft ? '1.1rem 0 0' : '1.4rem 0 1.1rem')};
+`
+
+const SeSidene = styled.button`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  width: 100%;
+  min-height: 32px;
+  margin: -0.2rem 0 0.45rem;
+  border: none;
+  background: none;
+  color: var(--d-ink-2);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  svg { color: var(--d-accent); font-size: 1rem; }
+  &:hover { text-decoration: underline; }
+`
+
 const PreviewLink = styled.button`
   display: flex;
   align-items: center;
@@ -5058,18 +5099,6 @@ const CodeBox = styled.div`
 `
 
 const CodeClose = styled.button`${closeBtn}`
-
-const CodeIcon = styled.div`
-  width: 52px;
-  height: 52px;
-  margin: 0 auto 1rem;
-  display: grid;
-  place-items: center;
-  border-radius: 16px;
-  background: #fdeee6;
-  color: #bf4b1c;
-  font-size: 1.2rem;
-`
 
 const CodeDigits = styled.div<{ $err: boolean }>`
   display: flex;

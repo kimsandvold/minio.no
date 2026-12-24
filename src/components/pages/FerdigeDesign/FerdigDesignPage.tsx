@@ -13,6 +13,9 @@ import { getTemplate } from '../../../designer/registry'
 import { konfigTekst } from '../../../designer/konfigTekst'
 import type { DesignConfig } from '../../../designer/types'
 import DesignerViewport from '../Designer/DesignerViewport'
+import PlanSmakebit from '../Designer/PlanSmakebit'
+import ByggeplanForhandsvisning from '../Designer/ByggeplanForhandsvisning'
+import type { Utvalg } from '../Designer/usePlanSider'
 import ForesporselModal from '../Designer/ForesporselModal'
 import { erUendret, hentFerdigDesign, kopierTilMineDesign } from '../../../services/ferdigDesignService'
 import { getBrukerProsjekter, MaksDesignError } from '../../../services/designerService'
@@ -113,6 +116,17 @@ export default function FerdigDesignPage() {
     () => (template && cfg && f ? konfigTekst(template, cfg, f.overrides ?? {}).split('\n').filter(Boolean) : []),
     [template, cfg, f],
   )
+
+  // Ekte sider fra planen ved kjøpsknappen, tegnet av samme kode som PDF-en.
+  const [visPlan, setVisPlan] = useState<{ start?: Utvalg } | null>(null)
+  const apnePlan = (start?: Utvalg) => {
+    trackEvent('plan_forhandsvist', 'butikk', f?.id)
+    setVisPlan({ start })
+  }
+  const planArgs = () =>
+    template && cfg && bom && f
+      ? { template, config: cfg, bom, designNavn: f.navn, konfig: spesifikasjon, images: { assembled: f.bilde } }
+      : null
 
   const seoBeskrivelse = f ? lagSeoBeskrivelse(f) : 'Digital byggeplan (PDF) med målsatte tegninger, kappliste og materialliste.'
   useSEO({
@@ -262,6 +276,14 @@ export default function FerdigDesignPage() {
                     <Icon name="faPencilRuler" /> Vil du endre noe? Tilpass i 3D først
                   </Sekundar>
                   {feil && <Feil>{feil}</Feil>}
+                  <Smakebit>
+                    <h2>Slik ser planen ut</h2>
+                    <PlanSmakebit lagArgs={planArgs} nokkel={f.id} laast onApne={apnePlan} />
+                    <p>
+                      Ekte sider fra denne planen. Målene vises etter kjøp.{' '}
+                      <button type="button" onClick={() => apnePlan()}>Bla i hele planen</button>
+                    </p>
+                  </Smakebit>
                   {isAdmin && (
                     <AdminLenke to={`/designverktoy/${f.templateId}?ferdig=${f.id}&rediger=1`}>
                       <Icon name="faPen" /> Admin: rediger, skjul eller fjern fra butikken
@@ -355,6 +377,19 @@ export default function FerdigDesignPage() {
         />
       )}
 
+      {visPlan && (
+        <ByggeplanForhandsvisning
+          lagArgs={planArgs}
+          nokkel={f.id}
+          laast
+          pris={kr(f.pris)}
+          start={visPlan.start}
+          onKjop={() => { setVisPlan(null); void kjop() }}
+          onLastNed={() => undefined}
+          onClose={() => setVisPlan(null)}
+        />
+      )}
+
       {visLogin && (
         <LoginOverlay onClick={() => setVisLogin(false)}>
           <LoginBoks onClick={(e) => e.stopPropagation()}>
@@ -368,6 +403,22 @@ export default function FerdigDesignPage() {
     </>
   )
 }
+
+const Smakebit = styled.div`
+  margin-top: 1.5rem;
+  h2 { margin: 0 0 0.75rem; font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; }
+  p { margin: 0.75rem 0 0; font-size: 0.86rem; line-height: 1.5; color: ${({ theme }) => theme.colors.inkMuted}; }
+  p button {
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    font-weight: 600;
+    color: ${({ theme }) => theme.colors.accent};
+    cursor: pointer;
+    &:hover { text-decoration: underline; }
+  }
+`
 
 const Laster = styled.div`
   min-height: 70vh;
