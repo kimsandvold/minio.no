@@ -12,6 +12,9 @@ import type { FerdigDesign } from '../../../types/ferdigDesign'
 import FerdigDesignKort from './FerdigDesignKort'
 import GavekortProduktKort from './GavekortProduktKort'
 import Icon from '../../shared/Icon'
+import ArsskifteFelt from '../../shared/ArsskifteFelt'
+import { INNEPROSJEKTER, gjeldendeArsskifte } from '../../../data/arsskifte'
+import { naa } from '../../../utils/naa'
 import { MODELLNAVN, kr } from './ferdigDesignTekst'
 
 /**
@@ -33,7 +36,7 @@ const SORTERING: { id: Sortering; navn: string }[] = [
 ]
 
 /** Dager til julaften i juletida (15. nov–24. des), ellers null. */
-function dagerTilJul(idag = new Date(), tving = false): number | null {
+function dagerTilJul(idag = naa(), tving = false): number | null {
   const ar = idag.getFullYear()
   const start = new Date(ar, 10, 15)
   const julaften = new Date(ar, 11, 24)
@@ -87,7 +90,7 @@ export default function FerdigeDesignPage() {
   const [sok, setSok] = useState('')
   const filter = params.get('modell') ?? 'alle'
   const sortering = (params.get('sorter') as Sortering) ?? 'anbefalt'
-  const jul = dagerTilJul(new Date(), params.get('jul') === '1')
+  const jul = dagerTilJul(naa(), params.get('jul') === '1')
 
   const { isAdmin } = useAuthContext()
 
@@ -129,6 +132,11 @@ export default function FerdigeDesignPage() {
     if (sortering === 'nyest') return [...treff].sort((a, b) => tid(b) - tid(a))
     if (sortering === 'billigst') return [...treff].sort((a, b) => a.pris - b.pris)
     if (sortering === 'dyrest') return [...treff].sort((a, b) => b.pris - a.pris)
+    // I romjula og januar står det som kan bygges inne, først.
+    if (gjeldendeArsskifte()) {
+      const inne = (f: FerdigDesign) => Number(INNEPROSJEKTER.includes(f.templateId))
+      return [...treff].sort((a, b) => inne(b) - inne(a))
+    }
     return treff
   }, [liste, filter, sok, sortering])
   const laveste = liste?.length ? Math.min(...liste.map((f) => f.pris)) : null
@@ -173,6 +181,8 @@ export default function FerdigeDesignPage() {
               </Fakta>
             )}
           </SideHode>
+
+          <ArsskifteFelt kompakt />
 
           {jul !== null && (
             <JuleBand aria-label="Byggeplan som julegave">

@@ -13,6 +13,7 @@
  * `SESONG_OVERSTYRING` til 'vinter' eller 'sommer'. Null = følg kalenderen.
  */
 
+import { naa } from '../utils/naa'
 import { gjeldendeAnledning, KALENDER_TESTDATO, STANDARD } from './graveringKalender'
 
 export type Sesong = 'vinter' | 'sommer'
@@ -26,7 +27,7 @@ export function sesongFor(dato: Date): Sesong {
   return maned >= 9 || maned <= 2 ? 'vinter' : 'sommer'
 }
 
-export function gjeldendeSesong(dato: Date = new Date()): Sesong {
+export function gjeldendeSesong(dato: Date = naa()): Sesong {
   return SESONG_OVERSTYRING ?? sesongFor(dato)
 }
 
@@ -34,7 +35,7 @@ export function gjeldendeSesong(dato: Date = new Date()): Sesong {
  * 15. oktober – 20. desember. Styrer «Julegave»-merket i menyen; etter 20.
  * desember rekker vi ikke å levere til jul, og da skal merket vekk.
  */
-export function erJulegavesesong(dato: Date = new Date()): boolean {
+export function erJulegavesesong(dato: Date = naa()): boolean {
   const maned = dato.getMonth()
   const dag = dato.getDate()
   if (maned === 9) return dag >= 15
@@ -71,7 +72,7 @@ export const julegaveInnhold: SesongInnhold['gravering'] = {
  * (src/data/graveringKalender.ts) styrer: er det en anledning – morsdag,
  * konfirmasjon, bryllup, jul … – står den. Ellers vinter- eller sommerteksten.
  */
-export function graveringInnhold(dato: Date = KALENDER_TESTDATO ?? new Date()): SesongInnhold['gravering'] {
+export function graveringInnhold(dato: Date = KALENDER_TESTDATO ?? naa()): SesongInnhold['gravering'] {
   const a = gjeldendeAnledning(dato)
   if (a.id === 'jul') return julegaveInnhold
   if (a.id !== STANDARD.id) return a.forside ?? { eyebrow: a.eyebrow, tittel: a.tittel, ingress: a.ingress }
@@ -143,7 +144,7 @@ export const produktSesonger: Record<string, ProduktSesong> = {
 export const PRODUKTSESONG_TESTDATO: Date | null = null
 
 function sesongdato(dato?: Date): Date {
-  return dato ?? PRODUKTSESONG_TESTDATO ?? new Date()
+  return dato ?? PRODUKTSESONG_TESTDATO ?? naa()
 }
 
 /** Sesongen produktet er i nå, eller null. */

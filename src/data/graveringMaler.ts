@@ -18,6 +18,7 @@ import type { OppsettId } from './gravering'
 export type MalKategori =
   | 'klassisk'
   | 'jul'
+  | 'nyttar'
   | 'hoytid'
   | 'bursdag'
   | 'halloween'
@@ -44,6 +45,7 @@ export interface MotivMal {
 export const malKategorier: Array<{ id: MalKategori; navn: string }> = [
   { id: 'klassisk', navn: 'Klassisk' },
   { id: 'jul', navn: 'Jul' },
+  { id: 'nyttar', navn: 'Nytt år' },
   { id: 'hoytid', navn: 'Høytider' },
   { id: 'bursdag', navn: 'Bursdag' },
   { id: 'halloween', navn: 'Halloween' },
@@ -105,13 +107,21 @@ export const motivMaler: MotivMal[] = [
   { id: 'julebord', navn: 'Julebord', beskrivelse: 'Årstall og anledning', kategori: 'jul', oppsett: 'linjer', linjer: ['JULEBORD', '{ar}', ''], font: 'Bebas Neue', symbol: 'bell-xmas' },
   { id: 'nissen', navn: 'Nissens verksted', beskrivelse: 'Til barna og kjøkkenet', kategori: 'jul', oppsett: 'senter', linjer: ['Nissens verksted', '{sted}', ''], font: 'Lora', symbol: 'santa-hat' },
 
+  // --- Nytt år ---------------------------------------------------------
+  // {nyttar} er året som begynner: neste år i desember, ellers i år.
+  { id: 'turaret', navn: 'Turåret', beskrivelse: 'Til drikkeflaska og sekken', kategori: 'nyttar', oppsett: 'senter', linjer: ['{fornavn}', 'Turåret {nyttar}', ''], font: 'Bebas Neue', symbol: 'mountain-peak' },
+  { id: 'nyttar', navn: 'Godt nyttår', beskrivelse: 'Årstallet stort', kategori: 'nyttar', oppsett: 'linjer', linjer: ['GODT NYTTÅR', '{nyttar}', ''], font: 'Bebas Neue', symbol: 'star-4' },
+  { id: 'treningsaret', navn: 'Treningsåret', beskrivelse: 'Til nyttårsforsettet', kategori: 'nyttar', oppsett: 'linjer', linjer: ['{fornavn}', 'STERKERE I {nyttar}', ''], font: 'Montserrat', symbol: 'weights' },
+  { id: 'vertskapet', navn: 'Til vertskapet', beskrivelse: 'Takk for nyttårsfesten', kategori: 'nyttar', oppsett: 'senter', linjer: ['Takk for festen', 'Nyttår {nyttar}', ''], font: 'Great Vibes', symbol: 'wine' },
+  { id: 'nye-minner', navn: 'Nye minner', beskrivelse: 'Familien og året', kategori: 'nyttar', oppsett: 'senter', linjer: ['{familie}', 'Nye minner {nyttar}', ''], font: 'Cormorant Garamond', symbol: null },
+  { id: 'nytt-kjokken', navn: 'Nytt kjøkken', beskrivelse: 'Til oppussingen som ble ferdig', kategori: 'nyttar', oppsett: 'venstre', linjer: ['{fornavn}s kjøkken', 'Siden {nyttar}', ''], font: 'Montserrat', symbol: null },
+
   // --- Høytider --------------------------------------------------------
   { id: 'paske', navn: 'Påske', beskrivelse: 'God påske til hytta', kategori: 'hoytid', oppsett: 'senter', linjer: ['God påske', '{familie}', ''], font: 'Cormorant Garamond', symbol: 'rabbit' },
   { id: 'syttende-mai', navn: '17. mai', beskrivelse: 'Nasjonaldagen i versaler', kategori: 'hoytid', oppsett: 'linjer', linjer: ['17. MAI', '{ar}', ''], font: 'Bebas Neue', symbol: 'flag' },
   { id: 'konfirmasjon', navn: 'Konfirmasjon', beskrivelse: 'Navn og årstall', kategori: 'hoytid', oppsett: 'senter', linjer: ['Konfirmant', '{fornavn} · {ar}', ''], font: 'Playfair Display', symbol: 'star' },
   { id: 'dapen', navn: 'Dåp', beskrivelse: 'Den første gaven', kategori: 'hoytid', oppsett: 'senter', linjer: ['Til dåpen', '{fornavn} · {ar}', ''], font: 'Great Vibes', symbol: 'angel' },
   { id: 'innflytting', navn: 'Innflytting', beskrivelse: 'Nytt hjem, nytt kjøkken', kategori: 'hoytid', oppsett: 'linjer', linjer: ['NYTT HJEM', '{familie} · {ar}', ''], font: 'Montserrat', symbol: 'house' },
-  { id: 'nyttar', navn: 'Nyttår', beskrivelse: 'Årstallet stort', kategori: 'hoytid', oppsett: 'linjer', linjer: ['GODT NYTTÅR', '{ar}', ''], font: 'Bebas Neue', symbol: 'star-4' },
 
   // --- Bursdag ---------------------------------------------------------
   { id: 'gratulerer', navn: 'Gratulerer', beskrivelse: 'Hilsen med kake', kategori: 'bursdag', oppsett: 'senter', linjer: ['Gratulerer med dagen', '{fornavn}', ''], font: 'Dancing Script', symbol: 'cake' },

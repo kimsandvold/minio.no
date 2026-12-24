@@ -156,6 +156,8 @@ async function main() {
 }
 
 async function snapshot(page, route) {
+  // PRERENDER_DATO=2026-12-25: bygg sidene slik de skal være den dagen (se src/utils/naa.ts).
+  await page.evaluateOnNewDocument((dato) => { window.__MINIO_PRERENDER = dato ? { dato } : {} }, process.env.PRERENDER_DATO ?? '')
   await page.goto(`http://localhost:${PORT}${route}`, { waitUntil: 'networkidle2', timeout: 60000 })
   // Bekreft at useSEO har kjørt for nettopp DENNE ruta: canonical-pathname
   // skal matche, og appen skal ha rendret innhold i #root.

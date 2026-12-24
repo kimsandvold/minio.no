@@ -17,7 +17,9 @@
  * Se hele året under /admin/promotering. Forhåndsvis en anledning på siden med
  * /gravering?anledning=<id>.
  */
-import type { ProduktId } from './gravering'
+import type { ProduktId, Valg } from './gravering'
+import type { MalKategori } from './graveringMaler'
+import { naa } from '../utils/naa'
 
 /** Dager fra bestilling til gaven er framme: 7–10 virkedager pluss frakt. */
 export const LEVERINGSDAGER = 14
@@ -29,6 +31,8 @@ export interface Periode {
   /** Dagen gaven gis, hvis det er én bestemt dag. */
   topp?: Date
 }
+
+export type Startmotiv = Partial<Pick<Valg, 'flate' | 'oppsett' | 'linjer' | 'font' | 'symbol'>>
 
 export interface GaveAnledning {
   id: string
@@ -52,6 +56,13 @@ export interface GaveAnledning {
   forside?: { eyebrow: string; tittel: string; ingress: string }
   /** Produktene som passer best – i den rekkefølgen de bør løftes fram. */
   produkter: ProduktId[]
+  /**
+   * Startmotivet i konfiguratoren og på forsidens kort, per produkt. Produkter
+   * som ikke står her, starter med sitt vanlige motiv.
+   */
+  start?: Partial<Record<ProduktId, Startmotiv>>
+  /** Malfanen som er åpen – og står først – i perioden. */
+  malKategori?: MalKategori
   /** Tekstforslag til gravering og SoMe-poster. `{ar}` og `{nesteAr}` fylles inn. */
   tekstideer: string[]
   /** Vinkelen for Facebook/Instagram i perioden. Målet er trafikk til minio.no. */
@@ -133,13 +144,20 @@ export const ANLEDNINGER: GaveAnledning[] = [
     id: 'nyttar',
     navn: 'Nyttårsgaver',
     prioritet: 60,
-    periode: (ar) => ({ start: d(ar, 12, 25), slutt: d(ar + 1, 1, 6) }),
+    periode: (ar) => ({ start: d(ar, 12, 25), slutt: d(ar + 1, 1, 11) }),
     eyebrow: 'Gravering · nytt år',
     tittel: 'Et nytt år – med navnet ditt på.',
     ingress:
       'Drikkeflaska til nyttårsforsettet, fjøla til det nye kjøkkenet eller en takk til vertskapet for nyttårsaften. Har du fått gavekort til jul, designer du gaven din her.',
     stripe: '<strong>Fått gavekort til jul?</strong> Løs det inn når du bestiller – vi graverer og sender i januar.',
-    produkter: ['drikkeflaske', 'termokopp', 'fjol-rekt', 'glassbrikke'],
+    // Bare produkter som er i salg nå. Flaska først: nyttårsforsettet.
+    produkter: ['drikkeflaske', 'fjol-rekt', 'kjevle'],
+    malKategori: 'nyttar',
+    start: {
+      drikkeflaske: { flate: 'oliven', oppsett: 'senter', linjer: ['{fornavn}', 'Turåret {nyttar}', ''], font: 'Bebas Neue', symbol: 'mountain-peak' },
+      'fjol-rekt': { oppsett: 'senter', linjer: ['{familie}', 'Nytt år, nye minner · {nyttar}', ''], font: 'Cormorant Garamond', symbol: null },
+      kjevle: { oppsett: 'monster', linjer: ['Bakt med kjærlighet', '{familie}', ''], font: 'Cormorant Garamond', symbol: 'heart' },
+    },
     tekstideer: ['{nesteAr} – mitt år', 'Takk for et fantastisk nyttår', 'Nytt år, nye turer'],
     some: 'Nyttårsforsett: drikkeflaske med navn til treningen/turen. Påminnelse om å løse inn gavekort fra jul.',
     sokeord: ['nyttårsgave', 'vertinnegave nyttår', 'drikkeflaske med navn', 'løs inn gavekort'],
@@ -357,12 +375,12 @@ export function gjelder(a: GaveAnledning, dato: Date): boolean {
 }
 
 /** Alle anledninger som gjelder en dato, viktigst først. */
-export function aktiveAnledninger(dato: Date = KALENDER_TESTDATO ?? new Date()): GaveAnledning[] {
+export function aktiveAnledninger(dato: Date = KALENDER_TESTDATO ?? naa()): GaveAnledning[] {
   return ANLEDNINGER.filter((a) => gjelder(a, dato)).sort((x, y) => y.prioritet - x.prioritet)
 }
 
 /** Anledningen /gravering skal løfte fram nå. */
-export function gjeldendeAnledning(dato: Date = KALENDER_TESTDATO ?? new Date()): GaveAnledning {
+export function gjeldendeAnledning(dato: Date = KALENDER_TESTDATO ?? naa()): GaveAnledning {
   return aktiveAnledninger(dato)[0] ?? STANDARD
 }
 
@@ -384,7 +402,7 @@ export const datoTekst = (x: Date) => `${x.getDate()}. ${MANEDER[x.getMonth()]}`
  * Linja under ingressen, ferdig utfylt – eller null. HTML-en er vår egen
  * (bare <strong>), aldri brukerinnhold.
  */
-export function stripeFor(a: GaveAnledning, dato: Date = KALENDER_TESTDATO ?? new Date()): string | null {
+export function stripeFor(a: GaveAnledning, dato: Date = KALENDER_TESTDATO ?? naa()): string | null {
   if (!a.stripe) return null
   const p = periodeFor(a, dato)
   const frist = bestillInnen(p)

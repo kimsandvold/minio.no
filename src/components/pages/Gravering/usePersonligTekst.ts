@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { naa } from '../../../utils/naa'
 import { useAuthContext } from '../../../context/AuthContext'
 
 /**
@@ -26,6 +27,8 @@ export interface Personlig {
   familie: string
   sted: string
   ar: string
+  /** Året som begynner: neste år i desember, ellers i år. */
+  nyttar: string
   initial: string
   /** Sant når vi kan be om posisjon uten at det blir påtrengende. */
   kanSpoerreOmSted: boolean
@@ -116,7 +119,8 @@ export function usePersonligTekst(): Personlig {
     etternavn,
     familie: `Familien ${etternavn}`,
     sted: sted ?? STANDARD_STED,
-    ar: String(new Date().getFullYear()),
+    ar: String(naa().getFullYear()),
+    nyttar: String(naa().getFullYear() + (naa().getMonth() === 11 ? 1 : 0)),
     initial: etternavn.charAt(0).toUpperCase(),
     kanSpoerreOmSted: kanSpoerre,
     stedErEkte: Boolean(sted),
@@ -126,13 +130,14 @@ export function usePersonligTekst(): Personlig {
 
 /** Setter inn `{token}`-verdiene i én tekstlinje. Ukjente tokens står igjen. */
 export function fyllTekst(tekst: string, p: Personlig): string {
-  return tekst.replace(/\{(fornavn|etternavn|familie|sted|ar|initial)\}/g, (_, nokkel: string) => {
+  return tekst.replace(/\{(fornavn|etternavn|familie|sted|ar|nyttar|initial)\}/g, (_, nokkel: string) => {
     const verdier: Record<string, string> = {
       fornavn: p.fornavn,
       etternavn: p.etternavn,
       familie: p.familie,
       sted: p.sted,
       ar: p.ar,
+      nyttar: p.nyttar,
       initial: p.initial,
     }
     return verdier[nokkel] ?? ''

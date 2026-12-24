@@ -13,6 +13,7 @@ import { allProducts } from './data/products'
 import SkipLink from './components/shared/SkipLink'
 import Navbar from './components/layout/Navbar'
 import HomeHero from './components/home/HomeHero'
+import ArsskifteFelt from './components/shared/ArsskifteFelt'
 import VeierSection from './components/home/VeierSection'
 import ProdukterSection from './components/home/ProdukterSection'
 import DesignerSection from './components/home/DesignerSection'
@@ -147,6 +148,7 @@ function HomePage() {
       <Navbar />
       <main id="main-content">
         <HomeHero />
+        <ArsskifteFelt />
         {forsideRekkefolge.map((navn) => {
           const Seksjon = FORSIDESEKSJONER[navn]
           return <Seksjon key={navn} />

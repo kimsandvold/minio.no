@@ -8,7 +8,8 @@ import { fraPris, graveringKampanje, produkt, type ProduktId, type Valg } from '
 import { graveringInnhold } from '../../data/sesong'
 import { MINNE_LANSERT } from '../../data/minne'
 import { MINNE_STI } from '../../data/minneSider'
-import { gjeldendeAnledning, stripeFor } from '../../data/graveringKalender'
+import { gjeldendeAnledning, stripeFor, type GaveAnledning } from '../../data/graveringKalender'
+import { naa } from '../../utils/naa'
 
 /**
  * Tre produkter tegnet live med samme komponent som konfiguratoren bruker – da
@@ -63,6 +64,27 @@ const MINNESKILT: Valg = {
   linjer: ['Pusur', '2010 – 2025', ''],
 }
 
+/** Utenom jul viser kjevla et motiv som passer hele året. */
+const KJEVLE_HVERDAG = { linjer: ['Bakt med kjærlighet', '', ''], symbol: 'heart' } satisfies Partial<Valg>
+
+/** Kortet slik det skal se ut nå: anledningens startmotiv, ellers det faste. */
+function tilpasset({ valg, merkelapp }: (typeof SMAKEBITER)[number], a: GaveAnledning): (typeof SMAKEBITER)[number] {
+  const start = a.start?.[valg.produkt as ProduktId]
+  const jul = a.id === 'jul' || a.id === 'jul-gavekort'
+  const kjevle = valg.produkt === 'kjevle' && !jul
+  const ferdig: Valg = { ...valg, ...(kjevle ? KJEVLE_HVERDAG : {}), ...start }
+  const ar = naa().getFullYear() + (naa().getMonth() === 11 ? 1 : 0)
+  return {
+    merkelapp: kjevle ? 'Til bakingen' : a.id === 'nyttar' && valg.produkt === 'drikkeflaske' ? 'Til turåret' : merkelapp,
+    valg: {
+      ...ferdig,
+      linjer: ferdig.linjer.map((l) =>
+        l.replace('{fornavn}', 'Emma').replace('{familie}', 'Familien Berg').replace('{nyttar}', String(ar)),
+      ) as Valg['linjer'],
+    },
+  }
+}
+
 const kr = (n: number) => `${n.toLocaleString('nb-NO')} kr`
 
 export default function GraveringSection() {
@@ -98,7 +120,8 @@ export default function GraveringSection() {
         </Reveal>
 
         <Rad>
-          {SMAKEBITER.map(({ valg, merkelapp }, i) => {
+          {SMAKEBITER.map((bit, i) => {
+            const { valg, merkelapp } = tilpasset(bit, anledning)
             const p = produkt(valg.produkt as ProduktId)
             return (
               <Reveal key={valg.produkt} forsinkelse={i * 90}>

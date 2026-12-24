@@ -6,7 +6,7 @@ import { useMediaQuery } from '../../../hooks/useMediaQuery'
 import { designerSymbols } from '../../../data/designerSymbols'
 import { loadDesignerFont } from '../../../data/designerFonts'
 import { erJulegavesesong } from '../../../data/sesong'
-import { anledningMedId, gjeldendeAnledning } from '../../../data/graveringKalender'
+import { anledningMedId, gjeldendeAnledning, type GaveAnledning } from '../../../data/graveringKalender'
 import {
   fraPris,
   graveringFonter,
@@ -49,9 +49,9 @@ function produktFraUrl(raa: string | null): ProduktId | null {
 }
 
 /** Startvalget for et produkt, slik det er definert i produktdataene. */
-function startValg(id: ProduktId): Valg {
+function startValg(id: ProduktId, anledning?: GaveAnledning): Valg {
   const p = produkt(id)
-  return { produkt: id, ...p.start }
+  return { produkt: id, ...p.start, ...anledning?.start?.[id] }
 }
 
 /** Klipper tekstlinjene til det produktet har plass til. */
@@ -163,9 +163,8 @@ function OppsettIkon({ id }: { id: Valg['oppsett'] }) {
  * Kategorirekkefølgen. I julegavesesongen står Jul først – det er den folk er
  * ute etter da – ellers ligger den der den hører hjemme i årshjulet.
  */
-const KATEGORIER = erJulegavesesong()
-  ? [...malKategorier].sort((a, b) => Number(b.id === 'jul') - Number(a.id === 'jul'))
-  : malKategorier
+const kategorierMed = (forst: MalKategori) =>
+  forst === 'klassisk' ? malKategorier : [...malKategorier].sort((a, b) => Number(b.id === forst) - Number(a.id === forst))
 
 const kr = (n: number) => `${n.toLocaleString('nb-NO')} kr`
 
@@ -184,22 +183,21 @@ export default function Graveringkonfigurator() {
   // produkt på nytt etter å ha trykket på nøyaktig det hun ville ha.
   const [sokeparametre] = useSearchParams()
   // Uten ?produkt= starter vi på det som passer anledningen i gavekalenderen.
+  const [anledning] = useState(() => anledningMedId(sokeparametre.get('anledning')) ?? gjeldendeAnledning())
   const [startProdukt] = useState<ProduktId>(
-    () =>
-      produktFraUrl(sokeparametre.get('produkt')) ??
-      produktFraUrl((anledningMedId(sokeparametre.get('anledning')) ?? gjeldendeAnledning()).produkter[0]) ??
-      'fjol-rekt',
+    () => produktFraUrl(sokeparametre.get('produkt')) ?? produktFraUrl(anledning.produkter[0]) ?? 'fjol-rekt',
   )
-  const [kategori, settKategori] = useState<MalKategori>(() => (erJulegavesesong() ? 'jul' : 'klassisk'))
+  const forsteKategori: MalKategori = anledning.malKategori ?? (erJulegavesesong() ? 'jul' : 'klassisk')
+  const [kategori, settKategori] = useState<MalKategori>(forsteKategori)
   /**
    * Malens rå tekst, med tokens. Vi tar vare på den ved siden av den utfylte
    * teksten: når stedsnavnet kommer inn etterpå (posisjonsoppslaget er
    * asynkront), kan vi fylle ut på nytt – men bare så lenge kunden ikke har
    * skrevet noe selv. Da er teksten deres, ikke vår.
    */
-  const [malLinjer, settMalLinjer] = useState<Valg['linjer']>(() => produkt(startProdukt).start.linjer)
+  const [malLinjer, settMalLinjer] = useState<Valg['linjer']>(() => startValg(startProdukt, anledning).linjer)
   const [egenTekst, settEgenTekst] = useState(false)
-  const [valg, settValg] = useState<Valg>(() => startValg(startProdukt))
+  const [valg, settValg] = useState<Valg>(() => startValg(startProdukt, anledning))
   /**
    * Masseinnlegging: ett navn per linje. En bedrift som skal gi ti fjøler med
    * hvert sitt ansattnavn skal lime inn lista, ikke konfigurere ti ganger.
@@ -619,7 +617,7 @@ export default function Graveringkonfigurator() {
             {fane === 'motiv' && (
               <>
                 <Kategorier role="tablist" aria-label="Anledning">
-                  {KATEGORIER.map((k) => (
+                  {kategorierMed(forsteKategori).map((k) => (
                     <Kategorifane
                       key={k.id}
                       type="button"
