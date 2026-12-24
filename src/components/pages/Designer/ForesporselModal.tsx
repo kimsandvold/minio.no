@@ -5,6 +5,7 @@ import { opprettForesporsel } from '../../../services/foresporselService'
 import type { ForesporselType } from '../../../types/foresporsel'
 import { foresporselTypeLabel } from '../../../types/foresporsel'
 import { bestillByggeplan } from '../../../services/vippsService'
+import { trackKjop } from '../../../utils/analytics'
 import { ryddKunde, validerKunde } from '../../../types/kunde'
 
 const formatKr = (n: number) => `${n.toLocaleString('nb-NO')} kr`
@@ -117,6 +118,7 @@ export default function ForesporselModal(props: Props) {
           arealM2: props.arealTekst ? parseFloat(props.arealTekst.replace(',', '.')) || null : null,
           estimatKr: props.estimatKr,
         })
+        if (res.ok) trackKjop('faktura', { id: props.produktId, navn: props.produktNavn, pris: props.prisEstimatKr })
         setStatus(res.ok ? 'ok' : 'feil')
         return
       }

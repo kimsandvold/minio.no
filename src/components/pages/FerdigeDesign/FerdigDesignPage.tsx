@@ -16,7 +16,7 @@ import DesignerViewport from '../Designer/DesignerViewport'
 import ForesporselModal from '../Designer/ForesporselModal'
 import { erUendret, hentFerdigDesign, kopierTilMineDesign } from '../../../services/ferdigDesignService'
 import { getBrukerProsjekter, MaksDesignError } from '../../../services/designerService'
-import { trackEvent } from '../../../utils/analytics'
+import { trackEvent, trackKasse } from '../../../utils/analytics'
 import { stripeAktiv, startStripeBetaling } from '../../../services/stripeService'
 import type { FerdigDesign } from '../../../types/ferdigDesign'
 import type { DesignerProsjekt } from '../../../types/designerProsjekt'
@@ -146,6 +146,7 @@ export default function FerdigDesignPage() {
         return
       }
       // Ellers bestilles planen her på siden – designverktøyet er valgfritt.
+      trackKasse({ id: f.templateId, navn: MODELLNAVN[f.templateId] ?? f.navn, pris: f.pris })
       setBestilling(finnes ?? (await kopierTilMineDesign(uid, f)))
       setBusy(false)
     } catch (e) {

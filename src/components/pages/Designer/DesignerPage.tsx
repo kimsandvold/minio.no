@@ -5,7 +5,8 @@ import FaIcon from '../../shared/Icon'
 import LinjeIkon from './LinjeIkon'
 import Innlogging from '../../shared/Innlogging'
 import { useSEO } from '../../../hooks/useSEO'
-import { trackEvent, trackShare } from '../../../utils/analytics'
+import { trackEvent, trackKasse, trackKjop, trackShare } from '../../../utils/analytics'
+import { erPrerender } from '../../../utils/naa'
 import { useScrollLock } from '../../../hooks/useScrollLock'
 import { useAuthContext } from '../../../context/AuthContext'
 import { TEMPLATES, KOMMER_SNART, getTemplate } from '../../../designer/registry'
@@ -170,6 +171,18 @@ const VIPPS_PA = import.meta.env.VITE_VIPPS_ENABLED === '1'
  * når heftet skal selges igjen.
  */
 const SOKNAD_SALG = import.meta.env.VITE_SOKNAD_SALG === '1'
+
+/** Det kunden holdt på med da innloggingen dukket opp – fullføres etterpå. */
+type LoginGrunn = 'lagre' | 'mine' | 'kjop' | 'ferdig' | 'materialpakke' | 'lenke'
+
+const LOGIN_TEKST: Record<LoginGrunn, { tittel: string; tekst: string }> = {
+  lagre: { tittel: 'Logg inn for å lagre', tekst: 'Designet ditt står klart akkurat som nå når du er logget inn.' },
+  mine: { tittel: 'Logg inn for å se designene dine', tekst: 'Her finner du alt du har lagret og kjøpt.' },
+  kjop: { tittel: 'Logg inn for å kjøpe', tekst: 'Da kan du laste ned byggeplanen igjen når du vil. Designet ditt blir med videre.' },
+  ferdig: { tittel: 'Logg inn for å sende forespørsel', tekst: 'Vi trenger en e-postadresse å svare deg på. Designet ditt blir med videre.' },
+  materialpakke: { tittel: 'Logg inn for å sende forespørsel', tekst: 'Vi trenger en e-postadresse å svare deg på. Designet ditt blir med videre.' },
+  lenke: { tittel: 'Logg inn for å åpne designet', tekst: 'Lenken gjelder et design som er lagret på en konto. Logg inn med den samme kontoen.' },
+}
 
 // Prislogikk for «Be om å få det laget».
 const MATERIAL_PAASLAG = 1.3 // håndtering/margin på materialestimatet
@@ -500,7 +513,7 @@ export default function DesignerPage() {
   const navigate = useNavigate()
   const { produktId } = useParams<{ produktId?: string }>()
   const [searchParams, setSearchParams] = useSearchParams()
-  const { isAuthenticated, loading: authLoading, firebaseUser, isAdmin } = useAuthContext()
+  const { loading: authLoading, firebaseUser, isAdmin } = useAuthContext()
   const uid = firebaseUser?.uid
   useScrollLock(true)
 
@@ -739,8 +752,60 @@ export default function DesignerPage() {
     if (avslatt(vare)) { flash('Byggesøknad-hefte kommer snart.'); return }
     if (harNed(vare)) { action(); return }
     if (utenforPlan(vare)) { pendingRef.current = action; setOffPlanModal(true); return }
-    pendingRef.current = action
+    if (apneKjop()) pendingRef.current = action
+  }
+
+  // ── Innlogging ──
+  // Alle kan tegne. Kontoen trengs først når noe skal lagres, kjøpes eller
+  // sendes til oss, og da fortsetter kunden der hen var etter innloggingen.
+  const [login, setLogin] = useState<LoginGrunn | null>(null)
+  /** Sann når kunden alt er innlogget; ellers vises innloggingen. */
+  const krevInnlogging = (grunn: LoginGrunn): boolean => {
+    if (uid) return true
+    setLogin(grunn)
+    trackEvent('innlogging_vist', 'designer', grunn)
+    return false
+  }
+  /** Åpner kjøpsvinduet, eller innloggingen først. Sann når vinduet åpnes. */
+  const apneKjop = (): boolean => {
+    trackEvent('byggeplan_klikk', 'designer', template?.id, planPris)
+    if (!krevInnlogging('kjop')) return false
     setShowCode(true)
+    return true
+  }
+  const apneForesporsel = (type: 'ferdig' | 'materialpakke') => {
+    if (krevInnlogging(type)) setForesporsel(type)
+  }
+  useEffect(() => {
+    if (!uid || !login) return
+    setLogin(null)
+    trackEvent('innlogging_fullfort', 'designer', login)
+    if (login === 'lagre') beginNaming()
+    else if (login === 'mine') setShowMine(true)
+    else if (login === 'kjop') setShowCode(true)
+    else if (login !== 'lenke') setForesporsel(login)
+    // Kjøres når innloggingen er i havn; `beginNaming` er en vanlig funksjon.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uid, login])
+  // Lenker til et lagret design (kvittering, retur fra betaling) krever kontoen.
+  const lenkeHandtert = useRef(false)
+  useEffect(() => {
+    if (authLoading || lenkeHandtert.current) return
+    lenkeHandtert.current = true
+    if (['design', 'vipps', 'stripe'].some((k) => searchParams.get(k))) krevInnlogging('lenke')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authLoading])
+
+  // ── Måling: åpnet → endret → byggeplan_klikk → begin_checkout → purchase ──
+  useEffect(() => {
+    if (template) trackEvent('designer_apnet', 'designer', template.id)
+  }, [template])
+  const endringSporet = useRef<string | null>(null)
+  /** Første gang kunden selv endrer noe på denne modellen. */
+  const sporEndring = () => {
+    if (!template || endringSporet.current === template.id) return
+    endringSporet.current = template.id
+    trackEvent('designer_endret', 'designer', template.id)
   }
 
   const flash = (m: string) => { setToast(m); window.setTimeout(() => setToast(''), 2200) }
@@ -846,8 +911,10 @@ export default function DesignerPage() {
   // Fjern markering når modellen bygges om (mål/materialer endres).
   useEffect(() => { setSelectedPart(null) }, [config, overrides, woodTexture])
 
-  const paintPart = (pid: string) =>
+  const paintPart = (pid: string) => {
+    sporEndring()
     setOverrides((o) => ({ ...o, [pid]: { treslag: brush.treslag, farge: brush.farge } }))
+  }
 
   const chooseProduct = (id: string) => navigate(`/designverktoy/${id}`)
 
@@ -1004,7 +1071,12 @@ export default function DesignerPage() {
   // laste ned byggeplanen manuelt for å sende den til kunden.
   const designParamHandtert = useRef(false)
   useEffect(() => {
-    if (!uid || !produktId) { setSavedList([]); return }
+    if (!uid || !produktId) {
+      setSavedList([])
+      setCurrentDesignId(null)
+      setAdminVisning(false)
+      return
+    }
     let avbrutt = false
     setListLoading(true)
     ;(async () => {
@@ -1018,7 +1090,12 @@ export default function DesignerPage() {
         if (annet?.templateId !== produktId) annet = null
       }
       if (avbrutt) return
-      setSavedList(annet ? [annet, ...mine] : mine)
+      const hentet = annet ? [annet, ...mine] : mine
+      // Et design lagret mens lista ble hentet (rett etter innlogging) må ikke falle ut.
+      setSavedList((prev) => [
+        ...prev.filter((d) => d.userId === uid && d.templateId === produktId && !hentet.some((h) => h.id === d.id)),
+        ...hentet,
+      ])
       setListLoading(false)
       const aapne = annet ?? mine.find((d) => d.id === onsketId)
       if (!aapne) return
@@ -1034,14 +1111,16 @@ export default function DesignerPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uid, produktId])
 
+  const forslagNavn = () => `${template?.navn ?? 'Design'} ${savedList.length + 1}`
+
   const beginNaming = () => {
-    if (!template) return
-    setNameInput(currentDesign?.navn ?? `${template.navn} ${savedList.length + 1}`)
+    if (!template || !krevInnlogging('lagre')) return
+    setNameInput(currentDesign?.navn ?? forslagNavn())
     setEditingName(true)
   }
 
   const handleSave = async () => {
-    if (!uid || !template || busy) return
+    if (!template || busy || !krevInnlogging('lagre')) return
     // Admin ser på kundens design – det skal ikke skrives til (og reglene
     // ville uansett avvist skrivingen).
     if (adminVisning) { flash('Kundens design – kan ikke lagres herfra'); return }
@@ -1055,6 +1134,38 @@ export default function DesignerPage() {
     } else {
       beginNaming()
     }
+  }
+
+  /** Oppretter et nytt design av det kunden ser nå. Viser feilen selv og gir da null. */
+  const lagreNytt = async (navn: string): Promise<DesignerProsjekt | null> => {
+    if (!uid || !template) return null
+    setBusy(true)
+    try {
+      const p = await opprettProsjekt({
+        userId: uid, templateId: template.id, navn, config, overrides,
+        // Uendret design fra butikken beholder butikkprisen – også på serveren.
+        ...(ferdigPrisGjelder && ferdig ? { ferdigDesignId: ferdig.id } : {}),
+      })
+      setSavedList((prev) => [p, ...prev])
+      setCurrentDesignId(p.id)
+      trackEvent('design_lagret', 'designer', template.id)
+      return p
+    } catch (e) {
+      flash(e instanceof MaksDesignError ? e.message : 'Kunne ikke lagre')
+      return null
+    } finally { setBusy(false) }
+  }
+
+  /**
+   * Designet kjøpet gjelder. Planen lages (og fryses) fra det LAGREDE designet
+   * på serveren, så et nytt design lagres automatisk her. Endringer i et
+   * design kunden alt har lagret, overskrives aldri uten at hen ber om det.
+   */
+  const designForKjop = async (): Promise<DesignerProsjekt | null> => {
+    if (busy) return null
+    if (!currentDesign) return lagreNytt(forslagNavn())
+    if (dirty) { flash('Lagre endringene først – byggeplanen lages fra det lagrede designet'); return null }
+    return currentDesign
   }
 
   // Inline navngiving (ved tittelen): oppretter nytt eller gir nytt navn.
@@ -1071,15 +1182,7 @@ export default function DesignerPage() {
         flash('Navn oppdatert')
       } catch { flash('Kunne ikke endre navn') } finally { setBusy(false) }
     } else {
-      setBusy(true)
-      try {
-        const p = await opprettProsjekt({ userId: uid, templateId: template.id, navn, config, overrides })
-        setSavedList((prev) => [p, ...prev])
-        setCurrentDesignId(p.id)
-        flash('Design lagret')
-      } catch (e) {
-        flash(e instanceof MaksDesignError ? e.message : 'Kunne ikke lagre')
-      } finally { setBusy(false) }
+      if (await lagreNytt(navn)) flash('Design lagret')
     }
   }
 
@@ -1111,6 +1214,7 @@ export default function DesignerPage() {
     ;(async () => {
       const res = await sjekkVippsStatus(prosjektId)
       if (res.betalt) {
+        trackKjop('vipps', kjopsvare())
         // Hent det oppdaterte designet. Serveren har alt satt `kjopt` og fryst
         // designet ved kapring (api/vipps/status.ts), så her leses det bare.
         const oppdatert = await getProsjekt(prosjektId)
@@ -1152,6 +1256,7 @@ export default function DesignerPage() {
         res = await sjekkStripeStatus(prosjektId, sessionId)
       }
       if (res.betalt) {
+        trackKjop('kort', kjopsvare())
         const oppdatert = await getProsjekt(prosjektId)
         if (oppdatert) {
           openDesign(oppdatert)
@@ -1240,11 +1345,22 @@ export default function DesignerPage() {
     setFrozenView(false)
   }
 
+  const kjopsvare = () => ({ id: template?.id ?? '', navn: template?.navn ?? '', pris: planPris })
+  const kasse = () => trackKasse(kjopsvare())
+
+  /** «Bestill mot faktura»: skjemaet trenger et lagret design å bestille. */
+  const startFaktura = async () => {
+    const design = await designForKjop()
+    if (!design) return
+    kasse()
+    setShowCode(false)
+    setForesporsel('byggeplan')
+  }
+
   const startVipps = async (vare: Vare | 'bundle' = 'plan') => {
-    if (!currentDesign) { flash('Lagre designet først'); return }
-    // Planen lages (og fryses ved kjøp) fra det LAGREDE designet på serveren.
-    // Ulagrede endringer ville gitt kunden en annen plan enn den hun ser.
-    if (dirty) { flash('Lagre endringene først – byggeplanen lages fra det lagrede designet'); return }
+    const design = await designForKjop()
+    if (!design) return
+    kasse()
     // Lanseringsmodus: ingen kortbetaling i appen. Kunden ber om planen, og
     // får betalingsinformasjon + tilgangskode på e-post fra admin.
     if (LANSERINGSMODUS) {
@@ -1253,7 +1369,7 @@ export default function DesignerPage() {
       return
     }
     flash('Starter Vipps-betaling …')
-    const res = await startVippsBetaling(currentDesign, vare)
+    const res = await startVippsBetaling(design, vare)
     if (res.ok && res.redirectUrl) {
       window.location.href = res.redirectUrl
       return
@@ -1263,18 +1379,20 @@ export default function DesignerPage() {
 
   // Kortbetaling (Stripe) – samme forutsetninger som Vipps: lagret, uendret design.
   const startStripe = async (vare: Vare | 'bundle' = 'plan') => {
-    if (!currentDesign) { flash('Lagre designet først'); return }
-    if (dirty) { flash('Lagre endringene først – byggeplanen lages fra det lagrede designet'); return }
+    const design = await designForKjop()
+    if (!design) return
+    kasse()
     const brukKreditt = (kreditt ?? 0) > 0
     flash(brukKreditt ? 'Bruker gavekortet …' : 'Starter kortbetaling …')
-    const res = await startStripeBetaling(currentDesign, vare, brukKreditt)
+    const res = await startStripeBetaling(design, vare, brukKreditt)
     if (res.ok && res.redirectUrl) {
       window.location.href = res.redirectUrl
       return
     }
     if (res.betaltMedKreditt) {
       // Saldoen dekket alt: planen er låst opp på serveren – hent designet på nytt.
-      const oppdatert = await getProsjekt(currentDesign.id)
+      trackKjop('gavekort', kjopsvare())
+      const oppdatert = await getProsjekt(design.id)
       if (oppdatert) {
         openDesign(oppdatert)
         setSavedList((prev) => prev.map((d) => (d.id === oppdatert.id ? oppdatert : d)))
@@ -1289,11 +1407,11 @@ export default function DesignerPage() {
 
   // Hagepakken: bruk en ledig plass på det lagrede designet.
   const brukPakke = async () => {
-    if (!currentDesign) { flash('Lagre designet først'); return }
-    if (dirty) { flash('Lagre endringene først – byggeplanen lages fra det lagrede designet'); return }
+    const design = await designForKjop()
+    if (!design) return
     try {
-      const r = await brukHagepakke(currentDesign.id)
-      const oppdatert = await getProsjekt(currentDesign.id)
+      const r = await brukHagepakke(design.id)
+      const oppdatert = await getProsjekt(design.id)
       if (oppdatert) {
         openDesign(oppdatert)
         setSavedList((prev) => prev.map((d) => (d.id === oppdatert.id ? oppdatert : d)))
@@ -1335,7 +1453,10 @@ export default function DesignerPage() {
   const hoveredMerke = merkeFor(hoveredPart)
   const selectedMerke = merkeFor(selectedPart)
 
-  const patch = (p: Partial<DesignConfig>) => setConfig((c) => ({ ...c, ...p }) as DesignConfig)
+  const patch = (p: Partial<DesignConfig>) => {
+    sporEndring()
+    setConfig((c) => ({ ...c, ...p }) as DesignConfig)
+  }
 
   // ── Bygg steg for steg ──
   const trinnListe = modellInfo.trinn
@@ -1472,7 +1593,10 @@ export default function DesignerPage() {
 
   // Byggested (kommune/moh/sk) er felles for alle produkter. Tomme felt
   // fjernes fra config i stedet for å lagres som undefined.
-  const settByggested = (b: Byggested) => setConfig((c) => skrivByggested(c as DesignConfig, b))
+  const settByggested = (b: Byggested) => {
+    sporEndring()
+    setConfig((c) => skrivByggested(c as DesignConfig, b))
+  }
   const visByggested = !!template && !UTEN_BYGGESTED.has(template.id)
   // Små gjør-det-selv-prosjekter: materialpriser er uinteressante, heftet er produktet.
   const prosjektpakke = !!template && PROSJEKTPAKKER.has(template.id)
@@ -1514,49 +1638,29 @@ export default function DesignerPage() {
   const arealTekst = `${(bom?.arealM2 ?? dims.x * dims.z).toFixed(1).replace('.', ',')} m²`
   const maalTekst = bom?.maal ?? `${Math.round(dims.x * 100)} × ${Math.round(dims.z * 100)} × ${Math.round(dims.y * 100)} cm`
 
-  // Innlogging kreves for å bruke designverktøyet.
-  if (authLoading) {
-    return <AuthGate><AuthCard><Icon name="faSpinner" spin /></AuthCard></AuthGate>
-  }
-  if (!isAuthenticated) {
-    // Hver produktside er også en landingsside fra søk. Uten dette viste alle
-    // produktsidene nøyaktig samme påloggingsvegg – tynt og identisk innhold
-    // både for besøkende og for søkemotorene (sidene ligger i sitemap.xml og
-    // prerendres). Kjenner vi produktet, viser vi hva det faktisk er først.
-    return (
-      <AuthGate>
-        <AuthClose onClick={() => navigate('/designverktoy')} aria-label="Lukk"><Icon name="faXmark" /></AuthClose>
-        <AuthCard>
-          {template ? (
-            <>
-              {template.bilde && (
-                <AuthShot src={template.bilde} alt={`${template.navn} tegnet i Minios 3D-designverktøy`} />
-              )}
-              {/* h1: produktsiden er en egen landingsside, og trenger én toppoverskrift. */}
-              <h1>Tegn {dinEgen(template.id, template.navn)} i 3D</h1>
-              <p>{template.beskrivelse}</p>
-              <AuthFakta>
-                <span><Icon name="faCheckCircle" /> Gratis å designe</span>
-                <span><Icon name="faFilePdf" /> Byggeplan fra {formatKr(template.fraPris)}</span>
-              </AuthFakta>
-              <p>Logg inn så lagrer vi designet ditt, og du kan bestille byggeplanen med materialliste og tegninger.</p>
-            </>
-          ) : (
-            <>
-              <img src="/images/branding/logo_icon_white.webp" alt="Minio" />
-              <h2>Logg inn for å designe</h2>
-              <p>Designverktøyet er gratis å bruke – logg inn så lagrer vi designet ditt og du kan bestille byggeplan.</p>
-            </>
-          )}
-          <Innlogging />
-          <AuthLenke to="/designverktoy">Se alle produkter du kan tegne</AuthLenke>
-        </AuthCard>
-      </AuthGate>
-    )
-  }
-
   // Ugyldig / manglende produkt-id: send til landingssiden (med standard header).
   if (!template) return <Navigate to="/designverktoy" replace />
+
+  // Hver produktside er også en landingsside fra søk. Den prerendrede HTML-en
+  // viser hva produktet er til 3D-verktøyet er lastet – uten WebGL-lerretet,
+  // som verken søkemotorer eller en treg mobil har noe igjen for.
+  if (erPrerender()) {
+    return (
+      <Startside>
+        <StartKort>
+          {template.bilde && <StartBilde src={template.bilde} alt={`${template.navn} tegnet i Minios 3D-designverktøy`} />}
+          <h1>Tegn {dinEgen(template.id, template.navn)} i 3D</h1>
+          <p>{template.beskrivelse}</p>
+          <StartFakta>
+            <span><Icon name="faCheckCircle" /> Gratis å designe, uten konto</span>
+            <span><Icon name="faFilePdf" /> Byggeplan fra {formatKr(template.fraPris)}</span>
+          </StartFakta>
+          <p>Åpner designverktøyet …</p>
+          <StartLenke to="/designverktoy">Se alle produkter du kan tegne</StartLenke>
+        </StartKort>
+      </Startside>
+    )
+  }
 
   const visningGruppe = template.alternativer?.find((a) => a.key === 'visning')
   const visRad2 = is3D && ((visningGruppe && true) || (harLag && byggetrinn === null) || viewMode === 'explode')
@@ -1564,6 +1668,10 @@ export default function DesignerPage() {
 
   return (
     <Shell style={{ ['--fri-venstre' as string]: `${panelFri}px`, ['--panel-b' as string]: `${PANEL_BREDDE}px` }}>
+      <KunSkjermleser>
+        <h1>Tegn {dinEgen(template.id, template.navn)} i 3D</h1>
+        <p>{template.beskrivelse}</p>
+      </KunSkjermleser>
       <TopBar>
         <Cluster>
           <IconBtn onClick={() => navigate('/designverktoy')} title="Alle modeller" aria-label="Alle modeller">
@@ -1663,7 +1771,7 @@ export default function DesignerPage() {
                   <Icon name={busy ? 'faSpinner' : dirty ? 'faSave' : 'faCircleCheck'} spin={busy} />
                   <span>{busy ? 'Lagrer' : dirty ? 'Lagre' : 'Lagret'}</span>
                 </SaveState>
-                <FileBarBtn onClick={() => setShowMine(true)} title="Mine design" aria-label="Mine design">
+                <FileBarBtn onClick={() => { if (krevInnlogging('mine')) setShowMine(true) }} title="Mine design" aria-label="Mine design">
                   <Icon name="faFolderOpen" />
                 </FileBarBtn>
               </NameRow>
@@ -1679,7 +1787,7 @@ export default function DesignerPage() {
                 </HeroFakta>
                 {template.merknad && <HeroMerknad><Icon name="faInfoCircle" /> {template.merknad(cfg)}</HeroMerknad>}
                 {kanLeveranse('ferdig') && (
-                  <ByggKnapp type="button" onClick={() => setForesporsel('ferdig')}>
+                  <ByggKnapp type="button" onClick={() => apneForesporsel('ferdig')}>
                     <Icon name="faHammer" />
                     <span><b>Vil du ha {erIntetkjonn(template.id) ? 'det' : 'den'} ferdig bygget?</b><em>Send en forespørsel – vi bygger når vi har ledig tid</em></span>
                     <Icon name="faChevronRight" />
@@ -1960,7 +2068,7 @@ export default function DesignerPage() {
                   <OptList>
                     {/* Kun små produkter bygges ferdig – store prosjekter er bygg selv / snekker. */}
                     {kanLeveranse('ferdig') && (
-                      <OptRow onClick={() => setForesporsel('ferdig')}>
+                      <OptRow onClick={() => apneForesporsel('ferdig')}>
                         <OptIco><Icon name="faHammer" /></OptIco>
                         <OptText><b>Forespør om bygging</b><em>Når vi har ledig tid</em></OptText>
                         <OptPrice>{template.byggPaaForesporsel ? 'Få pris' : <><span>fra</span>{formatKr(prisFerdig)}</>}</OptPrice>
@@ -1969,7 +2077,7 @@ export default function DesignerPage() {
                     )}
                     {/* Vises kun for produkter som faktisk tilbyr kapping. */}
                     {kanLeveranse('materialpakke') && (
-                      <OptRow onClick={() => setForesporsel('materialpakke')}>
+                      <OptRow onClick={() => apneForesporsel('materialpakke')}>
                         <OptIco><Icon name="faBoxOpen" /></OptIco>
                         <OptText><b>Forespør materialpakke</b><em>Vi kapper, du bygger selv</em></OptText>
                         <OptPrice><span>fra</span>{formatKr(prisPakke)}</OptPrice>
@@ -1996,7 +2104,7 @@ export default function DesignerPage() {
                         <OptArrow><Icon name="faChevronRight" /></OptArrow>
                       </OptRow>
                     ) : (
-                      <OptRow $highlight onClick={() => setShowCode(true)}>
+                      <OptRow $highlight onClick={() => apneKjop()}>
                         <OptBadge>Mest valgt</OptBadge>
                         <OptIco $highlight><Icon name="faFilePdf" /></OptIco>
                         <OptText><b>Byggeplan (PDF)</b><em>Materialliste, kappliste + tegninger</em></OptText>
@@ -2113,7 +2221,7 @@ export default function DesignerPage() {
                         <h3>Kappliste</h3>
                         <p>{alleDeler.length} unike deler · målestokk 1:{Math.round(100 / pxPerCm)}</p>
                       </div>
-                      {!unlocked && <PartsLock onClick={() => setShowCode(true)}><Icon name="faLock" /> Lås opp mål</PartsLock>}
+                      {!unlocked && <PartsLock onClick={() => apneKjop()}><Icon name="faLock" /> Lås opp mål</PartsLock>}
                     </PartsHead>
                     <PartsList>
                       {alleDeler.map((d, i) => {
@@ -2456,6 +2564,17 @@ export default function DesignerPage() {
         </Stage>
       </Body>
 
+      {login && !uid && (
+        <SmallOverlay onClick={() => setLogin(null)}>
+          <SmallBox role="dialog" aria-modal="true" aria-labelledby="login-tittel" onClick={(e) => e.stopPropagation()}>
+            <SmallClose onClick={() => setLogin(null)} aria-label="Lukk"><Icon name="faXmark" /></SmallClose>
+            <h3 id="login-tittel">{LOGIN_TEKST[login].tittel}</h3>
+            <p>{LOGIN_TEKST[login].tekst}</p>
+            <Innlogging kompakt />
+          </SmallBox>
+        </SmallOverlay>
+      )}
+
       {showCode && (
         <CodeModal
           error={codeErr}
@@ -2470,7 +2589,7 @@ export default function DesignerPage() {
           onSubmit={verifyCode}
           onVipps={VIPPS_PA ? () => startVipps() : undefined}
           onStripe={stripeAktiv() ? () => void startStripe() : undefined}
-          onFaktura={() => { setShowCode(false); setForesporsel('byggeplan') }}
+          onFaktura={() => void startFaktura()}
           onClose={() => { setShowCode(false); setCodeErr(false); setCodeErrMsg(''); pendingRef.current = null }}
         />
       )}
@@ -2486,7 +2605,7 @@ export default function DesignerPage() {
             </SoknadBtn>
             <SmallActions>
               <GhostBtn onClick={() => { pendingRef.current = null; setOffPlanModal(false) }}>Avbryt</GhostBtn>
-              <PrimaryBtn onClick={() => { setOffPlanModal(false); setShowCode(true) }}><Icon name="faArrowsRotate" /> Kjøp ny plan</PrimaryBtn>
+              <PrimaryBtn onClick={() => { setOffPlanModal(false); apneKjop() }}><Icon name="faArrowsRotate" /> Kjøp ny plan</PrimaryBtn>
             </SmallActions>
           </SmallBox>
         </SmallOverlay>
@@ -2632,7 +2751,7 @@ export default function DesignerPage() {
         />
       )}
 
-      {visPubliser && bom && (
+      {visPubliser && isAdmin && bom && (
         <FerdigDesignModal
           template={template}
           config={config as FerdigDesign['config']}
@@ -5030,9 +5149,19 @@ const CodeHint = styled.p`
   color: #9ca3af !important;
 `
 
-/* ---- innloggingsvegg ---- */
+/* ---- prerendret produktside ---- */
 
-const AuthGate = styled.div`
+/** Overskrift og beskrivelse for skjermlesere og søkemotorer – lerretet har ingen. */
+const KunSkjermleser = styled.div`
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+`
+
+const Startside = styled.div`
   position: fixed;
   inset: 0;
   z-index: 2000;
@@ -5040,53 +5169,29 @@ const AuthGate = styled.div`
   place-items: center;
   padding: 1.5rem;
   overflow-y: auto;
-  background:
-    radial-gradient(120% 90% at 50% 0%, rgba(224, 137, 95, 0.16), transparent 55%),
-    #1f2329;
-  color: #f8f9fb;
+  background: #f3f4f6;
+  color: #1f2329;
 `
 
-const AuthClose = styled.button`
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
-  width: 42px;
-  height: 42px;
-  display: grid;
-  place-items: center;
-  background: rgba(255, 255, 255, 0.06);
-  border: none;
-  border-radius: 50%;
-  color: #e5e7eb;
-  font-size: 1.05rem;
-  cursor: pointer;
-  &:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
-`
-
-const AuthCard = styled.div`
+const StartKort = styled.div`
   width: 100%;
   max-width: 380px;
   text-align: center;
 
-  img { height: 56px; margin-bottom: 1.5rem; }
   h1, h2 { margin: 0 0 0.6rem; font-size: 1.6rem; font-weight: 600; letter-spacing: -0.025em; }
-  p { margin: 0 0 1.75rem; font-size: 0.95rem; color: rgba(248, 249, 251, 0.7); line-height: 1.6; }
-  svg { font-size: 1.4rem; color: #e0895f; }
+  p { margin: 0 0 1.75rem; font-size: 0.95rem; color: #6b7280; line-height: 1.6; }
+  svg { font-size: 1.4rem; color: #bf4b1c; }
 `
 
-// Produktbildet på den uinnloggede produktsiden (større enn logoen, som
-// AuthCard styrer med `img { height: 56px }`).
-const AuthShot = styled.img`
-  && {
-    height: auto;
-    width: 100%;
-    max-width: 300px;
-    margin-bottom: 1.25rem;
-    border-radius: 18px;
-  }
+const StartBilde = styled.img`
+  height: auto;
+  width: 100%;
+  max-width: 300px;
+  margin: 0 auto 1.25rem;
+  border-radius: 18px;
 `
 
-const AuthFakta = styled.div`
+const StartFakta = styled.div`
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -5094,18 +5199,18 @@ const AuthFakta = styled.div`
   margin: 0 0 1.5rem;
   font-size: 0.85rem;
   font-weight: 600;
-  color: #e5e7eb;
+  color: #3a3f47;
   span { display: inline-flex; align-items: center; gap: 0.45rem; }
-  svg { font-size: 0.9rem; color: #e0895f; }
+  svg { font-size: 0.9rem; color: #bf4b1c; }
 `
 
-const AuthLenke = styled(Link)`
+const StartLenke = styled(Link)`
   display: block;
   margin-top: 1.25rem;
   font-size: 0.85rem;
-  color: rgba(248, 249, 251, 0.7);
+  color: #6b7280;
   text-decoration: none;
-  &:hover { color: #fff; text-decoration: underline; }
+  &:hover { color: #1f2329; text-decoration: underline; }
 `
 
 /* ---- admin: publiser i butikken ---- */
