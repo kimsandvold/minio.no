@@ -1,7 +1,19 @@
+# Apache skal ikke selv sende /side videre til /side/ – reglene under svarer
+# på begge direkte.
+<IfModule mod_dir.c>
+  DirectorySlash Off
+</IfModule>
+
 # SPA fallback: serve index.html for any path that isn't an existing file/dir
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
+
+  # Prerendrede sider ligger som mapper (designverktoy/carport/index.html), mens
+  # canonical, sitemap og alle lenker bruker /side uten skråstrek. Der skal siden
+  # svare direkte.
+  # AllowNoSlash lar reglene under gjelde også for mapper uten skråstrek.
+  RewriteOptions AllowNoSlash
 
   # Mappa med Leah Noelles spill har ingen index.html (ville gitt 403) –
   # send besøkende til spillsiden hennes i stedet.
@@ -16,8 +28,15 @@
   RewriteRule ^diy-guider/?$ /byggeguider [R=301,L]
   RewriteRule ^(terrasse|pergola|carport)planlegger/?$ /planleggere/$1 [R=301,L]
 
+  # /side og /side/ → index.html i mappa, uten omdirigering. IKKE send /side/
+  # videre til /side: til desember 2026 svarte serveren 301 den andre veien, og
+  # nettlesere som husker den, ville gått i ring. Canonical peker på /side.
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteCond %{REQUEST_FILENAME}/index.html -f
+  RewriteRule ^(.+?)/?$ /$1/index.html [L]
+
   # Skip if request maps to an existing file, or a directory with its own
-  # index.html (prerendered routes). Directories WITHOUT index.html (images/,
+  # index.html (the front page). Directories WITHOUT index.html (images/,
   # fonts/, assets/ …) fall through to the SPA so they show the 404 page
   # instead of Apache's 403.
   RewriteCond %{REQUEST_FILENAME} -f [OR]

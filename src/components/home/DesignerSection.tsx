@@ -5,21 +5,35 @@ import { Eyebrow, Ingress, Knapp, Reveal, Seksjon, Tittel, Wrap } from '../edito
 
 /**
  * Designverktøyet er produktet – vis det som et produkt. Speilet av
- * src/designer/registry.ts (lastes ikke her, den drar med seg three.js).
+ * src/designer/registry.ts (lastes ikke her, den drar med seg three.js). Nye modeller må inn her også –
+ * tallet på forsiden telles fra denne lista.
  */
 const MODELLER = [
   { id: 'carport', navn: 'Carport' },
   { id: 'terrasse', navn: 'Terrasse' },
   { id: 'pergola', navn: 'Pergola' },
-  { id: 'utekjokken', navn: 'Utekjøkken' },
+  { id: 'badstue', navn: 'Badstue' },
   { id: 'garasje', navn: 'Garasje' },
+  { id: 'hagebod', navn: 'Hagebod' },
+  { id: 'utekjokken', navn: 'Utekjøkken' },
+  { id: 'drivhus', navn: 'Drivhus' },
+  { id: 'lekehus', navn: 'Lekehus' },
   { id: 'vedskjul', navn: 'Vedskjul' },
   { id: 'soppelboder', navn: 'Søppelbod' },
+  { id: 'utedo', navn: 'Utedo' },
+  { id: 'utedusj', navn: 'Utedusj' },
+  { id: 'levegg', navn: 'Levegg' },
+  { id: 'hagebenk', navn: 'Hagebenk' },
+  { id: 'hagebord', navn: 'Hagebord' },
+  { id: 'hagesofa', navn: 'Hagesofa' },
+  { id: 'hjornesofa', navn: 'Hjørnesofa' },
+  { id: 'solseng', navn: 'Solseng' },
+  { id: 'putekasse', navn: 'Putekasse' },
   { id: 'plantekasse', navn: 'Plantekasse' },
   { id: 'varmepumpehus', navn: 'Varmepumpehus' },
   { id: 'postkassestativer', navn: 'Postkassestativ' },
-  { id: 'utedo', navn: 'Utedo' },
-  { id: 'drivhus', navn: 'Drivhus' },
+  { id: 'arbeidsbenk', navn: 'Arbeidsbenk' },
+  { id: 'fuglekasse', navn: 'Fuglekasse' },
 ]
 
 // Samsvarer med carport-templatets standardoppsett, som er det bildet viser.
