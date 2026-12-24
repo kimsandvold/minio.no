@@ -9,6 +9,7 @@ export const MODELLNAVN: Record<string, string> = {
   hagebord: 'Hagebord',
   hagesofa: 'Hagesofa',
   hjornesofa: 'Hjørnesofa',
+  putekasse: 'Putekasse',
   carport: 'Carport',
   terrasse: 'Terrasse',
   pergola: 'Pergola',

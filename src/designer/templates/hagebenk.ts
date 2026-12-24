@@ -18,7 +18,7 @@ import { lagKappeplan, type KappeplanProfil } from '../plan-kapp'
  * traverser) tar lasten og holder benken stiv sidelengs. Lekter og
  * terrassebord er ikke styrkesortert og brukes bare som sitteflate, med
  * traverser tett nok til at de ikke svikter. Med rygg er bakbein og
- * ryggstolpe ett stykke, saget ut av 48 × 198.
+ * ryggstolpe ett stykke, saget ut av 48 × 198, med samme topplanke som sofaene.
  *
  * ÉN KILDE: `geo(c)` gir hver fysiske del som et polygon med tykkelse (cm).
  * Den samme lista gir 3D, kappliste og materialliste.
@@ -57,6 +57,9 @@ const MAKS_RYGG = 200
 
 export const P98 = '48 × 98 mm'
 const P198 = '48 × 198 mm'
+const P148 = '48 × 148 mm'
+/** Topplanken over ryggen, som på hagesofaen. */
+const BT = 14.8
 export const P48 = '48 × 48 mm'
 
 /** Sitteflaten: tykkelse, bredde, antall, mellomrom og største avstand mellom traversene (cm). */
@@ -84,7 +87,7 @@ export type P2 = [number, number]
 
 export interface Del {
   navn: string
-  part: 'sete' | 'rygg' | 'bein' | 'ramme' | 'arm'
+  part: 'sete' | 'rygg' | 'bein' | 'ramme' | 'arm' | 'vegg' | 'bunn' | 'lokk'
   pid: string
   profil: string
   lengde: number // cm, spiss–spiss
@@ -132,7 +135,7 @@ function geo(c: HagebenkConfig): Geo {
   const yk = H - B
   const zr = -zf - 0.4
   const bakFor = (y: number) => zr - (y >= yk ? (y - yk) * TAN : (yk - y) * TAN_FOT)
-  const yTopp = H + c.rygghoyde
+  const yTopp = H + c.rygghoyde - T // topplanken ligger oppå stolpene
   const armTopp = H + ARM
 
   // ── Seteramme: bæreplank i hver ende, to vanger og traverser ──
@@ -197,6 +200,9 @@ function geo(c: HagebenkConfig): Geo {
     const z = zf - fl.b - i * (fl.b + fl.fuge)
     deler.push({ navn: `Sete${fl.ental.toLowerCase()}`, part: 'sete', pid: `sete-${i}`, profil: fl.profil, ...langs(Ls, su, H, z, fl.b), ut: [0, 1, 0] })
   }
+
+  // ── Topplanke: i flukt med ryggen foran, stikker ut bak ──
+  if (rygg) deler.push({ navn: 'Topplanke', part: 'arm', pid: 'topplanke-0', profil: P148, ...langs(L, yTopp, yTopp + T, bakFor(yTopp) - BT, BT), ut: [0, 1, 0] })
 
   // ── Rygg: bord mellom ryggstolpene, i flukt med forkanten ──
   let ryggbord = 0
@@ -298,6 +304,7 @@ function skruer(c: HagebenkConfig) {
     // Ø6 × 140: bæreplank → vangeende (3 per ende), vange → travers (2 per ende), armlene (2 foran, 2 bak).
     ramme: 4 * 3 + g.traverser * 4,
     arm: c.modell === 'arm' ? 2 * 4 : 0,
+    topp: rygg ? 2 * 2 : 0,
     // Ø5 nedenfra: ytterbordene gjennom vangene, resten gjennom traversene (2 per bord).
     sete: 2 * Math.max(3, g.traverser) + (fl.n - 2) * g.traverser * 2,
     rygg: g.ryggbord * lekter * 2,
@@ -317,6 +324,7 @@ function beregn(c: HagebenkConfig): Bom {
   const rygg = harRygg(c)
   const VIRKE: Record<string, { navn: string; prisId: string; bruk: string }> = {
     '48×98': { navn: 'Konstruksjonsvirke 48 × 98 mm C24', prisId: 'bjelke-48x98', bruk: `Gavler og seteramme${c.sete === 'planker' ? ', sete' : ''}${rygg && ryggFlate(c) === FLATER.planker ? ', rygg' : ''}${c.modell === 'arm' ? ', armlener' : ''}` },
+    '48×148': { navn: 'Konstruksjonsvirke 48 × 148 mm C24', prisId: 'bjelke-48x148', bruk: 'Topplanke' },
     '48×198': { navn: 'Konstruksjonsvirke 48 × 198 mm C24', prisId: 'bjelke-48x198', bruk: 'Bakbein med rygg' },
     '48×48': { navn: 'Lekt 48 × 48 mm', prisId: 'stolpe-48x48', bruk: 'Rygglekter' },
     '36×73': { navn: 'Lekt 36 × 73 mm, justert', prisId: 'lekt-36x73', bruk: rygg ? 'Sete og rygg' : 'Sete' },
@@ -329,20 +337,20 @@ function beregn(c: HagebenkConfig): Bom {
     return { navn: v.navn, antall: k.antallPlanker, enhet: 'stk', kategori: 'konstruksjon', kvalitet: TRESLAG[c.treslag]?.label, kommentar: `${lengder(k)} · ${v.bruk} · se kappeplanen` }
   })
   const feste = (navn: string, antall: number, kommentar: string) => linjer.push({ navn, antall, enhet: 'stk', kategori: 'festemidler', kommentar })
-  feste('Konstruksjonsskruer 6 × 140 mm, utendørs', sk.ramme + sk.arm, `Seterammen${sk.arm ? ' og armlenene' : ''}`)
+  feste('Konstruksjonsskruer 6 × 140 mm, utendørs', sk.ramme + sk.arm + sk.topp, `Seterammen${sk.arm ? ', armlenene og topplanken' : sk.topp ? ' og topplanken' : ''}`)
   feste('Konstruksjonsskruer 6 × 90 mm, utendørs', sk.gavl + sk.lekt, `Gavlene${rygg ? ' og rygglektene' : ''}, skrudd fra innsiden`)
   if (sk.seteLengde === 80) feste('Terrasseskruer 5 × 80 mm, utendørs', sk.sete + sk.rygg, `Setet nedenfra${rygg ? ' og ryggen bakfra' : ''}`)
   else {
     feste('Terrasseskruer 5 × 70 mm, utendørs', sk.sete, 'Setet nedenfra')
     if (rygg) feste('Terrasseskruer 5 × 80 mm, utendørs', sk.rygg, 'Ryggen bakfra')
   }
-  if (sk.arm) feste('Treplugger Ø15 mm og utendørs trelim', 4, 'Skjuler skruene oppå armlenene')
+  if (sk.topp) feste('Treplugger Ø15 mm og utendørs trelim', (sk.arm ? 4 : 0) + sk.topp, `Skjuler skruene oppå ${sk.arm ? 'armlenene og topplanken' : 'topplanken'}`)
   linjer.push({ navn: 'Knotter eller klosser av gummi/plast til beina', antall: 4, enhet: 'stk', kategori: 'utstyr', kommentar: 'Løfter endeveden fra bakken, så beina holder seg tørre' })
   linjer.push({ navn: c.farge === 'ubehandlet' && c.understell === 'ubehandlet' ? 'Endevedsforsegling eller olje til kappflatene' : 'Terrassebeis eller olje, ca. 1 liter', antall: 1, enhet: 'stk', kategori: 'overflate', kommentar: 'Kappflatene behandles først' })
 
   const faktor = TRESLAG[c.treslag]?.prisFaktor ?? 1
   const tre = kapp.reduce((s, k) => s + k.kjoptLm * (PRISER[VIRKE[k.profil].prisId]?.pris ?? 100), 0) * faktor
-  const estimatKr = niPris(tre + (sk.ramme + sk.arm + sk.gavl + sk.lekt) * 4 + (sk.sete + sk.rygg) * 1.5 + 200)
+  const estimatKr = niPris(tre + (sk.ramme + sk.arm + sk.topp + sk.gavl + sk.lekt) * 4 + (sk.sete + sk.rygg) * 1.5 + 200)
   const flate = (p: P2[]) => Math.abs(p.reduce((a, [x0, y0], i) => { const [x1, y1] = p[(i + 1) % p.length]; return a + x0 * y1 - x1 * y0 }, 0)) / 2
   const volum = g.deler.reduce((s, d) => s + flate(d.pts) * d.tykk, 0)
   const kg = Math.round((volum * 0.0005) / 5) * 5
@@ -418,6 +426,11 @@ function monteringPlan(c: HagebenkConfig): MonteringSteg[] {
       tittel: 'Fest ryggen',
       tekst: 'Løft ryggen inn mellom stolpene, i flukt med forkanten og 10 mm under toppen. Spenn den fast og skru gjennom rygglektene ut i stolpene, tre skruer på hver side.',
       fokus: ['bakbein-*', 'rygg-*', 'lekt-*'], verktoy: ['Drill', 'Bor Ø4 mm', 'Tvinger'], festemidler: [{ navn: 'Skrue 6 × 90', antall: s.lekt }], tidTimer: 0.4,
+    },
+    {
+      tittel: 'Legg topplanken',
+      tekst: `Topplanken ligger flatt oppå stolpene, i flukt med endene og med forkanten av stolpene. Den stikker ca. ${Math.round((BT - B / COS) * 10)} mm ut bak. Bor Ø15 mm, 10 mm dypt, og forbor videre med Ø4 mm. Skru to skruer ned i hver stolpe. Lim treplugger i hullene og puss dem i flukt.`,
+      deler: ['topplanke-*'], verktoy: ['Drill', 'Bor Ø15 mm', 'Bor Ø4 mm', 'Tvinger'], festemidler: [{ navn: 'Skrue 6 × 140', antall: s.topp }, { navn: 'Treplugg Ø15', antall: s.topp }], tidTimer: 0.4,
     },
   )
   steg.push(
@@ -523,7 +536,7 @@ export const hagebenk: ProductTemplate<HagebenkConfig> & { monteringPlan: (c: Ha
     { key: 'sete', label: 'Sete' },
     { key: 'rygg', label: 'Rygg' },
     { key: 'bein', label: 'Gavler' },
-    { key: 'arm', label: 'Armlener' },
+    { key: 'arm', label: 'Armlener og topplanke' },
     { key: 'ramme', label: 'Seteramme' },
   ],
   beregn,

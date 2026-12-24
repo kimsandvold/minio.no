@@ -22,6 +22,9 @@ import stripeCreate from './api/stripe/create'
 import stripeStatus from './api/stripe/status'
 import stripeWebhook from './api/stripe/webhook'
 import gavekortKjop from './api/gavekort/kjop'
+import pakkeKjop from './api/pakke/kjop'
+import pakkeStatus from './api/pakke/status'
+import pakkeBruk from './api/pakke/bruk'
 import gavekortStatus from './api/gavekort/status'
 import gavekortVis from './api/gavekort/vis'
 import gavekortInnlos from './api/gavekort/innlos'
@@ -45,6 +48,9 @@ const RUTER: Record<string, Handler> = {
   'stripe/status': stripeStatus,
   'stripe/webhook': stripeWebhook,
   'gavekort/kjop': gavekortKjop,
+  'pakke/kjop': pakkeKjop,
+  'pakke/status': pakkeStatus,
+  'pakke/bruk': pakkeBruk,
   'gavekort/status': gavekortStatus,
   'gavekort/vis': gavekortVis,
   'gavekort/innlos': gavekortInnlos,

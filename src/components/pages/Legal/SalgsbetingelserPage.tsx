@@ -180,6 +180,14 @@ export default function SalgsbetingelserPage() {
         <Link to="/kontakt">kontaktskjemaet</Link>.
       </p>
 
+      <h3>Hagepakken</h3>
+      <p>
+        <Link to="/hagepakke">Hagepakken</Link> gir fire byggeplaner – én sofa, ett bord, én benk og én
+        putekasse – som legges på kontoen din og låses opp når du selv velger det. Kjøpet kan angres innen
+        14 dager så lenge ingen av planene er låst opp. Når den første planen låses opp, starter leveringen
+        med ditt samtykke, og angreretten på pakken bortfaller. Gavekort kan ikke brukes på pakken.
+      </p>
+
       <h3>Gavekort på byggeplaner</h3>
       <p>
         Et <Link to="/gavekort">gavekort</Link> gjelder i tre år fra kjøpsdatoen, som står på kortet. Det

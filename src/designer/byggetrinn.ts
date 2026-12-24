@@ -28,7 +28,7 @@ export const TRINN_NAVN: Record<TrinnId, string> = {
  * IKKE ut fra navnet, så ekte deler som «Festelist mot husvegg» klassifiseres riktig.
  */
 const KONTEKST = new Set(['husvegg', 'kontekst'])
-const SKALL = new Set(['kledning', 'vegg', 'dor', 'spiler', 'skjerm', 'gjerde', 'espalier', 'topplist', 'benk', 'trapp', 'bins', 'postkasse', 'rekkverk', 'isolasjon', 'innvendig', 'ovn', 'veranda'])
+const SKALL = new Set(['kledning', 'vegg', 'lokk', 'dor', 'spiler', 'skjerm', 'gjerde', 'espalier', 'topplist', 'benk', 'trapp', 'bins', 'postkasse', 'rekkverk', 'isolasjon', 'innvendig', 'ovn', 'veranda'])
 const DEKKE = new Set(['gulv', 'bord', 'bunn', 'dekke', 'kantbord'])
 /** Bjelkelag/dragere under et dekke bygges FØR dekket (også på høye terrasser). */
 const BJELKELAG = new Set(['bjelkelag'])

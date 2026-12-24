@@ -18,6 +18,7 @@ import { hagebenk } from './templates/hagebenk'
 import { hagebord } from './templates/hagebord'
 import { hagesofa } from './templates/hagesofa'
 import { hjornesofa } from './templates/hjornesofa'
+import { putekasse } from './templates/putekasse'
 
 /**
  * Alle produkter i designverktøyet. Nye produkter migreres inn ett om gangen
@@ -48,6 +49,7 @@ export const TEMPLATES: ProductTemplate[] = [
   hagebord as unknown as ProductTemplate,
   hagesofa as unknown as ProductTemplate,
   hjornesofa as unknown as ProductTemplate,
+  putekasse as unknown as ProductTemplate,
 ]
 
 export interface KommerSnart {

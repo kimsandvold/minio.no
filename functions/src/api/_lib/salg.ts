@@ -30,8 +30,8 @@ import { hentFerdigDesign } from './ferdigDesign'
 export const SALG_COLLECTION = 'salg'
 const SITE_URL = (process.env.SITE_URL ?? 'https://minio.no').replace(/\/$/, '')
 
-/** `kreditt` = betalt i sin helhet med gavekortsaldo (se kreditt.ts). */
-export type Leverandor = 'vipps' | 'stripe' | 'manuell' | 'kreditt'
+/** `kreditt` = betalt i sin helhet med gavekortsaldo (kreditt.ts); `pakke` = plass i en planpakke (pakke.ts). */
+export type Leverandor = 'vipps' | 'stripe' | 'manuell' | 'kreditt' | 'pakke'
 
 export interface SalgInput {
   leverandor: Leverandor
@@ -109,6 +109,32 @@ export async function registrerGavekortSalg(g: { kode: string; belopKr: number; 
   }
 }
 
+/** Fører en solgt planpakke. Plassene som brukes senere, føres ikke som egne salg. */
+export async function registrerPakkeSalg(s: { pakke: string; navn: string; belopKr: number; sessionId: string; uid: string; epost: string }): Promise<void> {
+  const id = `stripe-${s.sessionId}`.replace(/[/\s]/g, '_').slice(0, 400)
+  try {
+    await db.collection(SALG_COLLECTION).doc(id).create({
+      leverandor: 'stripe',
+      referanse: s.sessionId,
+      belopKr: Math.round(s.belopKr),
+      kredittKr: 0,
+      vare: 'pakke',
+      leveranser: ['plan'],
+      prosjektId: '',
+      templateId: s.pakke,
+      designNavn: s.navn,
+      ferdigDesignId: null,
+      ferdigNavn: null,
+      uid: s.uid,
+      epost: s.epost,
+      createdAt: FieldValue.serverTimestamp(),
+    })
+  } catch (e) {
+    if ((e as { code?: number }).code === 6) return
+    console.error('[salg] Kunne ikke registrere pakkesalg', id, e instanceof Error ? e.message : e)
+  }
+}
+
 async function epostFor(uid: string): Promise<string | undefined> {
   return adminAuth
     .getUser(uid)
@@ -135,6 +161,8 @@ export async function fullforKjop(opts: {
   referanse: string
   /** E-post kunden oppga hos betalingsleverandøren – brukes om kontoen mangler e-post. */
   epostFallback?: string | null
+  /** Planen låses opp med en plass i denne pakken (leverandor 'pakke'). */
+  pakkeNavn?: string
 }): Promise<{ tilgangskode: string }> {
   const { ref, p, prosjektId, uid, vare, belopKr, kredittKr = 0, leverandor, referanse } = opts
 
@@ -154,14 +182,17 @@ export async function fullforKjop(opts: {
   }
   const tilgangskode = forslag
   // Frys pakken det faktisk ble betalt for (se configForBetalt).
-  const frysP = vare === 'plan' && !p.ferdigDesignId && !p.frosset
+  // En pakkeplass gjelder alle modeller, så der fryses designet som det er.
+  const frysP = leverandor !== 'pakke' && vare === 'plan' && !p.ferdigDesignId && !p.frosset
     ? { ...p, config: configForBetalt(p.templateId, p.config, belopKr + kredittKr) }
     : p
   await laasOppLeveranse(ref, frysP, vare, tilgangskode, `${leverandor}.status`)
   if (leverandor === 'kreditt') await ref.update({ 'kreditt.belop': kredittKr })
+  if (leverandor === 'pakke') await ref.update({ 'pakke.navn': opts.pakkeNavn ?? '' })
 
   const epost = (await epostFor(uid)) || opts.epostFallback || undefined
-  await registrerSalg({ leverandor, referanse, belopKr, kredittKr, vare, prosjektId, p, uid, epost })
+  // Pakken ble ført som salg da den ble betalt.
+  if (leverandor !== 'pakke') await registrerSalg({ leverandor, referanse, belopKr, kredittKr, vare, prosjektId, p, uid, epost })
 
   // E-posten skal ikke kunne velte et gjennomført kjøp: feil logges i
   // sendEpost og ignoreres her.
@@ -173,6 +204,7 @@ export async function fullforKjop(opts: {
       leveranser: VARER_FOR_KJOP[vare],
       belopKr,
       kredittKr,
+      pakkeNavn: opts.pakkeNavn,
       designUrl: `${SITE_URL}/designverktoy/${p.templateId}?design=${prosjektId}`,
     })
   } else {

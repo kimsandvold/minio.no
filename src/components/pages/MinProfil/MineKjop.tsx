@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import styled from 'styled-components'
 import Icon from '../../shared/Icon'
 import { entitlements, type DesignerProsjekt } from '../../../types/designerProsjekt'
+import { HAGEPAKKE, hentPakker } from '../../../services/hagepakkeService'
 import { produktNavn } from '../../../services/salgService'
 
 /**
@@ -29,6 +30,7 @@ const dato = (p: DesignerProsjekt) => {
 function betaling(p: DesignerProsjekt): string {
   const kr = (n: number) => `${n.toLocaleString('nb-NO')} kr`
   if (p.kreditt?.status === 'paid') return p.kreditt.belop ? `${kr(p.kreditt.belop)} med gavekort` : 'Med gavekort'
+  if (p.pakke?.status === 'paid') return `Inkludert i ${p.pakke.navn || 'Hagepakken'}`
   if (p.stripe?.status === 'paid' && p.stripe.kreditt) return `${kr(p.stripe.belop ?? 0)} med kort + ${kr(p.stripe.kreditt)} gavekort`
   if (p.stripe?.status === 'paid') return p.stripe.belop ? `${p.stripe.belop.toLocaleString('nb-NO')} kr med kort` : 'Med kort'
   if (p.vipps?.status === 'paid') return p.vipps.belop ? `${p.vipps.belop.toLocaleString('nb-NO')} kr med Vipps` : 'Med Vipps'
@@ -40,6 +42,7 @@ const kjoptTid = (p: DesignerProsjekt) => p.frosset?.kjoptAt?.toMillis?.() ?? p.
 export default function MineKjop({ uid }: { uid: string }) {
   const [kjop, setKjop] = useState<DesignerProsjekt[]>([])
   const [tilstand, setTilstand] = useState<Tilstand>('laster')
+  const [ledige, setLedige] = useState<string[]>([])
   const ref = useRef<HTMLElement>(null)
   const { hash } = useLocation()
 
@@ -47,6 +50,15 @@ export default function MineKjop({ uid }: { uid: string }) {
   useEffect(() => {
     if (hash === '#kjop' && tilstand !== 'laster') ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [hash, tilstand])
+
+  // Ledige plasser i Hagepakken – så kunden finner igjen det hun har betalt for.
+  useEffect(() => {
+    let avbrutt = false
+    hentPakker()
+      .then(({ pakker }) => { if (!avbrutt) setLedige(HAGEPAKKE.filter((h) => pakker.some((p) => p.plasser[h.plass] === null)).map((h) => h.navn.toLowerCase())) })
+      .catch(() => {})
+    return () => { avbrutt = true }
+  }, [uid])
 
   useEffect(() => {
     let avbrutt = false
@@ -67,6 +79,9 @@ export default function MineKjop({ uid }: { uid: string }) {
   return (
     <Seksjon ref={ref} id="kjop" aria-labelledby="kjop-tittel">
       <h2 id="kjop-tittel">Mine kjøp</h2>
+      {ledige.length > 0 && (
+        <Tom>Du har ubrukte planer i Hagepakken: {ledige.join(', ')}. <Link to="/hagepakke">Velg møbel</Link></Tom>
+      )}
       {tilstand === 'laster' ? (
         <Tom><Icon name="faSpinner" spin /> Henter kjøpene dine …</Tom>
       ) : tilstand === 'feil' ? (

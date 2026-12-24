@@ -14,7 +14,7 @@ export interface Salg {
   /** Penger inn. Gavekortsaldo brukt i kjøpet står i kredittKr. */
   belopKr: number
   kredittKr?: number
-  vare: 'plan' | 'soknad' | 'cnc' | 'bundle' | 'gavekort'
+  vare: 'plan' | 'soknad' | 'cnc' | 'bundle' | 'gavekort' | 'pakke'
   prosjektId: string
   templateId: string
   designNavn: string
@@ -44,6 +44,8 @@ const PRODUKTNAVN: Record<string, string> = {
   hagebord: 'Hagebord',
   hagesofa: 'Hagesofa',
   hjornesofa: 'Hjørnesofa',
+  putekasse: 'Putekasse',
+  hagepakke: 'Hagepakken',
   carport: 'Carport',
   terrasse: 'Terrasse',
   pergola: 'Pergola',
@@ -66,6 +68,7 @@ export const VARE_NAVN: Record<Salg['vare'], string> = {
   cnc: 'Maskinfiler',
   bundle: 'Komplett pakke',
   gavekort: 'Gavekort',
+  pakke: 'Planpakke',
 }
 
 export const LEVERANDOR_NAVN: Record<SalgLeverandor, string> = {

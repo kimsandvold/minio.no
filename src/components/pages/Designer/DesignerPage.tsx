@@ -18,6 +18,7 @@ import {
 } from '../../../services/designerService'
 import { startVippsBetaling, sjekkVippsStatus, losInnTilgangskode, vippsBelopFor } from '../../../services/vippsService'
 import { stripeAktiv, startStripeBetaling, sjekkStripeStatus } from '../../../services/stripeService'
+import { HAGEPAKKE_PRIS, brukHagepakke, harLedig, hentPakker, plassFor } from '../../../services/hagepakkeService'
 import { hentKreditt, innlosPlanGavekort, rensGavekode, visGavekode } from '../../../services/planGavekortService'
 import type { DesignerProsjekt, Vare } from '../../../types/designerProsjekt'
 import { MAKS_DESIGN_PER_TYPE, entitlements, paaFrossenPlan, tellerMotGrense } from '../../../types/designerProsjekt'
@@ -126,7 +127,7 @@ const SEKSJON_IKON: Record<string, string> = {
  */
 const STANDARD_LEVERANSER: Array<'ferdig' | 'materialpakke' | 'plan'> = ['ferdig', 'plan']
 
-const HAGEMOBLER = ['hagebenk', 'hagebord', 'hagesofa', 'hjornesofa']
+const HAGEMOBLER = ['hagebenk', 'hagebord', 'hagesofa', 'hjornesofa', 'putekasse']
 
 /** Små produkter uten snø-/vindlast – «Byggested» vises ikke for disse. */
 const UTEN_BYGGESTED = new Set(['plantekasse', 'postkassestativ', 'postkassestativer', 'fuglekasse', 'arbeidsbenk', ...HAGEMOBLER])
@@ -186,7 +187,7 @@ function skalertTimer(stdTimer: number, estimatKr: number, refEstimat: number, m
 }
 
 // 6-sifret kode-inntasting (én boks per siffer, som 2FA).
-function CodeModal({ error, errorMsg, busy, belop, manuell, kreditt, onKredittEndret, onSubmit, onVipps, onStripe, onFaktura, onClose }: { error: boolean; errorMsg?: string; busy?: boolean; belop: number; manuell?: boolean; /** Gavekortsaldo; null = ikke hentet (eller ikke innlogget). */ kreditt: number | null; onKredittEndret: (saldo: number) => void; onSubmit: (code: string) => void; onVipps?: () => void; onStripe?: () => void; onFaktura: () => void; onClose: () => void }) {
+function CodeModal({ error, errorMsg, busy, belop, manuell, kreditt, pakke, onPakke, onKredittEndret, onSubmit, onVipps, onStripe, onFaktura, onClose }: { error: boolean; errorMsg?: string; busy?: boolean; belop: number; manuell?: boolean; /** Gavekortsaldo; null = ikke hentet (eller ikke innlogget). */ kreditt: number | null; /** Hagepakken: ledig plass for dette møbelet, eller et tilbud om å kjøpe den. */ pakke?: 'ledig' | 'tilbud'; onPakke: () => Promise<void>; onKredittEndret: (saldo: number) => void; onSubmit: (code: string) => void; onVipps?: () => void; onStripe?: () => void; onFaktura: () => void; onClose: () => void }) {
   const kr = belop.toLocaleString('nb-NO')
   // Gavekortsaldo trekkes automatisk ved kortbetaling (serveren regner ut det
   // samme). Stripe tar ikke under 3 kr, så en liten rest dekkes ikke av saldoen.
@@ -219,6 +220,7 @@ function CodeModal({ error, errorMsg, busy, belop, manuell, kreditt, onKredittEn
   // uttrykkelig samtykke FØR betalingen (angrerettloven § 22 bokstav n) – samme
   // avkrysning som ved bestilling mot faktura (ForesporselModal).
   const [samtykke, setSamtykke] = useState(false)
+  const [pakkeBusy, setPakkeBusy] = useState(false)
   const refs = useRef<Array<HTMLInputElement | null>>([])
 
   const set = (i: number, ch: string) => {
@@ -266,7 +268,21 @@ function CodeModal({ error, errorMsg, busy, belop, manuell, kreditt, onKredittEn
         </CodeDigits>
         {busy && <CodeErr as="p">Sjekker koden …</CodeErr>}
         {error && !busy && <CodeErr>{errorMsg || 'Ugyldig kode. Sjekk e-posten din.'}</CodeErr>}
-        <CodeDivider><span>ikke betalt ennå?</span></CodeDivider>
+        <CodeDivider><span>{pakke === 'ledig' ? 'du har Hagepakken' : 'ikke betalt ennå?'}</span></CodeDivider>
+        {pakke === 'ledig' && (
+          <>
+            <KortSamtykke>
+              <input id="samtykke-pakke" type="checkbox" checked={samtykke} onChange={(e) => setSamtykke(e.target.checked)} />
+              <label htmlFor="samtykke-pakke">
+                Målene er riktige. Jeg vil ha planen nå, og vet at <strong>angreretten på pakken da bortfaller</strong>.
+              </label>
+            </KortSamtykke>
+            <KortBtn type="button" $primaer disabled={!samtykke || pakkeBusy} onClick={() => { setPakkeBusy(true); void onPakke().finally(() => setPakkeBusy(false)) }}>
+              {pakkeBusy ? <><Icon name="faSpinner" spin /> Låser opp …</> : <><Icon name="faLock" /> Bruk Hagepakken – 0 kr å betale</>}
+            </KortBtn>
+          </>
+        )}
+        {pakke !== 'ledig' && <>
         {/* Lanseringsmodus: kun bestilling mot faktura (kode på e-post). */}
         {manuell && <VippsBtn onClick={onFaktura}>Be om byggeplan – kr {kr}</VippsBtn>}
         {!manuell && onVipps && <VippsBtn onClick={onVipps}>Betal med Vipps – kr {kr}</VippsBtn>}
@@ -331,6 +347,10 @@ function CodeModal({ error, errorMsg, busy, belop, manuell, kreditt, onKredittEn
             ? <FakturaLenke type="button" onClick={onFaktura}>eller bestill mot faktura</FakturaLenke>
             : <VippsBtn onClick={onFaktura}>Bestill mot faktura – kr {kr}</VippsBtn>
         )}
+        {pakke === 'tilbud' && onStripe && !manuell && (
+          <FakturaLenke as={Link} to="/hagepakke">Bygger du flere? Fire hageplaner for {HAGEPAKKE_PRIS} kr</FakturaLenke>
+        )}
+        </>}
         <FreezeNote>
           <Icon name="faSnowflake" /> Ved kjøp fryses designet slik det er nå. Planen du
           laster ned gjelder disse målene – endrer du designet etterpå, må du kjøpe en ny
@@ -431,6 +451,10 @@ function ShapeIcon({ shape }: { shape: string }) {
       return <svg viewBox="0 0 26 22" aria-hidden><path d="M3 3 H23 V17 H16 V10 H3 Z M9.5 3 V10 M16 3 V10 M16 10 H23" {...stroke} /></svg>
     case 'hm-hjorne-fem':
       return <svg viewBox="0 0 26 22" aria-hidden><path d="M3 2 H23 V21 H16 V9 H3 Z M9.5 2 V9 M16 2 V9 M16 9 H23 M16 15 H23" {...stroke} /></svg>
+    case 'hm-kasse-lav':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M2 8 H24 V10.5 H2 Z M4 10.5 V19 M22 10.5 V19 M4 17 H22 M4 13.7 H22" {...stroke} /></svg>
+    case 'hm-kasse-hoy':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M2 3 H24 V5.5 H2 Z M4 5.5 V20 M22 5.5 V20 M4 18 H22 M4 14 H22 M4 9.7 H22" {...stroke} /></svg>
     // Arbeidsbenk-nivåene (templates/arbeidsbenk.ts).
     case 'ab-enkel':
       return <svg viewBox="0 0 26 22" aria-hidden><path d="M3 7 H23 V10 H3 Z M6 10 V20 M20 10 V20 M6 16 H20" {...stroke} /></svg>
@@ -622,6 +646,7 @@ export default function DesignerPage() {
   const [showCode, setShowCode] = useState(false)
   /** Gavekortsaldo – hentes når kjøpsmodalen åpnes. */
   const [kreditt, setKreditt] = useState<number | null>(null)
+  const [pakkeLedig, setPakkeLedig] = useState(false)
   const [unlockedModal, setUnlockedModal] = useState(false)
   // Satt rett etter en betaling: «Takk for kjøpet» + tilgangskoden i vinduet over.
   const [kjopsKode, setKjopsKode] = useState<string | null>(null)
@@ -1232,6 +1257,32 @@ export default function DesignerPage() {
     }
     flash(res.message)
   }
+
+  // Hagepakken: bruk en ledig plass på det lagrede designet.
+  const brukPakke = async () => {
+    if (!currentDesign) { flash('Lagre designet først'); return }
+    if (dirty) { flash('Lagre endringene først – byggeplanen lages fra det lagrede designet'); return }
+    try {
+      const r = await brukHagepakke(currentDesign.id)
+      const oppdatert = await getProsjekt(currentDesign.id)
+      if (oppdatert) {
+        openDesign(oppdatert)
+        setSavedList((prev) => prev.map((d) => (d.id === oppdatert.id ? oppdatert : d)))
+      }
+      setPakkeLedig(false)
+      setShowCode(false)
+      setKjopsKode(r.tilgangskode)
+      setUnlockedModal(true)
+    } catch (e) {
+      flash(e instanceof Error ? e.message : 'Kunne ikke bruke pakken. Prøv igjen.')
+    }
+  }
+  useEffect(() => {
+    if (!showCode || !uid || !plassFor(produktId ?? '')) return
+    let avbrutt = false
+    hentPakker().then((r) => { if (!avbrutt) setPakkeLedig(harLedig(r.pakker, produktId ?? '')) }).catch(() => {})
+    return () => { avbrutt = true; setPakkeLedig(false) }
+  }, [showCode, uid, produktId])
 
   // Gavekortsaldoen vises i kjøpsmodalen – hent den når modalen åpnes.
   useEffect(() => {
@@ -2377,6 +2428,8 @@ export default function DesignerPage() {
           manuell={LANSERINGSMODUS}
           belop={planPris}
           kreditt={kreditt}
+          pakke={pakkeLedig ? 'ledig' : plassFor(produktId ?? '') ? 'tilbud' : undefined}
+          onPakke={brukPakke}
           onKredittEndret={setKreditt}
           onSubmit={verifyCode}
           onVipps={VIPPS_PA ? () => startVipps() : undefined}

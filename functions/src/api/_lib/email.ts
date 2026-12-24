@@ -89,12 +89,16 @@ export async function sendTilgangskode(opts: {
   belopKr: number
   /** Gavekortsaldo brukt i kjøpet. */
   kredittKr?: number
+  /** Låst opp med en plass i en pakke som alt er betalt. */
+  pakkeNavn?: string
   designUrl: string
 }): Promise<boolean> {
   const linjer = opts.leveranser.map((v) => VARE_NAVN[v] ?? v)
   const kreditt = opts.kredittKr ?? 0
   const kr = (n: number) => `${n.toLocaleString('nb-NO')} kr`
-  const belop = !kreditt
+  const belop = opts.pakkeNavn
+    ? `Inkludert i ${opts.pakkeNavn}`
+    : !kreditt
     ? kr(opts.belopKr)
     : opts.belopKr > 0
       ? `${kr(opts.belopKr + kreditt)} (${kr(kreditt)} med gavekort, ${kr(opts.belopKr)} med kort)`
@@ -137,6 +141,28 @@ export async function sendTilgangskode(opts: {
     </div>`
 
   return sendEpost({ til: opts.til, emne, html, tekst })
+}
+
+/** Kvittering for en planpakke. Selve planene låses opp i designverktøyet. */
+export async function sendPakkeKvittering(opts: { til: string; navn: string; belopKr: number }): Promise<boolean> {
+  const url = 'https://minio.no/hagepakke'
+  const belop = `${opts.belopKr.toLocaleString('nb-NO')} kr`
+  const steg = [
+    'Åpne sofa, bord, benk eller putekasse og tilpass det slik du vil ha det.',
+    'Trykk «Lås opp byggeplan» og velg «Bruk Hagepakken».',
+    'Last ned planen som PDF.',
+  ]
+  const tekst = [`Takk for kjøpet!`, ``, `${opts.navn}: ${belop}`, ``, `Slik gjør du:`, ...steg.map((s, i) => `${i + 1}. ${s}`), ``, `Start her: ${url}`, ``, `Logg inn med samme konto som du kjøpte med.`, ``, `Minio – minio.no`].join('\n')
+  const html = `
+    <div style="font-family:system-ui,-apple-system,sans-serif;max-width:520px;color:#1c1917">
+      <h2 style="margin:0 0 16px">Takk for kjøpet!</h2>
+      <p style="margin:0 0 20px"><strong>${esc(opts.navn)}:</strong> ${esc(belop)}</p>
+      <ol style="margin:0 0 20px;padding-left:20px;line-height:1.6">${steg.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+      <p style="margin:0 0 20px"><a href="${url}">${url}</a></p>
+      <p style="margin:0 0 20px;color:#57534e;font-size:14px">Logg inn med samme konto som du kjøpte med.</p>
+      <p style="margin:0;color:#78716c;font-size:13px">Minio – <a href="https://minio.no">minio.no</a></p>
+    </div>`
+  return sendEpost({ til: opts.til, emne: `${opts.navn} er klar – Minio`, html, tekst })
 }
 
 /**

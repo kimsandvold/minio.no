@@ -11,13 +11,14 @@ import { TEMPLATES, KOMMER_SNART } from '../../../designer/registry'
 import type { ProductTemplate } from '../../../designer/types'
 import { hentPubliserteFerdigDesign } from '../../../services/ferdigDesignService'
 import type { FerdigDesign } from '../../../types/ferdigDesign'
+import { HAGEPAKKE_PRIS, SPAR_FRA, SPAR_TIL } from '../../../services/hagepakkeService'
 import FerdigDesignKort from '../FerdigeDesign/FerdigDesignKort'
 
 /* ── Data ─────────────────────────────────────────────────────────────── */
 
 // Samme default som DesignerPage: utelatt `leveranser` = ['ferdig', 'plan'].
 // Små hobbyprosjekter (sløyd) selges bare som plan, men hører hjemme blant de små.
-const SMA_HOBBY = new Set(['fuglekasse', 'hagebenk', 'hagebord', 'hagesofa', 'hjornesofa'])
+const SMA_HOBBY = new Set(['fuglekasse', 'hagebenk', 'hagebord', 'hagesofa', 'hjornesofa', 'putekasse'])
 const kanBestillesFerdig = (t: ProductTemplate) => (t.leveranser ?? ['ferdig', 'plan']).includes('ferdig')
 const erLiten = (t: ProductTemplate) => SMA_HOBBY.has(t.id) || kanBestillesFerdig(t)
 
@@ -41,6 +42,7 @@ const KORT: Record<string, string> = {
   hagebord: 'Spisebord eller lavt sofabord – samme stil som hagebenken.',
   hagesofa: 'Stol, toseter eller treseter med armlener. Puter ordner du selv.',
   hjornesofa: 'Fire eller fem plasser, hjørne til høyre eller venstre. Puter ordner du selv.',
+  putekasse: 'Tett lokk og luftet bunn – holder sofaputene tørre.',
   badstue: 'Terrasse-, hage- eller verandabadstue – isolert, med panel, benker, ved- eller el-ovn.',
 }
 
@@ -288,6 +290,18 @@ export default function DesignerLandingPage() {
                 ))}
               </Galleri>
 
+              <Reveal>
+                <Pakke to="/hagepakke">
+                  <img src="/images/products/hagepakke-3d.webp" alt="Hagesofa, sofabord, hagebenk og putekasse i samme design" loading="lazy" width={1200} height={600} />
+                  <div>
+                    <Eyebrow>Hagepakken</Eyebrow>
+                    <h3>Sofa, bord, benk og putekasse for {HAGEPAKKE_PRIS} kr.</h3>
+                    <p>Fire byggeplaner i samme stil, tilpasset dine mål. Du sparer {SPAR_FRA}–{SPAR_TIL} kr.</p>
+                    <span>Se pakken <Icon name="faArrowRight" /></span>
+                  </div>
+                </Pakke>
+              </Reveal>
+
               <Fotnote>
                 Alle modeller er gratis å tegne. Byggeplanen kjøper du først når du er fornøyd
                 {GRATIS.length > 0 && <> – for {listeNavn(GRATIS.map((t) => t.navn.toLowerCase()))} er også planen gratis</>}
@@ -443,6 +457,25 @@ function listeNavn(navn: string[]) {
 }
 
 /* ── Stiler ───────────────────────────────────────────────────────────── */
+
+const Pakke = styled(Link)`
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center;
+  margin-top: clamp(2rem, 4vw, 3rem);
+  border-radius: 24px;
+  overflow: hidden;
+  background: ${({ theme }) => theme.colors.surface};
+  color: ${({ theme }) => theme.colors.ink};
+  text-decoration: none;
+  img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  > div { padding: clamp(1.5rem, 4vw, 3rem); }
+  h3 { margin: 0; font-size: clamp(1.5rem, 2.8vw, 2.2rem); font-weight: 600; line-height: 1.1; letter-spacing: -0.035em; }
+  p { margin: 0.9rem 0 1.2rem; line-height: 1.55; color: ${({ theme }) => theme.colors.inkMuted}; }
+  span { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 500; color: ${({ theme }) => theme.colors.accent}; }
+  &:focus-visible { outline: 3px solid ${({ theme }) => theme.colors.focus}; outline-offset: 3px; }
+  @media (max-width: 760px) { grid-template-columns: 1fr; }
+`
 
 const AnkerKnapp = styled.a`
   display: inline-flex;

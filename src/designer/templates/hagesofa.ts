@@ -4,7 +4,7 @@ import type { HefteInfo, MonteringSteg } from '../plan-typer'
 import { fargeValg, treslagValg } from '../materials'
 import { LAGER } from './hagebenk'
 import { stegTilTekst } from './smaa-felles'
-import { ENDEVALG, FLATEVALG, HELLING, PUTE, bakAnker, endeAnkre, endeAv, gavlFor, sidebord, sofaPrikker, antallPuter, beregnMobel, byggMobel, hefteMobel, kapplisteAv, modulDeler, modulPuter, monteringMobel, raadMobel, type Mobel, type Modul } from './hagemobel'
+import { RYGGHOYDE, ENDEVALG, FLATEVALG, HELLING, PUTE, bakAnker, endeAnkre, endeAv, gavlFor, sidebord, sofaPrikker, antallPuter, beregnMobel, byggMobel, hefteMobel, kapplisteAv, modulDeler, modulPuter, monteringMobel, raadMobel, type Mobel, type Modul } from './hagemobel'
 
 /**
  * Hagesofa: stol, toseter og treseter rundt puter på 60 × 60 cm.
@@ -63,7 +63,7 @@ export const hagesofa: ProductTemplate<HagesofaConfig> & { monteringPlan: (c: Ha
   merknad: (c) => `Puter følger ikke med – du ordner ${antallPuter(mobel(c), 'sete')} seteputer og ${antallPuter(mobel(c), 'rygg')} ryggputer selv (${PUTE.b} × ${PUTE.d} cm)`,
   leveranser: ['plan'],
   defaultConfig: {
-    modell: 'tre', hoyde: 30, rygghoyde: 50, sete: 'spiler', venstre: 'arm', hoyre: 'arm', bakside: true, puter: true,
+    modell: 'tre', hoyde: 30, rygghoyde: RYGGHOYDE, sete: 'spiler', venstre: 'arm', hoyre: 'arm', bakside: true, puter: true,
     treslag: 'impregnert', farge: 'klar', understell: 'sort',
   },
   presets: [
@@ -79,7 +79,7 @@ export const hagesofa: ProductTemplate<HagesofaConfig> & { monteringPlan: (c: Ha
   },
   dimensjoner: [
     { key: 'hoyde', label: 'Setehøyde uten pute', min: 26, max: 36, step: 1, axis: 'y', handle: false, markers: [28, 30, 33] },
-    { key: 'rygghoyde', label: 'Rygghøyde over setet', min: 44, max: 54, step: 1, axis: 'y', handle: false, markers: [46, 50, 54] },
+    { key: 'rygghoyde', label: 'Rygghøyde over setet', min: 38, max: 48, step: 1, axis: 'y', handle: false, markers: [41, 46] },
   ],
   alternativer: [
     { key: 'venstre', label: 'Venstre ende', choices: ENDEVALG },

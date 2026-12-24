@@ -4,10 +4,11 @@
  * api/gavekort/status.ts), så det ikke spiller noen rolle hvem som kommer
  * først. Idempotent.
  *
- * To slags økter:
+ * Tre slags økter:
  *  - byggeplan (metadata.prosjektId): låser opp designet. Ble deler av prisen
  *    dekket av gavekortsaldo, ligger reservasjonen i metadata.kredittLogg.
  *  - gavekort (metadata.type = 'gavekort'): utsteder kortet.
+ *  - planpakke (metadata.type = 'pakke'): legger plassene på kontoen.
  */
 import { db } from './firebaseAdmin'
 import { alleredeKjopt, eideKjopt, type ProsjektDoc } from './entitlements'
@@ -15,6 +16,7 @@ import { normaliserVare, type Vare } from './pricing'
 import { fullforKjop } from './salg'
 import { avsluttCheckout, hentCheckout, type CheckoutSession } from './stripe'
 import { utstedGavekort } from './gavekort'
+import { utstedPakke } from './pakke'
 import { aktiveReservasjoner, brukReservasjon, frigiReservasjon } from './kreditt'
 
 const COLLECTION = 'designerProsjekter'
@@ -26,6 +28,8 @@ export async function behandleStripeSession(
     const kort = await utstedGavekort(s)
     return { betalt: !!kort }
   }
+
+  if (s.metadata?.type === 'pakke') return { betalt: await utstedPakke(s) }
 
   const prosjektId = s.metadata?.prosjektId
   if (!prosjektId) return { betalt: false }

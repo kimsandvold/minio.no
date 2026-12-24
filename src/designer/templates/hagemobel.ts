@@ -21,8 +21,10 @@ import { B, FLATER, INNTREKK, LAGER, P48, P98, PPE, T, delGeom, rekt, type Del, 
  * satt i vinkel.
  */
 
-/** Sete- og ryggputene sofaene er tegnet rundt (cm). */
-export const PUTE = { b: 60, d: 60, t: 12 }
+/** Sete- og ryggputene sofaene er tegnet rundt (cm). Ryggputa er `r` høy. */
+export const PUTE = { b: 60, d: 60, t: 12, r: 40 }
+/** Standard rygghøyde: ryggputene stikker 5 cm opp over topplanken (46 = i flukt). */
+export const RYGGHOYDE = 41
 /** Overkant armlene over liggeflaten. */
 const ARM = 30
 /** Ryggens helling bakover. */
@@ -32,19 +34,19 @@ const COS = Math.cos((HELLING * Math.PI) / 180)
 const SIN = Math.sin((HELLING * Math.PI) / 180)
 /** Vannrett bredde av en skråstilt 48 mm lekt. */
 const LB = T / COS
-/** Lektenes forkant øverst ligger så langt bak stolpens forkant at baksiden er i flukt. */
-const NED = 4.7
+/** Lektenes forkant øverst ligger så langt bak stolpens forkant at ryggflaten flukter med topplankens forkant. */
+const NED = 2.2
 /** Klaring mellom setet og nederste ryggbord, målt langs ryggen. Skjules av seteputa. */
-const KLAR = 6
+const KLAR = 4.6
 /** Øverste ryggbord ligger så langt nede på lekten at hjørnet går klar av topplanken. */
 const TOPPKLAR = 1.3
 /** Topplanken: 48 × 148 mm på flask, med lite overheng bak. */
 const BT = 14.8
 const P148 = '48 × 148 mm'
-const OVERHENG = 0.4
+const OVERHENG = 1.2
 
-/** Uten bakvegg ligger topplanken midt over stolpene. */
-const OVERHENG_APEN = 2.4
+/** Uten bakvegg stikker topplanken bare ut bak, så ryggputene ligger rett mot ryggen. */
+const OVERHENG_APEN = 4.8
 /** Sidebordets lengde utenfor gavlen (pluss egen gavl). */
 const BORD = 45
 
@@ -281,7 +283,7 @@ export function modulPuter(m: Modul, antall: number, hjorne = false): Pute[] {
   const D = dybdeAv(m.sete, m.n)
   const zf = D / 2
   const rygg = m.rygg ?? 0
-  const h = Math.min(40, ((m.rygg ?? 0) - PUTE.t) / COS)
+  const h = PUTE.r
   const y0 = m.H + PUTE.t // ryggputene står oppå seteputene
   const ned = m.H + rygg - y0
   const zp = -zf - 0.4 - NED + framspring(m.sete, ned) // ryggens forside i høyde y0
@@ -444,12 +446,13 @@ export function skruerAv(mb: Mobel) {
   }
 }
 
-const VIRKE: Record<string, { navn: string; prisId: string }> = {
+export const VIRKE: Record<string, { navn: string; prisId: string }> = {
   '48×98': { navn: 'Konstruksjonsvirke 48 × 98 mm C24', prisId: 'bjelke-48x98' },
   '48×148': { navn: 'Konstruksjonsvirke 48 × 148 mm C24', prisId: 'bjelke-48x148' },
   '48×48': { navn: 'Lekt 48 × 48 mm', prisId: 'stolpe-48x48' },
   '36×73': { navn: 'Lekt 36 × 73 mm, justert', prisId: 'lekt-36x73' },
   '28×120': { navn: 'Terrassebord 28 × 120 mm', prisId: 'terrassebord-28x120' },
+  '23×73': { navn: 'Lekt 23 × 73 mm, justert', prisId: 'lekt-23x73' },
 }
 
 /** Høye bord får vinkelbeslag i rammehjørnene, så de står stødig på langs. */

@@ -5,7 +5,7 @@ import { fargeValg, treslagValg } from '../materials'
 import { LAGER } from './hagebenk'
 import { stegTilTekst } from './smaa-felles'
 import { DYBDE } from './hagesofa'
-import { ENDEVALG, FLATEVALG, HELLING, PUTE, bakAnker, endeAnkre, endeAv, gavlFor, sidebord, sofaPrikker, antallPuter, beregnMobel, byggMobel, dybdeAv, endePlass, hefteMobel, kapplisteAv, bakTykkelse, modulDeler, modulDybde, modulLengde, toppDekke, toppUt, modulPuter, monteringMobel, raadMobel, snu, speil, type Mobel, type Modul } from './hagemobel'
+import { RYGGHOYDE, ENDEVALG, FLATEVALG, HELLING, PUTE, bakAnker, endeAnkre, endeAv, gavlFor, sidebord, sofaPrikker, antallPuter, beregnMobel, byggMobel, dybdeAv, endePlass, hefteMobel, kapplisteAv, bakTykkelse, modulDeler, modulDybde, modulLengde, toppDekke, toppUt, modulPuter, monteringMobel, raadMobel, snu, speil, type Mobel, type Modul } from './hagemobel'
 
 /**
  * Hjørnesofa: to moduler i vinkel rundt puter på 60 × 60 cm.
@@ -73,7 +73,7 @@ export const hjornesofa: ProductTemplate<HjornesofaConfig> & { monteringPlan: (c
   merknad: (c) => `Puter følger ikke med – du ordner ${antallPuter(mobel(c), 'sete')} seteputer og ${antallPuter(mobel(c), 'rygg')} ryggputer selv (${PUTE.b} × ${PUTE.d} cm)`,
   leveranser: ['plan'],
   defaultConfig: {
-    modell: 'fem', side: 'hoyre', hoyde: 30, rygghoyde: 50, sete: 'spiler', endeLang: 'arm', endeKort: 'arm', bakside: true, puter: true,
+    modell: 'fem', side: 'hoyre', hoyde: 30, rygghoyde: RYGGHOYDE, sete: 'spiler', endeLang: 'arm', endeKort: 'arm', bakside: true, puter: true,
     treslag: 'impregnert', farge: 'klar', understell: 'sort',
   },
   presets: [
@@ -88,7 +88,7 @@ export const hjornesofa: ProductTemplate<HjornesofaConfig> & { monteringPlan: (c
   },
   dimensjoner: [
     { key: 'hoyde', label: 'Setehøyde uten pute', min: 26, max: 36, step: 1, axis: 'y', handle: false, markers: [28, 30, 33] },
-    { key: 'rygghoyde', label: 'Rygghøyde over setet', min: 44, max: 54, step: 1, axis: 'y', handle: false, markers: [46, 50, 54] },
+    { key: 'rygghoyde', label: 'Rygghøyde over setet', min: 38, max: 48, step: 1, axis: 'y', handle: false, markers: [41, 46] },
   ],
   alternativer: [
     { key: 'side', label: 'Hjørnet sett forfra', choices: [{ id: 'hoyre', label: 'Til høyre' }, { id: 'venstre', label: 'Til venstre' }] },

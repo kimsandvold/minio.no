@@ -378,6 +378,7 @@ export default function Footer() {
           <FooterNav>
             <FooterLink to="/designverktoy">Designverktøy i 3D</FooterLink>
             <FooterLink to="/ferdige-design">Ferdige byggeplaner</FooterLink>
+            <FooterLink to="/hagepakke">Hagepakken</FooterLink>
             <FooterLink to="/gavekort">Gavekort på byggeplaner</FooterLink>
             <FooterLink to="/planleggere">Planleggere</FooterLink>
             <FooterLink to="/byggeguider">Byggeguider</FooterLink>

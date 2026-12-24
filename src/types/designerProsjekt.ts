@@ -82,6 +82,8 @@ export interface DesignerProsjekt {
   stripe?: { status: string; sessionId?: string; belop?: number; vare?: Vare | 'bundle'; kreditt?: number }
   /** Betalt i sin helhet med gavekortsaldo (server-only). */
   kreditt?: { status: string; belop?: number }
+  /** Låst opp med en plass i en planpakke (skrives av serveren, bare til visning). */
+  pakke?: { status: string; navn?: string }
   createdAt?: Timestamp
   updatedAt?: Timestamp
 }
