@@ -2,7 +2,7 @@
  * Riktig kjønn på produktnavnene i UI-tekster («din egen carport», men
  * «ditt eget varmepumpehus»). Intetkjønnsord må stå her.
  */
-const INTETKJONN = new Set(['varmepumpehus', 'vedskjul', 'utekjokken', 'postkassestativ', 'postkassestativer'])
+const INTETKJONN = new Set(['varmepumpehus', 'vedskjul', 'utekjokken', 'lekehus', 'postkassestativ', 'postkassestativer'])
 
 export function erIntetkjonn(produktId: string): boolean {
   return INTETKJONN.has(produktId)

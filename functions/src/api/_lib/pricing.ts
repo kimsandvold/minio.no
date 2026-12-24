@@ -45,6 +45,11 @@ const PRISER: Record<string, Partial<Record<Vare, number>>> = {
   hagesofa: { plan: 199 },
   hjornesofa: { plan: 349 },
   putekasse: { plan: 149 },
+  hagebod: { plan: 399 },
+  lekehus: { plan: 299 },
+  levegg: { plan: 149 },
+  solseng: { plan: 149 },
+  utedusj: { plan: 149 },
 }
 
 /**
@@ -70,7 +75,7 @@ export function prisFor(templateId: string, vare: Vare): number {
 
 /**
  * Byggeplaner som prises etter ett felt i config (speiler `planPris` i
- * templatene: src/designer/templates/fuglekasse.ts, arbeidsbenk.ts, badstue.ts, hagebenk.ts, hagebord.ts, hagesofa.ts, hjornesofa.ts og putekasse.ts).
+ * templatene: src/designer/templates/fuglekasse.ts, arbeidsbenk.ts, badstue.ts, hagebenk.ts, hagebord.ts, hagesofa.ts, hjornesofa.ts, putekasse.ts, hagebod.ts, lekehus.ts, levegg.ts, solseng.ts og utedusj.ts).
  * Configen fryses ved kjøp, så pakke/nivå kan ikke byttes etterpå.
  */
 const PAKKE_PRIS: Record<string, { felt: string; priser: Record<string, number> }> = {
@@ -82,6 +87,11 @@ const PAKKE_PRIS: Record<string, { felt: string; priser: Record<string, number> 
   hagesofa: { felt: 'modell', priser: { stol: 199, to: 249, tre: 299 } },
   hjornesofa: { felt: 'modell', priser: { fire: 349, fem: 399 } },
   putekasse: { felt: 'modell', priser: { lav: 149, hoy: 199 } },
+  hagebod: { felt: 'modell', priser: { liten: 399, bod: 499, ved: 599 } },
+  lekehus: { felt: 'modell', priser: { hytte: 299, butikk: 349, veranda: 399 } },
+  levegg: { felt: 'modell', priser: { rett: 149, vinkel: 199, kasse: 249 } },
+  solseng: { felt: 'modell', priser: { enkel: 149, dobbel: 199 } },
+  utedusj: { felt: 'modell', priser: { apen: 149, vinkel: 199, skjermet: 249 } },
 }
 
 /**

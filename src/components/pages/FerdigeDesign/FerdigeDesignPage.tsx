@@ -228,6 +228,9 @@ export default function FerdigeDesignPage() {
                 </Filterrad>
               )}
 
+              {liste === null && (
+                <Henter role="status"><Icon name="faSpinner" spin /> Henter byggeplanene …</Henter>
+              )}
               {liste !== null && liste.length > 0 && (
                 <Antall aria-live="polite">
                   {synlige.length === liste.length ? `${liste.length} ${liste.length === 1 ? 'byggeplan' : 'byggeplaner'}` : `Viser ${synlige.length} av ${liste.length}`}
@@ -236,7 +239,7 @@ export default function FerdigeDesignPage() {
               )}
 
               {liste === null ? (
-                <Grid>{Array.from({ length: 6 }, (_, i) => <Skjelett key={i} />)}</Grid>
+                <Grid>{Array.from({ length: 6 }, (_, i) => <Skjelett key={i} aria-hidden="true"><i /><b /><span /><span /></Skjelett>)}</Grid>
               ) : synlige.length === 0 ? (
                 <Tom>
                   {liste.length > 0 ? (
@@ -491,12 +494,32 @@ const Grid = styled.div`
 `
 
 const Skjelett = styled.div`
-  aspect-ratio: 4 / 4.3;
+  padding-bottom: 1.5rem;
   border-radius: 24px;
-  background: linear-gradient(90deg, #eef0f3 0%, #f7f8fa 50%, #eef0f3 100%);
-  background-size: 200% 100%;
-  animation: skimmer 1.4s ease-in-out infinite;
+  overflow: hidden;
+  background: ${({ theme }) => theme.colors.surface};
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 28px -10px rgba(16, 24, 40, 0.14);
+  i, b, span {
+    display: block;
+    background: linear-gradient(90deg, #e3e6ea 0%, #f4f5f7 50%, #e3e6ea 100%);
+    background-size: 200% 100%;
+    animation: skimmer 1.4s linear infinite;
+  }
+  i { aspect-ratio: 4 / 3; }
+  b, span { height: 0.8rem; margin: 0.7rem 1.25rem 0; border-radius: 6px; }
+  b { width: 55%; height: 1.1rem; margin-top: 1.25rem; }
+  span:last-child { width: 40%; }
   @keyframes skimmer { to { background-position: -200% 0; } }
+`
+
+const Henter = styled.p`
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 1.25rem;
+  font-weight: 500;
+  color: ${({ theme }) => theme.colors.inkMuted};
+  svg { color: #bf4b1c; }
 `
 
 const Tom = styled.div`

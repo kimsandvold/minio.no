@@ -312,6 +312,26 @@ export interface IsoOpts {
 /**
  * Tegner delene i rammen. Returnerer projeksjonen (til egne påskrifter).
  */
+/**
+ * Retter rekkefølgen der midtpunktet lurer oss (en høy stolpe bak en lav kasse):
+ * er to deler skilt av et plan langs en akse, tegnes den på betrakterens side sist.
+ */
+function dybderekke(deler: IsoDel[], V: V3): IsoDel[] {
+  if (deler.length > 400) return deler
+  const boks = deler.map(({ d, flytt: f = [0, 0, 0] }) => ({ lo: add(d.min, f), hi: add(d.max, f) }))
+  const foran = (a: number, b: number) => [0, 1, 2].some((i) => Math.abs(V[i]) > 0.02 && (V[i] > 0 ? boks[a].lo[i] >= boks[b].hi[i] - 1 : boks[a].hi[i] <= boks[b].lo[i] + 1))
+  const ut: IsoDel[] = []
+  const sett = new Set<number>()
+  const tegn = (i: number) => {
+    if (sett.has(i)) return
+    sett.add(i)
+    for (let j = 0; j < deler.length; j++) if (!sett.has(j) && foran(i, j) && !foran(j, i)) tegn(j)
+    ut.push(deler[i])
+  }
+  deler.forEach((_, i) => tegn(i))
+  return ut
+}
+
 export function tegnIso(f: Flate, deler: IsoDel[], ramme: { x: number; y: number; w: number; h: number }, opts: IsoOpts = {}): (p: V3) => [number, number] {
   const k = opts.kamera ?? kamera()
   const u = opts.utsnitt ?? tilpass(deler, k, ramme.w, ramme.h)
@@ -323,7 +343,7 @@ export function tegnIso(f: Flate, deler: IsoDel[], ramme: { x: number; y: number
   }
   // Bakfra og fram: delens midtpunkt langs synsretningen.
   const sortert = [...deler].sort((a, b) => dot(add(senter(a.d), a.flytt ?? [0, 0, 0]), k.V) - dot(add(senter(b.d), b.flytt ?? [0, 0, 0]), k.V))
-  for (const del of sortert) {
+  for (const del of dybderekke(sortert, k.V)) {
     const st = STIL[del.stil]
     const metall = !del.d.tre && /plate|beslag|sink|kobber/i.test(`${del.d.navn} ${del.d.profil}`)
     const fyll = metall && del.stil !== 'dempet' ? '#eef0f2' : st.fyll

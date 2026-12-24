@@ -191,6 +191,8 @@ export const PRISER: Record<string, PrisPost> = {
   'drivhusglass-herdet': { id: 'drivhusglass-herdet', navn: 'Herdet glass 4 mm, kappet på mål (inkl. glasslister/pakning)', enhet: 'm²', pris: 650 },
   'polykarbonat-10': { id: 'polykarbonat-10', navn: 'Kanalplate polykarbonat 10 mm, klar (UV-beskyttet)', enhet: 'm²', pris: 290 },
   'polykarbonat-16': { id: 'polykarbonat-16', navn: 'Kanalplate polykarbonat 16 mm, klar (UV-beskyttet)', enhet: 'm²', pris: 390 },
+  'akryl-4': { id: 'akryl-4', navn: 'Akrylplate 4 mm, klar', enhet: 'm²', pris: 590 },
+  magnetlaas: { id: 'magnetlaas', navn: 'Magnetlås og håndtak', enhet: 'stk', pris: 99 },
   lukebeslag: { id: 'lukebeslag', navn: 'Hengsler (2 stk) + stormkrok for lufteluke', enhet: 'stk', pris: 89 },
   'betong-levering': { id: 'betong-levering', navn: 'Levering betongbil, småmengde (veiledende)', enhet: 'stk', pris: 1490 },
   'alu-profil-pc': { id: 'alu-profil-pc', navn: 'Alu H-profil for kanalplater (inkl. skruer m/ tetningsskive)', enhet: 'stk', pris: 249 },

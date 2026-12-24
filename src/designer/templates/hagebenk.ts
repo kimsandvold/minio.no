@@ -87,7 +87,7 @@ export type P2 = [number, number]
 
 export interface Del {
   navn: string
-  part: 'sete' | 'rygg' | 'bein' | 'ramme' | 'arm' | 'vegg' | 'bunn' | 'lokk'
+  part: 'sete' | 'rygg' | 'bein' | 'ramme' | 'arm' | 'vegg' | 'bunn' | 'lokk' | 'stolpe' | 'kasse' | 'gulv'
   pid: string
   profil: string
   lengde: number // cm, spiss–spiss
@@ -495,7 +495,8 @@ export const hagebenk: ProductTemplate<HagebenkConfig> & { monteringPlan: (c: Ha
     beskrivelse: 'Monteringshefte for hagebenken du har tegnet: materialliste med lengder å kjøpe, kappliste med vinkler, målsatte tegninger og illustrerte monteringssteg. Bygges av vanlig 48 × 98 mm med sete av spiler, planker eller terrassebord – uten rygg, med rygg eller med rygg og armlener.',
     tilbud: [{ navn: 'Uten rygg', pris: MODELLER.apen.pris }, { navn: 'Med rygg', pris: MODELLER.rygg.pris }, { navn: 'Med rygg og armlener', pris: MODELLER.arm.pris }],
   },
-  leveranser: ['plan'],
+  leveranser: ['ferdig', 'plan'],
+  byggPaaForesporsel: true,
   defaultConfig: {
     modell: 'apen', lengde: 160, hoyde: 45, rygghoyde: 40, sete: 'spiler',
     treslag: 'impregnert', farge: 'klar', understell: 'sort',

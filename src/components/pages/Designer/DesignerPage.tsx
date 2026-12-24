@@ -28,7 +28,7 @@ import { TRINN, TRINN_NAVN } from '../../../designer/byggetrinn'
 import Tegning2DView from './Tegning2DView'
 import ForesporselModal from './ForesporselModal'
 import ByggestedPanel from './ByggestedPanel'
-import { dinEgen } from './navnGrammatikk'
+import { erIntetkjonn, dinEgen } from './navnGrammatikk'
 import StatikkPanel from './StatikkPanel'
 import ByggeplanForhandsvisning from './ByggeplanForhandsvisning'
 import FerdigDesignModal from './FerdigDesignModal'
@@ -127,7 +127,7 @@ const SEKSJON_IKON: Record<string, string> = {
  */
 const STANDARD_LEVERANSER: Array<'ferdig' | 'materialpakke' | 'plan'> = ['ferdig', 'plan']
 
-const HAGEMOBLER = ['hagebenk', 'hagebord', 'hagesofa', 'hjornesofa', 'putekasse']
+const HAGEMOBLER = ['hagebenk', 'hagebord', 'hagesofa', 'hjornesofa', 'putekasse', 'levegg', 'solseng', 'utedusj']
 
 /** Små produkter uten snø-/vindlast – «Byggested» vises ikke for disse. */
 const UTEN_BYGGESTED = new Set(['plantekasse', 'postkassestativ', 'postkassestativer', 'fuglekasse', 'arbeidsbenk', ...HAGEMOBLER])
@@ -455,6 +455,35 @@ function ShapeIcon({ shape }: { shape: string }) {
       return <svg viewBox="0 0 26 22" aria-hidden><path d="M2 8 H24 V10.5 H2 Z M4 10.5 V19 M22 10.5 V19 M4 17 H22 M4 13.7 H22" {...stroke} /></svg>
     case 'hm-kasse-hoy':
       return <svg viewBox="0 0 26 22" aria-hidden><path d="M2 3 H24 V5.5 H2 Z M4 5.5 V20 M22 5.5 V20 M4 18 H22 M4 14 H22 M4 9.7 H22" {...stroke} /></svg>
+    // Levegg, utedusj, solseng, hagebod og lekehus.
+    case 'lv-rett':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M3 4 H23 M5 4 V20 M21 4 V20 M5 8 H21 M5 12 H21 M5 16 H21" {...stroke} /></svg>
+    case 'lv-vinkel':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M2 9 L10 4 H24 M4 8 V20 M10 4 V16 M22 4 V16 M10 8 H22 M10 12 H22 M4 12 L10 8 M4 16 L10 12" {...stroke} /></svg>
+    case 'lv-kasse':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M3 3 H23 M5 3 V12 M21 3 V12 M5 6 H21 M5 9 H21 M3 13 H23 V20 H3 Z M3 16.5 H23" {...stroke} /></svg>
+    case 'ud-apen':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M7 20 V6 H15 M15 6 V8 M12 8 H18 M13 11 V13 M17 11 V13 M15 11 V14 M4 20 H22" {...stroke} /></svg>
+    case 'ud-vinkel':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M4 20 V3 M4 7 H8 M4 11 H8 M4 15 H8 M8 20 V3 H16 V6 M13 6 H19 M14 9 V11 M18 9 V11 M16 9 V12 M3 20 H22" {...stroke} /></svg>
+    case 'ud-skjermet':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M4 20 V3 M22 20 V3 M4 3 H22 M13 3 V6 M10 6 H16 M11 9 V11 M15 9 V11 M13 9 V12 M4 20 H22" {...stroke} /></svg>
+    case 'ss-enkel':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M2 15 H24 M4 15 V19 M22 15 V19 M2 12 H14 L22 6" {...stroke} /></svg>
+    case 'ss-dobbel':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M2 16 H24 M4 16 V20 M22 16 V20 M2 13 H14 L22 8 M5 10 H14 L21 4" {...stroke} /></svg>
+    case 'bod-liten':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M6 7 L20 4 M7.5 7 V20 H18.5 V4.5 M11 20 V10 H15.5 V20" {...stroke} /></svg>
+    case 'bod-bod':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M2 7 L24 4 M4 7 V20 H22 V4.5 M7 20 V10 H12 V20 M15 10 H20 V13 H15 Z" {...stroke} /></svg>
+    case 'bod-ved':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M1 7 L25 4 M3 7 V20 H23 V4.5 M6 20 V10 H10 V20 M14 20 V9 H23 M14 16.5 H23 M14 13 H23" {...stroke} /></svg>
+    case 'lh-hytte':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M4 11 L13 3 L22 11 M6 9.5 V20 H20 V9.5 M9 20 V13 H12.5 V20 M15 13 H18 V16 H15 Z" {...stroke} /></svg>
+    case 'lh-butikk':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M4 9 L13 3 L22 9 M6 8 V20 H20 V8 M8 20 V12 H11 V20 M13 12 H18.5 V15 M12.5 15 H19.5" {...stroke} /></svg>
+    case 'lh-veranda':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M2 10 L6 4 H20 L24 10 Z M4 10 V20 H22 V10 M7 20 V13 H10 V20 M15 10 V20 M15 16 H22" {...stroke} /></svg>
     // Arbeidsbenk-nivåene (templates/arbeidsbenk.ts).
     case 'ab-enkel':
       return <svg viewBox="0 0 26 22" aria-hidden><path d="M3 7 H23 V10 H3 Z M6 10 V20 M20 10 V20 M6 16 H20" {...stroke} /></svg>
@@ -1649,6 +1678,13 @@ export default function DesignerPage() {
                     : <span><Icon name="faBorderAll" /> {arealTekst}</span>}
                 </HeroFakta>
                 {template.merknad && <HeroMerknad><Icon name="faInfoCircle" /> {template.merknad(cfg)}</HeroMerknad>}
+                {kanLeveranse('ferdig') && (
+                  <ByggKnapp type="button" onClick={() => setForesporsel('ferdig')}>
+                    <Icon name="faHammer" />
+                    <span><b>Vil du ha {erIntetkjonn(template.id) ? 'det' : 'den'} ferdig bygget?</b><em>Send en forespørsel – vi bygger når vi har ledig tid</em></span>
+                    <Icon name="faChevronRight" />
+                  </ByggKnapp>
+                )}
               </Hero>
 
               <Faner role="tablist">
@@ -1926,8 +1962,8 @@ export default function DesignerPage() {
                     {kanLeveranse('ferdig') && (
                       <OptRow onClick={() => setForesporsel('ferdig')}>
                         <OptIco><Icon name="faHammer" /></OptIco>
-                        <OptText><b>Forespør om bygging</b><em>Vi bygger og leverer</em></OptText>
-                        <OptPrice><span>fra</span>{formatKr(prisFerdig)}</OptPrice>
+                        <OptText><b>Forespør om bygging</b><em>Når vi har ledig tid</em></OptText>
+                        <OptPrice>{template.byggPaaForesporsel ? 'Få pris' : <><span>fra</span>{formatKr(prisFerdig)}</>}</OptPrice>
                         <OptArrow><Icon name="faChevronRight" /></OptArrow>
                       </OptRow>
                     )}
@@ -2550,6 +2586,7 @@ export default function DesignerPage() {
           arealTekst={arealTekst}
           estimatKr={bom.estimatKr}
           utenMaterialpris={prosjektpakke}
+          prisAvtales={foresporsel === 'ferdig' && !!template.byggPaaForesporsel}
           prisEstimatKr={
             foresporsel === 'byggeplan'
               ? planPris
@@ -3073,6 +3110,29 @@ const HeroMerknad = styled.p`
   line-height: 1.4;
   font-weight: 500;
   color: var(--d-ink);
+`
+
+/** Forespør bygging – godt synlig, men roligere enn kjøpsknappen for planen. */
+const ByggKnapp = styled.button`
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  margin-top: 0.85rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid rgba(191, 75, 28, 0.35);
+  border-radius: 14px;
+  background: #fff;
+  color: #bf4b1c;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+  span { flex: 1; min-width: 0; }
+  b { display: block; font-size: 0.86rem; font-weight: 600; color: #1f2329; }
+  em { display: block; margin-top: 0.1rem; font-style: normal; font-size: 0.76rem; line-height: 1.35; color: #6b7280; }
+  &:hover { background: #fdf5f0; border-color: #bf4b1c; }
+  &:focus-visible { outline: 2px solid #bf4b1c; outline-offset: 2px; }
 `
 
 const HeroFakta = styled.div`

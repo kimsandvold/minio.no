@@ -11,12 +11,16 @@ export type IkonNavn =
   | 'sag' | 'drill' | 'hullsag' | 'vinkelhake' | 'tommestokk' | 'blyant' | 'tvinge' | 'lim' | 'sandpapir'
   | 'hovel' | 'hammer' | 'pensel' | 'blikksaks' | 'stemjern' | 'skrutrekker' | 'stige' | 'fil'
   | 'vernebriller' | 'horselvern' | 'stovmaske' | 'hansker' | 'skrue' | 'spiker' | 'stift'
-  | 'bor' | 'fastnokkel' | 'rettholt' | 'kloss'
+  | 'bor' | 'fastnokkel' | 'rettholt' | 'kloss' | 'spade' | 'botte' | 'kniv' | 'stiftepistol'
 
 /** Finner ikonet for en verktøytekst («Fintannet sag eller kappsag» → sag). */
 export function ikonFor(tekst: string): IkonNavn | null {
   const t = tekst.toLowerCase()
   const regler: Array<[RegExp, IkonNavn]> = [
+    [/^spade/, 'spade'],
+    [/^bøtte/, 'botte'],
+    [/^kniv/, 'kniv'],
+    [/^stiftepistol/, 'stiftepistol'],
     [/hullsag|kunstbor|forstnerbor/, 'hullsag'],
     [/drill|skrumaskin|borr?maskin/, 'drill'],
     [/fastnøkkel|skiftenøkkel|pipenøkkel|nøkkel/, 'fastnokkel'],
@@ -95,6 +99,26 @@ export function tegnIkon(f: Flate, navn: IkonNavn, x: number, y: number, s: numb
       L([[3.4, 7.2], [7, 7.2], [7, 8.6], [3.4, 8.6]], true)
       S(5.6, 2.8, 5.6, 5.4, 0.35)
       L([[4.6, 5.4], [6.6, 5.4], [6.6, 6.0], [4.6, 6.0]], true)
+      break
+    case 'spade':
+      S(3.6, 0.9, 6.4, 0.9, 0.4)
+      S(5, 0.9, 5, 5.2, 0.45)
+      L([[3.2, 5.2], [6.8, 5.2], [6.8, 7.6], [5, 9.4], [3.2, 7.6]], true)
+      break
+    case 'botte':
+      L([[2, 3.6], [8, 3.6], [7.2, 9.2], [2.8, 9.2]], true)
+      L([[2, 3.6], [3, 1.4], [7, 1.4], [8, 3.6]])
+      S(2.4, 5.4, 7.6, 5.4, 0.18)
+      break
+    case 'kniv':
+      L([[1, 7.4], [5.4, 3.0], [7.0, 4.6], [2.6, 9.0]], true)
+      L([[5.4, 3.0], [8.6, 0.9], [7.0, 4.6]], true)
+      break
+    case 'stiftepistol':
+      L([[1.4, 3], [8.4, 3], [8.4, 5], [1.4, 5]], true)
+      L([[1.4, 2.6], [8.6, 1.2]])
+      L([[2.2, 5], [4.4, 5], [4, 9], [2, 9]], true)
+      S(8.0, 5, 8.0, 6.4, 0.35)
       break
     case 'lim':
       L([[3, 3.6], [7, 3.6], [7.4, 9], [2.6, 9]], true)

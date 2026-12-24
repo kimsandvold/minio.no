@@ -313,6 +313,11 @@ export interface ProductTemplate<C extends DesignConfig = DesignConfig> {
    * som inkluderte den gjorde at to produkter tilbød en tjeneste vi ikke selger.
    */
   leveranser?: Array<'ferdig' | 'materialpakke' | 'plan'>
+  /**
+   * Bygging tas bare på når det er ledig tid: knappen viser «Pris på
+   * forespørsel» i stedet for en utregnet pris. Admin får estimatet likevel.
+   */
+  byggPaaForesporsel?: boolean
   /** Viktig beskjed som alltid står øverst i panelet (f.eks. noe som ikke følger med). */
   merknad?: (c: C) => string
   defaultConfig: C

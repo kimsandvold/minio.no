@@ -61,7 +61,8 @@ export const hagesofa: ProductTemplate<HagesofaConfig> & { monteringPlan: (c: Ha
     tilbud: Object.values(MODELLER).map((m) => ({ navn: m.kort, pris: m.pris })),
   },
   merknad: (c) => `Puter følger ikke med – du ordner ${antallPuter(mobel(c), 'sete')} seteputer og ${antallPuter(mobel(c), 'rygg')} ryggputer selv (${PUTE.b} × ${PUTE.d} cm)`,
-  leveranser: ['plan'],
+  leveranser: ['ferdig', 'plan'],
+  byggPaaForesporsel: true,
   defaultConfig: {
     modell: 'tre', hoyde: 30, rygghoyde: RYGGHOYDE, sete: 'spiler', venstre: 'arm', hoyre: 'arm', bakside: true, puter: true,
     treslag: 'impregnert', farge: 'klar', understell: 'sort',

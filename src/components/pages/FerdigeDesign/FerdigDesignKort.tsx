@@ -1,8 +1,10 @@
-import styled from 'styled-components'
+import { useEffect, useRef, useState } from 'react'
+import styled, { keyframes } from 'styled-components'
 import { Link } from 'react-router-dom'
 import Icon from '../../shared/Icon'
 import type { FerdigDesign } from '../../../types/ferdigDesign'
 import { MODELLNAVN, kr } from './ferdigDesignTekst'
+import { hentFerdigDesignBilde } from '../../../services/ferdigDesignService'
 
 /** Kort for ett ferdigdesign – brukt i butikken og på /designverktoy. */
 const NY_DAGER = 14
@@ -11,10 +13,32 @@ export default function FerdigDesignKort({ f }: { f: FerdigDesign }) {
   const lagt = f.createdAt?.toMillis?.()
   // eslint-disable-next-line react-hooks/purity -- «ny» trenger bare dagens dato ved visning
   const ny = !!lagt && Date.now() - lagt < NY_DAGER * 86_400_000
+  const flate = useRef<HTMLDivElement>(null)
+  const [hentet, setHentet] = useState<string | null>(null)
+  const [ferdig, setFerdig] = useState(!f.bildeSeparat)
+  const bilde = f.bilde ?? hentet
+
+  // Bildet er tungt og hentes først når kortet nærmer seg skjermen.
+  useEffect(() => {
+    const el = flate.current
+    if (!f.bildeSeparat || !el) return
+    let avbrutt = false
+    const vakt = new IntersectionObserver((treff) => {
+      if (!treff.some((t) => t.isIntersecting)) return
+      vakt.disconnect()
+      hentFerdigDesignBilde(f)
+        .then((b) => { if (!avbrutt) setHentet(b ?? null) })
+        .catch(() => {})
+        .finally(() => { if (!avbrutt) setFerdig(true) })
+    }, { rootMargin: '400px' })
+    vakt.observe(el)
+    return () => { avbrutt = true; vakt.disconnect() }
+  }, [f])
+
   return (
     <Kort to={`/ferdige-design/${f.id}`}>
-      <Bilde>
-        {f.bilde ? <img src={f.bilde} alt={`${f.navn} – ferdig design`} loading="lazy" /> : <Icon name="faCube" />}
+      <Bilde ref={flate}>
+        {bilde ? <img src={bilde} alt={`${f.navn} – ferdig design`} /> : ferdig ? <Icon name="faCube" /> : <Venter aria-hidden="true"><Icon name="faSpinner" spin /></Venter>}
         <Modell>{MODELLNAVN[f.templateId] ?? f.templateId}</Modell>
         {!f.publisert ? <Ny $utkast>Utkast</Ny> : ny && <Ny>Ny</Ny>}
       </Bilde>
@@ -46,6 +70,13 @@ const Kort = styled(Link)`
   &:hover img { transform: scale(1.04); }
 `
 
+const inn = keyframes`from { opacity: 0; } to { opacity: 1; }`
+
+const Venter = styled.span`
+  font-size: 1.5rem;
+  color: #bf4b1c;
+`
+
 const Bilde = styled.div`
   position: relative;
   aspect-ratio: 4 / 3;
@@ -55,7 +86,7 @@ const Bilde = styled.div`
   color: #9ca3af;
   font-size: 2rem;
   overflow: hidden;
-  img { width: 100%; height: 100%; object-fit: contain; transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  img { width: 100%; height: 100%; object-fit: contain; animation: ${inn} 0.35s ease-out; transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
 `
 
 const Modell = styled.span`

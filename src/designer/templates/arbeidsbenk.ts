@@ -1009,7 +1009,8 @@ export const arbeidsbenk: ProductTemplate<ArbeidsbenkConfig> & { monteringPlan: 
       { navn: 'Profesjonell', pris: 449 },
     ],
   },
-  leveranser: ['plan'],
+  leveranser: ['ferdig', 'plan'],
+  byggPaaForesporsel: true,
   defaultConfig: {
     modell: 'verksted',
     lengde: 180,

@@ -23,6 +23,8 @@ export interface FerdigDesign {
   overrides?: Record<string, { treslag: string; farge: string }>
   /** Produktbilde (WebP data-URL, transparent bakgrunn) rendret fra 3D-modellen. */
   bilde?: string
+  /** Satt på lister: bildet er ikke med og må hentes for seg (lagres ikke). */
+  bildeSeparat?: boolean
   maalTekst?: string
   arealTekst?: string
   /** Veiledende materialkostnad da det ble publisert. */

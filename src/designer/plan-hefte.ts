@@ -218,6 +218,7 @@ function forDuStarter(s: Skriver, inn: PlanInn, h: HefteInfo, steg: MonteringSte
 
   // Gjør / ikke gjør.
   if (h.tips.length) {
+    s.plass(36) // overskriften skal ikke stå alene nederst på siden
     s.under('Viktig å vite')
     const kolW = (BREDDE - 6) / 2
     for (let i = 0; i < h.tips.length; i += 2) {

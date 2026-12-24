@@ -1253,7 +1253,8 @@ export const fuglekasse: ProductTemplate<FuglekasseConfig> & { monteringPlan: (c
       { navn: 'Kursleder', pris: 249 },
     ],
   },
-  leveranser: ['plan'],
+  leveranser: ['ferdig', 'plan'],
+  byggPaaForesporsel: true,
   defaultConfig: {
     modell: 'klassisk',
     art: 'kjottmeis',

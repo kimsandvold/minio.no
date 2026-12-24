@@ -46,6 +46,8 @@ export interface Del3D {
   omriss?: Array<[number, number, number]>
   /** Bredden på planken en knekt del sages ut av (mm) – gir egen oppmerkingstegning. */
   emne?: number
+  /** Hakk i overkanten: senter fra enden med lavest akseverdi (mm) – målsettes i stedet for hvert hjørne. */
+  hakk?: number[]
 }
 
 const PROFIL_RE = /(\d+(?:[.,]\d+)?)\s*[×xX]\s*(\d+(?:[.,]\d+)?)/
@@ -82,6 +84,7 @@ export function lesModell(root: THREE.Object3D): Del3D[] {
     }
     if (!Number.isFinite(min[0])) return
     bb.set(new THREE.Vector3(min[0] / 1000, min[1] / 1000, min[2] / 1000), new THREE.Vector3(max[0] / 1000, max[1] / 1000, max[2] / 1000))
+    if (/^Ved(stabel|kubbe) \(illustrasjon\)/.test(info.navn)) return // bare pynt i 3D
     const sx = max[0] - min[0]
     const sy = max[1] - min[1]
     const sz = max[2] - min[2]
@@ -111,6 +114,7 @@ export function lesModell(root: THREE.Object3D): Del3D[] {
     if (Array.isArray(uo) && uo.length > 3) {
       d.omriss = uo.map((p) => { v.set(...p).applyMatrix4(m.matrixWorld).multiplyScalar(1000); return [v.x, v.y, v.z] })
       if (typeof m.userData.emne === 'number') d.emne = m.userData.emne
+      if (Array.isArray(m.userData.hakk)) d.hakk = m.userData.hakk as number[]
     }
     analyserDel(d)
     if (d.omriss) d.vinkelA = d.vinkelB = null // sammensatt: «Se skisse» i kapplista
@@ -673,15 +677,16 @@ function smaaTegninger(ekte: Del3D[], mf?: (d: Del3D) => string | undefined): Mo
       { t: 'poly', pts: [[0, 0], [L, 0], [L, b], [0, b]], lukket: true, linje: 'skjult' },
       { t: 'poly', pts, lukket: true, linje: 'synlig', fyll: 'tone' },
     ]
-    pts.forEach(([x, y], i) => {
+    if (!d.hakk) pts.forEach(([x, y], i) => {
       const inn: P = [L / 2, b / 2]
       const [u, w] = o[i]
       el.push({ t: 'paaskrift', x, y, tekst: `${i + 1}: ${Math.round(u)} / ${Math.round(w)}`, dx: x < inn[0] ? 7 : -7, dy: w > b * 0.3 ? -9 : 9 })
     })
     const m = mf?.(d)
     if (m) el.push({ t: 'pos', x: L * 0.3, y: b * 0.52, merke: m })
-    el.push({ t: 'maal', retning: 'h', punkter: [0, L], fra: b, side: 1, niva: 2 }, { t: 'maal', retning: 'v', punkter: [0, b], fra: L, side: 1, niva: 0 })
-    ut.push({ id: `s-merk-${sett.size}`, navn: `Oppmerking – ${d.navn}`, type: 'detalj', el, geo: [0, 0, L, b], undertittel: 'Punkt: mm fra venstre ende / mm fra nedre kant av planken' })
+    if (d.hakk) el.push({ t: 'maal', retning: 'h', punkter: [0, ...d.hakk, L], fra: b, side: 1, niva: 0 })
+    el.push({ t: 'maal', retning: 'h', punkter: [0, L], fra: b, side: 1, niva: d.hakk ? 1 : 2 }, { t: 'maal', retning: 'v', punkter: [0, b], fra: L, side: 1, niva: 0 })
+    ut.push({ id: `s-merk-${sett.size}`, navn: `Oppmerking – ${d.navn}`, type: 'detalj', el, geo: [0, 0, L, b], undertittel: d.hakk ? 'Mål til midten av hvert hakk. Hullsag Ø50 mm, sentrum 4 mm under kanten' : 'Punkt: mm fra venstre ende / mm fra nedre kant av planken' })
   }
   const merker = new Set<string>()
   for (const tg of ut) for (const e of tg.el) if (e.t === 'pos') merker.add(e.merke)

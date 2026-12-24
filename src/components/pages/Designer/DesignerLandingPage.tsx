@@ -18,7 +18,7 @@ import FerdigDesignKort from '../FerdigeDesign/FerdigDesignKort'
 
 // Samme default som DesignerPage: utelatt `leveranser` = ['ferdig', 'plan'].
 // Små hobbyprosjekter (sløyd) selges bare som plan, men hører hjemme blant de små.
-const SMA_HOBBY = new Set(['fuglekasse', 'hagebenk', 'hagebord', 'hagesofa', 'hjornesofa', 'putekasse'])
+const SMA_HOBBY = new Set(['fuglekasse', 'hagebenk', 'hagebord', 'hagesofa', 'hjornesofa', 'putekasse', 'lekehus'])
 const kanBestillesFerdig = (t: ProductTemplate) => (t.leveranser ?? ['ferdig', 'plan']).includes('ferdig')
 const erLiten = (t: ProductTemplate) => SMA_HOBBY.has(t.id) || kanBestillesFerdig(t)
 
@@ -43,6 +43,11 @@ const KORT: Record<string, string> = {
   hagesofa: 'Stol, toseter eller treseter med armlener. Puter ordner du selv.',
   hjornesofa: 'Fire eller fem plasser, hjørne til høyre eller venstre. Puter ordner du selv.',
   putekasse: 'Tett lokk og luftet bunn – holder sofaputene tørre.',
+  hagebod: 'Redskapsbod, vanlig hagebod eller bod med vedlager under samme tak.',
+  lekehus: 'Hytte, butikk med salgsluke eller hus med veranda.',
+  levegg: 'Rett, i vinkel eller med blomsterkasse – samme stil som hagemøblene.',
+  solseng: 'Enkel eller dobbel, med rygg i fire stillinger. Pute ordner du selv.',
+  utedusj: 'Åpen eller skjermet, med tregulv og hylle. Dusjen velger du selv.',
   badstue: 'Terrasse-, hage- eller verandabadstue – isolert, med panel, benker, ved- eller el-ovn.',
 }
 
@@ -106,7 +111,7 @@ const VEIER = [
   {
     ikon: 'faTruck',
     tittel: 'Bestill ferdig',
-    tekst: `Mindre produkter – ${listeNavn(TEMPLATES.filter(kanBestillesFerdig).map((t) => t.navn.toLowerCase()))} – kan du be oss bygge etter designet ditt.`,
+    tekst: `Mindre produkter – ${listeNavn(TEMPLATES.filter(kanBestillesFerdig).map((t) => t.navn.toLowerCase()))} – kan du be oss bygge etter designet ditt. Vi tar det på oss når vi har ledig tid.`,
     til: '/produkter',
     cta: 'Se produktene',
   },
@@ -271,7 +276,7 @@ export default function DesignerLandingPage() {
                         </ModellNavn>
                         <p>{KORT[t.id] ?? t.beskrivelse}</p>
                         {kanBestillesFerdig(t) && (
-                          <Ferdig><Icon name="faCheck" /> Kan bestilles ferdig</Ferdig>
+                          <Ferdig><Icon name="faHammer" /> {t.byggPaaForesporsel ? 'Kan bygges på forespørsel' : 'Kan bestilles ferdig'}</Ferdig>
                         )}
                       </ModellTekst>
                     </Modell>

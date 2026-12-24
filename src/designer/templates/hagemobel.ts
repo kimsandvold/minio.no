@@ -453,6 +453,7 @@ export const VIRKE: Record<string, { navn: string; prisId: string }> = {
   '36×73': { navn: 'Lekt 36 × 73 mm, justert', prisId: 'lekt-36x73' },
   '28×120': { navn: 'Terrassebord 28 × 120 mm', prisId: 'terrassebord-28x120' },
   '23×73': { navn: 'Lekt 23 × 73 mm, justert', prisId: 'lekt-23x73' },
+  '98×98': { navn: 'Stolpe 98 × 98 mm, trykkimpregnert klasse A', prisId: 'stolpe-98x98' },
 }
 
 /** Høye bord får vinkelbeslag i rammehjørnene, så de står stødig på langs. */

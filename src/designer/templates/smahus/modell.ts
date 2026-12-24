@@ -152,12 +152,40 @@ export interface ApningInn {
   hengsel?: 'venstre' | 'hoyre' | 'topp'
   /** Del åpningen med mellomstolper hvis overliggeren ikke holder. */
   splitt?: boolean
+  /** Barnedør: magnetlås og håndtak i stedet for vrider/hasp, så ingen låses inne. */
+  magnet?: boolean
   /** Dørbladets bord med spalte (vedskjul). */
   bladSpalte?: number
   /** `bunn` måles fra bakken (terreng), ikke fra dekket. */
   bunnFraBakken?: boolean
   /** Helt åpen ned til bakken: ingen kledning under åpningen (søppelbod-front). */
   aapenNed?: boolean
+}
+
+export interface TilleggDel {
+  navn: string
+  profil: string
+  mat: string
+  part: string
+  /** Kles sammen med ytterveggene (standard: utstyr). */
+  kledning?: boolean
+  fra: V3
+  til: V3
+  akse: V3
+  merknad?: string
+}
+
+/** Stående bord på høyre side av en skillevegg (mot veranda eller vedlager). */
+export function skilleBord(sx: number, D: number, fraY: number, tilY: number): TilleggDel[] {
+  const z0 = -D / 2 + 100
+  const z1 = D / 2 - 100
+  const n = Math.max(1, Math.floor((z1 - z0 + 3) / 151))
+  const ut: TilleggDel[] = []
+  const bord = (z: number, w: number) => ut.push({ navn: 'Bord på skillevegg', profil: '19 × 148 mm', mat: 'bord-19x148', part: 'kledning', kledning: true, fra: [sx + 49, fraY, z], til: [sx + 68, tilY, z + w], akse: [0, 1, 0], merknad: w < 147 ? `Rippes til ${Math.round(w)} mm.` : undefined })
+  for (let i = 0; i < n; i++) bord(z0 + i * 151, 148)
+  const rest = z1 - z0 - n * 151
+  if (rest >= 20) bord(z1 - rest, rest)
+  return ut
 }
 
 export interface SmahusInput {
@@ -184,7 +212,10 @@ export interface SmahusInput {
   apninger: ApningInn[]
   /** Skillevegger (x-koordinat), går fra bakvegg til frontvegg. */
   skillevegger?: number[]
-  utstyr?: { benk?: boolean; dunker?: boolean; ved?: boolean }
+  /** `vedFra`: stable ved bare i rom som starter til høyre for denne x-verdien (mm). */
+  utstyr?: { benk?: boolean; dunker?: boolean; ved?: boolean; vedFra?: number }
+  /** Ekstra trelast produktet legger til selv (disk, benk o.l.), i verdenskoordinater (mm). */
+  tillegg?: (m: { gulv: number; yP: number }) => TilleggDel[]
   config: DesignConfig
   lufting: boolean
   /** Glasstak: kanalplater av polykarbonat i stedet for kryssfiner + papp. */
@@ -297,6 +328,7 @@ export interface ApningR {
   /** Åpning over vindusrekka (se `ApningInn.overVinduer`). */
   overVinduer?: boolean
   hengsel: 'venstre' | 'hoyre' | 'topp'
+  magnet?: boolean
   bladSpalte?: number
   karmV: boolean
   karmH: boolean
@@ -1097,6 +1129,7 @@ export function lagModell(inn: SmahusInput): Modell {
         overVinduer: ai.overVinduer || undefined,
         hengsel: ai.hengsel ?? 'venstre',
         bladSpalte: ai.bladSpalte,
+        magnet: ai.magnet,
         karmV: i === 0,
         karmH: i === valgt!.subs.length - 1,
         aapenNed: ai.aapenNed,
@@ -2369,7 +2402,7 @@ export function lagModell(inn: SmahusInput): Modell {
         }
         const vx = o.hengsel === 'topp' ? (l0 + l1) / 2 : hengV ? l1 - 70 : l0 + 40
         const vy = o.hengsel === 'topp' ? yb + 60 : Math.min(yb + 1050, (yb + yt) / 2 + 100)
-        legg({ navn: luke ? 'Hasp (luke)' : 'Vrider/hasp', profil: '', mat: luke ? 'hasp' : 'vrider', part: 'beslag', kategori: 'beslag', gruppe: 'dor', tre: false, farge: metall, stk: true }, prisme(O3, exw, ey, ezw, [[vx, vy], [vx + 30, vy], [vx + 30, vy + 140], [vx, vy + 140]], -kt - 25, -kt), ey)
+        legg({ navn: luke ? 'Hasp (luke)' : o.magnet ? 'Magnetlås og håndtak' : 'Vrider/hasp', profil: '', mat: luke ? 'hasp' : o.magnet ? 'magnetlaas' : 'vrider', part: 'beslag', kategori: 'beslag', gruppe: 'dor', tre: false, farge: metall, stk: true }, prisme(O3, exw, ey, ezw, [[vx, vy], [vx + 30, vy], [vx + 30, vy + 140], [vx, vy + 140]], -kt - 25, -kt), ey)
       }
     }
   }
@@ -2632,6 +2665,7 @@ export function lagModell(inn: SmahusInput): Modell {
       const x0 = kantX[k] + 30
       const x1 = kantX[k + 1] - 30
       if (x1 - x0 < 250) continue
+      if (inn.utstyr.vedFra !== undefined && kantX[k] < inn.utstyr.vedFra - 1) continue
       const d0 = 112
       const n = Math.floor((x1 - x0) / d0)
       const nY = Math.floor((hStab - yD) / (d0 * 0.9))
@@ -2646,6 +2680,9 @@ export function lagModell(inn: SmahusInput): Modell {
         }
     }
   }
+
+  for (const d of inn.tillegg?.({ gulv: yD, yP }) ?? [])
+    legg({ navn: d.navn, profil: d.profil, mat: d.mat, part: d.part, kategori: d.kledning ? 'kledning' : 'utstyr', gruppe: d.kledning ? 'kledning' : 'benk', merknad: d.merknad }, G(...d.fra, ...d.til), d.akse, false)
 
   // ════════════════════════════════════════════════════════════════
   // BADSTUE (isolert rom, himling, benker, ovn, pipe, veranda)

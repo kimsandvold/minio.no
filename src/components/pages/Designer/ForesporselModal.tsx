@@ -25,6 +25,8 @@ interface Props {
   /** Små gjør-det-selv-prosjekter: vis verken areal eller materialkostnad. */
   utenMaterialpris?: boolean
   prisEstimatKr: number
+  /** Vis «Avtales» i stedet for et utregnet prisestimat. */
+  prisAvtales?: boolean
   userId: string
   userEmail: string
   /** Designets Firestore-id. Påkrevd for type 'byggeplan'. */
@@ -42,7 +44,7 @@ interface Props {
 const TITLER: Record<ForesporselType, { tittel: string; ingress: string; ikon: string }> = {
   ferdig: {
     tittel: 'Forespør om bygging',
-    ingress: 'Vi bygger designet ditt og leverer det ferdig. Skriv gjerne litt om ønsker, tidsrom eller sted – så tar vi kontakt med et uforpliktende tilbud.',
+    ingress: 'Vi tar på oss bygging når vi har ledig tid. Send en forespørsel, så svarer vi om vi har tid, når det passer og hva det koster. Det er uforpliktende.',
     ikon: 'faHammer',
   },
   materialpakke: {
@@ -159,7 +161,7 @@ export default function ForesporselModal(props: Props) {
                 «Mine design», og fakturaen kommer på e-post til <strong>{props.userEmail}</strong>.
               </p>
             ) : (
-              <p>Takk! Vi har fått «{props.designNavn}» med alle mål og materialer, og tar kontakt på <strong>{props.userEmail}</strong> med et uforpliktende tilbud.</p>
+              <p>Takk! Vi har fått «{props.designNavn}» med alle mål og materialer, og svarer på <strong>{props.userEmail}</strong>{props.type === 'ferdig' ? ' om vi har tid til å bygge, og hva det koster.' : ' med et uforpliktende tilbud.'}</p>
             )}
             {props.type === 'byggeplan' && props.onKlar ? (
               <Primary onClick={props.onKlar}><Icon name="faDownload" /> Last ned byggeplan (PDF)</Primary>
@@ -188,8 +190,8 @@ export default function ForesporselModal(props: Props) {
                 {!props.utenMaterialpris && <Row><em>Areal</em><span>{props.arealTekst}</span></Row>}
                 {!props.utenMaterialpris && <Row><em>Materialkostnad</em><span>{formatKr(props.estimatKr)}</span></Row>}
                 <Row>
-                  <em>{props.type === 'byggeplan' ? 'Pris' : 'Prisestimat'}</em>
-                  <span>{props.type === 'byggeplan' ? '' : 'fra '}{formatKr(props.prisEstimatKr)}</span>
+                  <em>{props.type === 'byggeplan' || props.prisAvtales ? 'Pris' : 'Prisestimat'}</em>
+                  <span>{props.prisAvtales ? 'Avtales' : <>{props.type === 'byggeplan' ? '' : 'fra '}{formatKr(props.prisEstimatKr)}</>}</span>
                 </Row>
               </Rows>
               <Spec>{props.sammendrag}</Spec>

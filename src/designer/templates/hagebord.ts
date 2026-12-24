@@ -63,7 +63,8 @@ export const hagebord: ProductTemplate<HagebordConfig> & { monteringPlan: (c: Ha
     beskrivelse: 'Monteringshefte for hagebordet du har tegnet: materialliste med lengder å kjøpe, kappliste, målsatte tegninger og illustrerte monteringssteg. Bygges av vanlig 48 × 98 mm med flate av spiler, planker eller terrassebord.',
     tilbud: [{ navn: 'Sofabord', pris: MODELLER.sofa.pris }, { navn: 'Spisebord', pris: MODELLER.spise.pris }],
   },
-  leveranser: ['plan'],
+  leveranser: ['ferdig', 'plan'],
+  byggPaaForesporsel: true,
   defaultConfig: {
     modell: 'spise', lengde: 200, sofalengde: 110, hoyde: 76, sofahoyde: 40, bredde: 'standard', sete: 'spiler',
     treslag: 'impregnert', farge: 'klar', understell: 'sort',

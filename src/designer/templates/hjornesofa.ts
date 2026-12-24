@@ -71,7 +71,8 @@ export const hjornesofa: ProductTemplate<HjornesofaConfig> & { monteringPlan: (c
     tilbud: Object.values(MODELLER).map((m) => ({ navn: m.kort, pris: m.pris })),
   },
   merknad: (c) => `Puter følger ikke med – du ordner ${antallPuter(mobel(c), 'sete')} seteputer og ${antallPuter(mobel(c), 'rygg')} ryggputer selv (${PUTE.b} × ${PUTE.d} cm)`,
-  leveranser: ['plan'],
+  leveranser: ['ferdig', 'plan'],
+  byggPaaForesporsel: true,
   defaultConfig: {
     modell: 'fem', side: 'hoyre', hoyde: 30, rygghoyde: RYGGHOYDE, sete: 'spiler', endeLang: 'arm', endeKort: 'arm', bakside: true, puter: true,
     treslag: 'impregnert', farge: 'klar', understell: 'sort',

@@ -377,7 +377,8 @@ export const putekasse: ProductTemplate<PutekasseConfig> & { monteringPlan: (c: 
     tilbud: Object.values(MODELLER).map((m) => ({ navn: m.kort, pris: m.pris })),
   },
   merknad: (c) => `Plass til ${plassTekst(geo(c).plass)} på ${PUTE.b} cm. Puter følger ikke med`,
-  leveranser: ['plan'],
+  leveranser: ['ferdig', 'plan'],
+  byggPaaForesporsel: true,
   defaultConfig: { modell: 'lav', lengde: 140, sete: 'spiler', apent: false, treslag: 'impregnert', farge: 'klar', understell: 'sort' },
   presets: [
     { id: 'sofa', navn: 'Til hagesofaen', beskrivelse: 'Lav kasse for putene til en treseter.', config: { modell: 'lav', lengde: 140, sete: 'spiler', farge: 'klar', understell: 'sort' } },
