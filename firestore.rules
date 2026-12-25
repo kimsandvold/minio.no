@@ -593,6 +593,17 @@ service cloud.firestore {
       allow read, write: if erAdmin();
     }
 
+    // Admins egne satser: byggetid per modell, timepris og påslag (/admin/byggetid).
+    match /adminInnstillinger/{id} {
+      allow read, write: if erAdmin();
+    }
+
+    // Utdraget kunden ser: om byggeprisen vises, og eventuell kampanje.
+    match /byggepriser/{id} {
+      allow read: if true;
+      allow write: if erAdmin();
+    }
+
     match /polls/{pollId} {
       allow read: if true;
       allow write: if erAdmin();

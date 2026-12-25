@@ -1,5 +1,6 @@
+import { useEffect, useMemo } from 'react'
 import styled from 'styled-components'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import Navbar from '../../layout/Navbar'
 import Footer from '../../layout/Footer'
 import ProductModal from '../../shared/ProductModal/ProductModal'
@@ -13,6 +14,10 @@ import PollCard from '../../sections/Portfolio/PollCard'
 import { Eyebrow, Knapp, Reveal, Seksjon, SideHode, Tittel, Wrap } from '../../editorial'
 import ProduktKort, { ProduktKortSkjelett } from '../../editorial/ProduktKort'
 import { sorterEtterSesong } from '../../../data/sesong'
+import { I_DESIGNVERKTOYET } from '../../../data/products'
+import ArsskifteFelt from '../../shared/ArsskifteFelt'
+import FerdigeDesignSeksjon from '../FerdigeDesign/FerdigeDesignSeksjon'
+import { FERDIGE_DESIGN, planJsonLd, useFerdigeDesign } from '../FerdigeDesign/ferdigeDesignListe'
 
 const SITE_URL = 'https://minio.no'
 
@@ -33,24 +38,39 @@ const ANDRE_VEIER = [
   },
 ]
 
+/**
+ * Utstillingsvinduet: det Minio lager som ikke kan tegnes i designverktøyet, og
+ * de ferdige designene som selges som byggeplan. De to holdes tydelig fra
+ * hverandre, så ingen kjøper en PDF i den tro at de får et møbel.
+ *
+ * Produkter som også finnes i designverktøyet står ikke som kort, men sidene
+ * deres lever videre på samme adresse (viktig for søk).
+ */
 export default function ProdukterPage() {
   const { data: alle, loading } = useAllProducts()
   // Det som er i sesong først – se src/data/sesong.ts.
-  const produkter = sorterEtterSesong(alle)
+  const produkter = sorterEtterSesong(alle.filter((p) => !I_DESIGNVERKTOYET[p.slug]))
+  const iDesigneren = alle.filter((p) => I_DESIGNVERKTOYET[p.slug])
+  const { liste, feil } = useFerdigeDesign()
+  const planLd = useMemo(() => (liste === null ? [] : planJsonLd(liste.filter((f) => f.publisert))), [liste])
   const { activePollId } = useActivePoll()
+  const { hash, key } = useLocation()
 
   useSEO({
-    title: 'Alle produkter – Minio',
-    description: 'Utforsk Minios sortiment av skreddersydde treløsninger – varmepumpehus, søppelboder, postkassestativer, levegger og mer. Håndlaget i Lillehammer.',
+    title: 'Produkter og ferdige byggeplaner (PDF) – Minio',
+    description: 'Hundehus, kattehus, krakk og robotklippergarasje laget på bestilling – og ferdige byggeplaner (PDF) for carport, garasje, drivhus og mer som du bygger selv.',
+    keywords: 'treprodukter på bestilling, hundehus, kattehus, plantestativ, robotklippergarasje, ferdig byggeplan, byggetegning carport, tegning garasje, drivhus tegning, byggeplan pdf, materialliste, kappliste',
+    ogImageAlt: 'Produkter og ferdige byggeplaner fra Minio',
     jsonLd: [
       {
         '@context': 'https://schema.org',
         '@type': 'CollectionPage',
-        name: 'Alle produkter',
+        name: 'Produkter og ferdige byggeplaner',
         url: `${SITE_URL}/produkter`,
         inLanguage: 'nb-NO',
         mainEntity: {
           '@type': 'ItemList',
+          name: 'Laget av Minio',
           itemListElement: (produkter ?? []).map((pr, i) => ({
             '@type': 'ListItem',
             position: i + 1,
@@ -67,8 +87,15 @@ export default function ProdukterPage() {
           { '@type': 'ListItem', position: 2, name: 'Produkter', item: `${SITE_URL}/produkter` },
         ],
       },
+      ...planLd,
     ],
   })
+
+  // #laget-av-minio og #ferdige-design. Står etter useSEO, som ruller til toppen
+  // ved sidebytte. `key` er med så et nytt trykk på samme lenke virker.
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start', behavior: 'instant' })
+  }, [hash, key])
 
   return (
     <>
@@ -76,37 +103,65 @@ export default function ProdukterPage() {
       <PageTransition>
         <main id="main-content">
           <SideHode
-            eyebrow="Laget på bestilling"
+            eyebrow="Laget av oss, eller bygget av deg"
             tittel="Produkter"
             ingress={
               <>
-                Plantekasser, varmepumpehus, søppelboder og mer – laget etter dine mål. Velg et
-                produkt for å tilpasse størrelse, treslag og finish.
+                Bestill noe vi lager på verkstedet, eller kjøp en ferdig byggeplan (PDF) og bygg det
+                selv.
               </>
             }
             handlinger={
               <>
-                <Knapp to="/handlaget-i-tre" $variant="glass">Om håndverket</Knapp>
+                <Knapp to="#laget-av-minio" $variant="hvit">Laget av Minio</Knapp>
+                <Knapp to={FERDIGE_DESIGN} $variant="glass">Ferdige design (PDF)</Knapp>
               </>
             }
           />
 
-          <Seksjon>
+          <ArsskifteFelt kompakt />
+
+          <Seksjon id="laget-av-minio" style={{ scrollMarginTop: '4.5rem' }}>
             <Wrap>
+              <Innledning>
+                <Eyebrow>Laget på bestilling</Eyebrow>
+                <Tittel>Laget av Minio.</Tittel>
+              </Innledning>
               <Grid aria-busy={loading}>
                 {loading
-                  ? Array.from({ length: 6 }, (_, i) => <ProduktKortSkjelett key={i} />)
+                  ? Array.from({ length: 4 }, (_, i) => <ProduktKortSkjelett key={i} />)
                   : produkter.map((p, i) => (
-                      <Reveal key={p.id} forsinkelse={(i % 3) * 80}>
+                      <Reveal key={p.id} forsinkelse={(i % 4) * 80}>
                         <ProduktKort produkt={p} medBeskrivelse />
                       </Reveal>
                     ))}
                 {!loading && activePollId && <PollCard pollId={activePollId} />}
               </Grid>
+              <Tegnselv>
+                <p>Disse bygger vi også når vi har tid. Du tegner dem i 3D med dine egne mål:</p>
+                <ul>
+                  {iDesigneren.map((p) => (
+                    <li key={p.slug}>
+                      <Link to={`/designverktoy/${I_DESIGNVERKTOYET[p.slug].id}`}>{I_DESIGNVERKTOYET[p.slug].navn}</Link>
+                    </li>
+                  ))}
+                </ul>
+                <p className="les">
+                  Priser og detaljer:{' '}
+                  {iDesigneren.map((p, i) => (
+                    <span key={p.slug}>
+                      {i > 0 && (i === iDesigneren.length - 1 ? ' og ' : ', ')}
+                      <Link to={`/produkter/${p.slug}`}>{I_DESIGNVERKTOYET[p.slug].navn.toLowerCase()}</Link>
+                    </span>
+                  ))}
+                </p>
+              </Tegnselv>
             </Wrap>
           </Seksjon>
 
-          <Seksjon $flate="surface">
+          <FerdigeDesignSeksjon liste={liste} feil={feil} />
+
+          <Seksjon>
             <Wrap>
               <Reveal>
                 <Eyebrow>Finner du ikke det du leter etter?</Eyebrow>
@@ -137,9 +192,56 @@ export default function ProdukterPage() {
   )
 }
 
+const Innledning = styled.div`
+  margin-bottom: clamp(2rem, 4vw, 3rem);
+`
+
+const Tegnselv = styled.div`
+  margin-top: clamp(2.5rem, 5vw, 4rem);
+  padding-top: 1.75rem;
+  border-top: 1px solid ${({ theme }) => theme.colors.border};
+
+  p {
+    margin: 0 0 1rem;
+    color: ${({ theme }) => theme.colors.inkMuted};
+  }
+  ul {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+  }
+  .les {
+    margin: 1.25rem 0 0;
+    font-size: 0.95rem;
+    line-height: 1.9;
+  }
+  .les a {
+    color: ${({ theme }) => theme.colors.accent};
+  }
+  li a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 1.1rem;
+    border-radius: 999px;
+    background: ${({ theme }) => theme.colors.surface};
+    box-shadow: inset 0 0 0 1px ${({ theme }) => theme.colors.border};
+    color: ${({ theme }) => theme.colors.ink};
+    font-weight: 500;
+    text-decoration: none;
+    transition: box-shadow ${({ theme }) => theme.transitions.default};
+  }
+  li a:hover {
+    box-shadow: inset 0 0 0 1px ${({ theme }) => theme.colors.accent};
+  }
+`
+
 const Grid = styled.div`
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 3rem 1.5rem;
 
   @media (max-width: 960px) {
@@ -174,7 +276,7 @@ const Vei = styled(Link)`
   height: 100%;
   padding: 2rem;
   border-radius: 24px;
-  background: ${({ theme }) => theme.colors.paper};
+  background: ${({ theme }) => theme.colors.surface};
   color: inherit;
   text-decoration: none;
   transition: transform ${({ theme }) => theme.transitions.soft}, box-shadow ${({ theme }) => theme.transitions.soft};

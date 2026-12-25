@@ -11,6 +11,8 @@ import { useScrollLock } from '../../../hooks/useScrollLock'
 import { useAuthContext } from '../../../context/AuthContext'
 import { TEMPLATES, KOMMER_SNART, getTemplate } from '../../../designer/registry'
 import { FARGER } from '../../../designer/materials'
+import { useByggepriser } from '../../../hooks/useByggepriser'
+import { regnPris, timerForDesign } from '../../../utils/byggekalkyle'
 import { konfigTekst } from '../../../designer/konfigTekst'
 import { alleprisposter, settPris } from '../../../designer/priser'
 import { byggesoknadPdf, byggesoknadUtskrift, planPdf, planUtskrift, type PlanArgs, type SoknadArgs } from '../../../designer/pdf'
@@ -700,6 +702,7 @@ export default function DesignerPage() {
   const [offPlanModal, setOffPlanModal] = useState(false)
   const preFrozenRef = useRef<{ config: DesignConfig; overrides: Record<string, { treslag: string; farge: string }> } | null>(null)
   const [prisVersjon, setPrisVersjon] = useState(0)
+  const byggepriser = useByggepriser()
   const viewApi = useRef<ViewApi | null>(null)
   const pendingRef = useRef<(() => void) | null>(null)
 
@@ -1634,7 +1637,26 @@ export default function DesignerPage() {
   const kappPris = Math.round(skalertTimer(STD_KAPP_TIMER, estimatKr, refEstimat, 1.5, 3.5) * BYGGE_TIMEPRIS)
   // Produkter med egen priskalkulator (varmepumpehus) har fast formel, så
   // designverktøyet og produktsiden gir samme pris for samme hus.
-  const prisFerdig = template?.ferdigPris ? template.ferdigPris(cfg) : materialPris + arbeidPris
+  // Vis pris, timer og kampanje settes per modell i /admin/byggetid.
+  const oppsett = template ? byggepriser?.[template.id] : undefined
+  const visByggepris = !!template && byggepriser !== null && (oppsett?.visPris ?? !template.byggPaaForesporsel)
+  const rabattProsent = oppsett?.rabattProsent ?? 0
+  const standardPris = template?.ferdigPris ? template.ferdigPris(cfg) : materialPris + arbeidPris
+  const regnetPris = template && oppsett?.timer && oppsett.timepris
+    ? regnPris({
+        timer: timerForDesign(template, cfg, estimatKr, oppsett.timer),
+        timepris: oppsett.timepris,
+        materialKr: estimatKr,
+        paaslagProsent: oppsett.paaslagProsent ?? 0,
+        annetKr: 0,
+        rabattProsent,
+      })
+    : null
+  const prisFerdig = regnetPris?.pris ?? standardPris
+  const forprisFerdig = regnetPris && regnetPris.rabatt > 0 ? regnetPris.forpris : null
+  const byggeprisTekst = visByggepris
+    ? `Byggepris vist: fra ${formatKr(prisFerdig)}${forprisFerdig ? ` (før ${formatKr(forprisFerdig)}, ${rabattProsent} % rabatt)` : ''}`
+    : `Byggepris vist: nei${rabattProsent ? ` (kampanje: ${rabattProsent} % rabatt)` : ''}`
   const prisPakke = materialPris + kappPris
 
   // Tilbyr templatet denne leveransen? Utelatt liste = STANDARD_LEVERANSER;
@@ -1664,6 +1686,7 @@ export default function DesignerPage() {
           <StartFakta>
             <span><Icon name="faCheckCircle" /> Gratis å designe, uten konto</span>
             <span><Icon name="faFilePdf" /> Byggeplan fra {formatKr(template.fraPris)}</span>
+            {kanLeveranse('ferdig') && <span><Icon name="faHammer" /> Kan bygges på forespørsel når vi har ledig tid</span>}
           </StartFakta>
           <p>Åpner designverktøyet …</p>
           <StartLenke to="/designverktoy">Se alle produkter du kan tegne</StartLenke>
@@ -1799,7 +1822,12 @@ export default function DesignerPage() {
                 {kanLeveranse('ferdig') && (
                   <ByggKnapp type="button" onClick={() => apneForesporsel('ferdig')}>
                     <Icon name="faHammer" />
-                    <span><b>Vil du ha {erIntetkjonn(template.id) ? 'det' : 'den'} ferdig bygget?</b><em>Send en forespørsel – vi bygger når vi har ledig tid</em></span>
+                    <span><b>Vil du ha {erIntetkjonn(template.id) ? 'det' : 'den'} ferdig bygget?</b><em>
+                      {visByggepris
+                        ? <>Fra {formatKr(prisFerdig)}{forprisFerdig && <> <s>{formatKr(forprisFerdig)}</s> (−{rabattProsent} %)</>}. </>
+                        : rabattProsent > 0 && <>{rabattProsent} % rabatt på bygging nå. </>}
+                      Send en forespørsel – vi bygger når vi har ledig tid
+                    </em></span>
                     <Icon name="faChevronRight" />
                   </ByggKnapp>
                 )}
@@ -2081,7 +2109,7 @@ export default function DesignerPage() {
                       <OptRow onClick={() => apneForesporsel('ferdig')}>
                         <OptIco><Icon name="faHammer" /></OptIco>
                         <OptText><b>Forespør om bygging</b><em>Når vi har ledig tid</em></OptText>
-                        <OptPrice>{template.byggPaaForesporsel ? 'Få pris' : <><span>fra</span>{formatKr(prisFerdig)}</>}</OptPrice>
+                        <OptPrice>{visByggepris ? <><span>fra {forprisFerdig && <s>{formatKr(forprisFerdig)}</s>}</span>{formatKr(prisFerdig)}</> : <>{rabattProsent > 0 && <span>−{rabattProsent} %</span>}Få pris</>}</OptPrice>
                         <OptArrow><Icon name="faChevronRight" /></OptArrow>
                       </OptRow>
                     )}
@@ -2715,14 +2743,15 @@ export default function DesignerPage() {
           produktNavn={template.navn}
           designNavn={currentDesign?.navn ?? template.navn}
           sammendrag={bom.sammendrag}
-          konfigurasjon={[konfigTekst(template, cfg, overrides), ...(visByggested ? byggestedTekst(cfg) : [])].join('\n')}
+          konfigurasjon={[konfigTekst(template, cfg, overrides), ...(visByggested ? byggestedTekst(cfg) : []), ...(foresporsel === 'ferdig' ? [byggeprisTekst] : [])].join('\n')}
           config={cfg}
           overrides={overrides}
           maal={maalTekst}
           arealTekst={arealTekst}
           estimatKr={bom.estimatKr}
           utenMaterialpris={prosjektpakke}
-          prisAvtales={foresporsel === 'ferdig' && !!template.byggPaaForesporsel}
+          prisAvtales={foresporsel === 'ferdig' && !visByggepris}
+          rabattProsent={foresporsel === 'ferdig' ? rabattProsent : 0}
           prisEstimatKr={
             foresporsel === 'byggeplan'
               ? planPris

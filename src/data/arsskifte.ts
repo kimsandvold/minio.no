@@ -1,7 +1,7 @@
 import { naa } from '../utils/naa'
 
 /**
- * Feltet på forsiden og på /ferdige-design i romjula og januar.
+ * Feltet på forsiden og på /produkter i romjula og januar.
  * Bytter tekst selv etter dato og forsvinner 1. februar.
  *   25.–30. desember: gavekort og planlegging
  *   31. desember–31. januar: årets byggeprosjekt
@@ -57,7 +57,7 @@ export function gjeldendeArsskifte(dato: Date = naa()): Arsskifte | null {
       ingress: 'Tegn det nå, så har du mål og materialliste klare til våren. Det er gratis å designe, og du betaler bare hvis du vil ha byggeplanen.',
       knapper: [
         { tekst: 'Start i 3D', til: '/designverktoy' },
-        { tekst: 'Se byggeplanene', til: '/ferdige-design' },
+        { tekst: 'Se byggeplanene', til: '/produkter#ferdige-design' },
       ],
       kort: [ARBEIDSBENK, HAGEBOD, HAGEPAKKEN],
     }

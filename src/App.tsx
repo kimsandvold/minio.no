@@ -39,6 +39,7 @@ const AdminLayout = lazy(() => import('./components/pages/Admin/AdminLayout'))
 const AdminDashboardPage = lazy(() => import('./components/pages/Admin/AdminDashboardPage'))
 const AdminInnboksPage = lazy(() => import('./components/pages/Admin/AdminInnboksPage'))
 const AdminKalenderPage = lazy(() => import('./components/pages/Admin/AdminKalenderPage'))
+const AdminByggetidPage = lazy(() => import('./components/pages/Admin/AdminByggetidPage'))
 const AdminPromoteringPage = lazy(() => import('./components/pages/Admin/AdminPromoteringPage'))
 const AdminSalgPage = lazy(() => import('./components/pages/Admin/AdminSalgPage'))
 const AdminVurderingerPage = lazy(() => import('./components/pages/Admin/AdminVurderingerPage'))
@@ -64,6 +65,12 @@ const FORSIDESEKSJONER = {
 } as const
 
 /** Gammel adresse til minnesiden – beholder søkestrengen (gavekortkoden). */
+/** /ferdige-design er flyttet til /produkter. Filteret (?modell=) følger med. */
+function TilFerdigeDesign() {
+  const { search } = useLocation()
+  return <Navigate to={`/produkter${search}#ferdige-design`} replace />
+}
+
 function TilMinneskilt() {
   const { search } = useLocation()
   return <Navigate to={`/minneskilt-kjaeledyr${search}`} replace />
@@ -183,10 +190,12 @@ export default function App() {
                 <Route path="/diy-guider" element={<Navigate to="/byggeguider" replace />} />
                 {/* Minnesiden lå her før den fikk egen adresse. Gavekortlenker har ?gavekort= – den må følge med. */}
                 <Route path="/produkter/minne-kjaeledyr" element={<TilMinneskilt />} />
+                <Route path="/ferdige-design" element={<TilFerdigeDesign />} />
                 <Route path="/admin" element={<Suspense fallback={null}><AdminLayout /></Suspense>}>
                   <Route index element={<Suspense fallback={null}><AdminDashboardPage /></Suspense>} />
                   <Route path="innboks" element={<Suspense fallback={null}><AdminInnboksPage /></Suspense>} />
                   <Route path="kalender" element={<Suspense fallback={null}><AdminKalenderPage /></Suspense>} />
+                  <Route path="byggetid" element={<Suspense fallback={null}><AdminByggetidPage /></Suspense>} />
                   <Route path="promotering" element={<Suspense fallback={null}><AdminPromoteringPage /></Suspense>} />
                   <Route path="salg" element={<Suspense fallback={null}><AdminSalgPage /></Suspense>} />
                   <Route path="vurderinger" element={<Suspense fallback={null}><AdminVurderingerPage /></Suspense>} />

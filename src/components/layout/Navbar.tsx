@@ -592,7 +592,9 @@ export default function Navbar() {
   const erAktiv = (href: string) =>
     href === '/'
       ? location.pathname === '/'
-      : location.pathname === href || location.pathname.startsWith(`${href}/`)
+      : location.pathname === href || location.pathname.startsWith(`${href}/`) ||
+        // Byggeplanene ligger under Produkter, men har beholdt adressene sine.
+        (href === '/produkter' && location.pathname.startsWith('/ferdige-design/'))
 
   return (
     <>

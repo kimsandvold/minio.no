@@ -92,7 +92,8 @@ export const vedskjul: ProductTemplate<VedskjulConfig> & PlanUtvidelser<Vedskjul
   bilde: '/images/products/vedskjul-3d.webp',
   tilgjengelig: true,
   fraPris: 349,
-  leveranser: ['plan'],
+  leveranser: ['ferdig', 'plan'],
+  byggPaaForesporsel: true,
   defaultConfig: {
     bredde: 360,
     dybde: 150,

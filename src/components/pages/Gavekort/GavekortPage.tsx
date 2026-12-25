@@ -360,7 +360,7 @@ export default function GavekortPage() {
                     <Eyebrow>Dette kan de velge mellom</Eyebrow>
                     <Tittel>Fra plantekasse til garasje.</Tittel>
                   </div>
-                  <Link to="/ferdige-design">Se alle byggeplanene <Icon name="faArrowRight" /></Link>
+                  <Link to="/produkter#ferdige-design">Se alle byggeplanene <Icon name="faArrowRight" /></Link>
                 </Hode>
                 <Planer>
                   {utvalg.map((f, i) => (

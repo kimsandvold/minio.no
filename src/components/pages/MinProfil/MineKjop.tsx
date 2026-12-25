@@ -90,7 +90,7 @@ export default function MineKjop({ uid }: { uid: string }) {
         <Tom>
           Du har ikke kjøpt noe ennå. Byggeplaner kjøper du i{' '}
           <Link to="/designverktoy">designverktøyet</Link> eller blant de{' '}
-          <Link to="/ferdige-design">ferdige designene</Link>.
+          <Link to="/produkter#ferdige-design">ferdige designene</Link>.
         </Tom>
       ) : (
         <Liste>

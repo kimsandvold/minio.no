@@ -63,7 +63,8 @@ export const utedo: ProductTemplate<UtedoConfig> & PlanUtvidelser<UtedoConfig> =
   seoBeskrivelse: 'Tegn utedoen i 3D – benk, toalettsete, lufterør og tømmeluke. Få materialliste, prisestimat og byggeplan for snølasten der du bor.',
   tilgjengelig: true,
   fraPris: 349,
-  leveranser: ['plan'],
+  leveranser: ['ferdig', 'plan'],
+  byggPaaForesporsel: true,
   defaultConfig: {
     bredde: 120,
     dybde: 130,

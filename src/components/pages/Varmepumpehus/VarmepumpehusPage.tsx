@@ -601,7 +601,7 @@ export default function VarmepumpehusPage() {
                 varmepumpen. Et varmepumpetak er bare taket, mens et varmepumpehus eller en
                 varmepumpekasse også har sider og front. Våre har skrå spjeld. Vil du bygge selv, kan du tegne
                 huset gratis i <Link to="/designverktoy/varmepumpehus">3D-designverktøyet</Link>,
-                kjøpe en <Link to="/ferdige-design?modell=varmepumpehus">ferdig byggeplan som PDF</Link>{' '}
+                kjøpe en <Link to="/produkter?modell=varmepumpehus#ferdige-design">ferdig byggeplan som PDF</Link>{' '}
                 og følge byggeguiden{' '}
                 <Link to="/byggeguider/bygge-varmepumpehus">Bygge varmepumpehus</Link>.
               </p>
@@ -654,7 +654,7 @@ export default function VarmepumpehusPage() {
                 <Icon name="faArrowRight" />
               </AdvancedCta>
 
-              <PlanCta to="/ferdige-design?modell=varmepumpehus">
+              <PlanCta to="/produkter?modell=varmepumpehus#ferdige-design">
                 <span className="ac-ico"><Icon name="faFilePdf" /></span>
                 <span className="ac-txt">
                   <strong>Vil du bygge selv?</strong>

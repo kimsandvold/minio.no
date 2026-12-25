@@ -122,12 +122,6 @@ const designerBlocks = [
     <changefreq>weekly</changefreq>
   </url>`,
   `  <url>
-    <loc>${SITE_URL}/ferdige-design</loc>
-    <lastmod>${fallbackDate}</lastmod>
-    <priority>0.8</priority>
-    <changefreq>weekly</changefreq>
-  </url>`,
-  `  <url>
     <loc>${SITE_URL}/hagepakke</loc>
     <lastmod>${fallbackDate}</lastmod>
     <priority>0.8</priority>

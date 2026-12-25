@@ -12,6 +12,7 @@ import { db } from '../lib/firebase'
 import { LAGRINGSFRIST_MS, medTidsfrist } from '../utils/medTidsfrist'
 import type { DesignForesporsel, ForesporselStatus } from '../types/foresporsel'
 import type { Oppfolging } from '../types/oppfolging'
+import type { Byggekalkyle } from '../utils/byggekalkyle'
 import { foresporselTypeLabel } from '../types/foresporsel'
 
 const COLLECTION = 'designForesporsler'
@@ -86,6 +87,11 @@ export async function getAlleForesporsler(): Promise<DesignForesporsel[]> {
 
 export async function oppdaterForesporselStatus(id: string, status: ForesporselStatus): Promise<void> {
   await updateDoc(doc(db, COLLECTION, id), { status })
+}
+
+/** Lagrer admins byggepris på forespørselen. */
+export async function lagreForesporselKalkyle(id: string, kalkyle: Byggekalkyle): Promise<void> {
+  await updateDoc(doc(db, COLLECTION, id), { kalkyle })
 }
 
 /** Setter «gjort»/«sendt»/«fakturert»-markørene (admin). */

@@ -6,6 +6,19 @@ export const allProducts: Product[] = productsData as Product[]
 /** Products shown in listings and carousels. Unlisted ones stay reachable by URL and via search. */
 const listedProducts = allProducts.filter(p => !p.unlisted)
 
+/**
+ * Produkter som også kan tegnes i designverktøyet, med modellen de hører til.
+ * De vises ikke som kort på /produkter, men produktsidene finnes fortsatt.
+ */
+export const I_DESIGNVERKTOYET: Record<string, { id: string; navn: string }> = {
+  plantekasser: { id: 'plantekasse', navn: 'Plantekasse' },
+  varmepumpehus: { id: 'varmepumpehus', navn: 'Varmepumpehus' },
+  soppelboder: { id: 'soppelboder', navn: 'Søppelbod' },
+  vedskjul: { id: 'vedskjul', navn: 'Vedskjul' },
+  postkassestativer: { id: 'postkassestativer', navn: 'Postkassestativ' },
+  levegger: { id: 'levegg', navn: 'Levegg' },
+}
+
 /** Synkrone oppslag – dataene er statisk JSON, så sidene kan rendre med en gang. */
 export function getListedProducts(): Product[] {
   return listedProducts

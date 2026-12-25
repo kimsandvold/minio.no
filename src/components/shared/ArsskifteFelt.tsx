@@ -5,7 +5,7 @@ import { gjeldendeArsskifte } from '../../data/arsskifte'
 import { erPrerender } from '../../utils/naa'
 
 /**
- * Romjul- og nyttårsfeltet. `kompakt` er stripa på /ferdige-design, uten kort.
+ * Romjul- og nyttårsfeltet. `kompakt` er stripa på /produkter, uten kort.
  * Tas ikke med i den prerendrede HTML-en: der ville teksten blitt stående
  * etter at perioden er over.
  */
@@ -13,7 +13,7 @@ export default function ArsskifteFelt({ kompakt = false }: { kompakt?: boolean }
   const { pathname } = useLocation()
   const a = gjeldendeArsskifte()
   if (!a || erPrerender()) return null
-  const knapper = a.knapper.filter((k) => k.til !== pathname)
+  const knapper = a.knapper.filter((k) => k.til.split('#')[0] !== pathname)
 
   if (kompakt) {
     return (

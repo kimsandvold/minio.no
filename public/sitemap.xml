@@ -8,7 +8,7 @@
   </url>
   <url>
     <loc>https://minio.no/produkter</loc>
-    <lastmod>2026-05-31</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <priority>0.9</priority>
     <changefreq>weekly</changefreq>
   </url>
@@ -291,12 +291,6 @@
     <loc>https://minio.no/designverktoy</loc>
     <lastmod>2026-12-24</lastmod>
     <priority>0.9</priority>
-    <changefreq>weekly</changefreq>
-  </url>
-  <url>
-    <loc>https://minio.no/ferdige-design</loc>
-    <lastmod>2026-12-24</lastmod>
-    <priority>0.8</priority>
     <changefreq>weekly</changefreq>
   </url>
   <url>

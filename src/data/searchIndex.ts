@@ -67,7 +67,7 @@ const staticItems: SearchItem[] = [
     group: 'Design selv',
     title: 'Ferdige byggeplaner',
     description: 'Tegninger og materialliste som PDF – klare til å bygge etter.',
-    href: '/ferdige-design',
+    href: '/produkter#ferdige-design',
     icon: 'faFilePdf',
     keywords: ['byggeplan', 'byggeplaner', 'ferdige design', 'tegning', 'pdf', 'materialliste', 'bygg selv'],
   },

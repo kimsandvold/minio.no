@@ -73,7 +73,7 @@ export default function Gavekortsaldo() {
       {melding && <Melding $ok={melding.ok} role="status">{melding.tekst}</Melding>}
       {saldo !== null && saldo > 0 && (
         <Lenker>
-          <Link to="/ferdige-design">Se byggeplanene <Icon name="faArrowRight" /></Link>
+          <Link to="/produkter#ferdige-design">Se byggeplanene <Icon name="faArrowRight" /></Link>
           <Link to="/designverktoy">Design ditt eget <Icon name="faArrowRight" /></Link>
         </Lenker>
       )}

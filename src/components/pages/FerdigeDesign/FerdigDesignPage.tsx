@@ -83,7 +83,7 @@ function lagJsonLd(f: FerdigDesign, bilde: string | undefined, beskrivelse: stri
       '@type': 'BreadcrumbList',
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Hjem', item: `${SITE_URL}/` },
-        { '@type': 'ListItem', position: 2, name: 'Ferdige byggeplaner', item: `${SITE_URL}/ferdige-design` },
+        { '@type': 'ListItem', position: 2, name: 'Produkter', item: `${SITE_URL}/produkter` },
         { '@type': 'ListItem', position: 3, name: f.navn, item: url },
       ],
     },
@@ -196,7 +196,7 @@ export default function FerdigDesignPage() {
             <Ikkefunnet>
               <h1>Fant ikke designet</h1>
               <p>Det kan være solgt ut av butikken eller flyttet.</p>
-              <Link to="/ferdige-design">Se alle ferdige byggeplaner</Link>
+              <Link to="/produkter#ferdige-design">Se alle ferdige byggeplaner</Link>
             </Ikkefunnet>
           </Wrap>
         </main>
@@ -215,7 +215,7 @@ export default function FerdigDesignPage() {
           <Topp>
             <Wrap>
               <Smuler>
-                <Link to="/ferdige-design">Ferdige byggeplaner</Link>
+                <Link to="/produkter#ferdige-design">Ferdige byggeplaner</Link>
                 <span>/</span>
                 <span>{MODELLNAVN[f.templateId] ?? template.navn}</span>
               </Smuler>

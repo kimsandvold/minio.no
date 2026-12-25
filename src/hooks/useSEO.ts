@@ -109,9 +109,15 @@ export function useSEO({ title, description, ogImage, ogImageAlt, noindex, keywo
   const jsonLdKey = jsonLd ? JSON.stringify(jsonLd) : ''
   const stableJsonLd = useMemo(() => jsonLd, [jsonLdKey])
 
+  // Bare når siden byttes – ikke når et filter i adressen eller sene data endrer
+  // metadataene, for da mister den besøkende plassen sin.
+  useEffect(() => {
+    // 'instant': en animert rulling ville fortsatt etterpå og opphevet hopp til #anker.
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }, [pathname])
+
   useEffect(() => {
     document.title = title
-    window.scrollTo(0, 0)
 
     setMeta('description', description)
     if (keywords) setMeta('keywords', keywords)
@@ -138,7 +144,13 @@ export function useSEO({ title, description, ogImage, ogImageAlt, noindex, keywo
     // Sider som ikke skal indekseres (admin, konto, 404) trenger ingen strukturerte data.
     setJsonLd(noindex ? stableJsonLd : medNettsted(stableJsonLd))
 
-    // GA4 SPA page view
+    return () => {
+      setJsonLd(undefined)
+    }
+  }, [title, description, canonicalUrl, imageUrl, ogImageAlt, noindex, keywords, stableJsonLd])
+
+  // GA4 SPA page view. Egen effekt, så sene JSON-LD-data ikke teller som en ny visning.
+  useEffect(() => {
     if (window.gtag) {
       window.gtag('event', 'page_view', {
         page_title: title,
@@ -146,9 +158,5 @@ export function useSEO({ title, description, ogImage, ogImageAlt, noindex, keywo
         page_path: pathname,
       })
     }
-
-    return () => {
-      setJsonLd(undefined)
-    }
-  }, [title, description, fullUrl, canonicalUrl, imageUrl, ogImageAlt, noindex, keywords, pathname, stableJsonLd])
+  }, [title, fullUrl, pathname])
 }

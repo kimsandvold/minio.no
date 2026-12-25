@@ -67,7 +67,7 @@ export default function DesignerSection() {
               <Knapp to="/designverktoy" $variant="hvit">
                 <Icon name="faCube" /> Åpne designverktøyet
               </Knapp>
-              <Knapp to="/ferdige-design" $variant="glass">
+              <Knapp to="/produkter#ferdige-design" $variant="glass">
                 <Icon name="faFilePdf" /> Ferdige byggeplaner
               </Knapp>
             </Knapper>

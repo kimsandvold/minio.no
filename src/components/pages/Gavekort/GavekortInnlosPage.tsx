@@ -171,7 +171,7 @@ export default function GavekortInnlosPage() {
                         <b>{innlost.alleredeInnlost ? `${kr(innlost.belop)} står allerede på kontoen din.` : `${kr(innlost.belop)} er lagt til på kontoen din.`}</b>
                         <p>Du har <strong>{kr(innlost.saldo)}</strong> å bruke på byggeplaner. Saldoen trekkes automatisk når du kjøper – det som ikke brukes, blir stående til neste gang.</p>
                         <Valg>
-                          <Knapp to="/ferdige-design" $variant="aksent">Se byggeplanene <Icon name="faArrowRight" /></Knapp>
+                          <Knapp to="/produkter#ferdige-design" $variant="aksent">Se byggeplanene <Icon name="faArrowRight" /></Knapp>
                           <Knapp to="/designverktoy" $variant="mork">Design ditt eget</Knapp>
                         </Valg>
                       </Tekst>

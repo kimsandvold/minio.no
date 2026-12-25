@@ -5,6 +5,7 @@ import Navbar from '../../layout/Navbar'
 import Footer from '../../layout/Footer'
 import PageTransition from '../../shared/PageTransition'
 import Icon from '../../shared/Icon'
+import { useByggepriser } from '../../../hooks/useByggepriser'
 import { useSEO } from '../../../hooks/useSEO'
 import { Eyebrow, Hode, Ingress, Knapp, Reveal, Seksjon, SideHode, Tittel, Wrap } from '../../editorial'
 import { TEMPLATES, KOMMER_SNART } from '../../../designer/registry'
@@ -112,8 +113,8 @@ const VEIER = [
     ikon: 'faTruck',
     tittel: 'Bestill ferdig',
     tekst: `Mindre produkter – ${listeNavn(TEMPLATES.filter(kanBestillesFerdig).map((t) => t.navn.toLowerCase()))} – kan du be oss bygge etter designet ditt. Vi tar det på oss når vi har ledig tid.`,
-    til: '/produkter',
-    cta: 'Se produktene',
+    til: '#modeller',
+    cta: 'Velg modell',
   },
   {
     ikon: 'faComments',
@@ -176,6 +177,7 @@ export default function DesignerLandingPage() {
   const [filter, setFilter] = useState<Filter>('alle')
   // Ferdige design fra butikken – seksjonen vises bare når noe er publisert.
   const [ferdige, setFerdige] = useState<FerdigDesign[]>([])
+  const byggepriser = useByggepriser()
   useEffect(() => { hentPubliserteFerdigDesign().then(setFerdige).catch(() => setFerdige([])) }, [])
 
   useSEO({
@@ -276,7 +278,7 @@ export default function DesignerLandingPage() {
                         </ModellNavn>
                         <p>{KORT[t.id] ?? t.beskrivelse}</p>
                         {kanBestillesFerdig(t) && (
-                          <Ferdig><Icon name="faHammer" /> {t.byggPaaForesporsel ? 'Kan bygges på forespørsel' : 'Kan bestilles ferdig'}</Ferdig>
+                          <Ferdig><Icon name="faHammer" /> {t.byggPaaForesporsel ? 'Kan bygges på forespørsel' : 'Kan bestilles ferdig'}{byggepriser?.[t.id]?.rabattProsent ? ` · ${byggepriser[t.id].rabattProsent} % rabatt nå` : ''}</Ferdig>
                         )}
                       </ModellTekst>
                     </Modell>
@@ -340,7 +342,7 @@ export default function DesignerLandingPage() {
                 </FerdigGrid>
                 {ferdige.length > 3 && (
                   <FerdigLenke>
-                    <Knapp to="/ferdige-design">Se alle byggeplaner <Icon name="faArrowRight" /></Knapp>
+                    <Knapp to="/produkter#ferdige-design">Se alle byggeplaner <Icon name="faArrowRight" /></Knapp>
                   </FerdigLenke>
                 )}
               </Wrap>

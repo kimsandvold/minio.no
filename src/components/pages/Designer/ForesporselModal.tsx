@@ -28,6 +28,8 @@ interface Props {
   prisEstimatKr: number
   /** Vis «Avtales» i stedet for et utregnet prisestimat. */
   prisAvtales?: boolean
+  /** Kampanje på bygging. Et utregnet prisestimat har allerede trukket den fra. */
+  rabattProsent?: number
   userId: string
   userEmail: string
   /** Designets Firestore-id. Påkrevd for type 'byggeplan'. */
@@ -193,7 +195,7 @@ export default function ForesporselModal(props: Props) {
                 {!props.utenMaterialpris && <Row><em>Materialkostnad</em><span>{formatKr(props.estimatKr)}</span></Row>}
                 <Row>
                   <em>{props.type === 'byggeplan' || props.prisAvtales ? 'Pris' : 'Prisestimat'}</em>
-                  <span>{props.prisAvtales ? 'Avtales' : <>{props.type === 'byggeplan' ? '' : 'fra '}{formatKr(props.prisEstimatKr)}</>}</span>
+                  <span>{props.prisAvtales ? 'Avtales' : <>{props.type === 'byggeplan' ? '' : 'fra '}{formatKr(props.prisEstimatKr)}</>}{props.rabattProsent ? ` (${props.rabattProsent} % rabatt)` : ''}</span>
                 </Row>
               </Rows>
               <Spec>{props.sammendrag}</Spec>

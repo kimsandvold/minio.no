@@ -1,4 +1,5 @@
 import type { Oppfolging } from './oppfolging'
+import type { Byggekalkyle } from '../utils/byggekalkyle'
 
 /**
  * Forespørsel fra designverktøyet. Kunden ber om å få designet bygget
@@ -58,6 +59,8 @@ export interface DesignForesporsel extends Oppfolging {
    * ADMIN_EPOST); forespørselen og koden ligger uansett her.
    */
   adminVarslet?: boolean
+  /** Admins egen utregning av byggeprisen. Kunden kan ikke lese den. */
+  kalkyle?: Byggekalkyle
   status: ForesporselStatus
   createdAt?: unknown
 }

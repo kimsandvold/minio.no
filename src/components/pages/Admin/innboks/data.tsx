@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { getAllOrders } from '../../../../services/orderService'
 import {
   getAlleForesporsler,
+  lagreForesporselKalkyle,
   oppdaterForesporselOppfolging,
   oppdaterForesporselStatus,
 } from '../../../../services/foresporselService'
@@ -183,7 +184,7 @@ function fraForesporsel(f: DesignForesporsel): Element {
     tid: ms(f.createdAt),
     tittel: f.kunde?.fulltNavn || f.designNavn,
     undertittel: [foresporselTypeLabel[f.type], f.produktNavn, f.kunde?.fulltNavn ? f.designNavn : null].filter(Boolean).join(' · '),
-    belop: f.prisEstimatKr,
+    belop: f.kalkyle?.pris ?? f.prisEstimatKr,
     status: foresporselStatusLabel[f.status] ?? f.status,
     tone: f.status === 'akseptert' ? 'ny' : tre(f.status, 'ny', ['lukket']),
     ny: f.status === 'ny' && !f.gjort,
@@ -453,6 +454,10 @@ export function useInnboks() {
               onStatus={(status) => {
                 oppdater('foresporsler', (x) => x.id === el.id, { status })
                 oppdaterForesporselStatus(el.id, status).catch(() => {})
+              }}
+              onKalkyle={async (kalkyle) => {
+                await lagreForesporselKalkyle(el.id, kalkyle)
+                oppdater('foresporsler', (x) => x.id === el.id, { kalkyle })
               }}
               onOppfolging={(endring) => oppfolging(el, endring)}
             />

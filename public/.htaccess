@@ -28,6 +28,13 @@
   RewriteRule ^diy-guider/?$ /byggeguider [R=301,L]
   RewriteRule ^(terrasse|pergola|carport)planlegger/?$ /planleggere/$1 [R=301,L]
 
+  # Byggeplanene ligger på /produkter. Bare selve lista er flyttet – hver plan
+  # (/ferdige-design/<navn>) har samme adresse som før. Filteret følger med.
+  # Må stå før mapperegelen under: mappa ferdige-design/ finnes fortsatt.
+  RewriteCond %{QUERY_STRING} .
+  RewriteRule ^ferdige-design/?$ /produkter?%{QUERY_STRING}#ferdige-design [R=301,L,NE]
+  RewriteRule ^ferdige-design/?$ /produkter#ferdige-design [R=301,L,NE]
+
   # /side og /side/ → index.html i mappa, uten omdirigering. IKKE send /side/
   # videre til /side: til desember 2026 svarte serveren 301 den andre veien, og
   # nettlesere som husker den, ville gått i ring. Canonical peker på /side.
