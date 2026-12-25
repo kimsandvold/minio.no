@@ -1,0 +1,35 @@
+{
+  "bred": [
+    { "id": "krok", "luft": 0.5, "tale": "Snø og is på varmepumpa?" },
+    { "id": "uten", "luft": 0.6, "tale": "Uten beskyttelse står den midt i det: takras, is, regn og løv. Hele året." },
+    { "id": "med", "luft": 0.9, "tale": "Et varmepumpehus tar støyten i stedet." },
+    { "id": "hva", "luft": 0.9, "tale": "Det er et lite hus i tre, som festes på veggen rundt utedelen." },
+    { "id": "tak", "luft": 0.6, "tale": "Taket tar imot snø og is." },
+    { "id": "spjeld", "luft": 0.6, "tale": "De skrå spjeldene slipper lufta gjennom." },
+    { "id": "bunn", "luft": 0.6, "tale": "Og bunnen er åpen, så vannet renner rett ut." },
+    { "id": "pent", "luft": 0.8, "tale": "Og i stedet for en hvit boks på veggen, får du noe som passer til huset." },
+    { "id": "ditt", "luft": 0.9, "tale": "Det beste? Du bestemmer hvordan det skal bli." },
+    { "id": "maal", "luft": 0.7, "tale": "Velg bredde, høyde og dybde, så det passer din varmepumpe." },
+    { "id": "vinkel", "luft": 0.8, "tale": "Velg takvinkelen." },
+    { "id": "taktype", "luft": 1.5, "tale": "Velg taket: faspanel, takpapp, eller over- og underligger." },
+    { "id": "farge", "luft": 0.8, "tale": "Og velg overflaten: ubehandlet, grunnet eller malt." },
+    { "id": "onsker", "luft": 2.4, "tale": "Har du egne ønsker, skriver du dem bare inn." },
+    { "id": "hand", "luft": 1.8, "tale": "Så lager vi huset for hånd, på verkstedet i Lillehammer." },
+    { "id": "steg1", "luft": 3.6, "tale": "Slik kommer du i gang. Først måler du varmepumpa." },
+    { "id": "steg2", "luft": 0.5, "tale": "Så velger du på minio punkt no, og ser prisen med en gang." },
+    { "id": "steg3", "luft": 0.5, "tale": "Send forespørselen, så får du et endelig tilbud." },
+    { "id": "slutt", "luft": 0.9, "tale": "Gi varmepumpa et hus som passer. Start på minio punkt no." }
+  ],
+  "reel": [
+    { "id": "krok", "luft": 0.3, "tale": "Snø og is på varmepumpa?" },
+    { "id": "med", "luft": 0.8, "tale": "Et varmepumpehus tar støyten." },
+    { "id": "tak", "luft": 0.5, "tale": "Taket tar imot snø og is." },
+    { "id": "spjeld", "luft": 0.4, "tale": "Spjeldene slipper lufta gjennom." },
+    { "id": "ditt", "luft": 0.5, "tale": "Og du bestemmer hvordan det blir." },
+    { "id": "maal", "luft": 0.4, "tale": "Størrelsen." },
+    { "id": "vinkel", "luft": 1.2, "tale": "Takvinkelen." },
+    { "id": "farge", "luft": 1.2, "tale": "Og fargen." },
+    { "id": "hand", "luft": 2.1, "tale": "Vi lager det for hånd, på verkstedet i Lillehammer." },
+    { "id": "slutt", "luft": 0.6, "tale": "Se ditt i tre-D, og prisen med en gang, på minio punkt no." }
+  ]
+}

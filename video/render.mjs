@@ -48,7 +48,7 @@ const ff = spawn(ffmpegPath, [
 const total = Math.round(duration * FPS)
 for (let i = 0; i < total; i++) {
   await page.evaluate(t => window.setTime(t), i / FPS)
-  const buf = await page.screenshot({ type: 'png' })
+  const buf = await page.screenshot({ type: 'png', optimizeForSpeed: true })
   if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r))
   if (i % FPS === 0) process.stdout.write(`\r${mode}: ${i}/${total}`)
 }
