@@ -43,8 +43,8 @@ const ANDRE_VEIER = [
  * de ferdige designene som selges som byggeplan. De to holdes tydelig fra
  * hverandre, så ingen kjøper en PDF i den tro at de får et møbel.
  *
- * Produkter som også finnes i designverktøyet står ikke som kort, men sidene
- * deres lever videre på samme adresse (viktig for søk).
+ * Produkter som også finnes i designverktøyet har egen rad med lenke både til
+ * produktsiden og til 3D. Uten kort her finner man dem bare via søk.
  */
 export default function ProdukterPage() {
   const { data: alle, loading } = useAllProducts()
@@ -71,7 +71,7 @@ export default function ProdukterPage() {
         mainEntity: {
           '@type': 'ItemList',
           name: 'Laget av Minio',
-          itemListElement: (produkter ?? []).map((pr, i) => ({
+          itemListElement: [...produkter, ...iDesigneren].map((pr, i) => ({
             '@type': 'ListItem',
             position: i + 1,
             name: pr.title,
@@ -137,25 +137,20 @@ export default function ProdukterPage() {
                     ))}
                 {!loading && activePollId && <PollCard pollId={activePollId} />}
               </Grid>
-              <Tegnselv>
-                <p>Disse bygger vi også når vi har tid. Du tegner dem i 3D med dine egne mål:</p>
-                <ul>
-                  {iDesigneren.map((p) => (
-                    <li key={p.slug}>
-                      <Link to={`/designverktoy/${I_DESIGNVERKTOYET[p.slug].id}`}>{I_DESIGNVERKTOYET[p.slug].navn}</Link>
-                    </li>
-                  ))}
-                </ul>
-                <p className="les">
-                  Priser og detaljer:{' '}
-                  {iDesigneren.map((p, i) => (
-                    <span key={p.slug}>
-                      {i > 0 && (i === iDesigneren.length - 1 ? ' og ' : ', ')}
-                      <Link to={`/produkter/${p.slug}`}>{I_DESIGNVERKTOYET[p.slug].navn.toLowerCase()}</Link>
-                    </span>
-                  ))}
-                </p>
-              </Tegnselv>
+              <Undertittel>
+                <h3>Etter dine mål</h3>
+                <p>Se priser og detaljer, eller tegn din egen i 3D. Vi bygger når vi har ledig tid.</p>
+              </Undertittel>
+              <Grid $tre>
+                {iDesigneren.map((p, i) => (
+                  <Reveal key={p.id} forsinkelse={(i % 3) * 80}>
+                    <ProduktKort produkt={p} medBeskrivelse />
+                    <Tegn to={`/designverktoy/${I_DESIGNVERKTOYET[p.slug].id}`} aria-label={`Tegn ${I_DESIGNVERKTOYET[p.slug].navn.toLowerCase()} i 3D`}>
+                      <Icon name="faCube" /> Tegn i 3D
+                    </Tegn>
+                  </Reveal>
+                ))}
+              </Grid>
             </Wrap>
           </Seksjon>
 
@@ -196,52 +191,42 @@ const Innledning = styled.div`
   margin-bottom: clamp(2rem, 4vw, 3rem);
 `
 
-const Tegnselv = styled.div`
-  margin-top: clamp(2.5rem, 5vw, 4rem);
-  padding-top: 1.75rem;
+const Undertittel = styled.div`
+  margin: clamp(3rem, 6vw, 5rem) 0 clamp(1.5rem, 3vw, 2.25rem);
+  padding-top: clamp(2rem, 4vw, 3rem);
   border-top: 1px solid ${({ theme }) => theme.colors.border};
 
+  h3 {
+    margin: 0 0 0.5rem;
+    font-size: clamp(1.6rem, 3vw, 2.2rem);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+  }
   p {
-    margin: 0 0 1rem;
-    color: ${({ theme }) => theme.colors.inkMuted};
-  }
-  ul {
-    list-style: none;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
     margin: 0;
-    padding: 0;
-  }
-  .les {
-    margin: 1.25rem 0 0;
-    font-size: 0.95rem;
-    line-height: 1.9;
-  }
-  .les a {
-    color: ${({ theme }) => theme.colors.accent};
-  }
-  li a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 0 1.1rem;
-    border-radius: 999px;
-    background: ${({ theme }) => theme.colors.surface};
-    box-shadow: inset 0 0 0 1px ${({ theme }) => theme.colors.border};
-    color: ${({ theme }) => theme.colors.ink};
-    font-weight: 500;
-    text-decoration: none;
-    transition: box-shadow ${({ theme }) => theme.transitions.default};
-  }
-  li a:hover {
-    box-shadow: inset 0 0 0 1px ${({ theme }) => theme.colors.accent};
+    color: ${({ theme }) => theme.colors.inkMuted};
   }
 `
 
-const Grid = styled.div`
+const Tegn = styled(Link)`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  margin-top: 0.25rem;
+  font-size: ${({ theme }) => theme.fontSizes.sm};
+  font-weight: 500;
+  color: ${({ theme }) => theme.colors.accent};
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+`
+
+const Grid = styled.div<{ $tre?: boolean }>`
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(${({ $tre }) => ($tre ? 3 : 4)}, 1fr);
   gap: 3rem 1.5rem;
 
   @media (max-width: 960px) {

@@ -36,8 +36,14 @@ export interface OffentligByggepris {
 /** Uten egne timer og uten anslag i malen ville kunden fått en tilfeldig pris. */
 export const kanVisePris = (mal: ProductTemplate, egneTimer?: number) => !!(mal.ferdigPris || egneTimer || standardFor(mal).harAnslag)
 
+/**
+ * Prisen er skjult til den slås på i admin: anslaget for søppelboden (~51 000 kr)
+ * ligger langt over «fra»-prisen på produktsiden.
+ */
+const SKJULT_SOM_STANDARD = new Set(['soppelboder'])
+
 export const viserPris = (i: Pick<ByggeInnstillinger, 'visPris'>, mal: ProductTemplate, egneTimer?: number) =>
-  kanVisePris(mal, egneTimer) && (i.visPris[mal.id] ?? !mal.byggPaaForesporsel)
+  kanVisePris(mal, egneTimer) && (i.visPris[mal.id] ?? (!mal.byggPaaForesporsel && !SKJULT_SOM_STANDARD.has(mal.id)))
 
 export const rabattFor = (i: Pick<ByggeInnstillinger, 'kampanje'>, id: string) => (i.kampanje[id]?.aktiv ? i.kampanje[id].prosent : 0)
 

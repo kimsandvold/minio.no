@@ -8,7 +8,7 @@ const listedProducts = allProducts.filter(p => !p.unlisted)
 
 /**
  * Produkter som også kan tegnes i designverktøyet, med modellen de hører til.
- * De vises ikke som kort på /produkter, men produktsidene finnes fortsatt.
+ * De står i egen rad på /produkter, med lenke både til produktsiden og til 3D.
  */
 export const I_DESIGNVERKTOYET: Record<string, { id: string; navn: string }> = {
   plantekasser: { id: 'plantekasse', navn: 'Plantekasse' },
