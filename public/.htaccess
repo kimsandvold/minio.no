@@ -4,10 +4,17 @@
   DirectorySlash Off
 </IfModule>
 
-# SPA fallback: serve index.html for any path that isn't an existing file/dir
+# Ukjente adresser: ekte 404 med den vanlige «finnes ikke»-siden (lages av
+# scripts/prerender.mjs).
+ErrorDocument 404 /404.html
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
+
+  # Én adresse: www.minio.no → minio.no.
+  RewriteCond %{HTTP_HOST} ^www\.minio\.no$ [NC]
+  RewriteRule ^ https://minio.no%{REQUEST_URI} [R=301,L,NE]
 
   # Prerendrede sider ligger som mapper (designverktoy/carport/index.html), mens
   # canonical, sitemap og alle lenker bruker /side uten skråstrek. Der skal siden
@@ -26,6 +33,7 @@
   # 200 på en tom side – og en gammel prerendret mappe på serveren ville vunnet).
   RewriteRule ^skilt-og-gravering/?$ /gravering [R=301,L]
   RewriteRule ^diy-guider/?$ /byggeguider [R=301,L]
+  RewriteRule ^produkter/minne-kjaeledyr/?$ /minneskilt-kjaeledyr [R=301,L]
   RewriteRule ^(terrasse|pergola|carport)planlegger/?$ /planleggere/$1 [R=301,L]
 
   # Byggeplanene ligger på /produkter. Bare selve lista er flyttet – hver plan
@@ -44,7 +52,7 @@
 
   # Skip if request maps to an existing file, or a directory with its own
   # index.html (the front page). Directories WITHOUT index.html (images/,
-  # fonts/, assets/ …) fall through to the SPA so they show the 404 page
+  # fonts/, assets/ …) fall through to the 404 page
   # instead of Apache's 403.
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME}/index.html -f
@@ -63,8 +71,24 @@
   # En ærlig 404 her peker rett på årsaken: fila mangler på serveren.
   RewriteRule ^assets/ - [R=404,L]
 
-  # Otherwise rewrite to index.html so React Router can handle the route
-  RewriteRule . /index.html [L]
+  # Sider som bare finnes i React (innlogging, personlige lenker) og byggeplaner
+  # publisert etter siste bygg: det tomme skallet, status 200. Ny side som ikke
+  # står i sitemap.xml? Legg den til her, ellers svarer den 404.
+  RewriteRule ^admin(/.*)?$ /app.html [L]
+  RewriteRule ^(mine-design|mine-bestillinger|min-profil|handlekurv|avmeld|spill-av-leah-noelle|gavekort/takk|gavekort/los-inn)/?$ /app.html [L]
+  RewriteRule ^(design|vurdering|ferdige-design)/[^/]+/?$ /app.html [L]
+
+  # Alt annet finnes ikke. Før svarte forsiden her med 200, og søkemotorer så
+  # uendelig mange kopier av den.
+  RewriteRule . - [R=404,L]
+</IfModule>
+
+# ── Sikkerhet ───────────────────────────────────────────────────────────────
+<IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=15552000"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
 </IfModule>
 
 # ── Komprimering ────────────────────────────────────────────────────────────

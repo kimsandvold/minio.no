@@ -20,7 +20,8 @@
  * (KreverInnlogging). Uten den porten ville dette vært en åpen videresender:
  * hvem som helst kunne fått oss til å sende en Minio-signert e-post med valgfri
  * tekst til en valgfri adresse. Innholdet kappes likevel – en innlogget bruker
- * er identifisert, ikke betrodd.
+ * er identifisert, ikke betrodd. Av samme grunn går kvitteringen bare til
+ * kontoens bekreftede adresse, og antallet per døgn er begrenset.
  *
  * Body: { navn, epost, telefon?, adresse, postnr, sted, melding?, ordreId,
  *         sammendrag, sumKr, fraktKr, varer, antallLagret, antallVarer }
@@ -28,6 +29,8 @@
  */
 import type { ApiRequest } from '../_lib/typer'
 import { HttpError, postHandler } from '../_lib/http'
+import { adminAuth } from '../_lib/firebaseAdmin'
+import { krevDognGrense } from '../_lib/grense'
 import { sendGraveringKvittering, varsleAdmin } from '../_lib/email'
 
 const SITE_URL = (process.env.SITE_URL ?? 'https://minio.no').replace(/\/$/, '')
@@ -50,7 +53,10 @@ const tall = (v: unknown): number => {
  */
 const serUtSomEpost = (s: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s)
 
-export default postHandler(async (req: ApiRequest) => {
+/** Bestillinger per bruker per døgn. Flere enn dette er ikke en kunde. */
+const MAKS_PER_DOGN = 10
+
+export default postHandler(async (req: ApiRequest, uid: string) => {
   const navn = kort(req.body?.navn, 120)
   const epost = kort(req.body?.epost, 200)
   const ordreId = kort(req.body?.ordreId, 40)
@@ -60,6 +66,8 @@ export default postHandler(async (req: ApiRequest) => {
   if (!serUtSomEpost(epost)) throw new HttpError(400, 'E-postadressen ser ikke gyldig ut.')
   if (!ordreId) throw new HttpError(400, 'Mangler ordreId.')
   if (!sammendrag) throw new HttpError(400, 'Mangler spesifikasjon.')
+
+  await krevDognGrense('gravering', uid, MAKS_PER_DOGN)
 
   const telefon = kort(req.body?.telefon, 40)
   const adresse = kort(req.body?.adresse, 200)
@@ -133,8 +141,13 @@ export default postHandler(async (req: ApiRequest) => {
     svarTil: epost,
   })
 
-  const kvittering = await sendGraveringKvittering({
-    til: epost,
+  // Kvitteringen går bare til kontoens egen, bekreftede adresse – aldri til en
+  // adresse fra forespørselen. Ellers kunne hvem som helst med en konto fått oss
+  // til å sende Minio-e-post til fremmede.
+  const konto = await adminAuth.getUser(uid).catch(() => null)
+  const til = konto?.emailVerified ? konto.email : undefined
+  const kvittering = !!til && await sendGraveringKvittering({
+    til,
     navn,
     ordreId,
     sammendrag,

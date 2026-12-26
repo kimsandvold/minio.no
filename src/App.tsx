@@ -31,6 +31,7 @@ import NotFoundPage from './components/pages/NotFound/NotFoundPage'
 import PageLoadingFallback from './components/shared/PageLoadingFallback'
 import ContactBadge from './components/shared/ContactBadge'
 import NyhetsbrevSporsmal from './components/shared/NyhetsbrevSporsmal'
+import SamtykkeSporsmal from './components/shared/SamtykkeSporsmal'
 import { LAZY_ROUTES } from './routes'
 import { socialProfilUrls } from './data/socialLinks'
 
@@ -216,6 +217,7 @@ export default function App() {
               </Routes>
               <ContactBadge />
               <NyhetsbrevSporsmal />
+              <SamtykkeSporsmal />
             </ModalProvider>
           </BasketProvider>
         </AuthProvider>

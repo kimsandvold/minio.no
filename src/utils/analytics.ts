@@ -21,7 +21,7 @@ export interface Kjopsvare {
   pris: number
 }
 
-export type Betalingsmate = 'kort' | 'vipps' | 'gavekort' | 'faktura'
+export type Betalingsmate = 'kort' | 'vipps' | 'gavekort'
 
 /**
  * Varen som er i kassen. Betalingen skjer hos Stripe/Vipps, så prisen må

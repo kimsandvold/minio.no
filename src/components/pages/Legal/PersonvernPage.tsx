@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { apneSamtykke } from '../../../utils/samtykke'
 import { useSEO } from '../../../hooks/useSEO'
 import { company } from '../../../data/company'
 import LegalLayout from './LegalLayout'
@@ -14,7 +15,7 @@ export default function PersonvernPage() {
     <LegalLayout
       title="Personvernerklæring"
       intro="Slik behandler Minio personopplysningene dine."
-      updated="19. desember 2026"
+      updated="26. desember 2026"
     >
       <h2>1. Behandlingsansvarlig</h2>
       <p>
@@ -45,7 +46,7 @@ export default function PersonvernPage() {
         </li>
         <li>
           <strong>Bruksdata:</strong> teknisk informasjon om besøket (f.eks. sidevisninger, nettleser
-          og enhet) via analyseverktøy og informasjonskapsler.
+          og enhet) via Google Analytics – bare hvis du har sagt ja til det.
         </li>
       </ul>
 
@@ -58,7 +59,7 @@ export default function PersonvernPage() {
         </li>
         <li>svare på henvendelser gjennom kontaktskjema og e-post (berettiget interesse),</li>
         <li>sende nyhetsbrev når du har samtykket (samtykke),</li>
-        <li>forbedre nettsiden gjennom anonymisert/aggregert statistikk (berettiget interesse/samtykke),</li>
+        <li>forbedre nettsiden gjennom statistikk over besøk, når du har sagt ja (samtykke),</li>
         <li>oppfylle rettslige forpliktelser, som regnskaps- og bokføringsplikt.</li>
       </ul>
 
@@ -96,7 +97,7 @@ export default function PersonvernPage() {
           </tr>
           <tr>
             <td>Google Analytics</td>
-            <td>Anonymisert besøksstatistikk</td>
+            <td>Besøksstatistikk, bare etter samtykke</td>
           </tr>
           <tr>
             <td>Brevo (Sendinblue)</td>
@@ -109,11 +110,18 @@ export default function PersonvernPage() {
         forpliktet til det.
       </p>
 
-      <h2>5. Informasjonskapsler (cookies)</h2>
+      <h2 id="informasjonskapsler">5. Informasjonskapsler (cookies)</h2>
       <p>
-        Nettsiden bruker informasjonskapsler for at tjenesten skal fungere og for å måle bruk. Du kan
-        selv styre og slette informasjonskapsler i nettleseren din. Merk at enkelte funksjoner kan
-        slutte å fungere dersom du blokkerer nødvendige informasjonskapsler.
+        <strong>Nødvendig lagring:</strong> nettsiden lagrer det som må til for at den skal virke, som
+        innlogging, handlekurv og svaret ditt på spørsmålet om statistikk.
+      </p>
+      <p>
+        <strong>Statistikk:</strong> Google Analytics setter informasjonskapslene <code>_ga</code> og{' '}
+        <code>_ga_…</code>, som kjenner igjen nettleseren din i inntil to år. De settes bare hvis du
+        sier ja, og ingenting hentes fra Google Analytics før det. Du kan ombestemme deg når som
+        helst:{' '}
+        <button type="button" onClick={apneSamtykke}>endre valget ditt</button>. Sier du nei, slettes
+        kapslene. Vi spør på nytt etter et år.
       </p>
 
       <h2>6. Lagringstid</h2>

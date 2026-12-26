@@ -16,7 +16,7 @@ import DesignerViewport from '../Designer/DesignerViewport'
 import PlanSmakebit from '../Designer/PlanSmakebit'
 import ByggeplanForhandsvisning from '../Designer/ByggeplanForhandsvisning'
 import type { Utvalg } from '../Designer/usePlanSider'
-import ForesporselModal from '../Designer/ForesporselModal'
+import KortKjopModal from '../Designer/KortKjopModal'
 import { erUendret, hentFerdigDesign, kopierTilMineDesign } from '../../../services/ferdigDesignService'
 import { getBrukerProsjekter, MaksDesignError } from '../../../services/designerService'
 import { trackEvent, trackKasse } from '../../../utils/analytics'
@@ -100,7 +100,7 @@ export default function FerdigDesignPage() {
   const [visLogin, setVisLogin] = useState(false)
   const [busy, setBusy] = useState(false)
   const [feil, setFeil] = useState('')
-  /** Kundens kopi som bestillingen gjelder – åpner bestillingsskjemaet her på siden. */
+  /** Kundens kopi som bestillingen gjelder – åpner kortkjøpet her på siden. */
   const [bestilling, setBestilling] = useState<DesignerProsjekt | null>(null)
 
   useEffect(() => {
@@ -295,9 +295,9 @@ export default function FerdigDesignPage() {
                     <span><b>Dette er en byggeplan, ikke et ferdig produkt.</b> Du får tegninger og lister som PDF og bygger selv – materialer, frakt og montering er ikke inkludert. Planen leveres digitalt med én gang, og angreretten faller da bort (angrerettloven § 22 bokstav n).</span>
                   </Merk>
                   <Trygt>
-                    <span><Icon name="faCheckCircle" /> Tilgangskoden kommer på e-post med én gang – PDF-en er din straks</span>
+                    <span><Icon name="faCheckCircle" /> Planen låses opp så snart betalingen er godkjent – PDF-en er din straks</span>
                     <span><Icon name="faCheckCircle" /> Lagres under «Mine design» – kan tilpasses senere</span>
-                    <span><Icon name="faCheckCircle" /> {stripeAktiv() ? 'Betal med kort, eller' : 'Betal med'} faktura på e-post – koden får du med én gang</span>
+                    <span><Icon name="faCheckCircle" /> Betal med kort, Apple Pay eller Google Pay</span>
                     {stripeAktiv() && <span><Icon name="faGift" /> Til noen andre? <Link to="/gavekort">Gi et gavekort</Link> – de velger plan og mål selv</span>}
                   </Trygt>
                 </Kjop>
@@ -339,22 +339,11 @@ export default function FerdigDesignPage() {
       <Footer />
 
       {bestilling && bom && firebaseUser && (
-        <ForesporselModal
-          type="byggeplan"
-          produktId={template.id}
+        <KortKjopModal
           produktNavn={MODELLNAVN[f.templateId] ?? template.navn}
           designNavn={f.navn}
-          sammendrag={bom.sammendrag}
-          konfigurasjon={spesifikasjon.join('\n')}
-          config={bestilling.config}
-          overrides={bestilling.overrides ?? {}}
           maal={f.maalTekst ?? bom.maal ?? ''}
-          arealTekst={f.arealTekst ?? ''}
-          estimatKr={f.estimatKr ?? bom.estimatKr}
-          prisEstimatKr={f.pris}
-          userId={firebaseUser.uid}
-          userEmail={firebaseUser.email ?? ''}
-          designId={bestilling.id}
+          prisKr={f.pris}
           onClose={() => setBestilling(null)}
           // Kortbetaling: Stripe sender kunden tilbake til designverktøyet,
           // som sjekker betalingen og låser opp planen (?stripe=…).
@@ -372,8 +361,6 @@ export default function FerdigDesignPage() {
             }
             return res.message
           } : undefined}
-          // Planen er låst opp; PDF-en lages fra 3D-modellen i designverktøyet.
-          onKlar={() => navigate(`/designverktoy/${f.templateId}?design=${bestilling.id}&lastned=1`)}
         />
       )}
 

@@ -9,7 +9,8 @@ import { lazyPage, type LazyPage } from './lib/lazyPage'
  * (`preloadRoute`). Da byttes den statiske siden direkte mot den ekte siden, uten
  * å blinke innom «Laster…»-fallbacken.
  *
- * Ny lazy side? Legg den til her – ikke som egen import i App.tsx.
+ * Ny lazy side? Legg den til her – ikke som egen import i App.tsx. Står den ikke
+ * i sitemap.xml, må den også inn i public/.htaccess, ellers svarer serveren 404.
  */
 export const LAZY_ROUTES: Array<{ path: string; Page: LazyPage }> = [
   { path: '/handlaget-i-tre', Page: lazyPage(() => import('./components/pages/HandlagetITre/HandlagetITrePage')) },

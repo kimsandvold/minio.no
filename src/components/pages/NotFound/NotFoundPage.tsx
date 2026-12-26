@@ -133,6 +133,7 @@ export default function NotFoundPage() {
   useSEO({
     title: 'Siden ble ikke funnet – Minio',
     description: 'Beklager, denne siden finnes ikke. Gå tilbake til forsiden.',
+    noindex: true,
   })
 
   return (

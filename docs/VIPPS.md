@@ -17,7 +17,7 @@ nøklene finnes aldri i klient-bundelen.
 | `api/vipps/create.ts` | Starter betaling, returnerer `redirectUrl` |
 | `api/vipps/status.ts` | Kaprer, låser opp, sender kode på e-post |
 | `api/vipps/redeem.ts` | Løser inn 6-sifret tilgangskode |
-| `api/plan/bestill.ts` | Manuell salgsvei (lanseringsmodus) |
+| `api/plan/bestill.ts` | Avviklet (svarer 410) |
 | `firestore.rules` | Gjør betalingsfeltene server-only |
 | `src/services/vippsService.ts` | Klientkall + **prisestimat** for visning |
 
@@ -51,7 +51,7 @@ kunden ikke kan lese:
 
 Se `.env.example` for hele lista med kommentarer. Kort:
 
-- **Klient (`VITE_*`, offentlig):** `VITE_LANSERINGSMODUS`, `VITE_VIPPS_NUMMER`,
+- **Klient (`VITE_*`, offentlig):** `VITE_VIPPS_NUMMER`,
   `VITE_DESIGNER_DEMO_CODE`, `VITE_VIPPS_API_URL`.
 - **Server (hemmelig):** `VIPPS_CLIENT_ID`, `VIPPS_CLIENT_SECRET`,
   `VIPPS_SUBSCRIPTION_KEY`, `VIPPS_MSN`, `VIPPS_ENV`,
@@ -77,26 +77,11 @@ npx firebase-tools@14 deploy --only functions --project minio-7738e
 `FIREBASE_SERVICE_ACCOUNT` trengs ikke i Firebase – funksjonene har tilgang
 til Firestore automatisk.
 
-## Fase 1 – lansering uten Vipps-API (der vi er nå)
+## Uten Vipps (der vi er nå)
 
-Vipps slipper ikke produksjonsnøkler før nettsiden er publisert og
-salgsavtalen godkjent. Sett `VITE_LANSERINGSMODUS=1`. Da:
-
-- Byggeplanen låses opp med 6-sifret kode, ikke med Vipps i appen.
-- «Betal med Vipps» blir «Be om byggeplan» → `POST /api/plan/bestill` lager
-  koden, lagrer forespørselen og varsler `ADMIN_EPOST`.
-- Byggesøknad-heftet er avslått og viser «Kommer snart».
-
-Salgsflyten:
-
-1. Kunden designer, lagrer og ber om byggeplanen.
-2. Du får e-postvarsel, og ser forespørselen på `/admin/foresporsler` med
-   tilgangskoden og en ferdig svartekst i «send e-post»-lenka.
-3. Kunden Vippser deg manuelt.
-4. Du sender koden. Kunden skriver den inn og laster ned planen.
-5. Forespørselen settes automatisk til «lukket» når koden er innløst.
-
-Sett `VITE_VIPPS_NUMMER` så Vipps-nummeret kommer med i svarteksten.
+Byggeplaner betales med kort (Stripe) eller gavekortsaldo. Bestilling mot
+faktura er avviklet: `POST /api/plan/bestill` svarer 410. Tilgangskoder som alt
+er sendt ut, virker fortsatt. Byggesøknad-heftet er avslått («Kommer snart»).
 
 ## Fase 2 – slå på Vipps-API i produksjon
 
@@ -113,7 +98,7 @@ Sett `VITE_VIPPS_NUMMER` så Vipps-nummeret kommer med i svarteksten.
 4. **Verifiser mot testmiljøet først** med `VIPPS_ENV=test` og testnøkler:
    opprett betaling, betal i test-appen, sjekk at `kjopt` og `frosset` blir
    satt og at e-posten kommer.
-5. **Fjern `VITE_LANSERINGSMODUS`** fra `.env`, sett `VITE_VIPPS_ENABLED=1`,
+5. **Sett `VITE_VIPPS_ENABLED=1`** i `.env`,
    bygg og last opp `dist/` på nytt. Da er
    Vipps-knappen aktiv og søknadsheftet salgbart igjen.
 6. **Fjern `VITE_DESIGNER_DEMO_CODE`** i produksjon – den låser opp alt gratis.

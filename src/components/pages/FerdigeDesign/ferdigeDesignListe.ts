@@ -45,7 +45,7 @@ export const SPORSMAL: { sp: string; svar: string }[] = [
   },
   {
     sp: 'Hvordan betaler jeg?',
-    svar: 'Med kort, Apple Pay eller Google Pay via Stripe – eller mot faktura. Ved kortbetaling er planen klar med én gang.',
+    svar: 'Med kort, Apple Pay eller Google Pay via Stripe. Planen er klar så snart betalingen er godkjent.',
   },
   {
     sp: 'Kan jeg angre kjøpet?',

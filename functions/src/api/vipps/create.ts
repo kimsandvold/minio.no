@@ -24,8 +24,8 @@ export default postHandler(async (req: ApiRequest, uid: string) => {
   const returnOrigin = String(req.body?.returnOrigin ?? 'https://minio.no').replace(/\/$/, '')
   const vare = normaliserVare(req.body?.vare)
   if (!prosjektId) throw new HttpError(400, 'Mangler prosjektId.')
-  // Vipps er av inntil videre (faktura brukes). Slås på igjen med VIPPS_ENABLED=1.
-  if (process.env.VIPPS_ENABLED !== '1') throw new HttpError(503, 'Vipps er ikke tilgjengelig for øyeblikket – bestill byggeplanen mot faktura.')
+  // Vipps er av inntil videre (kort brukes). Slås på igjen med VIPPS_ENABLED=1.
+  if (process.env.VIPPS_ENABLED !== '1') throw new HttpError(503, 'Vipps er ikke tilgjengelig for øyeblikket – betal med kort.')
   // Byggesøknad-heftet er tatt av salg (se SOKNAD_SALG i _lib/pricing.ts).
   if (!kanKjopes(vare)) throw new HttpError(400, 'Byggesøknad-heftet er ikke til salgs for øyeblikket.')
 

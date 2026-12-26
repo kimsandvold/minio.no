@@ -424,7 +424,7 @@ export default function GraveringForesporselModal({ ordre, onClose, vedSending, 
             <p>
               Takk! Vi har fått hele spesifikasjonen og tar kontakt på <strong>{epost}</strong> med et
               uforpliktende tilbud og en korrektur før vi graverer. Faktura kommer først når varen
-              sendes. Du får en kvittering på e-post nå.
+              sendes. Kvitteringen går til e-posten på kontoen din, så sant den er bekreftet.
             </p>
             <Primaer type="button" onClick={onClose}>
               Lukk

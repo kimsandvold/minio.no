@@ -166,69 +166,6 @@ export async function sendPakkeKvittering(opts: { til: string; navn: string; bel
 }
 
 /**
- * Ordrebekreftelse med tilgangskode når byggeplanen bestilles mot faktura.
- * Kunden får koden med én gang (planen er digital og leveres straks), og
- * fakturaen kommer i egen e-post etterpå. Lenken fyller inn koden automatisk.
- */
-export async function sendBestillingMedKode(opts: {
-  til: string
-  navn: string
-  designNavn: string
-  produktNavn: string
-  tilgangskode: string
-  belopKr: number
-  designUrl: string
-  kodeUrl: string
-}): Promise<boolean> {
-  const belop = `${opts.belopKr.toLocaleString('nb-NO')} kr`
-  const fornavn = opts.navn.trim().split(/\s+/)[0] || ''
-  const emne = `Din byggeplan: ${opts.designNavn}`
-
-  const tekst = [
-    `Hei${fornavn ? ` ${fornavn}` : ''}!`,
-    ``,
-    `Takk for bestillingen! Byggeplanen din er klar, og du finner den alltid her:`,
-    ``,
-    `${opts.kodeUrl}`,
-    ``,
-    `(Logg inn med samme konto. Tilgangskode hvis du blir spurt: ${opts.tilgangskode})`,
-    ``,
-    `Produkt: ${opts.produktNavn}`,
-    `Design: ${opts.designNavn}`,
-    `Du har bestilt: Byggeplan (PDF)`,
-    `Pris: ${belop}`,
-    ``,
-    `Faktura på ${belop} kommer i egen e-post. Byggeplanen er et digitalt produkt som er levert med én gang, så angreretten gjelder ikke (angrerettloven § 22 bokstav n).`,
-    ``,
-    `Spørsmål? Svar på denne e-posten.`,
-    ``,
-    `Minio – minio.no`,
-  ].join('\n')
-
-  const html = `
-    <div style="font-family:system-ui,-apple-system,sans-serif;max-width:520px;color:#1c1917">
-      <h2 style="margin:0 0 12px">Takk for bestillingen${fornavn ? `, ${esc(fornavn)}` : ''}!</h2>
-      <p style="margin:0 0 20px">Byggeplanen for <strong>${esc(opts.designNavn)}</strong> er klar. Du finner den alltid her:</p>
-      <p style="margin:0 0 20px;text-align:center">
-        <a href="${esc(opts.kodeUrl)}" style="display:inline-block;background:#bf4b1c;color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:12px">Åpne byggeplanen</a>
-      </p>
-      <p style="margin:0 0 20px;color:#57534e;font-size:14px">Logg inn med samme konto som du bestilte med. Blir du spurt om kode: <strong>${esc(opts.tilgangskode)}</strong>.</p>
-      <table style="width:100%;border-collapse:collapse;font-size:14px;margin:0 0 20px">
-        <tr><td style="padding:4px 0;color:#57534e">Produkt</td><td style="padding:4px 0;text-align:right">${esc(opts.produktNavn)}</td></tr>
-        <tr><td style="padding:4px 0;color:#57534e">Design</td><td style="padding:4px 0;text-align:right">${esc(opts.designNavn)}</td></tr>
-        <tr><td style="padding:4px 0;color:#57534e">Bestilt</td><td style="padding:4px 0;text-align:right">Byggeplan (PDF)</td></tr>
-        <tr><td style="padding:4px 0;color:#57534e">Pris</td><td style="padding:4px 0;text-align:right"><strong>${esc(belop)}</strong></td></tr>
-      </table>
-      <p style="margin:0 0 12px;color:#57534e;font-size:14px">Faktura på ${esc(belop)} kommer i egen e-post. Byggeplanen er et digitalt produkt som er levert med én gang, så angreretten gjelder ikke (angrerettloven § 22 bokstav n).</p>
-      <p style="margin:0 0 20px;color:#57534e;font-size:14px">Spørsmål? Bare svar på denne e-posten.</p>
-      <p style="margin:0;color:#78716c;font-size:13px">Minio – <a href="https://minio.no">minio.no</a></p>
-    </div>`
-
-  // «Svar på denne e-posten» skal nå admin, ikke avsenderadressen.
-  return sendEpost({ til: opts.til, emne, html, tekst, svarTil: process.env.ADMIN_EPOST || process.env.VITE_ADMIN_EMAIL || undefined })
-}
-
-/**
  * Kvittering til kunden etter en graveringsbestilling.
  *
  * Graveringsbestillinger krever ingen innlogging – vi har bare adressen kunden

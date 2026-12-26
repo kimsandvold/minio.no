@@ -67,13 +67,16 @@ service cloud.firestore {
 
       // Kunden kan endre designet sitt (navn, config, overrides), men ingen
       // av feltene som avgjør hva som er betalt – og kan ikke gi det bort.
+      // Modellen (templateId) er låst: ellers kunne en billig, betalt plan
+      // byttes til en dyr.
       allow update: if request.auth != null
                     && resource.data.userId == request.auth.uid
                     && request.resource.data.userId == resource.data.userId
                     && !request.resource.data.diff(resource.data)
                          .affectedKeys()
                          .hasAny(['betalt', 'kjopt', 'frosset', 'tilgangskode',
-                                  'kodeForsok', 'vipps', 'stripe', 'kreditt']);
+                                  'kodeForsok', 'vipps', 'stripe', 'kreditt',
+                                  'templateId']);
 
       allow read: if erAdmin();
     }

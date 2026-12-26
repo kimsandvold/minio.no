@@ -3,6 +3,7 @@ import styled from 'styled-components'
 import { Link, useLocation } from 'react-router-dom'
 import Icon from './Icon'
 import { useAuthContext } from '../../context/AuthContext'
+import { statistikkSvar } from '../../utils/samtykke'
 
 /**
  * Spør en innlogget bruker om nyhetsbrev – én gang.
@@ -52,6 +53,8 @@ export default function NyhetsbrevSporsmal() {
 
   useEffect(() => {
     if (!uid || !epost || isAdmin || alleredeSpurt(uid)) return
+    // Ett spørsmål om gangen: samtykket til statistikk bruker samme hjørne.
+    if (statistikkSvar() === null) return
     let avbrutt = false
     const tid = setTimeout(async () => {
       const { hentNyhetsbrevStatus } = await import('../../services/kontaktService')

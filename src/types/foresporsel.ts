@@ -6,11 +6,9 @@ import type { Byggekalkyle } from '../utils/byggekalkyle'
  * («ferdig»), kappet som materialpakke («materialpakke») eller om å kjøpe
  * byggeplanen («byggeplan»).
  *
- * «byggeplan» er den midlertidige manuelle salgsveien i lanseringsmodus:
- * forespørselen opprettes av api/plan/bestill.ts, som samtidig lager
- * tilgangskoden. Koden ligger KUN på denne forespørselen (som bare admin kan
- * lese) – aldri på designet kunden selv kan lese – helt til den er innløst.
- * Kunden Vippser manuelt, og admin sender koden fra /admin/foresporsler.
+ * «byggeplan» kommer ikke lenger inn: planer kjøpes med kort. Typen står igjen
+ * for gamle bestillinger mot faktura, som bærer tilgangskoden kunden fikk.
+ * Koden ligger KUN på forespørselen (som bare admin kan lese).
  */
 export type ForesporselType = 'ferdig' | 'materialpakke' | 'byggeplan'
 /** `akseptert` = kunden har godtatt tilbudet, og jobben kan planlegges. */
@@ -50,11 +48,11 @@ export interface DesignForesporsel extends Oppfolging {
    * 6-sifret tilgangskode kunden får når betalingen er mottatt. Settes kun av
    * serveren, og feltet er ikke lesbart for kunden (se firestore.rules).
    */
-  /** Fakturaopplysninger for byggeplan-bestillinger. Settes av api/plan/bestill.ts. */
+  /** Fakturaopplysninger for byggeplan-bestillinger. Bare på eldre bestillinger (faktura er avviklet). */
   kunde?: { fulltNavn: string; epost: string; mobil: string; adresse: string; postnr: string; poststed: string }
   tilgangskode?: string
   /**
-   * Gikk varsel-e-posten til admin ut? Settes av api/plan/bestill.ts. false =
+   * Gikk varsel-e-posten til admin ut? Bare på eldre bestillinger (faktura er avviklet). false =
    * e-posten feilet eller mangler konfigurasjon (RESEND_API_KEY / EPOST_FRA /
    * ADMIN_EPOST); forespørselen og koden ligger uansett her.
    */

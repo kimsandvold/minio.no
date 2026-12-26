@@ -23,6 +23,16 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const distDir = join(__dirname, '..', 'dist')
 const PORT = 4178
 const SITE_URL = 'https://minio.no'
+// En adresse ingen rute treffer – gir NotFoundPage, som blir dist/404.html.
+const RUTE_404 = '/finnes-ikke-404'
+
+/** Skriver det tomme skallet der en side mangler, så serveren ikke svarer 404 på den. */
+async function skrivSkall(routes, skall) {
+  for (const route of routes.filter((r) => r !== '/')) {
+    await mkdir(join(distDir, route), { recursive: true })
+    await writeFile(join(distDir, route, 'index.html'), skall)
+  }
+}
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -95,6 +105,15 @@ function startServer(shell) {
 
 async function main() {
   const routes = await readRoutes()
+
+  // Skallet for sider som ikke prerendres (/admin, /min-profil …, se
+  // public/.htaccess). Uten forsidens canonical – useSEO setter den riktige.
+  const shell = await readFile(join(distDir, 'index.html'))
+  const appSkall = shell.toString('utf-8').replace(/\s*<link rel="canonical"[^>]*>/, '').replace(/\s*<meta property="og:url"[^>]*>/, '')
+  await writeFile(join(distDir, 'app.html'), appSkall)
+  await writeFile(join(distDir, '404.html'), appSkall) // reserve til den ekte er rendret
+  // Reserve for alle ruter; hver av dem overskrives når den er prerendret.
+  await skrivSkall(routes, appSkall)
   if (routes.length === 0) return
 
   let puppeteer
@@ -105,7 +124,6 @@ async function main() {
     return
   }
 
-  const shell = await readFile(join(distDir, 'index.html'))
   const server = await startServer(shell)
 
   // 3D-sidene (three.js/WebGL) får av og til headless Chromium til å henge, og
@@ -125,7 +143,7 @@ async function main() {
 
   let ok = 0
   const feilet = []
-  for (const route of routes) {
+  for (const route of [...routes, RUTE_404]) {
     for (let forsok = 1; forsok <= 2; forsok++) {
       let page
       try {
@@ -151,7 +169,7 @@ async function main() {
 
   await browser.close()
   server.close()
-  console.log(`[prerender] ferdig – ${ok}/${routes.length} ruter prerendret`)
+  console.log(`[prerender] ferdig – ${ok}/${routes.length + 1} ruter prerendret`)
   if (feilet.length) console.warn(`[prerender] IKKE prerendret: ${feilet.join(', ')}`)
 }
 
@@ -218,7 +236,18 @@ async function snapshot(page, route) {
       .forEach((link) => link.remove())
   })
 
+  // 404-siden svarer på mange adresser og skal ikke peke på noen av dem.
+  if (route === RUTE_404) {
+    await page.evaluate(() => {
+      document.querySelectorAll('link[rel="canonical"], meta[property="og:url"]').forEach((el) => el.remove())
+    })
+  }
+
   const html = await page.evaluate(() => '<!DOCTYPE html>\n' + document.documentElement.outerHTML)
+  if (route === RUTE_404) {
+    await writeFile(join(distDir, '404.html'), html, 'utf-8')
+    return
+  }
   const outDir = route === '/' ? distDir : join(distDir, route)
   await mkdir(outDir, { recursive: true })
   await writeFile(join(outDir, 'index.html'), html, 'utf-8')

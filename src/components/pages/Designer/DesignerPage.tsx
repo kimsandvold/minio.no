@@ -148,22 +148,7 @@ const medByggested = (base: DesignConfig, fra: DesignConfig): DesignConfig => ov
 // er variabelen utelatt, og demo-opplåsing er da helt død kode.
 const DEMO_CODE = import.meta.env.VITE_DESIGNER_DEMO_CODE ?? ''
 
-/**
- * Midlertidig lanseringsmodus (VITE_LANSERINGSMODUS=1).
- *
- * Vipps slipper ikke produksjonsnøkler før nettsiden med salgsbetingelser er
- * publisert og salgsavtalen godkjent, så vi kan ikke ta kortbetaling i appen
- * ved lansering. Så lenge flagget står:
- *  - byggeplanen låses opp med den 6-sifrede koden, ikke med Vipps i appen
- *  - «Betal med Vipps» erstattes av «Be om byggeplan», som varsler admin.
- *    Admin sender koden fra /admin/foresporsler og fakturerer manuelt i
- *    etterkant. Kunden får altså planen FØR betaling, så bestillingen krever
- *    et uttrykkelig leveringssamtykke (se ForesporselModal).
- * Fjern variabelen fra .env og bygg på nytt når produksjonsnøklene virker.
- */
-const LANSERINGSMODUS = import.meta.env.VITE_LANSERINGSMODUS === '1'
-
-/** Vipps i appen – av inntil videre (se .env.example). Faktura og kort virker uten. */
+/** Vipps i appen – av inntil videre (se .env.example). Kort virker uten. */
 const VIPPS_PA = import.meta.env.VITE_VIPPS_ENABLED === '1'
 
 /**
@@ -204,7 +189,7 @@ function skalertTimer(stdTimer: number, estimatKr: number, refEstimat: number, m
 }
 
 // 6-sifret kode-inntasting (én boks per siffer, som 2FA).
-function CodeModal({ smakebit, error, errorMsg, busy, belop, manuell, kreditt, pakke, onPakke, onKredittEndret, onSubmit, onVipps, onStripe, onFaktura, onClose }: { /** Ekte sider fra planen, øverst i vinduet. */ smakebit: ReactNode; error: boolean; errorMsg?: string; busy?: boolean; belop: number; manuell?: boolean; /** Gavekortsaldo; null = ikke hentet (eller ikke innlogget). */ kreditt: number | null; /** Hagepakken: ledig plass for dette møbelet, eller et tilbud om å kjøpe den. */ pakke?: 'ledig' | 'tilbud'; onPakke: () => Promise<void>; onKredittEndret: (saldo: number) => void; onSubmit: (code: string) => void; onVipps?: () => void; onStripe?: () => void; onFaktura: () => void; onClose: () => void }) {
+function CodeModal({ smakebit, error, errorMsg, busy, belop, kreditt, pakke, onPakke, onKredittEndret, onSubmit, onVipps, onStripe, onClose }: { /** Ekte sider fra planen, øverst i vinduet. */ smakebit: ReactNode; error: boolean; errorMsg?: string; busy?: boolean; belop: number; /** Gavekortsaldo; null = ikke hentet (eller ikke innlogget). */ kreditt: number | null; /** Hagepakken: ledig plass for dette møbelet, eller et tilbud om å kjøpe den. */ pakke?: 'ledig' | 'tilbud'; onPakke: () => Promise<void>; onKredittEndret: (saldo: number) => void; onSubmit: (code: string) => void; onVipps?: () => void; onStripe?: () => void; onClose: () => void }) {
   const kr = belop.toLocaleString('nb-NO')
   // Gavekortsaldo trekkes automatisk ved kortbetaling (serveren regner ut det
   // samme). Stripe tar ikke under 3 kr, så en liten rest dekkes ikke av saldoen.
@@ -234,8 +219,7 @@ function CodeModal({ smakebit, error, errorMsg, busy, belop, manuell, kreditt, p
   }
   const [digits, setDigits] = useState(['', '', '', '', '', ''])
   // Kortbetaling låser opp planen straks. Angreretten bortfaller bare med
-  // uttrykkelig samtykke FØR betalingen (angrerettloven § 22 bokstav n) – samme
-  // avkrysning som ved bestilling mot faktura (ForesporselModal).
+  // uttrykkelig samtykke FØR betalingen (angrerettloven § 22 bokstav n).
   const [samtykke, setSamtykke] = useState(false)
   const [pakkeBusy, setPakkeBusy] = useState(false)
   const refs = useRef<Array<HTMLInputElement | null>>([])
@@ -300,10 +284,8 @@ function CodeModal({ smakebit, error, errorMsg, busy, belop, manuell, kreditt, p
           </>
         )}
         {pakke !== 'ledig' && <>
-        {/* Lanseringsmodus: kun bestilling mot faktura (kode på e-post). */}
-        {manuell && <VippsBtn onClick={onFaktura}>Be om byggeplan – kr {kr}</VippsBtn>}
-        {!manuell && onVipps && <VippsBtn onClick={onVipps}>Betal med Vipps – kr {kr}</VippsBtn>}
-        {onStripe && !manuell && saldo > 0 && (
+        {onVipps && <VippsBtn onClick={onVipps}>Betal med Vipps – kr {kr}</VippsBtn>}
+        {onStripe && saldo > 0 && (
           <GaveSaldo>
             <Icon name="faGift" />
             <div>
@@ -316,7 +298,7 @@ function CodeModal({ smakebit, error, errorMsg, busy, belop, manuell, kreditt, p
             </div>
           </GaveSaldo>
         )}
-        {onStripe && !manuell && (
+        {onStripe && (
           <>
             <KortSamtykke>
               <input
@@ -353,19 +335,13 @@ function CodeModal({ smakebit, error, errorMsg, busy, belop, manuell, kreditt, p
                 <button type="submit" disabled={gaveBusy}>{gaveBusy ? <Icon name="faSpinner" spin /> : 'Løs inn'}</button>
               </GaveInnlos>
             ) : (
-              kreditt !== null && <FakturaLenke type="button" onClick={() => { setGaveApen(true); setGaveMelding(null) }}>Har du et gavekort?</FakturaLenke>
+              kreditt !== null && <DiskretLenke type="button" onClick={() => { setGaveApen(true); setGaveMelding(null) }}>Har du et gavekort?</DiskretLenke>
             )}
           </>
         )}
-        {!manuell && (
-          // Faktura er alltid et alternativ (salgsbetingelsene pkt. 5). Er verken
-          // kort eller Vipps på, er det hovedknappen.
-          onStripe || onVipps
-            ? <FakturaLenke type="button" onClick={onFaktura}>eller bestill mot faktura</FakturaLenke>
-            : <VippsBtn onClick={onFaktura}>Bestill mot faktura – kr {kr}</VippsBtn>
-        )}
-        {pakke === 'tilbud' && onStripe && !manuell && (
-          <FakturaLenke as={Link} to="/hagepakke">Bygger du flere? Fire hageplaner for {HAGEPAKKE_PRIS} kr</FakturaLenke>
+        {!onStripe && !onVipps && <CodeHint>Betaling er ikke tilgjengelig akkurat nå. Prøv igjen litt senere.</CodeHint>}
+        {pakke === 'tilbud' && onStripe && (
+          <DiskretLenke as={Link} to="/hagepakke">Bygger du flere? Fire hageplaner for {HAGEPAKKE_PRIS} kr</DiskretLenke>
         )}
         </>}
         <FreezeNote>
@@ -373,13 +349,7 @@ function CodeModal({ smakebit, error, errorMsg, busy, belop, manuell, kreditt, p
           laster ned gjelder disse målene – endrer du designet etterpå, må du kjøpe en ny
           plan for de nye målene.
         </FreezeNote>
-        <CodeHint>
-          {manuell
-            ? 'Du får koden på e-post med én gang, og faktura i egen e-post etterpå. Kortbetaling i appen kommer snart.'
-            : onStripe
-              ? 'Kort, Apple Pay eller Google Pay via Stripe – planen låses opp så snart betalingen er godkjent. Med faktura får du koden på e-post med én gang.'
-              : 'Med faktura får du koden på e-post med én gang, og fakturaen i egen e-post.'}
-        </CodeHint>
+        {onStripe && <CodeHint>Kort, Apple Pay eller Google Pay via Stripe – planen låses opp så snart betalingen er godkjent.</CodeHint>}
       </CodeBox>
     </CodeOverlay>
   )
@@ -712,7 +682,7 @@ export default function DesignerPage() {
   const [editingName, setEditingName] = useState(false)
   const [nameInput, setNameInput] = useState('')
   const [showMine, setShowMine] = useState(false)
-  const [foresporsel, setForesporsel] = useState<ForesporselType | null>(null)
+  const [foresporsel, setForesporsel] = useState<Exclude<ForesporselType, 'byggeplan'> | null>(null)
   const [renameId, setRenameId] = useState<string | null>(null)
   const [renameName, setRenameName] = useState('')
   const [toast, setToast] = useState('')
@@ -1069,15 +1039,6 @@ export default function DesignerPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentDesign, unlocked])
 
-  /** Bestilt mot faktura: planen er låst opp på serveren – hent den og vis nedlastingen. */
-  const bestiltOgKlar = async () => {
-    setForesporsel(null)
-    const id = currentDesign?.id
-    const oppdatert = id ? await getProsjekt(id) : null
-    if (oppdatert) setSavedList((prev) => prev.map((d) => (d.id === oppdatert.id ? oppdatert : d)))
-    setUnlockedModal(true)
-  }
-
   // Last brukerens lagrede design for gjeldende produkt, og åpne et bestemt
   // design hvis URL-en ber om det (?design=<id>). Sistnevnte brukes av
   // /admin/foresporsler: admin kan lese kundens design (firestore.rules) og
@@ -1361,26 +1322,10 @@ export default function DesignerPage() {
   const kjopsvare = () => ({ id: template?.id ?? '', navn: template?.navn ?? '', pris: planPris })
   const kasse = () => trackKasse(kjopsvare())
 
-  /** «Bestill mot faktura»: skjemaet trenger et lagret design å bestille. */
-  const startFaktura = async () => {
-    const design = await designForKjop()
-    if (!design) return
-    kasse()
-    setShowCode(false)
-    setForesporsel('byggeplan')
-  }
-
   const startVipps = async (vare: Vare | 'bundle' = 'plan') => {
     const design = await designForKjop()
     if (!design) return
     kasse()
-    // Lanseringsmodus: ingen kortbetaling i appen. Kunden ber om planen, og
-    // får betalingsinformasjon + tilgangskode på e-post fra admin.
-    if (LANSERINGSMODUS) {
-      setShowCode(false)
-      setForesporsel('byggeplan')
-      return
-    }
     flash('Starter Vipps-betaling …')
     const res = await startVippsBetaling(design, vare)
     if (res.ok && res.redirectUrl) {
@@ -2625,7 +2570,6 @@ export default function DesignerPage() {
           error={codeErr}
           errorMsg={codeErrMsg}
           busy={codeBusy}
-          manuell={LANSERINGSMODUS}
           belop={planPris}
           kreditt={kreditt}
           pakke={pakkeLedig ? 'ledig' : plassFor(produktId ?? '') ? 'tilbud' : undefined}
@@ -2634,7 +2578,6 @@ export default function DesignerPage() {
           onSubmit={verifyCode}
           onVipps={VIPPS_PA ? () => startVipps() : undefined}
           onStripe={stripeAktiv() ? () => void startStripe() : undefined}
-          onFaktura={() => void startFaktura()}
           onClose={() => { setShowCode(false); setCodeErr(false); setCodeErrMsg(''); pendingRef.current = null }}
         />
       )}
@@ -2753,11 +2696,7 @@ export default function DesignerPage() {
           prisAvtales={foresporsel === 'ferdig' && !visByggepris}
           rabattProsent={foresporsel === 'ferdig' ? rabattProsent : 0}
           prisEstimatKr={
-            foresporsel === 'byggeplan'
-              ? planPris
-              : foresporsel === 'ferdig'
-                ? prisFerdig
-                : prisPakke
+            foresporsel === 'ferdig' ? prisFerdig : prisPakke
           }
           userId={uid ?? ''}
           userEmail={firebaseUser?.email ?? ''}
@@ -2765,7 +2704,6 @@ export default function DesignerPage() {
           // lenken i e-posten til admin på en eldre versjon.
           designId={dirty ? undefined : currentDesign?.id}
           onClose={() => setForesporsel(null)}
-          onKlar={() => void bestiltOgKlar()}
         />
       )}
 
@@ -5354,7 +5292,7 @@ const KortSamtykke = styled.div`
   strong { color: #1f2329; }
 `
 
-const FakturaLenke = styled.button`
+const DiskretLenke = styled.button`
   display: block;
   margin: 0.7rem auto 0;
   padding: 0.3rem 0.5rem;

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import Icon from '../shared/Icon'
 import NewsletterForm from '../shared/NewsletterForm/NewsletterForm'
 import { company } from '../../data/company'
+import { apneSamtykke } from '../../utils/samtykke'
 import { socialLinks } from '../../data/socialLinks'
 import type { SocialLink } from '../../types/product'
 
@@ -323,7 +324,16 @@ const Bunnlenker = styled.nav`
   justify-content: center;
   gap: 0.5rem 1.5rem;
 
-  a {
+  button {
+    padding: 0;
+    border: none;
+    background: none;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  a,
+  button {
     color: rgba(255, 255, 255, 0.6);
     text-decoration: none;
     font-size: 0.85rem;
@@ -456,6 +466,7 @@ export default function Footer() {
         <Bunnlenker aria-label="Juridisk og øvrig">
           <Link to="/salgsbetingelser">Salgsbetingelser</Link>
           <Link to="/personvern">Personvern</Link>
+          <button type="button" onClick={apneSamtykke}>Informasjonskapsler</button>
           <Link to="/underholdning">Underholdning</Link>
         </Bunnlenker>
         <p>&copy; {new Date().getFullYear()} Minio. Alle rettigheter reservert.</p>
