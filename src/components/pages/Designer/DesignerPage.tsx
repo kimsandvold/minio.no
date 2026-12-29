@@ -26,6 +26,7 @@ import { hentKreditt, innlosPlanGavekort, rensGavekode, visGavekode } from '../.
 import type { DesignerProsjekt, Vare } from '../../../types/designerProsjekt'
 import { MAKS_DESIGN_PER_TYPE, entitlements, paaFrossenPlan, tellerMotGrense } from '../../../types/designerProsjekt'
 import type { DesignConfig } from '../../../designer/types'
+import { PRODUKT_EDITORER } from './editors'
 import DesignerViewport, { type ViewApi, type PartInfo, type ViewPreset, type Innfelt } from './DesignerViewport'
 import { TRINN, TRINN_NAVN } from '../../../designer/byggetrinn'
 import Tegning2DView from './Tegning2DView'
@@ -395,6 +396,15 @@ function ShapeIcon({ shape }: { shape: string }) {
           <path d="M4 4 H22 V10 H10 V18 H4 Z" {...stroke} />
         </svg>
       )
+    // Grunnformer for garasjen (templates/garasje.ts) – sett ovenfra.
+    case 'plan-rektangel':
+      return <svg viewBox="0 0 26 22" aria-hidden><rect x="4" y="5" width="18" height="12" {...stroke} /></svg>
+    case 'plan-l':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M4 5 H22 V17 H12 V11 H4 Z" {...stroke} /></svg>
+    case 'plan-t':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M9 3 H17 V9 H23 V13 H17 V19 H9 V13 H3 V9 H9 Z" {...stroke} /></svg>
+    case 'plan-u':
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M3 4 H9 V10 H17 V4 H23 V18 H3 Z" {...stroke} /></svg>
     case 'inside-corner':
       return (
         <svg viewBox="0 0 26 22" aria-hidden style={{ transform: 'rotate(135deg)' }}>
@@ -571,7 +581,7 @@ export default function DesignerPage() {
   }
   const [dragLabel, setDragLabel] = useState<string | null>(null)
   const [shadows, setShadows] = useState(true)
-  const [viewMode, setViewMode] = useState<'assembled' | 'explode' | 'parts' | 'tegning'>('assembled')
+  const [viewMode, setViewMode] = useState<string>('assembled')
   const [explodeAmt, setExplodeAmt] = useState(1) // manuell splittgrad (0–1.5)
   // Byggetrinn-visning («Bygg steg for steg») og hva modellen inneholder.
   const [modellInfo, setModellInfo] = useState<{ trinn: number[]; parts: string[] }>({ trinn: [], parts: [] })
@@ -877,7 +887,9 @@ export default function DesignerPage() {
     setAdminVisning(false)
     setCodeErr(false)
     setShowCode(false)
-    setViewMode('assembled')
+    // Har produktet en egen arbeidsflate (planeditoren), er den første steg i
+    // flyten – layout før alt annet – så det er der man lander.
+    setViewMode(PRODUKT_EDITORER[template.id]?.find((e) => e.hovedflate)?.id ?? 'assembled')
     setOverrides({})
     setPaintMode(false)
     setShowcase(false)
@@ -1407,6 +1419,24 @@ export default function DesignerPage() {
   }, [alleDeler])
   const [hoveredPart, setHoveredPart] = useState<PartInfo | null>(null)
   const [selectedPart, setSelectedPart] = useState<PartInfo | null>(null)
+  // Produkter der kunden komponerer modellen selv får sine egne paneler.
+  const produktEditorer = useMemo(() => (template ? PRODUKT_EDITORER[template.id] : undefined) ?? [], [template])
+  /** Panelet som eier hele arbeidsflaten i gjeldende modus (planeditoren). */
+  const hovedflatePanel = produktEditorer.find((ed) => ed.hovedflate && ed.id === viewMode)
+  // Klikk i 3D skal gi egenskapene til det man peker på: finn hvilket
+  // produktpanel del-id-en hører til, åpne seksjonen og marker elementet.
+  const valgtElement = useMemo(() => {
+    const pid = selectedPart?.pid
+    if (!pid) return null
+    for (const ed of produktEditorer) {
+      const id = ed.velgFraPid?.(pid)
+      if (id) return { seksjon: ed.id, id }
+    }
+    return null
+  }, [selectedPart, produktEditorer])
+  useEffect(() => {
+    if (valgtElement) setOpenSection(valgtElement.seksjon)
+  }, [valgtElement])
   const merkeFor = (p: PartInfo | null) => (p ? merker.get(`${p.navn}|${p.profil}|${p.lengdeCm}`) : undefined)
   const hoveredMerke = merkeFor(hoveredPart)
   const selectedMerke = merkeFor(selectedPart)
@@ -1936,6 +1966,19 @@ export default function DesignerPage() {
                     </Section>
                   )}
 
+                  {produktEditorer.filter((ed) => !ed.hovedflate).map((ed) => (
+                    <Section
+                      key={ed.id}
+                      id={ed.id}
+                      title={ed.tittel}
+                      meta={ed.meta?.(cfg)}
+                      open={openSection === ed.id}
+                      onToggle={toggleSection}
+                    >
+                      <ed.komponent config={cfg} patch={patch} disabled={frozenView} valgtElement={valgtElement?.seksjon === ed.id ? valgtElement.id : null} />
+                    </Section>
+                  ))}
+
                   {visByggested && (
                     <Section id="byggested" title="Byggested" meta="Snø, frost og grunn" open={openSection === 'byggested'} onToggle={toggleSection}>
                       <ByggestedPanel config={cfg} onChange={settByggested} disabled={frozenView} />
@@ -2194,6 +2237,14 @@ export default function DesignerPage() {
             visTilvalg={!frozenView && !paintMode && !showcase && byggetrinn === null && viewMode === 'assembled'}
           />
 
+          {hovedflatePanel && (
+            <FlatView>
+              <Arbeidsflate>
+                <hovedflatePanel.komponent config={cfg} patch={patch} disabled={frozenView} valgtElement={valgtElement?.seksjon === hovedflatePanel.id ? valgtElement.id : null} />
+              </Arbeidsflate>
+            </FlatView>
+          )}
+
           {(viewMode === 'parts' || viewMode === 'tegning') && (
             <FlatView>
               {viewMode === 'parts' && (() => {
@@ -2274,11 +2325,14 @@ export default function DesignerPage() {
           <ModeBarWrap>
             <ModeBar role="tablist" aria-label="Visning">
               {([
+                // Arbeidsflatene produktet selv bidrar med (planeditoren) står
+                // først: layout er første steg i flyten.
+                ...produktEditorer.filter((ed) => ed.hovedflate).map((ed) => [ed.id, ed.tittel, ed.ikon ?? 'faBorderAll'] as [string, string, string]),
                 ['assembled', 'Montert', 'faCube'],
                 ['explode', 'Splitt', 'faUpDownLeftRight'],
                 ['parts', 'Deler', 'faTableList'],
                 ['tegning', '2D', 'faPencilRuler'],
-              ] as ['assembled' | 'explode' | 'parts' | 'tegning', string, string][]).map(([m, label, ikon]) => (
+              ] as [string, string, string][]).map(([m, label, ikon]) => (
                 <ModeBtn key={m} role="tab" aria-selected={viewMode === m} $active={viewMode === m} onClick={() => setViewMode(m)} title={label}>
                   <Icon name={ikon} /> <span>{label}</span>
                 </ModeBtn>
@@ -4573,6 +4627,23 @@ const TrinnKnapper = styled.div`
 
 /* ---- 2D-visninger (deler / tegning) ---- */
 
+/**
+ * Produktets egen arbeidsflate (planeditoren) midt i lerretet. Den dekker
+ * hele flaten med egen bakgrunn, ellers skinner 3D-scenen gjennom under.
+ */
+const Arbeidsflate = styled.div`
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  background: var(--d-bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  /* Klaring for modusbryteren som flyter øverst. */
+  padding: 92px 1rem 1.25rem;
+  > * { width: min(100%, 900px); }
+`
 const FlatView = styled.div`
   position: absolute;
   top: 0;

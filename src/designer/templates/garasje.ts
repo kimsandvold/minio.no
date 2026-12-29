@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import type { Bom, BuildOptions, DesignConfig, Form2D, Maal2D, ProductTemplate, Riss2D, Tegning2D } from '../types'
+import type { Bom, BuildOptions, DesignConfig, Form2D, Handtak, Hotspot, Maal2D, ProductTemplate, Riss2D, Tegning2D } from '../types'
 import type { Beregningsgrunnlag, BomLinePlan, KapplisteDelPlan, MonteringSteg } from '../plan-typer'
 import { TRESLAG, resolveColor, treslagValg, fargeValg } from '../materials'
 import { PRISER, prisFor } from '../priser'
@@ -19,6 +19,10 @@ import { dimensjonerTakstol } from './felles-fagverk'
 import type { TakstolResultat } from './felles-fagverk'
 import { AX, boks, byggGruppe, halvplanLinje, iXY, kappLengde, kappVinkler, klippAlle, lagKappliste, omslutt, polyAreal, rad, rekt, roterY, stavPoly, tilFormer, treInnkjop } from './felles-3d'
 import type { Halvplan, KappInfo, P2, Prisme, V3 } from './felles-3d'
+import { DOR_BREDDE, DOR_HOYDE, FELT, HJORNE_MARG, PORT_BREDDER, VEGG_NAVN, VINDU_BREDDE, VINDU_BRYSTNING, VINDU_HOYDE, formFloyer, lesApninger, lesFloyer, lesForm, skrivListe, standardPorter, veggNavn } from './garasje-modell'
+import type { ApningSpec, ApningType, FloySpec, HovedVegg, VeggId } from './garasje-modell'
+import { byggFloy } from './garasje-floy'
+import type { FloyResultat } from './garasje-floy'
 
 /**
  * Garasje – byggeplan etter norsk praksis (SINTEF Byggforsk 523.xxx/525.xxx,
@@ -55,6 +59,21 @@ export interface GarasjeConfig {
   taktekke: string // 'takpapp' | 'shingel' | 'stålplater'
   takpapp: boolean // utgått (erstattet av taktekke)
   utforelse: string // 'solid' (standard) | 'minimum' – se SOLID
+  /**
+   * Åpningene kunden selv har plassert, som JSON (`ApningSpec[]`). Tom tekst =
+   * ikke rørt, og modellen avleder standardportene fra `garasjetype` som før.
+   */
+  apninger: string
+  /** Fløyene kunden har lagt til, som JSON (`FloySpec[]`). Tom = rent rektangel. */
+  floyer: string
+  /** Grunnform: 'rektangel' | 'l' | 't' | 'u' – snarvei som setter opp fløyene. */
+  form: string
+  /**
+   * Veggen som står inntil boligen ('' = frittstående). Da får veggen ingen
+   * kledning, huset tegnes som kontekst, og tiltaket vurderes som tilbygg
+   * etter SAK10 i stedet for frittliggende bygning.
+   */
+  inntilHus: string
   treslag: string
   farge: string
   [key: string]: DesignConfig[string]
@@ -68,7 +87,6 @@ const LEKT = 48 // taklekt 48×48 for stål
 const VS_T = 22
 const VS_H = 148
 const STOKK = 5400
-const PORT_BREDDER = [3000, 2700, 2500, 2400]
 /**
  * «Solid» (standard): minimumsdimensjoner etter vanlig norsk byggeskikk for en
  * frittstående, uisolert garasje – samme filosofi som carporten. Eurokode 5-
@@ -84,9 +102,16 @@ const gurtMin = (spennMm: number) => (spennMm > 5500 ? 223 : spennMm > 4500 ? 19
 const erSolid = (c: { utforelse?: unknown }) => c.utforelse !== 'minimum'
 const plateMm = (c: { utforelse?: unknown }) => (erSolid(c) ? SOLID.plateMm : 100)
 const R = rundOppKapp
+
+/** Kledningsbordet bak et valg – delt av hovedbygget og fløyene. */
+function kledningSpec(valg: unknown): { t: number; b: number; profil: string; pris: string } {
+  if (valg === '19x98') return { t: 19, b: 98, profil: '19 × 98 mm', pris: 'bord-19x98' }
+  if (valg === 'lekt') return { t: 23, b: 48, profil: '23 × 48 mm', pris: 'lekt-23x48' }
+  return { t: 19, b: 148, profil: '19 × 148 mm', pris: 'bord-19x148' }
+}
 const pr = (b: number, h: number) => `${b} × ${h} mm`
 
-type Vegg = 'front' | 'bak' | 'venstre' | 'hoyre'
+type Vegg = VeggId
 
 interface Norm {
   B: number
@@ -99,6 +124,10 @@ interface Norm {
   tekkeNavn: string
   porter: number
   portH: number
+  /** Flatt funkistak: minimalt fall, ingen utstikk, parapet rundt. */
+  flatt: boolean
+  /** Vegg som står inntil boligen, eller null når garasjen er frittstående. */
+  motHus: Vegg | null
   /** Roter kanonisk tak (spenn langs x) k·90° til verden. */
   rot: number
   /** Spenn (ytterliv–ytterliv bærevegger) og lengde langs takstolene. */
@@ -109,8 +138,12 @@ interface Norm {
 function normaliser(c: GarasjeConfig): Norm {
   const B = Math.max(2400, Number(c.bredde) * 10)
   const D = Math.max(3000, Number(c.dybde) * 10)
-  const type: Norm['type'] = c.taktype === 'pulttak' ? 'pulttak' : c.taktype === 'valmtak' ? 'valmtak' : 'saltak'
-  const vinkel = Math.max(type === 'pulttak' ? 3 : 10, Math.min(45, Number(c.takvinkel) || 27))
+  // Flatt tak bygges som et pulttak med minimumsfall: et «flatt» tak skal
+  // likevel ha fall til avrenning (SINTEF Byggforsk 525.207 anbefaler ≥ 1:40,
+  // altså ca. 1,5°; vi holder 2–5° så takpappen drenerer sikkert).
+  const flatt = c.taktype === 'flatt'
+  const type: Norm['type'] = flatt || c.taktype === 'pulttak' ? 'pulttak' : c.taktype === 'valmtak' ? 'valmtak' : 'saltak'
+  const vinkel = flatt ? Math.max(2, Math.min(5, Number(c.takvinkel) || 3)) : Math.max(type === 'pulttak' ? 3 : 10, Math.min(45, Number(c.takvinkel) || 27))
   const tk = c.taktekke === 'stålplater' ? 'stal' : c.taktekke === 'shingel' ? 'shingel' : 'takpapp'
   const tekke = taktekkeFra(tk)
   let rot = 0
@@ -136,9 +169,11 @@ function normaliser(c: GarasjeConfig): Norm {
     H: Math.max(2000, Number(c.hoyde) * 10),
     type,
     vinkel,
-    oh: Math.max(50, Math.min(500, Number(c.takutstikk) * 10)),
+    oh: flatt ? 0 : Math.max(50, Math.min(500, Number(c.takutstikk) * 10)),
     tekke,
     tekkeNavn: tekke === 'stal' ? 'Stålplater (takstein-/trapesprofil)' : tekke === 'shingel' ? 'Asfaltshingel' : 'Takpapp (2-lags)',
+    flatt,
+    motHus: c.inntilHus === 'front' || c.inntilHus === 'bak' || c.inntilHus === 'venstre' || c.inntilHus === 'hoyre' ? c.inntilHus : null,
     porter: c.garasjetype === 'dobbel' ? 2 : 1,
     portH: Math.max(1800, Number(c.porthoyde) * 10),
     rot,
@@ -202,22 +237,44 @@ interface Vegglinje {
   baerende: boolean
 }
 
+/**
+ * En ferdig innplassert åpning: kundens ønske (`spec`) målt opp mot veggen den
+ * står i, med dimensjonert bjelke over og antall oppleggsstendere i hver side.
+ * Koordinatene a/b/sc er verdenskoordinater langs veggens s-akse.
+ */
 interface Apning {
+  spec: ApningSpec
+  vegg: Vegg
+  type: ApningType
   a: number
   b: number
   sc: number
   bredde: number
+  /** Underkant og overkant byggåpning (absolutt y, mm). */
+  y0: number
+  y1: number
+  /** Bjelke over åpningen og høyden på den. */
+  bjelke: Dimensjonering
+  hBj: number
+  /** Oppleggsstendere i hver side (bærer bjelken ned til svilla). */
+  jack: number
 }
 
 interface GarasjeModell {
   n: Norm
   deler: Prisme[]
+  /** Fløyene (tilbyggene) kunden har lagt til. */
+  floyer: FloyResultat[]
+  /** Vegglinjene i omrisset – editoren bruker dem til å begrense plassering. */
+  vegger: Vegglinje[]
   sk: SnolastPaMark
   takstol?: TakstolResultat
   bæretakstol?: TakstolResultat
   grat?: Dimensjonering
   skifte?: Dimensjonering
   valm?: ValmGeometri
+  /** Takbjelke ved flatt tak (kompakttak) – erstatter takstolen. */
+  flattSperre?: Dimensjonering
   stender: Dimensjonering
   stenderVind: Medlemskontroll
   portbjelke: Dimensjonering
@@ -288,7 +345,7 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
     cc = ccM
     if (takstol.ok) break
   }
-  if (!takstol!.ok) {
+  if (!takstol!.ok && !n.flatt) {
     for (let v = Math.ceil(vinkel) + 1; v <= 35; v++) {
       if (ts(0.6, 98, v).ok) {
         minVinkel = v
@@ -350,19 +407,43 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
     ensrett()
     ensrett()
   }
+  // Flatt tak bygges som kompakttak: én sperre per c/c, ikke takstol. Et
+  // fagverk ville stablet undergurt + fall + overgurt oppå hverandre og
+  // presset gesimsen over 3,0 m – grensen for en søknadsfri garasje
+  // (SAK10 § 4-1). Sperra sitter rett på toppsvilla, så byggehøyden blir
+  // bare sperrehøyden pluss fallet.
+  let flattSperre: Dimensjonering | undefined
+  if (n.flatt) {
+    flattSperre = dimensjonerSperre({ spennHorisontalM: S / 1000, vinkelGrader: vinkel, ccM: cc, tekke: n.tekke, sk: sk.sk, tjenesteklasse: 2, opplegglengdeMm: 98 })
+    hO = flattSperre.valgt.h
+    hU = 0
+    if (!flattSperre.ok) meldinger.push(`Flatt tak over ${fmt(S / 1000, 1)} m holder ikke med 48 mm C24 – kort ned spennet, legg fallet på tvers, eller sett inn en drager.`)
+  }
   const hSt = takstol!.stav.valgt.h
 
-  // ── Vegger: stender + portbjelke ──
+  // ── Åpninger kunden har plassert ──
+  // Seksjonsport trenger sideplass (~100–150 mm) til skinner/beslag + innramming:
+  // ≥ 450 mm vegg i hver side, 500 mm midtpilar mellom to porter.
+  const lysB = (B - 2 * HJORNE_MARG - (n.porter - 1) * 500) / n.porter
+  const portB = PORT_BREDDER.find((b) => b <= lysB) ?? Math.max(2000, Math.floor(lysB / 100) * 100)
+  // Har kunden komponert åpninger selv, er det de som gjelder. Ellers avledes
+  // standardportene av `garasjetype`, slik designet så ut før editoren fantes.
+  const egneApninger = lesApninger(c)
+  const specs: ApningSpec[] = egneApninger ?? standardPorter(n.porter, portB, n.portH, B)
+  if (!egneApninger && portB < 2400) meldinger.push(`Bredden gir bare ${portB} mm portåpning – øk bredden (min. ${n.porter === 2 ? 540 : 300} cm) for standard garasjeport 2400 mm.`)
+  // Den bredeste åpningen og den høyeste overkanten styrer stenderdybden:
+  // bjelken over må både holde spennet og få plass under toppsvilla.
+  const grunnSpecs = specs.filter((a) => a.etasje === 0)
+  const storsteSpenn = Math.max(portB, ...grunnSpecs.map((a) => a.bredde))
+  const hoysteTopp = Math.max(n.portH, ...grunnSpecs.map((a) => a.brystning + a.hoyde))
+
+  // ── Vegger: stender + bjelke over åpning ──
   const lastbredde = (S / 2 + oh) / 1000
   const lStender = H - 3 * T
   let stender!: Dimensjonering
   let stenderVind!: Medlemskontroll
   let portbjelke!: Dimensjonering
   let dS = 98
-  // Seksjonsport trenger sideplass (~100–150 mm) til skinner/beslag + innramming: ≥ 450 mm vegg i hver side, 500 mm midtpilar.
-  const lysB = (B - 900 - (n.porter - 1) * 500) / n.porter
-  const portB = PORT_BREDDER.find((b) => b <= lysB) ?? Math.max(2000, Math.floor(lysB / 100) * 100)
-  if (portB < 2400) meldinger.push(`Bredden gir bare ${portB} mm portåpning – øk bredden (min. ${n.porter === 2 ? 540 : 300} cm) for standard garasjeport 2400 mm.`)
   let portHEff = n.portH
   let jackAnt = 1
   const minStender = Math.max(minDS, solid && H > SOLID.hoyVeggMm ? 148 : 98)
@@ -372,10 +453,10 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
     const NSk = st.kontroll.laster.filter((l) => l.type === 'sno').reduce((s, l) => s + l.verdi, 0)
     const sv = stenderVindKontroll(tv, lStender, NGk, NSk, vind.qp)
     // Portbjelke: plass mellom portåpning og toppsvill.
-    const rom = yPlate - 2 * T - SLAB - n.portH
+    const rom = yPlate - 2 * T - SLAB - hoysteTopp
     const gavlLast = n.type === 'saltak' && !portVeggBaerende ? (S / 2) * tan / 1000 / 2 : 0.3
     const dIn = {
-      spennM: (portB + T) / 1000,
+      spennM: (storsteSpenn + T) / 1000,
       lastbreddeM: portVeggBaerende ? lastbredde : 0.3,
       flatelaster: flater,
       ekstraLinjelaster: [{ navn: 'Vegg/kledning over port', type: 'egen' as const, qk: 0.25 * Math.max(0.3, gavlLast + (rom > 0 ? 0.3 : 0)) }],
@@ -449,15 +530,89 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
     return v.akse === 'x' ? boks([s0, y0, n0], [s1, y1, n1]) : boks([n0, y0, s0], [n1, y1, s1])
   }
 
-  // Portåpninger i front.
+  // ── Åpningene plassert på veggene ──
+  // Hver åpning måles opp mot veggen den står i (så den ikke havner i et
+  // hjørne), og får sin egen bjelke dimensjonert for nettopp sitt spenn.
   const apninger: Apning[] = []
   {
-    const bay = B / n.porter
-    for (let j = 0; j < n.porter; j++) {
-      const sc = -B / 2 + (j + 0.5) * bay
-      apninger.push({ a: sc - portB / 2, b: sc + portB / 2, sc, bredde: portB })
+    /**
+     * Bjelke over en åpning. Bærer veggen tak, går lasten fra takstolene ned
+     * gjennom bjelken; ellers bærer den bare veggen og kledningen over.
+     * Brede åpninger i bærevegg får limtre (vanlig norsk praksis over
+     * garasjeport); smalere åpninger rammes inn med dobbel C24 som i SINTEF
+     * Byggforsk 523.251.
+     */
+    const bjelkeFor = (bredde: number, baerende: boolean, topp: number): Dimensjonering => {
+      const rom = yPlate - 2 * T - SLAB - topp
+      const dIn = {
+        spennM: (bredde + T) / 1000,
+        lastbreddeM: baerende ? lastbredde : 0.3,
+        flatelaster: flater,
+        ekstraLinjelaster: [{ navn: 'Vegg/kledning over åpning', type: 'egen' as const, qk: 0.25 * Math.max(0.3, rom > 0 ? 0.6 : 0.3) }],
+        sidestottet: true,
+        tjenesteklasse: 2 as const,
+      }
+      // Brede åpninger (port) får limtre i «solid», som dokumentert i SOLID –
+      // også i gavlvegg, der lasten er liten men bjelken skal være formstabil.
+      const bred = bredde >= 2000
+      const kand =
+        solid && bred
+          ? LIMTRE_GL30C.filter((t) => t.b <= dS + 2 && t.h >= SOLID.portbjelkeH)
+          : [...DOBLE_C24.filter((t) => t.b * t.antall <= dS + 2), ...LIMTRE_GL30C.filter((t) => t.b <= dS + 2)]
+      const liste = kand.length ? kand : DOBLE_C24
+      // Helst en bjelke som får plass under toppsvilla; ellers den som holder.
+      const passer = liste.filter((t) => t.h <= Math.max(rom, 0))
+      for (const kandidater of [passer, liste]) {
+        if (!kandidater.length) continue
+        const d = dimensjonerDrager({ ...dIn, opplegglengdeMm: jackAnt * T, kandidater })
+        if (d.ok) return d
+      }
+      return dimensjonerDrager({ ...dIn, opplegglengdeMm: jackAnt * T, kandidater: liste })
     }
+
+    const kuttet: string[] = []
+    for (const spec of specs) {
+      const v = vegger.find((w) => w.id === spec.vegg)
+      if (!v) continue
+      // Plass til hjørnestender og innramming i begge ender av veggen.
+      // Standardportene er allerede lagt ut med riktig kantavstand av
+      // `standardPorter`, så de skal ikke flyttes av marginen her.
+      const marg = egneApninger ? HJORNE_MARG : 0
+      const lov0 = v.s0 + marg
+      const lov1 = v.s1 - marg
+      const maksB = lov1 - lov0
+      if (maksB < 400) {
+        kuttet.push(`${VEGG_NAVN[spec.vegg]} er for kort til åpningen «${spec.id}»`)
+        continue
+      }
+      const bredde = Math.min(spec.bredde, maksB)
+      const sc = Math.max(lov0 + bredde / 2, Math.min(lov1 - bredde / 2, spec.senter))
+      // Høyde: byggåpningen må ha plass til bjelken under toppsvilla.
+      const brystning = spec.type === 'vindu' ? spec.brystning : 0
+      const bjelke = bjelkeFor(bredde, v.baerende, brystning + spec.hoyde)
+      const hBj = bjelke.valgt.h
+      const maksTopp = yPlate - 2 * T - hBj - SLAB
+      let hoyde = spec.hoyde
+      if (brystning + hoyde > maksTopp) {
+        hoyde = Math.floor((maksTopp - brystning) / 5) * 5
+        if (hoyde >= 300) kuttet.push(`«${spec.id}» er senket til ${Math.round(hoyde / 10)} cm for å gi plass til bjelken (${bjelke.valgt.profil})`)
+      }
+      if (hoyde < 300) {
+        kuttet.push(`${VEGG_NAVN[spec.vegg]} er for lav til åpningen «${spec.id}»`)
+        continue
+      }
+      const y0 = SLAB + brystning
+      apninger.push({ spec, vegg: spec.vegg, type: spec.type, a: sc - bredde / 2, b: sc + bredde / 2, sc, bredde, y0, y1: y0 + hoyde, bjelke, hBj, jack: jackAnt })
+    }
+    if (kuttet.length) meldinger.push(`Åpninger justert: ${kuttet.join('; ')}. Øk vegghøyden eller veggens lengde for å få plass.`)
   }
+  // Porthøyden som brukes i materialliste og tegninger (den første porten).
+  {
+    const p0 = apninger.find((a) => a.type === 'port')
+    if (p0) portHEff = p0.y1 - SLAB
+  }
+  /** Åpningene i én vegg. */
+  const apningerI = (v: Vegg) => apninger.filter((a) => a.vegg === v)
 
   // Takstol-/sperreposisjoner langs Lr (kanonisk z) og lastpunkter i verden.
   const takPosZ: number[] = []
@@ -536,12 +691,10 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
   const stTv = tverrsnitt(48, dS, 1, 'C24', dS === 98 ? 'stolpe-48x98' : `bjelke-48x${dS}`)
   const studProfil = stTv.profil
   const studPris = stTv.pris!
-  const portTopp = SLAB + portHEff
   const losY: number[] = []
   for (let y = yStB + 600; y < yStT - 150; y += 600) losY.push(y)
   let vindkryssAnt = 0
   for (const v of vegger) {
-    const front = v.id === 'front'
     // Obligatoriske stendere: hjørner + lastpunkter + åpningsinnramming.
     const pos = new Map<number, { navn: string; bunn: number; topp: number; kapp?: string }>()
     const settStender = (sPos: number, navn: string) => {
@@ -555,16 +708,17 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
       settStender(v.s0 + T / 2 + T, 'Hjørnestender')
       settStender(v.s1 - T / 2 - T, 'Hjørnestender')
     }
-    const inniApning = (x: number, marg = 0) => front && apninger.some((a) => x > a.a - T * (jackAnt + 1) - marg && x < a.b + T * (jackAnt + 1) + marg)
-    if (front) {
-      for (const a of apninger) {
-        for (let j = 0; j < jackAnt; j++) {
-          pos.set(Math.round(a.a - T / 2 - j * T), { navn: 'Oppleggsstender (port)', bunn: yStB, topp: portTopp })
-          pos.set(Math.round(a.b + T / 2 + j * T), { navn: 'Oppleggsstender (port)', bunn: yStB, topp: portTopp })
-        }
-        pos.set(Math.round(a.a - T / 2 - jackAnt * T), { navn: 'Stender', bunn: yStB, topp: yStT })
-        pos.set(Math.round(a.b + T / 2 + jackAnt * T), { navn: 'Stender', bunn: yStB, topp: yStT })
+    const vApn = apningerI(v.id)
+    const inniApning = (x: number, marg = 0) => vApn.some((a) => x > a.a - T * (a.jack + 1) - marg && x < a.b + T * (a.jack + 1) + marg)
+    // Innramming: oppleggsstender opp til bjelken + hel stender utenfor, i hver
+    // side av hver åpning (SINTEF Byggforsk – ingen fritt spennende bjelke).
+    for (const a of vApn) {
+      for (let j = 0; j < a.jack; j++) {
+        pos.set(Math.round(a.a - T / 2 - j * T), { navn: 'Oppleggsstender', bunn: yStB, topp: a.y1 })
+        pos.set(Math.round(a.b + T / 2 + j * T), { navn: 'Oppleggsstender', bunn: yStB, topp: a.y1 })
       }
+      pos.set(Math.round(a.a - T / 2 - a.jack * T), { navn: 'Stender', bunn: yStB, topp: yStT })
+      pos.set(Math.round(a.b + T / 2 + a.jack * T), { navn: 'Stender', bunn: yStB, topp: yStT })
     }
     const lp = lastpunkt[v.id].filter((x) => x > v.s0 + T && x < v.s1 - T)
     for (const x of lp) {
@@ -591,28 +745,40 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
     ;[...pos.entries()].forEach(([sPos, st], i) => {
       leggTil({ pid: `st-${v.id}-${i}`, part: 'konstruksjon', navn: st.navn, profil: studProfil, ...veggBoks(v, sPos - T / 2, sPos + T / 2, st.bunn, st.topp, 0, dS), flate: 'tre', darken: 0.86, kapp: { kvalitet: kvC24, lengdeMm: R(st.topp - st.bunn), prisId: studPris, kategori: 'konstruksjon' } })
     })
-    // Krybbestendere over portbjelken (under lastpunkter + c/c ≤ 600).
-    if (front) {
-      for (const a of apninger) {
-        const yb = portTopp + hh
-        const krybbe = yStT - yb >= 150 // kortere mellomrom: portbjelken klosses opp mot toppsvilla
-        const xs = new Set<number>()
-        const a0 = a.a - jackAnt * T
-        const b0 = a.b + jackAnt * T
-        lastpunkt.front.filter((x) => x > a0 + T / 2 && x < b0 - T / 2).forEach((x) => xs.add(Math.round(x)))
-        const k = Math.ceil((b0 - a0) / 600 - 1e-9)
-        for (let j = 1; j < k; j++) {
-          const x = a0 + (j * (b0 - a0)) / k
-          if (![...xs].some((q) => Math.abs(q - x) < 200)) xs.add(Math.round(x))
-        }
-        if (krybbe) [...xs].forEach((x, i) => leggTil({ pid: `krybbe-${a.sc}-${i}`, part: 'konstruksjon', navn: 'Krybbestender', profil: studProfil, ...veggBoks(v, x - T / 2, x + T / 2, yb, yStT, 0, dS), flate: 'tre', darken: 0.84, kapp: { kvalitet: kvC24, lengdeMm: R(yStT - yb), prisId: studPris, kategori: 'konstruksjon' } }))
-        // Portbjelke.
-        const pbTv = portbjelke.valgt
-        const lagN = pbTv.materiale.startsWith('GL') ? 1 : pbTv.antall
-        const lagB = pbTv.materiale.startsWith('GL') ? pbTv.b : pbTv.b
-        const d0 = (dS - lagB * lagN) / 2
-        for (let l = 0; l < lagN; l++) {
-          leggTil({ pid: `portbjelke-${a.sc}-${l}`, part: 'konstruksjon', navn: 'Portbjelke', profil: pbTv.materiale.startsWith('GL') ? pbTv.profil : pbTv.boardProfil, ...veggBoks(v, a0, b0, portTopp, portTopp + hh, d0 + l * lagB, d0 + (l + 1) * lagB), flate: 'tre', darken: 0.8, kapp: { kvalitet: pbTv.materiale.startsWith('GL') ? 'GL30c' : kvC24, lengdeMm: R(b0 - a0), prisId: pbTv.pris ?? `limtre-${pbTv.b}x${pbTv.h}`, kategori: 'konstruksjon', merknad: `Opplegg ${jackAnt} × 48 mm oppleggsstender i hver side${lagN > 1 ? '; lagene spikres sammen c/c 300' : ''}` } })
+    // Innramming over (og under) hver åpning: bjelke, krybbestendere opp mot
+    // toppsvilla, og for vindu en brystningssvill med stendere ned til svilla.
+    for (const a of vApn) {
+      const yb = a.y1 + a.hBj
+      const a0 = a.a - a.jack * T
+      const b0 = a.b + a.jack * T
+      // Krybbestendere (under lastpunkter + c/c ≤ 600).
+      const krybbe = yStT - yb >= 150 // kortere mellomrom: bjelken klosses opp mot toppsvilla
+      const xs = new Set<number>()
+      lastpunkt[v.id].filter((x) => x > a0 + T / 2 && x < b0 - T / 2).forEach((x) => xs.add(Math.round(x)))
+      const k = Math.ceil((b0 - a0) / 600 - 1e-9)
+      for (let j = 1; j < k; j++) {
+        const x = a0 + (j * (b0 - a0)) / k
+        if (![...xs].some((q) => Math.abs(q - x) < 200)) xs.add(Math.round(x))
+      }
+      if (krybbe) [...xs].forEach((x, i) => leggTil({ pid: `krybbe-${v.id}-${a.spec.id}-${i}`, part: 'konstruksjon', navn: 'Krybbestender', profil: studProfil, ...veggBoks(v, x - T / 2, x + T / 2, yb, yStT, 0, dS), flate: 'tre', darken: 0.84, kapp: { kvalitet: kvC24, lengdeMm: R(yStT - yb), prisId: studPris, kategori: 'konstruksjon' } }))
+      // Bjelke over åpningen.
+      const pbTv = a.bjelke.valgt
+      const limtre = pbTv.materiale.startsWith('GL')
+      const lagN = limtre ? 1 : pbTv.antall
+      const lagB = pbTv.b
+      const d0 = (dS - lagB * lagN) / 2
+      const navnBj = a.type === 'port' ? 'Portbjelke' : a.type === 'dor' ? 'Dørbjelke' : 'Vindusbjelke'
+      for (let l = 0; l < lagN; l++) {
+        leggTil({ pid: `bjelke-${v.id}-${a.spec.id}-${l}`, part: 'konstruksjon', navn: navnBj, profil: limtre ? pbTv.profil : pbTv.boardProfil, ...veggBoks(v, a0, b0, a.y1, yb, d0 + l * lagB, d0 + (l + 1) * lagB), flate: 'tre', darken: 0.8, kapp: { kvalitet: limtre ? 'GL30c' : kvC24, lengdeMm: R(b0 - a0), prisId: pbTv.pris ?? `limtre-${pbTv.b}x${pbTv.h}`, kategori: 'konstruksjon', merknad: `Opplegg ${a.jack} × 48 mm oppleggsstender i hver side${lagN > 1 ? '; lagene spikres sammen c/c 300' : ''}` } })
+      }
+      // Vindu: brystningssvill + stendere under, c/c ≤ 600.
+      if (a.y0 > yStB + 150) {
+        leggTil({ pid: `brystsvill-${v.id}-${a.spec.id}`, part: 'konstruksjon', navn: 'Brystningssvill', profil: studProfil, ...veggBoks(v, a.a - T / 2, a.b + T / 2, a.y0 - T, a.y0, 0, dS), flate: 'tre', darken: 0.82, kapp: { kvalitet: kvC24, lengdeMm: R(a.b - a.a + T), prisId: studPris, kategori: 'konstruksjon', merknad: 'Dobbel ved åpning over 1,2 m' } })
+        const ku = Math.ceil((a.b - a.a) / 600 - 1e-9)
+        for (let j = 0; j <= ku; j++) {
+          const x = a.a + (j * (a.b - a.a)) / ku
+          const xx = Math.min(a.b - T / 2, Math.max(a.a + T / 2, x))
+          leggTil({ pid: `krybbe-u-${v.id}-${a.spec.id}-${j}`, part: 'konstruksjon', navn: 'Krybbestender (under vindu)', profil: studProfil, ...veggBoks(v, xx - T / 2, xx + T / 2, yStB, a.y0 - T, 0, dS), flate: 'tre', darken: 0.84, kapp: { kvalitet: kvC24, lengdeMm: R(a.y0 - T - yStB), prisId: studPris, kategori: 'konstruksjon' } })
         }
       }
     }
@@ -623,10 +789,12 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
       const b = ks[i + 1].k - T / 2
       if (b - a < 150) continue
       losY.forEach((y, j) => {
-        const iPort = front && apninger.some((ap) => (a + b) / 2 > ap.a - jackAnt * T - 1 && (a + b) / 2 < ap.b + jackAnt * T + 1)
-        if (iPort) return
-        if (y + T / 2 > Math.min(ks[i].st.topp, ks[i + 1].st.topp) && !(y > portTopp + hh)) return
-        if (y > portTopp + hh && front && apninger.some((ap) => (a + b) / 2 > ap.a - jackAnt * T && (a + b) / 2 < ap.b + jackAnt * T) && y > yStT - 60) return
+        const mid = (a + b) / 2
+        const ap = vApn.find((o) => mid > o.a - o.jack * T - 1 && mid < o.b + o.jack * T + 1)
+        // Ingen losholt tvers gjennom selve åpningen – bare over bjelken eller under brystningen.
+        if (ap && y > ap.y0 - T && y < ap.y1 + ap.hBj) return
+        if (y + T / 2 > Math.min(ks[i].st.topp, ks[i + 1].st.topp) && !(ap && y > ap.y1 + ap.hBj)) return
+        if (ap && y > ap.y1 + ap.hBj && y > yStT - 60) return
         leggTil({ pid: `los-${v.id}-${i}-${j}`, part: 'konstruksjon', navn: 'Losholt', profil: studProfil, ...veggBoks(v, a, b, y - T / 2, y + T / 2, 0, dS), flate: 'tre', darken: 0.82, kapp: { kvalitet: kvC24, lengdeMm: R(b - a), prisId: studPris, kategori: 'konstruksjon', merknad: 'Flukt med stenderens ytterkant (spikring av kledning)' } })
       })
     }
@@ -634,7 +802,12 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
     const svillBiter: Array<[number, number]> = []
     {
       let a = v.s0
-      const kutt = front ? apninger.flatMap((ap) => [ap.a, ap.b]) : []
+      // Bare åpninger som går helt ned til gulvet bryter svilla (port og dør);
+      // under et vindu er svilla gjennomgående.
+      const kutt = vApn
+        .filter((o) => o.y0 <= yStB + 10)
+        .sort((p, q) => p.a - q.a)
+        .flatMap((ap) => [ap.a, ap.b])
       const grenser = [v.s0, ...kutt, v.s1]
       for (let i = 0; i < grenser.length - 1; i += 2) {
         a = grenser[i]
@@ -670,7 +843,7 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
     })
     // Vindkryss (stålbånd 40×2) i hjørnefeltene, utenpå stenderne.
     const span = Math.min(2400, v.s1 - v.s0 - 200)
-    const lukket = (a: number, b: number) => !(front && apninger.some((ap) => b > ap.a - 300 && a < ap.b + 300))
+    const lukket = (a: number, b: number) => !vApn.some((ap) => b > ap.a - 300 && a < ap.b + 300)
     for (const [a, b] of [[v.s0, v.s0 + span], [v.s1 - span, v.s1]] as Array<[number, number]>) {
       if (!lukket(a, b)) continue
       vindkryssAnt++
@@ -683,12 +856,27 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
     }
   }
 
-  // ── Port (seksjonsport, lukket) ──
+  // ── Porter, dører og vinduer ──
   for (const a of apninger) {
-    const nP = Math.max(4, Math.round(portHEff / 530))
-    const ph = portHEff / nP
-    for (let k = 0; k < nP; k++) {
-      leggTil({ pid: `port-${a.sc}-${k}`, part: 'port', navn: 'Garasjeport (seksjon)', profil: 'sandwich 40 mm', ...boks([a.a + 5, SLAB + k * ph + 3, D / 2 - dS - 45], [a.b - 5, SLAB + (k + 1) * ph - 3, D / 2 - dS - 5]), flate: 'port', explode: [0, 0, 0.4] })
+    const v = vegger.find((w) => w.id === a.vegg)
+    if (!v) continue
+    const ut: V3 = v.akse === 'x' ? [0, 0, -v.inn * 0.4] : [-v.inn * 0.4, 0, 0]
+    const h = a.y1 - a.y0
+    if (a.type === 'port') {
+      // Seksjonsport: kjører opp under taket, henger innenfor stenderverket.
+      const nP = Math.max(4, Math.round(h / 530))
+      const ph = h / nP
+      for (let k = 0; k < nP; k++) {
+        leggTil({ pid: `port-${a.spec.id}-${k}`, part: 'port', navn: 'Garasjeport (seksjon)', profil: 'sandwich 40 mm', ...veggBoks(v, a.a + 5, a.b - 5, a.y0 + k * ph + 3, a.y0 + (k + 1) * ph - 3, dS + 5, dS + 45), flate: 'port', explode: ut })
+      }
+    } else if (a.type === 'dor') {
+      leggTil({ pid: `karm-${a.spec.id}`, part: 'port', navn: 'Dørkarm', profil: '48 × 98 mm', ...veggBoks(v, a.a, a.b, a.y0, a.y1, 0, dS), flate: 'tre', darken: 0.75 })
+      leggTil({ pid: `dor-${a.spec.id}`, part: 'port', navn: 'Ytterdør', profil: `${Math.round(a.bredde)} × ${Math.round(h)} mm`, ...veggBoks(v, a.a + 55, a.b - 55, a.y0 + 20, a.y1 - 55, dS - 60, dS - 10), flate: 'port', explode: ut })
+    } else {
+      // Vindu: karm rundt byggåpningen + glass i midten.
+      const kb = 55
+      leggTil({ pid: `karm-${a.spec.id}`, part: 'port', navn: 'Vinduskarm', profil: 'karm 56 mm', ...veggBoks(v, a.a, a.b, a.y0, a.y1, 10, dS - 10), flate: 'tre', darken: 0.72 })
+      leggTil({ pid: `glass-${a.spec.id}`, part: 'port', navn: 'Vindusglass', profil: '3-lags', ...veggBoks(v, a.a + kb, a.b - kb, a.y0 + kb, a.y1 - kb, 18, dS - 18), flate: 'akryl', explode: ut })
     }
   }
 
@@ -783,6 +971,11 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
     return ut
   }
   const leggTakstol = (z: number, i: string, lag: number, gavl: boolean, ts0: TakstolResultat) => {
+    // Kompakttak: bare sperra, ingen undergurt, staver eller spikerplater.
+    if (n.flatt) {
+      tLegg({ pid: `sperre-${i}`, part: 'spaer', navn: 'Takbjelke (flatt tak)', profil: pr(48, hO), ...iXY(overV, z - T / 2, T), flate: 'tre', explode: [0, 0.5, 0], kapp: { kvalitet: kvT, lengdeMm: lenO(overV, dirO), prisId: `bjelke-48x${hO}`, kategori: 'konstruksjon', endeA: { vinkel: Math.round(vinkel * 10) / 10, type: 'gjaering' }, endeB: { vinkel: Math.round(vinkel * 10) / 10, type: 'gjaering' }, merknad: `Fuglemunn sete ${Math.round(s)} mm på toppsvilla; fall ${fmt(vinkel, 1)}° til avrenning` } })
+      return
+    }
     const hu = hU
     const hs = ts0.stav.valgt.h
     const ex: V3 = [0, 0.5, 0]
@@ -1122,11 +1315,40 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
   // Roter taket til verden.
   for (const p of tak) deler.push(roterY(p, rot))
 
+  // ── Parapet (funkis) ──
+  // Flatt tak får oppkant hele veien rundt, så takflaten ikke synes fra bakken
+  // og bygget leser som en ren kube. Oppkanten står i liv med ytterveggen,
+  // utenfor sperreopplegget, og avsluttes med et gesimsbeslag med fall innover.
+  let parapetY = 0
+  if (n.flatt) {
+    const hoyPunkt = Math.max(yOverkant(xL), yOverkant(xL + S)) + dekke
+    parapetY = hoyPunkt + 150
+    for (const v of vegger) {
+      const yBunn = yPlate
+      // Ramme i oppkanten: stendere c/c 600 + toppsvill.
+      const lengde = v.s1 - v.s0
+      const nSt = Math.max(2, Math.ceil(lengde / 600 - 1e-9))
+      for (let i = 0; i <= nSt; i++) {
+        const sPos = Math.min(v.s1 - T / 2, Math.max(v.s0 + T / 2, v.s0 + (i * lengde) / nSt))
+        leggTil({ pid: `parapet-st-${v.id}-${i}`, part: 'konstruksjon', navn: 'Parapetstender', profil: pr(48, 98), ...veggBoks(v, sPos - T / 2, sPos + T / 2, yBunn, parapetY - T, 0, 98), flate: 'tre', darken: 0.86, kapp: { kvalitet: kvC24, lengdeMm: R(parapetY - T - yBunn), prisId: 'stolpe-48x98', kategori: 'konstruksjon' } })
+      }
+      leggTil({ pid: `parapet-topp-${v.id}`, part: 'konstruksjon', navn: 'Parapet toppsvill', profil: pr(48, 98), ...veggBoks(v, v.s0, v.s1, parapetY - T, parapetY, 0, 98), flate: 'tre', darken: 0.8, kapp: { kvalitet: kvC24, lengdeMm: R(lengde), prisId: 'stolpe-48x98', kategori: 'konstruksjon' } })
+      // Takpappen føres opp innsiden av oppkanten og inn under beslaget –
+      // det er denne oppbretten som gjør parapeten tett (SINTEF 544.204).
+      leggTil({ pid: `parapet-opp-${v.id}`, part: 'tak', navn: 'Oppbrett takpapp (parapet)', profil: '2-lags', ...veggBoks(v, v.s0, v.s1, yPlate, parapetY, 98, 106), flate: 'tekke' })
+      // Gesimsbeslag over oppkanten, med fall inn mot taket.
+      leggTil({ pid: `parapet-beslag-${v.id}`, part: 'tak', navn: 'Gesimsbeslag (parapet)', profil: 'lakkert stål', ...veggBoks(v, v.s0 - 20, v.s1 + 20, parapetY, parapetY + 8, -30, 130), flate: 'metall', farge: 0x3d4146 })
+    }
+  }
+
   // ── Kledning (stående bord) ──
-  const kl = c.kledningsbord === '19x98' ? { t: 19, b: 98, profil: '19 × 98 mm', pris: 'bord-19x98' } : c.kledningsbord === 'lekt' ? { t: 23, b: 48, profil: '23 × 48 mm', pris: 'lekt-23x48' } : { t: 19, b: 148, profil: '19 × 148 mm', pris: 'bord-19x148' }
+  const kl = kledningSpec(c.kledningsbord)
   const glipe = c.kledningsbord === 'lekt' ? 20 : 3
   // Kledningstopp (y) i et verdenspunkt på ytterlivet: under raftekasse/takplater.
   const kledTopp = (wx: number, wz: number, v: Vegglinje): number => {
+    // Funkis: kledningen føres helt opp til parapetens overkant, så veggen
+    // leser som én flate og takflaten blir usynlig fra bakken.
+    if (n.flatt) return parapetY - 4
     const [xc, zc] = tilKanon(rot, wx, wz)
     const erGavl = n.type !== 'valmtak' && Math.abs(Math.abs(zc) - Lr / 2) < 5 && Math.abs(Math.abs(xc) - S / 2) > 5
     void v
@@ -1139,6 +1361,8 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
   let kledningM2 = 0
   let kIdx = 0
   for (const v of vegger) {
+    // Veggen som står inntil boligen kles ikke – der er det hus på utsiden.
+    if (n.motHus === v.id) continue
     const L0 = v.akse === 'x' ? -B / 2 - kl.t : -D / 2 - kl.t
     const L1 = -L0
     const nB = Math.round((L1 - L0) / (kl.b + glipe))
@@ -1155,47 +1379,137 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
       const tL = toppVed(s0)
       const tM = toppVed(sc)
       const tR = toppVed(s1)
-      const iPort = v.id === 'front' ? apninger.find((a) => s1 > a.a && s0 < a.b) : undefined
-      const y0 = iPort ? portTopp : SLAB - 30
       const yMaks = Math.max(tL, tM, tR)
-      if (yMaks - y0 < 40) continue
-      // Omriss i veggplanet (s, y) – skråkappet topp under takflaten (gavl), ev. spiss over mønet.
-      const poly: P2[] = [[s0, y0], [s1, y0], [s1, tR], ...(tM > Math.max(tL, tR) + 1 ? ([[sc, tM]] as P2[]) : []), [s0, tL]]
-      const base =
-        v.akse === 'x'
-          ? iXY(poly, v.inn < 0 ? v.ytre + 2 : v.ytre - 2 - kl.t, kl.t)
-          : { poly, O: [(v.inn > 0 ? v.ytre - 2 - kl.t : v.ytre + 2) + kl.t, 0, 0] as V3, U: AX.z, V: AX.y, W: AX['-x'], t: kl.t }
-      const skraa = Math.round(((Math.atan(Math.abs(tR - tL) / bb) * 180) / Math.PI) * 10) / 10
-      const spiss = tM > Math.max(tL, tR) + 1
-      deler.push({
-        pid: `kled-${kIdx++}`,
-        part: 'kledning',
-        navn: 'Kledning',
-        profil: kl.profil,
-        ...base,
-        flate: 'tre',
-        darken: 0.93,
-        explode: [v.akse === 'z' ? -v.inn * 0.5 : 0, 0, v.akse === 'x' ? -v.inn * 0.5 : 0],
-        kapp: { kvalitet: c.treslag === 'impregnert' ? 'Impregnert, høvlet' : 'Gran, grunnet', lengdeMm: R(yMaks - y0), prisId: kl.pris, kategori: 'kledning', orden: 999, endeA: { vinkel: 0 }, endeB: { vinkel: spiss ? Math.round(((Math.atan(tan) * 180) / Math.PI) * 10) / 10 : skraa, type: 'gjaering', merknad: spiss ? 'spiss i mønet (to skråkutt)' : skraa > 0.5 ? 'skråkapp etter takfallet' : undefined } },
-      })
-      kledningLm += (yMaks - y0) / 1000
-      kledningM2 += ((yMaks - y0) * (bb + glipe)) / 1e6
+      const yBunn = SLAB - 30
+      // Bordet brytes av åpninger det krysser: over porten/døra, og både over
+      // og under et vindu.
+      const over = apningerI(v.id).find((a) => s1 > a.a && s0 < a.b)
+      const segmenter: Array<[number, number]> = []
+      if (!over) segmenter.push([yBunn, yMaks])
+      else {
+        // Kledningen dekker bjelken over åpningen – den ligger inne i veggen.
+        if (over.y0 - yBunn > 40) segmenter.push([yBunn, over.y0])
+        if (yMaks - over.y1 > 40) segmenter.push([over.y1, yMaks])
+      }
+      for (const [y0, y1] of segmenter) {
+        if (y1 - y0 < 40) continue
+        // Bare det øverste bordet følger takfallet; et bord under et vindu
+        // kappes rett av mot brystningen.
+        const tilTak = y1 >= yMaks - 1
+        const pTR = tilTak ? tR : y1
+        const pTL = tilTak ? tL : y1
+        const pTM = tilTak ? tM : y1
+        const spiss = tilTak && tM > Math.max(tL, tR) + 1
+        // Omriss i veggplanet (s, y) – skråkappet topp under takflaten (gavl), ev. spiss over mønet.
+        const poly: P2[] = [[s0, y0], [s1, y0], [s1, pTR], ...(spiss ? ([[sc, pTM]] as P2[]) : []), [s0, pTL]]
+        const base =
+          v.akse === 'x'
+            ? iXY(poly, v.inn < 0 ? v.ytre + 2 : v.ytre - 2 - kl.t, kl.t)
+            : { poly, O: [(v.inn > 0 ? v.ytre - 2 - kl.t : v.ytre + 2) + kl.t, 0, 0] as V3, U: AX.z, V: AX.y, W: AX['-x'], t: kl.t }
+        const skraa = Math.round(((Math.atan(Math.abs(pTR - pTL) / bb) * 180) / Math.PI) * 10) / 10
+        const lengde = Math.max(pTL, pTM, pTR) - y0
+        deler.push({
+          pid: `kled-${kIdx++}`,
+          part: 'kledning',
+          navn: 'Kledning',
+          profil: kl.profil,
+          ...base,
+          flate: 'tre',
+          darken: 0.93,
+          explode: [v.akse === 'z' ? -v.inn * 0.5 : 0, 0, v.akse === 'x' ? -v.inn * 0.5 : 0],
+          kapp: { kvalitet: c.treslag === 'impregnert' ? 'Impregnert, høvlet' : 'Gran, grunnet', lengdeMm: R(lengde), prisId: kl.pris, kategori: 'kledning', orden: 999, endeA: { vinkel: 0 }, endeB: { vinkel: spiss ? Math.round(((Math.atan(tan) * 180) / Math.PI) * 10) / 10 : skraa, type: 'gjaering', merknad: spiss ? 'spiss i mønet (to skråkutt)' : skraa > 0.5 ? 'skråkapp etter takfallet' : undefined } },
+        })
+        kledningLm += lengde / 1000
+        kledningM2 += (lengde * (bb + glipe)) / 1e6
+      }
     }
   }
-  // Portomramming (foring + vannbrett over porten).
+  // Omramming: vannbrett over hver åpning, og beslått sålbenk under vinduene.
   for (const a of apninger) {
-    deler.push({ pid: `portforing-${a.sc}`, part: 'kledning', navn: 'Vannbrett over port', profil: 'beslag', ...boks([a.a - 30, portTopp, D / 2], [a.b + 30, portTopp + 6, D / 2 + kl.t + 40]), flate: 'metall', farge: 0x3d4146 })
+    const v = vegger.find((w) => w.id === a.vegg)
+    if (!v) continue
+    deler.push({ pid: `vannbrett-${a.spec.id}`, part: 'kledning', navn: 'Vannbrett over åpning', profil: 'beslag', ...veggBoks(v, a.a - 30, a.b + 30, a.y1, a.y1 + 6, -kl.t - 40, 0), flate: 'metall', farge: 0x3d4146 })
+    if (a.type === 'vindu') deler.push({ pid: `salbenk-${a.spec.id}`, part: 'kledning', navn: 'Sålbenkbeslag', profil: 'beslag', ...veggBoks(v, a.a - 25, a.b + 25, a.y0 - 8, a.y0, -kl.t - 35, 10), flate: 'metall', farge: 0x3d4146 })
+  }
+
+  // ── Fløyer (tilbygg) ──
+  // Hovedvolumet er alltid et rektangel; L-, T- og U-formen oppstår ved at
+  // kunden henger fløyer på sidene. Hver fløy bygges for seg og legger både
+  // deler og vegglinjer (så åpninger kan plasseres på dem) inn i modellen.
+  const floySpecs: FloySpec[] = lesFloyer(c) ?? formFloyer(lesForm(c), B, D)
+  const floyer: FloyResultat[] = []
+  for (const spec of floySpecs) {
+    // Fløyen arver hovedbyggets materialer, men kan overstyre hver for seg –
+    // det er dette som lar L-en få funkistak og annen kledning enn garasjen.
+    const floyTekke = spec.taktekke ? taktekkeFra(spec.taktekke === 'stålplater' ? 'stal' : spec.taktekke === 'shingel' ? 'shingel' : 'takpapp') : n.tekke
+    const floyKl = kledningSpec(spec.kledningsbord ?? c.kledningsbord)
+    const r = byggFloy({
+      spec,
+      B,
+      D,
+      H,
+      slab: SLAB,
+      dS,
+      taktekke: floyTekke,
+      flatelaster: flater,
+      kledning: floyKl,
+      kvalitet: kvC24,
+      svillKvalitet: svillKv,
+      // Takpapp tåler slakere fall enn shingel og stål.
+      minFall: floyTekke === 'shingel' ? 15 : floyTekke === 'stal' ? 6 : 3,
+    })
+    floyer.push(r)
+    deler.push(...r.deler)
+    meldinger.push(...r.meldinger)
+  }
+  // Fløyer på tilstøtende sider kan nå strekke seg forbi hjørnet og krasje i
+  // hverandre. Det stoppes ikke – kunden kan ha ment det – men det må sies
+  // fra, for to tak som møtes i et hjørne trenger kilrenne og egen detalj.
+  for (let i = 0; i < floyer.length; i++) {
+    for (let j = i + 1; j < floyer.length; j++) {
+      const a = floyer[i].geo
+      const b2 = floyer[j].geo
+      const krysser = a.x0 < b2.x1 - 1 && b2.x0 < a.x1 - 1 && a.z0 < b2.z1 - 1 && b2.z0 < a.z1 - 1
+      if (krysser) {
+        const navnA = a.spec.navn ?? `fløy ${i + 1}`
+        const navnB = b2.spec.navn ?? `fløy ${j + 1}`
+        meldinger.push(`«${navnA}» og «${navnB}» overlapper i hjørnet. Det lar seg bygge, men de to takflatene må møtes i en kilrenne med eget beslag – tegn detaljen med byggmester før du bestiller.`)
+      }
+    }
   }
 
   // ── Beregninger, høyder, byggesak ──
   const moneTopp = (n.type === 'pulttak' ? yOverkant(-xL) : yOverkant(0)) + dekke
   const gesims = n.type === 'pulttak' ? moneTopp : yRef + -oh * tan + dekke
-  const takAreal = flater2.reduce((sum, f) => sum + polyAreal(f.poly), 0) / 1e6
+  // Fløyenes takflater og kledning teller med i materiallista på linje med hovedbyggets.
+  const takAreal = flater2.reduce((sum, f) => sum + polyAreal(f.poly), 0) / 1e6 + floyer.reduce((s2, f) => s2 + f.takArealM2, 0)
   const frost = frostForConfig(c, { snofri: true }) // innvendig/under tak: snøfri
   // Linjelast på kantforsterkning (dimensjonerende) → sålebredde.
   const Nkant = 1.2 * (gTak * lastbredde + 0.5 * (H / 1000)) + 1.5 * sTak * lastbredde
   const saale = saalebredde(Nkant, grunnForConfig(c))
-  const byggesak = vurderByggesak({ tiltak: 'frittliggende', byaM2: ((B + 2 * Math.max(0, oh - 1000)) * (D + 2 * Math.max(0, oh - 1000))) / 1e6, moneHoydeM: Math.round(moneTopp) / 1000, gesimsHoydeM: Math.round(gesims) / 1000 })
+  // Boligen tegnes som gjennomsiktig kontekst, så man ser hvordan garasjen
+  // møter huset. Den er bare visuell og teller ikke i materiallista.
+  if (n.motHus) {
+    const v = vegger.find((w) => w.id === n.motHus)
+    if (v) {
+      const dybde = 5000
+      const husH = Math.max(5000, yPlate + 1500)
+      const a = v.ytre
+      const b2 = v.ytre - v.inn * dybde
+      const [n0, n1] = [Math.min(a, b2), Math.max(a, b2)]
+      const s0 = v.s0 - 1500
+      const s1 = v.s1 + 1500
+      deler.push({
+        pid: 'hus-kontekst',
+        part: 'kontekst',
+        navn: 'Bolig (kontekst)',
+        profil: 'eksisterende bygning',
+        ...(v.akse === 'x' ? boks([s0, -200, n0], [s1, husH, n1]) : boks([n0, -200, s0], [n1, husH, s1])),
+        flate: 'kontekst',
+      })
+    }
+  }
+  const byggesak = vurderByggesak({ tiltak: n.motHus ? 'tilbygg' : 'frittliggende', byaM2: ((B + 2 * Math.max(0, oh - 1000)) * (D + 2 * Math.max(0, oh - 1000))) / 1e6 + floyer.reduce((sum, f) => sum + f.geo.arealM2, 0), moneHoydeM: Math.round(moneTopp) / 1000, gesimsHoydeM: Math.round(gesims) / 1000 })
 
   void lektLm
   void hSt
@@ -1204,12 +1518,15 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
   return {
     n,
     deler,
+    floyer,
+    vegger,
     sk,
     takstol,
     bæretakstol,
     grat,
     skifte,
     valm,
+    flattSperre,
     stender,
     stenderVind,
     portbjelke,
@@ -1232,8 +1549,8 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
     takAreal,
     renner,
     renneLm,
-    kledningLm,
-    kledningM2,
+    kledningLm: kledningLm + floyer.reduce((s2, f) => s2 + f.kledningLm, 0),
+    kledningM2: kledningM2 + floyer.reduce((s2, f) => s2 + f.kledningM2, 0),
     vindskiLm,
     minVinkel,
   }
@@ -1253,6 +1570,18 @@ function polyHalvplan(poly: P2[]): Halvplan[] {
 
 function kappliste(c: GarasjeConfig): KapplisteDelPlan[] {
   return lagKappliste(modell(c).deler)
+}
+
+/** «1 port 270×210, 1 dør, 2 vinduer» – åpningene i klartekst. */
+function apningTekst(m: GarasjeModell): string {
+  const del: string[] = []
+  const p = m.apninger.filter((a) => a.type === 'port')
+  const d = m.apninger.filter((a) => a.type === 'dor')
+  const v = m.apninger.filter((a) => a.type === 'vindu')
+  if (p.length) del.push(`${p.length} port${p.length > 1 ? 'er' : ''} ${p.map((a) => `${Math.round(a.bredde / 10)}×${Math.round((a.y1 - a.y0) / 10)}`).join(', ')}`)
+  if (d.length) del.push(`${d.length} dør${d.length > 1 ? 'er' : ''}`)
+  if (v.length) del.push(`${v.length} vindu${v.length > 1 ? 'er' : ''}`)
+  return del.length ? del.join(' · ') : 'ingen åpninger'
 }
 
 function beregn(c: GarasjeConfig): Bom {
@@ -1323,17 +1652,42 @@ function beregn(c: GarasjeConfig): Bom {
   }
   legg({ navn: PRISER['kamspiker'].navn, antall: Math.ceil(((nTs + nSperrer) * 20 + kryss.length * 30) / 250), enhet: 'pk', kategori: 'festemidler', prisId: 'kamspiker' }, prisFor('kamspiker'))
   legg({ navn: 'Spiker/skruer for stenderverk og kledning', spesifikasjon: 'Varmforsinket 75/90 mm (reisverk), 2,8×65 mm kledningsspiker', antall: Math.round(m.kledningLm * 4 + 400), enhet: 'stk', kategori: 'festemidler', prisId: 'skrue' }, prisFor('skrue') * 0.5)
-  // Port(er).
-  const portId = m.portB >= 3000 ? 'garasjeport-3000' : m.portB >= 2700 ? 'garasjeport-2700' : m.portB >= 2500 ? 'garasjeport-2500' : 'garasjeport-2400'
-  legg({ navn: PRISER[portId].navn, spesifikasjon: `Byggåpning ${m.portB} × ${m.portHEff} mm; krever ca. 250 mm overhøyde og ${m.portB + 200} mm innvendig bredde`, antall: n.porter, enhet: 'stk', kategori: 'utstyr', prisId: portId }, prisFor(portId))
-  legg({ navn: PRISER['beslag-port'].navn, antall: n.porter, enhet: 'stk', kategori: 'kledning', prisId: 'beslag-port' }, prisFor('beslag-port'))
+  // Åpningene kunden har plassert: porter grupperes på bestillingsbredde,
+  // dører telles per stk og vinduer prises etter karmareal.
+  const porter = m.apninger.filter((a) => a.type === 'port')
+  const dorer = m.apninger.filter((a) => a.type === 'dor')
+  const vinduer = m.apninger.filter((a) => a.type === 'vindu')
+  const portGrupper = new Map<string, { b: number; h: number; ant: number }>()
+  for (const a of porter) {
+    const b = PORT_BREDDER.find((x) => x <= a.bredde) ?? Math.max(2000, Math.floor(a.bredde / 100) * 100)
+    const h = a.y1 - a.y0
+    const nk = `${b}x${h}`
+    const g = portGrupper.get(nk) ?? { b, h, ant: 0 }
+    g.ant++
+    portGrupper.set(nk, g)
+  }
+  for (const g of portGrupper.values()) {
+    const portId = g.b >= 3000 ? 'garasjeport-3000' : g.b >= 2700 ? 'garasjeport-2700' : g.b >= 2500 ? 'garasjeport-2500' : 'garasjeport-2400'
+    legg({ navn: PRISER[portId].navn, spesifikasjon: `Byggåpning ${g.b} × ${g.h} mm; krever ca. 250 mm overhøyde og ${g.b + 200} mm innvendig bredde`, antall: g.ant, enhet: 'stk', kategori: 'utstyr', prisId: portId }, prisFor(portId))
+  }
+  if (porter.length) legg({ navn: PRISER['beslag-port'].navn, antall: porter.length, enhet: 'stk', kategori: 'kledning', prisId: 'beslag-port' }, prisFor('beslag-port'))
+  if (dorer.length) {
+    legg({ navn: PRISER['ytterdor-isolert'].navn, spesifikasjon: dorer.map((a) => `${Math.round(a.bredde)} × ${Math.round(a.y1 - a.y0)} mm`).join(', '), antall: dorer.length, enhet: 'stk', kategori: 'utstyr', prisId: 'ytterdor-isolert' }, prisFor('ytterdor-isolert'))
+  }
+  if (vinduer.length) {
+    const m2 = vinduer.reduce((sum, a) => sum + (a.bredde * (a.y1 - a.y0)) / 1e6, 0)
+    legg({ navn: PRISER['vindu-3lags'].navn, spesifikasjon: vinduer.map((a) => `${Math.round(a.bredde)} × ${Math.round(a.y1 - a.y0)} mm`).join(', '), antall: Math.round(m2 * 10) / 10, enhet: 'm²', kategori: 'utstyr', prisId: 'vindu-3lags' }, prisFor('vindu-3lags') * m2)
+  }
+  if (dorer.length + vinduer.length) {
+    legg({ navn: PRISER['beslag-vindu'].navn, antall: dorer.length + vinduer.length, enhet: 'stk', kategori: 'kledning', kommentar: 'Vannbrett over åpningen; vindu får i tillegg sålbenkbeslag', prisId: 'beslag-vindu' }, prisFor('beslag-vindu') * (dorer.length + vinduer.length))
+  }
 
   const areal = (n.B * n.D) / 1e6
   let timer = 45 + areal * 2.2
-  if (n.porter === 2) timer += 10
+  timer += Math.max(0, porter.length - 1) * 10 + dorer.length * 2 + vinduer.length * 1.5
   if (n.type === 'valmtak') timer += 18
   else if (n.type === 'saltak') timer += 6
-  const sammendrag = `${c.bredde} × ${c.dybde} cm · vegghøyde ${c.hoyde} cm · ${n.type} ${fmt(n.vinkel, 0)}° · ${n.porter === 2 ? '2 porter' : '1 port'} ${m.portB}×${m.portHEff} · stendere ${pr(48, m.dS)} c/c ${Math.round(m.cc * 1000)}`
+  const sammendrag = `${c.bredde} × ${c.dybde} cm · vegghøyde ${c.hoyde} cm · ${n.type} ${fmt(n.vinkel, 0)}° · ${apningTekst(m)} · stendere ${pr(48, m.dS)} c/c ${Math.round(m.cc * 1000)}`
   return { linjer, estimatKr: Math.round(kr / 10) * 10, sammendrag, arealM2: Math.round(areal * 100) / 100, maal: `${c.bredde} × ${c.dybde} cm`, arbeidstimer: Math.round(timer) }
 }
 
@@ -1366,14 +1720,22 @@ function fasade(c: GarasjeConfig, vis: 'front' | 'bak' | 'venstre' | 'hoyre', id
     { x1: 0, y1: cmY(m.yPlate), x2: 0, y2: H, label: `${Math.round(m.yPlate / 10)} cm`, offset: -26 },
     { x1: B, y1: cmY(m.hoyder.mone), x2: B, y2: H, label: `${n.type === 'pulttak' ? 'Topp' : 'Møne'} ${Math.round(m.hoyder.mone / 10)} cm`, offset: 30 },
   ]
-  if (vis === 'front') for (const a of m.apninger) maal.push({ x1: cmX(a.a), y1: cmY(SLAB + m.portHEff), x2: cmX(a.b), y2: cmY(SLAB + m.portHEff), label: `Port ${Math.round(a.bredde / 10)} × ${Math.round(m.portHEff / 10)}`, offset: -12 })
+  // Åpningene i veggen som vises. Fasadene «bak» og «høyre» ses speilvendt, så
+  // veggens s-akse snus før den måles opp.
+  const speil = vis === 'bak' || vis === 'hoyre'
+  for (const a of m.apninger.filter((x) => x.vegg === vis)) {
+    const ua = cmX(speil ? -a.b : a.a)
+    const ub = cmX(speil ? -a.a : a.b)
+    const navnA = a.type === 'port' ? 'Port' : a.type === 'dor' ? 'Dør' : 'Vindu'
+    maal.push({ x1: ua, y1: cmY(a.y1), x2: ub, y2: cmY(a.y1), label: `${navnA} ${Math.round(a.bredde / 10)} × ${Math.round((a.y1 - a.y0) / 10)}`, offset: -12 })
+  }
   return { id, navn, type: 'fasade', bredde: B, hoyde: H, former, maal, tekster: [{ x: B / 2, y: cmY(m.hoyder.mone) - 4, tekst: `${fmt(n.vinkel, 0)}°` }] }
 }
 
 function plan(c: GarasjeConfig): Riss2D {
   const m = modell(c)
   const { n } = m
-  const sett = m.deler.filter((d) => ['Bunnsvill', 'Stender', 'Hjørnestender', 'Oppleggsstender (port)'].includes(d.navn))
+  const sett = m.deler.filter((d) => ['Bunnsvill', 'Stender', 'Hjørnestender', 'Oppleggsstender'].includes(d.navn))
   const takKant = omslutt(m.deler.filter((d) => d.navn === 'Raftebord' || d.navn === 'Vindski'))
   const alt = omslutt(m.deler.filter((d) => d.part !== 'plate'))
   const x0 = alt.min[0]
@@ -1393,8 +1755,18 @@ function plan(c: GarasjeConfig): Riss2D {
     { x1: cx(-n.B / 2), y1: H, x2: cx(n.B / 2), y2: H, label: `${c.bredde} cm`, offset: 26 },
     { x1: 0, y1: cz(-n.D / 2), x2: 0, y2: cz(n.D / 2), label: `${c.dybde} cm`, offset: -26 },
   ]
-  for (const a of m.apninger) maal.push({ x1: cx(a.a), y1: cz(n.D / 2), x2: cx(a.b), y2: cz(n.D / 2), label: `${Math.round(a.bredde / 10)}`, offset: 50 })
-  return { id: 'plan', navn: 'Plan (stenderverk)', type: 'plan', bredde: B, hoyde: H, former, maal, tekster: [{ x: B / 2, y: H / 2, tekst: `${n.porter === 2 ? 'Dobbel' : 'Enkel'} garasje ${fmt((n.B * n.D) / 1e6, 1)} m²` }] }
+  for (const a of m.apninger) {
+    // Front/bak måles langs x, sideveggene langs z.
+    const langsX = a.vegg === 'front' || a.vegg === 'bak'
+    const ytre = a.vegg === 'front' ? cz(n.D / 2) : a.vegg === 'bak' ? cz(-n.D / 2) : a.vegg === 'hoyre' ? cx(n.B / 2) : cx(-n.B / 2)
+    const utover = a.vegg === 'front' || a.vegg === 'hoyre' ? 50 : -50
+    maal.push(
+      langsX
+        ? { x1: cx(a.a), y1: ytre, x2: cx(a.b), y2: ytre, label: `${Math.round(a.bredde / 10)}`, offset: utover }
+        : { x1: ytre, y1: cz(a.a), x2: ytre, y2: cz(a.b), label: `${Math.round(a.bredde / 10)}`, offset: utover },
+    )
+  }
+  return { id: 'plan', navn: 'Plan (stenderverk)', type: 'plan', bredde: B, hoyde: H, former, maal, tekster: [{ x: B / 2, y: H / 2, tekst: `${m.apninger.filter((a) => a.type === 'port').length >= 2 ? 'Dobbel' : 'Enkel'} garasje ${fmt((n.B * n.D) / 1e6, 1)} m²` }] }
 }
 
 function snitt(c: GarasjeConfig): Riss2D {
@@ -1459,9 +1831,15 @@ function beregningsgrunnlag(c: GarasjeConfig): Beregningsgrunnlag {
     const q = p(kappNavn)
     if (q) pos[navn] = q
   }
-  sett('Takstol – overgurt', m.takstol!.overgurt, 'Takstol – overgurt')
-  sett('Takstol – undergurt', m.takstol!.undergurt, 'Takstol – undergurt')
-  sett('Takstol – staver', m.takstol!.stav, n.type === 'pulttak' ? 'Takstol – stav loddrett' : 'Takstol – stav indre')
+  if (n.flatt) {
+    // Flatt tak bæres av enkeltsperrer, ikke takstol. Takstolen regnes fortsatt
+    // internt, men den gjelder ikke dette taket og skal ikke stå i vedlegget.
+    sett('Takbjelke (flatt tak)', m.flattSperre, 'Takbjelke (flatt tak)')
+  } else {
+    sett('Takstol – overgurt', m.takstol!.overgurt, 'Takstol – overgurt')
+    sett('Takstol – undergurt', m.takstol!.undergurt, 'Takstol – undergurt')
+    sett('Takstol – staver', m.takstol!.stav, n.type === 'pulttak' ? 'Takstol – stav loddrett' : 'Takstol – stav indre')
+  }
   if (m.bæretakstol) {
     sett('Bæretakstol – overgurt', m.bæretakstol.overgurt, 'Takstol – overgurt')
     sett('Bæretakstol – undergurt', m.bæretakstol.undergurt, 'Takstol – undergurt')
@@ -1477,12 +1855,12 @@ function beregningsgrunnlag(c: GarasjeConfig): Beregningsgrunnlag {
     produkt: 'garasje',
     tittel: `Garasje ${c.bredde} × ${c.dybde} cm – ${n.type}`,
     forutsetninger: [
-      { navn: 'Taktype', verdi: `${n.type} ${fmt(n.vinkel, 1)}°, takstoler c/c ${Math.round(m.cc * 1000)} mm` },
+      { navn: 'Taktype', verdi: n.flatt ? `Flatt kompakttak, fall ${fmt(n.vinkel, 1)}°, takbjelker c/c ${Math.round(m.cc * 1000)} mm` : `${n.type} ${fmt(n.vinkel, 1)}°, takstoler c/c ${Math.round(m.cc * 1000)} mm` },
       { navn: 'Taktekking', verdi: t.navn, kilde: `g_k = ${fmt(t.gk, 2)} kN/m² takflate (${t.oppbygging})` },
       { navn: 'Pålitelighetsklasse', verdi: 'CC1/RC1 (K_FI = 1,0)', kilde: 'NS-EN 1990 NA' },
       { navn: 'Tjenesteklasse', verdi: 'TK 2 (uisolert, ventilert bygg)', kilde: 'NS-EN 1995-1-1 2.3.1.3' },
       { navn: 'Stenderverk', verdi: `${pr(48, m.dS)} C24 c/c ≤ ${Math.round(m.cc * 1000)}, høyde ${Math.round((m.yPlate - SLAB - 144))} mm`, kilde: 'Byggforsk 523.255' },
-      { navn: 'Port', verdi: `${n.porter} × ${m.portB} × ${m.portHEff} mm` },
+      { navn: 'Åpninger', verdi: apningTekst(m) },
       { navn: 'Vind', verdi: `v_b,0 = ${VB0_STANDARD} m/s, terrengkategori II, q_p = ${fmt(m.vindQp, 2)} kN/m²`, kilde: 'NS-EN 1991-1-4 NA (standardverdi)', usikker: true },
       { navn: 'Grunn/frost', verdi: 'Morene (telefarlig), innlandsklima', kilde: 'Byggforsk 521.111 (forenklet sone)', usikker: true },
     ],
@@ -1519,9 +1897,17 @@ function monteringPlan(c: GarasjeConfig): MonteringSteg[] {
   const diag = Math.round(Math.hypot(n.B, n.D) / 10)
   const steg: MonteringSteg[] = [
     { trinn: 'fundament', tittel: 'Grunnarbeid og plate', tekst: `Grav ut matjord, legg fiberduk og 200 mm komprimert pukk. Legg markisolasjon (XPS) under hele plata og 1,2 m vinger ut fra kanten. Forskal ${c.bredde + 10} × ${c.dybde + 10} cm, kantforsterkning min. ${Math.round(Math.max(0.3, m.saale) * 1000)} mm bred × 300 mm, armering K131 (overdekning 30 mm, på avstandsholdere). Støp ${plateMm(c)} mm plate med fall 1:100 mot porten. Diagonal ≈ ${diag} cm.`, verktoy: ['Minigraver', 'Laser', 'Vibratorplate', 'Betongpusser'], tidTimer: 16, advarsel: 'Plata må herde min. 7 døgn før veggene reises. Sjekk grunnforhold og frost (Byggforsk 521.111).' },
-    { trinn: 'reisverk', tittel: `Bunnsvill (pos. ${p('Bunnsvill')})`, tekst: `Legg svillmembran og impregnert bunnsvill ${pr(48, m.dS)} langs ytterkanten (avbrutt i portåpningen${n.porter > 1 ? 'e' : ''}). Forankre med betongskruer c/c ≤ 1000 mm og 200 mm fra hver ende. Kontroller rett vinkel med diagonalmål.`, verktoy: ['Slagdrill', 'Krittsnor'], tidTimer: 3 },
+    { trinn: 'reisverk', tittel: `Bunnsvill (pos. ${p('Bunnsvill')})`, tekst: `Legg svillmembran og impregnert bunnsvill ${pr(48, m.dS)} langs ytterkanten (avbrutt i port- og døråpningene; gjennomgående under vinduene). Forankre med betongskruer c/c ≤ 1000 mm og 200 mm fra hver ende. Kontroller rett vinkel med diagonalmål.`, verktoy: ['Slagdrill', 'Krittsnor'], tidTimer: 3 },
     { trinn: 'reisverk', tittel: `Stenderverk (pos. ${p('Stender')}/${p('Hjørnestender')})`, tekst: `Bygg veggene liggende på plata og reis dem: stendere ${pr(48, m.dS)} c/c ≤ ${Math.round(m.cc * 1000)} – én rett under hver takstol – doble hjørnestendere, losholter c/c 600 i flukt med utsiden for stående kledning. Lodd og avstiv midlertidig.`, verktoy: ['Spikerpistol', 'Kappsag', 'Vater 2 m'], tidTimer: 10 },
-    { trinn: 'reisverk', tittel: `Portåpning (pos. ${p('Portbjelke')})`, tekst: `Byggåpning ${m.portB} × ${m.portHEff} mm per port. ${m.portbjelke.valgt.profil} ${m.portbjelke.valgt.materiale} som portbjelke på ${m.apninger.length > 0 ? `${m.portbjelke.kontroll.spennMm ? '' : ''}` : ''}oppleggsstendere (${m.portbjelke.valgt.materiale.startsWith('GL') ? 'limtre' : 'lagene spikret sammen c/c 300'}) med hel stender utenfor i hver side. Krybbestendere c/c ≤ 600 fra portbjelken opp til toppsvillen.`, tidTimer: 3, advarsel: 'Sjekk portleverandørens krav til overhøyde (typisk 250 mm) og sidemål før du låser høyden.' },
+    {
+      trinn: 'reisverk',
+      tittel: 'Åpninger med bjelke og innramming',
+      tekst: `${m.apninger
+        .map((a) => `${a.type === 'port' ? 'Port' : a.type === 'dor' ? 'Dør' : 'Vindu'} i ${veggNavn(a.vegg, m.floyer.map((f) => f.geo.spec)).toLowerCase()}: byggåpning ${Math.round(a.bredde)} × ${Math.round(a.y1 - a.y0)} mm${a.y0 > SLAB + 10 ? ` med underkant ${Math.round(a.y0 - SLAB)} mm over gulv` : ''}, ${a.bjelke.valgt.profil} ${a.bjelke.valgt.materiale}${a.bjelke.valgt.materiale.startsWith('GL') ? '' : ' (lagene spikret sammen c/c 300)'} på ${a.jack} × 48 mm oppleggsstender i hver side`)
+        .join('. ')}. Hver åpning har hel stender utenfor oppleggsstenderne, krybbestendere c/c ≤ 600 opp til toppsvillen, og vinduene får brystningssvill med stendere ned til bunnsvilla.`,
+      tidTimer: 3,
+      advarsel: 'Sjekk portleverandørens krav til overhøyde (typisk 250 mm) og sidemål før du låser høyden.',
+    },
     { trinn: 'reisverk', tittel: 'Dobbel toppsvill og vindkryss', tekst: 'Legg nedre toppsvill i flukt med veggene og øvre toppsvill i forband over hjørnene (skjøter forskjøvet min. 1,2 m). Monter vindkryss av stålbånd 40×2 diagonalt i hjørnefeltene, stramt med båndstrammer, spikret i hver stender.', tidTimer: 3 },
   ]
   if (n.type === 'valmtak') {
@@ -1533,7 +1919,7 @@ function monteringPlan(c: GarasjeConfig): MonteringSteg[] {
   steg.push({ trinn: 'tak', tittel: 'Takflater', tekst: papp(n.tekke) ? `18 mm kryssfiner (not/fjær) med skjøter på takstol, deretter ${n.tekke === 'shingel' ? 'underlagsbelegg og shingel' : 'underlags- og overlagspapp'} etter leverandørens anvisning.` : 'Lekter 48×48 c/c ≤ 600 (og sløyfer/undertak om ønsket), deretter stålplater med omlegg og tetningsskruer. Mønebeslag og vindskibeslag til slutt.', tidTimer: 8 })
   steg.push({ trinn: 'tak', tittel: 'Raftebord, vindski, raftekasse og renner', tekst: `Raftebord 22×148 på sperreendene, ${n.type === 'valmtak' ? 'gjæret i hjørnene' : 'vindski 22×148 på vindskisperrene i gavlene'}. Raftekasse (undertak) under utstikket. Takrenner med fall 1:200 mot nedløp.`, tidTimer: 6 })
   steg.push({ trinn: 'kledning', tittel: 'Kledning', tekst: `${c.kledningsbord === 'lekt' ? 'Sort, UV-bestandig vindsperre og lektekledning 23×48 med 20 mm glipe' : 'Vindsperre (anbefalt) og stående kledning en-over-en'}, spikret i losholtene. Hold kledningen 30 mm ned over plata og min. 15 mm luft mot raftekassen.`, tidTimer: 14 })
-  steg.push({ trinn: 'ferdig', tittel: 'Port og beslag', tekst: `Monter seksjonsport${n.porter > 1 ? 'ene' : 'en'} ${m.portB} × ${m.portHEff} mm etter leverandørens anvisning, med vannbrett over åpningen og foring rundt.`, tidTimer: 6 })
+  steg.push({ trinn: 'ferdig', tittel: 'Port, dører, vinduer og beslag', tekst: `Monter ${apningTekst(m)} etter leverandørens anvisning, med vannbrett over hver åpning, sålbenkbeslag under vinduene og foring rundt.`, tidTimer: 6 })
   return steg
 }
 
@@ -1545,6 +1931,7 @@ function raad(c: GarasjeConfig): string[] {
   const m = modell(c)
   const { n } = m
   const r = [
+    ...m.floyer.flatMap((f) => f.raad),
     `Planen er dimensjonert for snølast på mark sk = ${fmt(m.sk.sk, 1)} kN/m²${m.sk.status === 'manuell' ? ' (oppgitt)' : ''}. Velg kommune og høyde over havet i «Byggested» – takstoler, stendere og portbjelke dimensjoneres på nytt.`,
     'Svillen skal være impregnert og ligge på svillmembran – aldri rett på betong.',
     'Takstolene skal stå rett over stenderne. Bruk sperrebeslag i begge sider av hver takstol (vindsug).',
@@ -1563,14 +1950,206 @@ function raad(c: GarasjeConfig): string[] {
 function buildMesh(c: GarasjeConfig, opts?: BuildOptions): THREE.Group {
   const m = modell(c)
   const tex = opts?.woodTexture ?? null
+  // Fløyer kan ha eget treslag og egen beis. Del-id-en starter med fløyens id
+  // («f1-…»), så materialet slås opp der før hovedbyggets brukes.
+  const floyFarge = new Map<string, { treslag?: string; farge?: string }>()
+  for (const f of m.floyer) {
+    const sp = f.geo.spec
+    if (sp.treslag || sp.farge) floyFarge.set(sp.id, { treslag: sp.treslag, farge: sp.farge })
+  }
   const tre = (pid: string, darken = 1) => {
     const ov = opts?.overrides?.[pid]
-    const base = new THREE.Color(resolveColor(ov?.treslag ?? c.treslag, ov?.farge ?? c.farge)).multiplyScalar(darken)
+    const eier = floyFarge.size ? floyFarge.get(pid.split('-')[0]) : undefined
+    const base = new THREE.Color(resolveColor(ov?.treslag ?? eier?.treslag ?? c.treslag, ov?.farge ?? eier?.farge ?? c.farge)).multiplyScalar(darken)
     const mat = new THREE.MeshStandardMaterial({ color: base, roughness: 0.8, metalness: 0.04 })
     if (tex) mat.map = tex
     return mat
   }
-  return byggGruppe(m.deler, { tre })
+  const g = byggGruppe(m.deler, { tre })
+  // Ankre for rundknappene (tomme objekter – de påvirker ikke boksen).
+  // Står der tilvalget hører hjemme: utenfor veggen tilvalget gjelder, og
+  // utenpå fløyen når det allerede står en der.
+  if (!opts?.tegning) {
+    const { B, D } = m.n
+    const yMid = (SLAB + m.n.H / 2) / 1000
+    const floyPa = (side: HovedVegg) => m.floyer.find((f) => f.geo.spec.side === side)
+    const ankerFloy = (side: HovedVegg): [number, number, number] => {
+      const f = floyPa(side)
+      if (side === 'venstre') return [((f ? f.geo.x0 : -B / 2) - 400) / 1000, yMid, 0]
+      if (side === 'hoyre') return [((f ? f.geo.x1 : B / 2) + 400) / 1000, yMid, 0]
+      return [0, yMid, ((f ? f.geo.z0 : -D / 2) - 400) / 1000]
+    }
+    const ankre: Array<{ id: string; p: [number, number, number] }> = [
+      { id: 'floy-venstre', p: ankerFloy('venstre') },
+      { id: 'floy-hoyre', p: ankerFloy('hoyre') },
+      { id: 'floy-bak', p: ankerFloy('bak') },
+      { id: 'sidedor', p: [(-B / 2 - 120) / 1000, (SLAB + 1000) / 1000, -D / 4 / 1000] },
+      { id: 'vindu', p: [0, (SLAB + 1600) / 1000, (-D / 2 - 120) / 1000] },
+      ...(m.n.motHus
+        ? [{
+            id: 'husdor',
+            p: (m.n.motHus === 'bak'
+              ? [0, (SLAB + 1000) / 1000, (-D / 2 + 200) / 1000]
+              : m.n.motHus === 'front'
+                ? [0, (SLAB + 1000) / 1000, (D / 2 - 200) / 1000]
+                : [((m.n.motHus === 'venstre' ? -B / 2 : B / 2) + (m.n.motHus === 'venstre' ? 200 : -200)) / 1000, (SLAB + 1000) / 1000, 0]) as [number, number, number],
+          }]
+        : []),
+    ]
+    for (const a of ankre) {
+      const o = new THREE.Object3D()
+      o.position.set(a.p[0], a.p[1], a.p[2])
+      o.userData.hotspot = a.id
+      g.add(o)
+    }
+  }
+  return g
+}
+
+/**
+ * Dra-håndtak for fløyene: ett for utstikket, ett i hver ende for lengden, og
+ * ett for vegghøyden. Å dra i en ende flytter bare den enden – motsatt ende
+ * står stille – som når man drar i kanten av en boks.
+ */
+function handtak(c: GarasjeConfig): Handtak[] {
+  const m = modell(c)
+  const ut: Handtak[] = []
+  const specs = m.floyer.map((f) => f.geo.spec)
+  const skrivFloyer = (liste: FloySpec[]) => skrivListe(FELT.floyer, liste) as Partial<DesignConfig>
+  const bytt = (id: string, endring: Partial<FloySpec>) => skrivFloyer(specs.map((s2) => (s2.id === id ? { ...s2, ...endring } : s2)))
+
+  for (const f of m.floyer) {
+    const { geo } = f
+    const spec = geo.spec
+    const langsZ = geo.spennAkse === 'x'
+    const mm = (v: number) => v / 1000
+    const midtLangs = langsZ ? (geo.z0 + geo.z1) / 2 : (geo.x0 + geo.x1) / 2
+    const yMid = mm((SLAB + geo.yUte) / 2)
+
+    // Utstikk: håndtak midt på den ytre veggen, drar vinkelrett ut fra bygget.
+    const utover = spec.side === 'venstre' || spec.side === 'bak' ? -1 : 1
+    const ytre = langsZ ? (spec.side === 'venstre' ? geo.x0 : geo.x1) : spec.side === 'bak' ? geo.z0 : geo.z1
+    ut.push({
+      id: `${spec.id}-utstikk`,
+      label: 'Fløyens utstikk',
+      pos: langsZ ? [mm(ytre + utover * 150), yMid, mm(midtLangs)] : [mm(midtLangs), yMid, mm(ytre + utover * 150)],
+      akse: langsZ ? 'x' : 'z',
+      verdi: Math.round(spec.utstikk / 10),
+      min: 120,
+      maks: 600,
+      steg: 5,
+      retning: utover,
+      skriv: (v) => bytt(spec.id, { utstikk: Math.round(v * 10) }),
+    })
+
+    // Lengde: ett håndtak i hver ende. Motsatt ende holdes i ro ved at
+    // forskyvningen flyttes halve endringen.
+    for (const ende of [-1, 1] as const) {
+      const sEnde = langsZ ? (ende < 0 ? geo.z0 : geo.z1) : ende < 0 ? geo.x0 : geo.x1
+      const midtUt = langsZ ? (geo.x0 + geo.x1) / 2 : (geo.z0 + geo.z1) / 2
+      ut.push({
+        id: `${spec.id}-lengde-${ende}`,
+        label: 'Fløyens lengde',
+        pos: langsZ ? [mm(midtUt), yMid, mm(sEnde + ende * 150)] : [mm(sEnde + ende * 150), yMid, mm(midtUt)],
+        akse: langsZ ? 'z' : 'x',
+        verdi: Math.round(spec.lengde / 10),
+        min: 120,
+        maks: Math.round((langsZ ? n(c).D : n(c).B) / 10),
+        steg: 5,
+        retning: ende,
+        skriv: (v) => {
+          const nyLengde = Math.round(v * 10)
+          const flytt = ((nyLengde - spec.lengde) / 2) * ende
+          return bytt(spec.id, { lengde: nyLengde, forskyvning: Math.round(spec.forskyvning + flytt) })
+        },
+      })
+    }
+
+    // Vegghøyde ytterst.
+    ut.push({
+      id: `${spec.id}-hoyde`,
+      label: 'Fløyens vegghøyde',
+      pos: langsZ ? [mm(ytre + utover * 150), mm(SLAB + spec.hoyde + 200), mm(midtLangs)] : [mm(midtLangs), mm(SLAB + spec.hoyde + 200), mm(ytre + utover * 150)],
+      akse: 'y',
+      verdi: Math.round(spec.hoyde / 10),
+      min: 190,
+      maks: 280,
+      steg: 5,
+      skriv: (v) => bytt(spec.id, { hoyde: Math.round(v * 10) }),
+    })
+  }
+  return ut
+}
+
+/** Hovedmålene (mm) uten å bygge hele modellen. */
+const n = (c: GarasjeConfig) => normaliser(c)
+
+/**
+ * Rundknappene på modellen: legg til eller fjern en fløy på hver side, og de
+ * vanligste åpningene. Poenget er at kunden skal kunne realisere en tanke med
+ * ett klikk der tingen hører hjemme, i stedet for å lete i panelet.
+ */
+function hotspots(c: GarasjeConfig): Hotspot[] {
+  const m = modell(c)
+  const specs = m.floyer.map((f) => f.geo.spec)
+  const apninger = m.apninger.map((a) => a.spec)
+  const ut: Hotspot[] = []
+
+  const nyFloy = (side: HovedVegg): FloySpec => ({
+    id: `f${specs.length + 1}`,
+    side,
+    utstikk: Math.round(Math.min(3000, Math.max(1800, m.n.B * 0.6))),
+    lengde: Math.round((side === 'venstre' || side === 'hoyre' ? m.n.D : m.n.B) * 0.5),
+    forskyvning: 0,
+    hoyde: 2200,
+    festehoyde: 0,
+    bruk: 'bod',
+    tak: 'pult',
+    terrasse: false,
+  })
+  for (const side of ['venstre', 'hoyre', 'bak'] as HovedVegg[]) {
+    const finnes = specs.find((f) => f.side === side)
+    ut.push({
+      id: `floy-${side}`,
+      tittel: side === 'bak' ? 'Tilbygg bak' : `Tilbygg på ${side === 'venstre' ? 'venstre' : 'høyre'} side`,
+      tekst: 'Bod, carport eller isolert rom med eget pulttak som faller ut fra garasjen. Du kan dra i den etterpå for å endre størrelsen.',
+      aktiv: Boolean(finnes),
+      paa: skrivListe(FELT.floyer, [...specs, nyFloy(side)]) as Partial<DesignConfig>,
+      av: skrivListe(FELT.floyer, specs.filter((f) => f.side !== side)) as Partial<DesignConfig>,
+    })
+  }
+
+  // Sidedør og vindu – de to tilvalgene folk oftest vil ha.
+  const harDor = apninger.find((a) => a.type === 'dor')
+  ut.push({
+    id: 'sidedor',
+    tittel: 'Sidedør',
+    tekst: 'Vanlig ytterdør i sideveggen, så du slipper å åpne porten for å komme inn.',
+    aktiv: Boolean(harDor),
+    paa: skrivListe(FELT.apninger, [...apninger, { id: `dor${apninger.length + 1}`, vegg: 'venstre', senter: -Math.round(m.n.D / 4), bredde: DOR_BREDDE, hoyde: DOR_HOYDE, brystning: 0, type: 'dor', etasje: 0 }]) as Partial<DesignConfig>,
+    av: skrivListe(FELT.apninger, apninger.filter((a) => a.type !== 'dor')) as Partial<DesignConfig>,
+  })
+  if (m.n.motHus) {
+    const husDor = apninger.find((a) => a.vegg === m.n.motHus && a.type === 'dor')
+    ut.push({
+      id: 'husdor',
+      tittel: 'Dør inn til boligen',
+      tekst: 'Innvendig forbindelse mellom garasjen og huset. Husk brannkrav mellom garasje og bolig (TEK17 § 11-9: EI30 og selvlukkende dør).',
+      aktiv: Boolean(husDor),
+      paa: skrivListe(FELT.apninger, [...apninger, { id: `dor${apninger.length + 1}`, vegg: m.n.motHus, senter: 0, bredde: DOR_BREDDE, hoyde: DOR_HOYDE, brystning: 0, type: 'dor', etasje: 0 }]) as Partial<DesignConfig>,
+      av: skrivListe(FELT.apninger, apninger.filter((a) => a !== husDor)) as Partial<DesignConfig>,
+    })
+  }
+  const harVindu = apninger.find((a) => a.type === 'vindu')
+  ut.push({
+    id: 'vindu',
+    tittel: 'Vindu',
+    tekst: 'Dagslys inn i garasjen. Legg til flere og plasser dem fritt under «Åpninger».',
+    aktiv: Boolean(harVindu),
+    paa: skrivListe(FELT.apninger, [...apninger, { id: `vindu${apninger.length + 1}`, vegg: 'bak', senter: 0, bredde: VINDU_BREDDE, hoyde: VINDU_HOYDE, brystning: VINDU_BRYSTNING, type: 'vindu', etasje: 0 }]) as Partial<DesignConfig>,
+    av: skrivListe(FELT.apninger, apninger.filter((a) => a.type !== 'vindu')) as Partial<DesignConfig>,
+  })
+  return ut
 }
 
 function bounds(c: GarasjeConfig) {
@@ -1590,6 +2169,12 @@ export const garasje: ProductTemplate<GarasjeConfig> & {
   beskrivelse: 'Tegn garasjen i 3D – enkel eller dobbel, på støpt plate, med takstoler, beregnet portbjelke og stående kledning. Dimensjonert etter Eurokode for snølasten der du bor.',
   seoBeskrivelse: 'Tegn garasjen i 3D – enkel eller dobbel, med takstoler og portbjelke. Få materialliste, prisestimat og byggeplan etter snølasten der du bor.',
   tilgjengelig: true,
+  // Står alltid øverst i panelet: det kunden må ta stilling til her og nå,
+  // ikke byggeråd som hører hjemme i planen.
+  merknad: (c) => {
+    const ms = modell(c).meldinger
+    return ms.length ? (ms.length > 1 ? `${ms[0]} (+ ${ms.length - 1} til i Statikk)` : ms[0]) : ''
+  },
   fraPris: 990,
   leveranser: ['plan'],
   defaultConfig: {
@@ -1604,19 +2189,35 @@ export const garasje: ProductTemplate<GarasjeConfig> & {
     takutstikk: 30,
     takretning: 'bak',
     moneretning: 'dybde',
+    apninger: '',
+    floyer: '',
+    form: 'rektangel',
+    inntilHus: '',
     taktekke: 'takpapp',
     takpapp: true,
     treslag: 'impregnert',
     farge: 'morkegra',
     utforelse: 'solid',
   },
+  former: {
+    key: 'form',
+    label: 'Grunnform',
+    choices: [
+      { id: 'rektangel', label: 'Rektangel', ikon: 'plan-rektangel', note: 'Ett volum', patch: { floyer: '' } },
+      { id: 'l', label: 'L-form', ikon: 'plan-l', note: 'Fløy på én side', patch: { floyer: '' } },
+      { id: 't', label: 'T-form', ikon: 'plan-t', note: 'Fløy på begge sider', patch: { floyer: '' } },
+      { id: 'u', label: 'U-form', ikon: 'plan-u', note: 'To lange fløyer', patch: { floyer: '' } },
+    ],
+  },
   dimensjoner: [
     { key: 'bredde', label: 'Bredde', min: 300, max: 800, step: 10, axis: 'x' },
     { key: 'dybde', label: 'Dybde', min: 500, max: 900, step: 10, axis: 'z' },
     { key: 'hoyde', label: 'Vegghøyde', min: 220, max: 300, step: 5, axis: 'y' },
     { key: 'porthoyde', label: 'Porthøyde (lysåpning)', min: 200, max: 250, step: 5, axis: 'y', handle: false, markers: [200, 210, 213, 225, 250] },
-    { key: 'takvinkel', label: 'Takvinkel', min: 5, max: 45, step: 0.5, unit: '°', axis: 'y', handle: false, markers: [10, 15, 22.5, 27, 30, 38] },
-    { key: 'takutstikk', label: 'Takutstikk', min: 10, max: 50, step: 5, axis: 'y', handle: false },
+    { key: 'takvinkel', label: 'Takvinkel', min: 5, max: 45, step: 0.5, unit: '°', axis: 'y', handle: false, markers: [10, 15, 22.5, 27, 30, 38], visibleWhen: (c) => c.taktype !== 'flatt' },
+    // Flatt tak skal ha fall til avrenning (SINTEF Byggforsk 525.207: ≥ 1:40).
+    { key: 'takvinkel', label: 'Fall til avrenning', min: 2, max: 5, step: 0.5, unit: '°', axis: 'y', handle: false, markers: [2, 3, 4], visibleWhen: (c) => c.taktype === 'flatt' },
+    { key: 'takutstikk', label: 'Takutstikk', min: 10, max: 50, step: 5, axis: 'y', handle: false, visibleWhen: (c) => c.taktype !== 'flatt' },
   ],
   alternativer: [
     { key: 'garasjetype', label: 'Type', choices: [{ id: 'enkel', label: 'Enkel (1 port)' }, { id: 'dobbel', label: 'Dobbel (2 porter)', patch: { bredde: 650 } }] },
@@ -1627,9 +2228,10 @@ export const garasje: ProductTemplate<GarasjeConfig> & {
         { id: 'saltak', label: 'Saltak', note: 'W-takstoler', patch: { takvinkel: 27 } },
         { id: 'pulttak', label: 'Pulttak', note: 'Pulttakstoler', patch: { takvinkel: 10, taktekke: 'stålplater' } },
         { id: 'valmtak', label: 'Valmtak', note: 'Grat og skiftesperrer', patch: { takvinkel: 25 } },
+        { id: 'flatt', label: 'Flatt (funkis)', note: 'Kompakttak med minimumsfall, parapet rundt og uten takutstikk.', patch: { takvinkel: 2, takretning: 'venstre', takutstikk: 0, taktekke: 'takpapp' } },
       ],
     },
-    { key: 'takretning', label: 'Fallretning', visibleWhen: (c) => c.taktype === 'pulttak', choices: [{ id: 'venstre', label: 'Mot venstre' }, { id: 'hoyre', label: 'Mot høyre' }, { id: 'bak', label: 'Bakover' }, { id: 'front', label: 'Framover', note: 'Lav side over porten.' }] },
+    { key: 'takretning', label: 'Fallretning', visibleWhen: (c) => c.taktype === 'pulttak' || c.taktype === 'flatt', choices: [{ id: 'venstre', label: 'Mot venstre' }, { id: 'hoyre', label: 'Mot høyre' }, { id: 'bak', label: 'Bakover' }, { id: 'front', label: 'Framover', note: 'Lav side over porten.' }] },
     { key: 'moneretning', label: 'Møneretning', visibleWhen: (c) => c.taktype === 'saltak', choices: [{ id: 'dybde', label: 'Gavl mot port' }, { id: 'bredde', label: 'Møne langs port' }] },
     { key: 'taktekke', label: 'Taktekke', choices: [{ id: 'takpapp', label: 'Takpapp', note: 'På 18 mm kryssfiner' }, { id: 'shingel', label: 'Shingel', note: 'Min. 15°' }, { id: 'stålplater', label: 'Stålplater', note: 'På lekter, min. 6°' }] },
     {
@@ -1638,6 +2240,16 @@ export const garasje: ProductTemplate<GarasjeConfig> & {
       choices: [
         { id: 'solid', label: 'Solid (anbefalt)', note: 'Plate 120 mm, limtre portbjelke ≥ 90 × 225, takstolgurter 48 × 148/198/223 etter spenn – større der lasten krever (NS-EN 1995).' },
         { id: 'minimum', label: 'Beregnet minimum', note: 'Slankeste dimensjoner som holder etter Eurokode 5.' },
+      ],
+    },
+    {
+      key: 'inntilHus',
+      label: 'Plassering',
+      choices: [
+        { id: '', label: 'Frittstående' },
+        { id: 'bak', label: 'Inntil hus – bakvegg', note: 'Garasjen settes inntil boligen. Veggen mot huset kles ikke, og tiltaket vurderes som tilbygg.' },
+        { id: 'venstre', label: 'Inntil hus – venstre' },
+        { id: 'hoyre', label: 'Inntil hus – høyre' },
       ],
     },
     { key: 'kledningsbord', label: 'Kledning', choices: [{ id: '19x148', label: 'Stående 19×148' }, { id: '19x98', label: 'Stående 19×98' }, { id: 'lekt', label: 'Lekt 23×48', note: 'Lektekledning på sort duk' }] },
@@ -1653,6 +2265,7 @@ export const garasje: ProductTemplate<GarasjeConfig> & {
     { key: 'kledning', label: 'Kledning' },
     { key: 'tak', label: 'Tak' },
     { key: 'port', label: 'Garasjeport' },
+    { key: 'kontekst', label: 'Boligen (kontekst)' },
   ],
   beregn,
   kappliste,
@@ -1663,9 +2276,37 @@ export const garasje: ProductTemplate<GarasjeConfig> & {
   monteringPlan,
   montering,
   raad,
+  handtak,
+  hotspots,
   buildMesh,
   bounds,
 }
 
 /** Til tester/QA. */
 export const garasjeModell = (c: Partial<GarasjeConfig>) => modell({ ...garasje.defaultConfig, ...c } as GarasjeConfig)
+
+/**
+ * Åpningene i gjeldende design: kundens egne hvis hen har komponert noe, ellers
+ * standardportene modellen avleder. Editoren bruker dette som utgangspunkt, så
+ * portene ikke forsvinner idet kunden legger til sitt første vindu.
+ */
+export const garasjeApninger = (c: Partial<GarasjeConfig>): ApningSpec[] =>
+  garasjeModell(c).apninger.map((a) => a.spec)
+
+/** Plassen en åpning kan flyttes innenfor på hver vegg (mm fra veggmidten). */
+export function garasjeVeggrom(c: Partial<GarasjeConfig>): Record<VeggId, { halv: number; maksBredde: number }> {
+  const m = garasjeModell(c)
+  const ut = {} as Record<VeggId, { halv: number; maksBredde: number }>
+  for (const v of m.vegger) {
+    const lov0 = v.s0 + HJORNE_MARG
+    const lov1 = v.s1 - HJORNE_MARG
+    ut[v.id] = { halv: Math.max(0, (lov1 - lov0) / 2), maksBredde: Math.max(0, lov1 - lov0) }
+  }
+  return ut
+}
+
+/** Innvendig høyde fra gulv til underkant toppsvill (mm) – taket på en åpning. */
+export const garasjeVegghoyde = (c: Partial<GarasjeConfig>): number => {
+  const m = garasjeModell(c)
+  return m.yPlate - 2 * 48 - 100
+}

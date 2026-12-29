@@ -230,6 +230,10 @@ export const PRISER: Record<string, PrisPost> = {
   'dykkert-rustfri': { id: 'dykkert-rustfri', navn: 'Dykkert rustfri 1,6 × 35 mm, pakke 250 stk', enhet: 'stk', pris: 119 },
   'beslag-vindu': { id: 'beslag-vindu', navn: 'Beslag over dør/vindu (vannbrett, lakkert stål)', enhet: 'stk', pris: 149 },
   'ventil-100': { id: 'ventil-100', navn: 'Ventil Ø100 med rør og utvendig rist', enhet: 'stk', pris: 249 },
+  // Åpninger kunden plasserer selv i garasjen (anslag, norske byggevarehus
+  // desember 2026 – kontroller mot leverandør før bindende tilbud).
+  'ytterdor-isolert': { id: 'ytterdor-isolert', navn: 'Ytterdør, isolert, med karm, terskel og lås', enhet: 'stk', pris: 7900 },
+  'vindu-3lags': { id: 'vindu-3lags', navn: 'Vindu, 3-lags isolerglass med karm', enhet: 'm²', pris: 3900 },
 }
 
 export function prisFor(id: string): number {

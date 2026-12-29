@@ -267,6 +267,37 @@ export interface Hotspot {
   av: Partial<DesignConfig>
 }
 
+/**
+ * Et fritt dra-håndtak i 3D.
+ *
+ * `DimensionSpec` dekker bare mål som ligger som ETT tall i config, plassert
+ * ved modellens ytterkant. Et produkt der kunden komponerer modellen selv har
+ * også mål som hører til et enkelt element (en fløy, en åpning) og som ligger
+ * inne i en liste – de beskrives med dette i stedet, og håndtaket står der
+ * elementet faktisk er.
+ */
+export interface Handtak {
+  id: string
+  /** Hva håndtaket heter mens man drar. */
+  label: string
+  /** Posisjon i meter (samme koordinater som `buildMesh`). */
+  pos: [number, number, number]
+  /** Aksen håndtaket drar langs. */
+  akse: 'x' | 'y' | 'z'
+  /** Gjeldende verdi i cm. */
+  verdi: number
+  min: number
+  maks: number
+  steg: number
+  /**
+   * Fortegn: +1 når verdien øker ved å dra i positiv akseretning, −1 ellers.
+   * (En fløy på venstre side vokser når man drar mot −x.) Standard: +1.
+   */
+  retning?: number
+  /** Config-endringen håndtaket skriver for en ny verdi (cm). */
+  skriv: (verdi: number) => Partial<DesignConfig>
+}
+
 export interface ProductTemplate<C extends DesignConfig = DesignConfig> {
   id: string
   navn: string
@@ -362,6 +393,11 @@ export interface ProductTemplate<C extends DesignConfig = DesignConfig> {
   planPris?: (config: C) => number
   /** Tilvalg-prikker i 3D (ankrene legges i `buildMesh`). */
   hotspots?: (config: C) => Hotspot[]
+  /**
+   * Dra-håndtak for enkeltelementer kunden har lagt inn (fløyer, åpninger).
+   * Kommer i tillegg til håndtakene `dimensjoner` gir.
+   */
+  handtak?: (config: C) => Handtak[]
   /** Bygg 3D-modellen (sentrert i x/z, y fra 0 og opp), mål i meter. */
   buildMesh: (config: C, opts?: BuildOptions) => THREE.Group
   /** Ytterdimensjoner i meter for gjeldende config. */

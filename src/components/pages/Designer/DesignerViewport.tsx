@@ -3,12 +3,22 @@ import styled from 'styled-components'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import type { DesignConfig, DimensionSpec, Hotspot, PartMaterial, ProductTemplate } from '../../../designer/types'
+import type { DesignConfig, DimensionSpec, Handtak, Hotspot, PartMaterial, ProductTemplate } from '../../../designer/types'
 import { makeWoodTexture } from '../../../designer/woodTexture'
 import { retteTreUv } from '../../../designer/treUv'
 import { trinnIModell } from '../../../designer/byggetrinn'
 
-export interface PartInfo { navn: string; profil: string; lengdeCm: number }
+export interface PartInfo {
+  navn: string
+  profil: string
+  lengdeCm: number
+  /**
+   * Del-id-en fra templatet (`Prisme.pid`). Den koder hvilket element delen
+   * hører til (fløy, åpning), så skallet kan åpne egenskapene for akkurat det
+   * man klikket på. Tolkes av produktets editor, ikke av viewporten.
+   */
+  pid?: string
+}
 export type ViewPreset = 'iso' | 'front' | 'back' | 'left' | 'right' | 'top' | 'bottom'
 export interface ViewApi {
   setView: (preset: ViewPreset) => void
@@ -119,10 +129,22 @@ interface Props {
 
 const HANDLE_R = 0.055
 
+const axisVec = (axis: 'x' | 'y' | 'z') =>
+  axis === 'x' ? new THREE.Vector3(1, 0, 0) : axis === 'y' ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, 0, 1)
+
 interface HandleData {
-  dim: DimensionSpec
+  /** Mål fra `template.dimensjoner` (hele modellen, håndtak ved ytterkant). */
+  dim?: DimensionSpec
+  /** Fritt håndtak fra `template.handtak` (ett element, håndtak der elementet står). */
+  fritt?: Handtak
   sign: number // 1 for symmetriske akser, brukt til plassering
 }
+
+/** Felles lesning av et håndtak, uansett hvilken av de to typene det er. */
+const handtakSpec = (d: HandleData) =>
+  d.fritt
+    ? { akse: d.fritt.akse, min: d.fritt.min, maks: d.fritt.maks, steg: d.fritt.steg, label: d.fritt.label, verdi: d.fritt.verdi, retning: d.fritt.retning ?? 1, symmetrisk: false }
+    : { akse: d.dim!.axis, min: d.dim!.min, maks: d.dim!.max, steg: d.dim!.step, label: d.dim!.label, verdi: NaN, retning: 1, symmetrisk: true }
 
 export default function DesignerViewport({ template, config, onConfigChange, onDragLabel, shadows = true, explode = 0, showHandles = true, lightIntensity = 1, sunAzimuth = 40, sunElevation = 55, fog = false, showGrid = false, woodTexture = false, hiddenParts = '', overrides, paintMode = false, onPaint, onHoverPart, onSelectPart, apiRef, showcase = false, onInteract, innfelt, byggetrinn = null, onModellInfo, visTilvalg = true }: Props) {
   const mountRef = useRef<HTMLDivElement>(null)
@@ -132,6 +154,9 @@ export default function DesignerViewport({ template, config, onConfigChange, onD
   const prikkRef = useRef(new Map<string, HTMLDivElement>())
   const visTilvalgRef = useRef(visTilvalg)
   const [aapenTilvalg, setAapenTilvalg] = useState<string | null>(null)
+  // Ferskt i render-loopen: et åpent kort skal ikke skjules av okklusjonstesten.
+  const aapenTilvalgRef = useRef<string | null>(null)
+  aapenTilvalgRef.current = aapenTilvalg
   const lukkTimer = useRef<number | undefined>(undefined)
 
   // Ferske verdier til event-handlere uten å bygge scenen på nytt hver render.
@@ -683,7 +708,7 @@ export default function DesignerViewport({ template, config, onConfigChange, onD
       while (cur && !cur.userData.info) cur = cur.parent
       if (selected) markSelected(selected, false)
       selected = cur
-      if (cur) { markSelected(cur, true); onSelectPartRef.current?.(cur.userData.info as PartInfo) }
+      if (cur) { markSelected(cur, true); onSelectPartRef.current?.({ ...(cur.userData.info as PartInfo), pid: typeof cur.userData.pid === 'string' ? cur.userData.pid : undefined }) }
       else onSelectPartRef.current?.(null)
     }
     const deselect = () => {
@@ -725,9 +750,6 @@ export default function DesignerViewport({ template, config, onConfigChange, onD
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1
     }
-
-    const axisVec = (axis: 'x' | 'y' | 'z') =>
-      axis === 'x' ? new THREE.Vector3(1, 0, 0) : axis === 'y' ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, 0, 1)
 
     // Finn håndtak-gruppen fra et truffet mesh (raycast er rekursiv).
     const resolveHandle = (o: THREE.Object3D | null): THREE.Object3D | null => {
@@ -779,7 +801,8 @@ export default function DesignerViewport({ template, config, onConfigChange, onD
       const obj = resolveHandle(hits[0]?.object ?? null)
       if (!obj) return
       const data = obj.userData.handle as HandleData
-      const axisDir = axisVec(data.dim.axis)
+      const spesifikasjon = handtakSpec(data)
+      const axisDir = axisVec(spesifikasjon.akse)
       const start = obj.getWorldPosition(new THREE.Vector3())
       // Plan gjennom håndtaket, normal ~mot kamera men vinkelrett på aksen.
       const camDir = camera.getWorldDirection(new THREE.Vector3())
@@ -788,16 +811,18 @@ export default function DesignerViewport({ template, config, onConfigChange, onD
       const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(normal, start)
       dragging = {
         data,
-        startVal: Number(configRef.current[data.dim.key]),
+        startVal: data.fritt ? data.fritt.verdi : Number(configRef.current[data.dim!.key]),
         startPoint: start,
         axisDir,
         plane,
-        factor: data.dim.axis === 'y' ? 1 : 2, // symmetriske akser: halv utstrekning
+        // Modellmål er symmetriske om origo (halv utstrekning per side); frie
+        // håndtak måler selve elementet og går 1:1 med draget.
+        factor: data.fritt ? spesifikasjon.retning : spesifikasjon.akse === 'y' ? 1 : 2,
       }
       controls.enabled = false
       draRef.current = true
       renderer.domElement.setPointerCapture(e.pointerId)
-      onDragLabelRef.current?.(data.dim.label)
+      onDragLabelRef.current?.(spesifikasjon.label)
     }
 
     const onPointerMove = (e: PointerEvent) => {
@@ -807,12 +832,15 @@ export default function DesignerViewport({ template, config, onConfigChange, onD
         const hit = new THREE.Vector3()
         if (!raycaster.ray.intersectPlane(dragging.plane, hit)) return
         const delta = hit.sub(dragging.startPoint).dot(dragging.axisDir) // meter
-        const spec = dragging.data.dim
+        const sp = handtakSpec(dragging.data)
         let val = dragging.startVal + delta * dragging.factor * 100 // → cm
-        val = Math.round(val / spec.step) * spec.step
-        val = Math.max(spec.min, Math.min(spec.max, val))
-        if (val !== Number(configRef.current[spec.key])) {
-          onChangeRef.current({ [spec.key]: val })
+        val = Math.round(val / sp.steg) * sp.steg
+        val = Math.max(sp.min, Math.min(sp.maks, val))
+        const fritt = dragging.data.fritt
+        if (fritt) {
+          if (val !== fritt.verdi) onChangeRef.current(fritt.skriv(val))
+        } else if (val !== Number(configRef.current[dragging.data.dim!.key])) {
+          onChangeRef.current({ [dragging.data.dim!.key]: val })
         }
         return
       }
@@ -1009,6 +1037,38 @@ export default function DesignerViewport({ template, config, onConfigChange, onD
     }
     const forrigeKam = new Float64Array(32)
     const prikkPos = new THREE.Vector3()
+    // Tilvalg-prikkene er DOM-elementer som projiseres fra et anker i modellen.
+    // Uten en okklusjonstest ville en prikk på baksiden lyse rett gjennom
+    // bygget og se ut som om den satt på takflaten. Vi skyter derfor en stråle
+    // fra kameraet mot ankeret og skjuler prikken hvis noe synlig ligger foran.
+    const prikkRay = new THREE.Raycaster()
+    const prikkAnker = new THREE.Vector3()
+    const prikkRetn = new THREE.Vector3()
+    const prikkSkjult = new Map<string, boolean>()
+    let prikkTakt = 0
+    /** Ligger ankeret bak noe synlig i modellen? */
+    const bakBygget = (a: THREE.Object3D): boolean => {
+      const mg = modelGroupRef.current
+      if (!mg) return false
+      prikkAnker.setFromMatrixPosition(a.matrixWorld)
+      prikkRetn.copy(prikkAnker).sub(camera.position)
+      const avstand = prikkRetn.length()
+      if (avstand < 0.01) return false
+      prikkRay.set(camera.position, prikkRetn.normalize())
+      // 5 cm slingringsmonn, så veggen prikken selv henger utenpå ikke teller.
+      const grense = avstand - 0.05
+      for (const t of prikkRay.intersectObject(mg, true)) {
+        if (t.distance >= grense) break
+        let o: THREE.Object3D | null = t.object
+        let synlig = true
+        while (o) {
+          if (!o.visible) { synlig = false; break }
+          o = o.parent
+        }
+        if (synlig) return true
+      }
+      return false
+    }
     const loop = () => {
       // «Vis frem»: kinematisk kamerakjøring – kretsing (skiftende retning),
       // inn/ut-zoom, splittvisning som avdekker sammenføyninger, og puls på
@@ -1189,15 +1249,24 @@ export default function DesignerViewport({ template, config, onConfigChange, onD
       // Tilvalg-prikker følger ankrene sine i modellen.
       if (prikkRef.current.size) {
         const synlig = visTilvalgRef.current && !showcaseRef.current
+        // Strålene er for dyre å skyte hver frame – oppdater noen ganger i sekundet.
+        const sjekkOkklusjon = synlig && prikkTakt++ % 6 === 0
         for (const [id, el] of prikkRef.current) {
           const a = ankreRef.current.get(id)
           if (!a || !synlig) { el.style.visibility = 'hidden'; continue }
           prikkPos.setFromMatrixPosition(a.matrixWorld).project(camera)
           if (prikkPos.z > 1) { el.style.visibility = 'hidden'; continue }
+          if (sjekkOkklusjon) prikkSkjult.set(id, bakBygget(a))
+          // Prikker bak bygget tones ned og krympes i stedet for å skjules:
+          // da leser de som «på baksiden» i stedet for å lyse gjennom taket,
+          // samtidig som tilvalget fortsatt er synlig og klikkbart.
+          const bak = Boolean(prikkSkjult.get(id)) && aapenTilvalgRef.current !== id
           el.style.visibility = 'visible'
+          el.style.opacity = bak ? '0.3' : '1'
+          el.style.zIndex = bak ? '0' : '1'
           const px = ((prikkPos.x + 1) / 2) * cw
           const py = ((1 - prikkPos.y) / 2) * ch
-          el.style.transform = `translate(${px}px, ${py}px)`
+          el.style.transform = `translate(${px}px, ${py}px)${bak ? ' scale(0.78)' : ''}`
           // Kortet åpnes mot den siden det er plass.
           el.dataset.side = px > cw - 270 ? 'v' : 'h'
           el.dataset.hoyde = py > ch - 200 ? 'opp' : 'ned'
@@ -1464,7 +1533,21 @@ export default function DesignerViewport({ template, config, onConfigChange, onD
       arrow.position.copy(pos)
       arrow.renderOrder = 10
       arrow.userData.baseScale = 1
-      arrow.userData.handle = { dim } as HandleData
+      arrow.userData.handle = { dim, sign: 1 } as HandleData
+      handleGroup.add(arrow)
+      handlesRef.current.push({ obj: arrow, base: pos.clone(), dir })
+    }
+    // Frie håndtak: står der elementet faktisk er (fløyer o.l.), ikke ved
+    // modellens ytterkant, og skriver inn i en liste i config.
+    for (const h of templateRef.current.handtak?.(configRef.current) ?? []) {
+      const dir = axisVec(h.akse)
+      const pos = new THREE.Vector3(h.pos[0], h.pos[1], h.pos[2])
+      const arrow = makeArrow(dir)
+      arrow.position.copy(pos)
+      arrow.renderOrder = 10
+      arrow.userData.baseScale = 0.85
+      arrow.scale.setScalar(0.85)
+      arrow.userData.handle = { fritt: h, sign: 1 } as HandleData
       handleGroup.add(arrow)
       handlesRef.current.push({ obj: arrow, base: pos.clone(), dir })
     }
