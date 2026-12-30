@@ -45,7 +45,7 @@ export function veggNavn(id: VeggId, floyer: FloySpec[] = []): string {
   const f = floyer.find((x) => x.id === fid)
   const nr = f ? floyer.indexOf(f) + 1 : 1
   const hva = del === 'ute' ? 'ytre vegg' : del === 'v' ? 'venstre vegg' : 'høyre vegg'
-  return `Fløy ${nr} – ${hva}`
+  return `${f?.integrert ? 'Del' : 'Tilbygg'} ${nr} – ${hva}`
 }
 
 /** Veggene en fløy bidrar med. */
@@ -181,6 +181,12 @@ export const FLOY_TAK_NAVN: Record<FloyTak, string> = {
 
 export interface FloySpec {
   id: string
+  /**
+   * Del av selve bygget (L-, T- og U-form): felles plate, gjennomgående
+   * yttervegger, samme flate tak og åpent inn til resten. Uten flagget er
+   * fløyen et tilbygg – et eget volum som står inntil et ferdig bygg.
+   */
+  integrert?: boolean
   /** Hvilken hovedvegg fløyen står inntil. */
   side: HovedVegg
   /** Utstikk fra hovedveggens ytterliv (mm). */
@@ -241,7 +247,59 @@ export function floyUtheng(lengde: number, forskyvning: number, vegglengde: numb
 }
 
 /** Fløyens navn slik det vises – eget navn, ellers bruken. */
-export const floyNavn = (f: FloySpec, nr: number) => f.navn?.trim() || `${FLOY_BRUK_NAVN[f.bruk]} ${nr}`
+export const floyNavn = (f: FloySpec, nr: number) => f.navn?.trim() || (f.integrert ? `Del ${nr}` : `${FLOY_BRUK_NAVN[f.bruk]} ${nr}`)
+
+/** Rektangel i plan (mm), ytterliv. */
+export interface PlanRekt { x0: number; x1: number; z0: number; z1: number }
+
+const langsZ = (side: HovedVegg) => side === 'venstre' || side === 'hoyre'
+
+/** Lengden på veggen fløyen henger på. */
+export const festeLengde = (side: HovedVegg, B: number, D: number) => (langsZ(side) ? D : B)
+
+/**
+ * Hvor langt senteret kan flyttes. En bygningsdel holder seg innenfor veggen
+ * den vokser ut av; et tilbygg kan stikke forbi hjørnet.
+ */
+export const floyGrense = (f: Pick<FloySpec, 'integrert' | 'lengde'>, vegglengde: number) =>
+  f.integrert ? Math.max(0, (vegglengde - f.lengde) / 2) : maksForskyvning(f.lengde, vegglengde)
+
+/** Fløyens fotavtrykk. Én kilde for planeditoren, håndtakene og byggeren. */
+export function floyRekt(f: FloySpec, B: number, D: number): PlanRekt {
+  const grense = floyGrense(f, festeLengde(f.side, B, D))
+  const senter = Math.max(-grense, Math.min(grense, f.forskyvning))
+  const a = senter - f.lengde / 2
+  const b = senter + f.lengde / 2
+  if (f.side === 'venstre') return { x0: -B / 2 - f.utstikk, x1: -B / 2, z0: a, z1: b }
+  if (f.side === 'hoyre') return { x0: B / 2, x1: B / 2 + f.utstikk, z0: a, z1: b }
+  if (f.side === 'bak') return { x0: a, x1: b, z0: -D / 2 - f.utstikk, z1: -D / 2 }
+  return { x0: a, x1: b, z0: D / 2, z1: D / 2 + f.utstikk }
+}
+
+/** Deler to rektangler gulvflate? Kant mot kant er lov. */
+export const rektOverlapper = (a: PlanRekt, b: PlanRekt) => a.x0 < b.x1 - 1 && b.x0 < a.x1 - 1 && a.z0 < b.z1 - 1 && b.z0 < a.z1 - 1
+
+/** Antall par i lista som står oppå hverandre. */
+export function antallOverlapp(liste: FloySpec[], B: number, D: number): number {
+  const r = liste.map((f) => floyRekt(f, B, D))
+  let n = 0
+  for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) if (rektOverlapper(r[i], r[j])) n++
+  return n
+}
+
+/**
+ * Er endringen lov? To rom kan ikke dele gulvflate. Et design som allerede
+ * overlapper (lagret før regelen fantes) kan endres så lenge det ikke blir verre.
+ */
+export const floyEndringOk = (fra: FloySpec[], til: FloySpec[], B: number, D: number) =>
+  antallOverlapp(til, B, D) <= antallOverlapp(fra, B, D)
+
+/**
+ * Kan en fløy på denne siden være del av bygget? Det flate taket faller én
+ * vei, så bygningsdelene må ligge på samme akse.
+ */
+export const kanIntegreres = (side: HovedVegg, andre: FloySpec[]) =>
+  andre.every((f) => !f.integrert || langsZ(f.side) === langsZ(side))
 
 /**
  * Fløyens verdi for en egenskap, med hovedbygget som standard.
@@ -309,7 +367,7 @@ export function nyId(prefiks: string, finnes: Array<{ id: string }>): string {
 // ── Åpninger: lesing med bakoverkompatibel standard ─────────────────
 
 const tall = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d)
-const erVegg = (v: unknown): v is VeggId => v === 'front' || v === 'bak' || v === 'venstre' || v === 'hoyre'
+const erVegg = (v: unknown): v is VeggId => typeof v === 'string' && /^(front|bak|venstre|hoyre|f\d+-(ute|v|h))$/.test(v)
 const erType = (v: unknown): v is ApningType => v === 'port' || v === 'dor' || v === 'vindu'
 
 /** Rydd én rå åpning fra JSON til en gyldig spec. */
@@ -382,6 +440,7 @@ export function lesFloyer(c: DesignConfig): FloySpec[] | null {
     const o = r as Record<string, unknown>
     ut.push({
       id: typeof o.id === 'string' && o.id ? o.id : `f${i + 1}`,
+      integrert: o.integrert === true || undefined,
       side: erHovedVegg(o.side) ? o.side : 'venstre',
       utstikk: Math.max(1200, Math.round(tall(o.utstikk, 2400))),
       lengde: Math.max(1200, Math.round(tall(o.lengde, 3000))),
@@ -431,19 +490,83 @@ export function formFloyer(form: Form, B: number, D: number): FloySpec[] {
   return []
 }
 
+/** Ny bygningsdel med fornuftige standardverdier. */
+export const nyDel = (id: string, side: HovedVegg, utstikk: number, lengde: number, forskyvning: number): FloySpec => ({
+  id, integrert: true, side, utstikk: Math.round(utstikk), lengde: Math.round(lengde), forskyvning: Math.round(forskyvning),
+  hoyde: 2200, festehoyde: 0, bruk: 'rom', tak: 'flatt', terrasse: false,
+})
+
 /**
- * Grunnformen en fløyliste tilsvarer. Brukes til å holde formknappene ærlige
- * når kunden har endret fløyene selv.
+ * L, T og U som ÉTT bygg. L har delen i flukt med bakveggen, T har den midt på
+ * siden, og U har to bein med et åpent tun mellom.
  */
-export function formFraFloyer(liste: FloySpec[]): Form {
-  const sider = new Set(liste.map((f) => f.side))
-  if (!liste.length) return 'rektangel'
-  if (liste.length === 1) return 'l'
-  if (liste.length === 2 && sider.has('venstre') && sider.has('hoyre')) {
-    // To like lange fløyer rett overfor hverandre leser som U; ellers T.
-    return liste[0].lengde === liste[1].lengde && liste[0].lengde > 0 && liste.every((f) => f.forskyvning === liste[0].forskyvning) && liste[0].lengde >= 3000 ? 'u' : 't'
+export function formDeler(form: Form, B: number, D: number): FloySpec[] {
+  // Takbjelkene spenner den korte veien, så delene vokser ut fra langsiden.
+  const side: HovedVegg = B > D ? 'bak' : 'venstre'
+  const L = Math.max(B, D)
+  const ut = Math.min(3000, Math.max(2400, Math.min(B, D) * 0.7))
+  if (form === 'l') { const l = L * 0.5; return [nyDel('f1', side, ut, l, -(L - l) / 2)] }
+  if (form === 't') return [nyDel('f1', side, ut, L * 0.45, 0)]
+  if (form === 'u') {
+    const l = Math.max(1800, L * 0.3)
+    return [nyDel('f1', side, ut, l, -(L - l) / 2), nyDel('f2', side, ut, l, (L - l) / 2)]
   }
-  return 't'
+  return []
+}
+
+/** Takene et bygg med flere deler (L/T/U) kan ha. */
+export const delTak = (c: DesignConfig): 'saltak' | 'flatt' => (c.taktype === 'flatt' || c.taktype === 'pulttak' ? 'flatt' : 'saltak')
+
+/** Bytt til et tak som finnes for L/T/U hvis det valgte ikke gjør det. */
+export const takForDeler = (c: DesignConfig): Partial<DesignConfig> =>
+  c.taktype === 'saltak' || c.taktype === 'flatt'
+    ? {}
+    : delTak(c) === 'flatt'
+      ? { taktype: 'flatt', takvinkel: 2, takutstikk: 0, taktekke: 'takpapp' }
+      : { taktype: 'saltak' }
+
+/**
+ * Hvor lang en del kan være langs veggen den vokser ut av. Med saltak må mønet
+ * på delen møte hovedtaket under mønet der, så den kan ikke være bredere enn
+ * hovedbygget.
+ */
+export const maksDelLengde = (c: DesignConfig, side: HovedVegg, B: number, D: number) =>
+  Math.min(festeLengde(side, B, D), delTak(c) === 'saltak' ? (langsZ(side) ? B : D) : Infinity)
+
+/** Har designet bygningsdeler (L/T/U)? */
+export const harDeler = (c: DesignConfig) =>
+  gjeldendeFloyer(c, Math.max(2400, Number(c.bredde ?? 360) * 10), Math.max(3000, Number(c.dybde ?? 600) * 10)).some((f) => f.integrert)
+
+/**
+ * Fløyene som faktisk gjelder for et design – det eneste stedet som avgjør det.
+ * `bygg: 'ett'` settes av formknappene; design lagret før det fantes beholder
+ * de gamle fløyene sine uendret.
+ */
+export function gjeldendeFloyer(c: DesignConfig, B: number, D: number): FloySpec[] {
+  const liste = lesFloyer(c) ?? (c.bygg === 'ett' ? formDeler(lesForm(c), B, D) : formFloyer(lesForm(c), B, D))
+  const forste = liste.find((f) => f.integrert)
+  return liste.map((f) => {
+    if (!f.integrert || !forste) return f
+    if (langsZ(f.side) !== langsZ(forste.side)) return { ...f, integrert: undefined }
+    const L = festeLengde(f.side, B, D)
+    const lengde = Math.min(f.lengde, maksDelLengde(c, f.side, B, D))
+    const g = (L - lengde) / 2
+    // Kortes delen inn, blir den stående i flukt med hjørnet den sto i.
+    const g0 = Math.max(0, (L - f.lengde) / 2)
+    const iFlukt = g0 > 0 && Math.abs(f.forskyvning) >= g0 - 1
+    return { ...f, lengde, forskyvning: iFlukt ? Math.sign(f.forskyvning) * g : Math.max(-g, Math.min(g, f.forskyvning)) }
+  })
+}
+
+/** Grunnformen bygget har. Tilbygg endrer ikke formen – bare bygningsdeler gjør det. */
+export function formFraFloyer(liste: FloySpec[], B: number, D: number): Form {
+  const deler = liste.filter((f) => f.integrert)
+  if (!deler.length) return 'rektangel'
+  if (deler.length === 1) {
+    const f = deler[0]
+    return Math.abs(Math.abs(f.forskyvning) - (festeLengde(f.side, B, D) - f.lengde) / 2) < 60 ? 'l' : 't'
+  }
+  return deler.length === 2 && deler[0].side === deler[1].side ? 'u' : 't'
 }
 
 /** Grunnformen som er valgt. */

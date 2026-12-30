@@ -2,18 +2,19 @@ import { useMemo, useState } from 'react'
 import styled from 'styled-components'
 import Icon from '../../../shared/Icon'
 import type { DesignConfig } from '../../../../designer/types'
-import { garasjeApninger, garasjeVegghoyde, garasjeVeggrom } from '../../../../designer/templates/garasje'
+import { garasjeApninger, garasjePlan, garasjeVegghoyde, garasjeVeggrom } from '../../../../designer/templates/garasje'
 import {
   DOR_BREDDE,
   DOR_HOYDE,
   FELT,
   PORT_BREDDER,
-  VEGG_NAVN,
   VINDU_BREDDE,
   VINDU_BRYSTNING,
   VINDU_HOYDE,
+  gjeldendeFloyer,
   nyId,
   skrivListe,
+  veggNavn,
 } from '../../../../designer/templates/garasje-modell'
 import type { ApningSpec, ApningType, VeggId } from '../../../../designer/templates/garasje-modell'
 
@@ -26,8 +27,6 @@ import type { ApningSpec, ApningType, VeggId } from '../../../../designer/templa
  * ellers avleder (`garasjeApninger`), slik at porten ikke forsvinner idet det
  * første vinduet legges til.
  */
-
-const VEGGER: VeggId[] = ['front', 'venstre', 'hoyre', 'bak']
 
 const TYPE: Record<ApningType, { navn: string; ikon: string }> = {
   port: { navn: 'Port', ikon: 'faWarehouse' },
@@ -49,6 +48,9 @@ export default function ApningerPanel({ config, patch, disabled, valgtElement }:
   const apninger = useMemo(() => garasjeApninger(config), [config])
   const rom = useMemo(() => garasjeVeggrom(config), [config])
   const maksHoyde = useMemo(() => garasjeVegghoyde(config), [config])
+  const floyer = useMemo(() => gjeldendeFloyer(config, Number(config.bredde ?? 360) * 10, Number(config.dybde ?? 600) * 10), [config])
+  // Bare vegger som faktisk vender ut – også på bygningsdelene i en L, T eller U.
+  const vegger = useMemo(() => [...new Set(garasjePlan(config).vegger.map((v) => v.id))], [config])
   const [egetValg, setEgetValg] = useState<string | null>(null)
   // Klikker man på porten, døra eller vinduet i 3D, åpnes den raden her.
   const [sisteKlikk, setSisteKlikk] = useState<string | null>(null)
@@ -125,7 +127,7 @@ export default function ApningerPanel({ config, patch, disabled, valgtElement }:
                 <Merke><Icon name={TYPE[a.type].ikon} /></Merke>
                 <Navn>
                   <b>{TYPE[a.type].navn} {cm(a.bredde)} × {cm(a.hoyde)}</b>
-                  <em>{VEGG_NAVN[a.vegg]}</em>
+                  <em>{veggNavn(a.vegg, floyer)}</em>
                 </Navn>
                 <Chevron $apen={apen}><Icon name="faChevronDown" /></Chevron>
               </Hode>
@@ -133,7 +135,7 @@ export default function ApningerPanel({ config, patch, disabled, valgtElement }:
                 <Krop>
                   <Lbl>Vegg</Lbl>
                   <Segment>
-                    {VEGGER.map((v) => (
+                    {vegger.map((v) => (
                       <SegBtn
                         key={v}
                         type="button"
@@ -141,7 +143,7 @@ export default function ApningerPanel({ config, patch, disabled, valgtElement }:
                         onClick={() => endre(a.id, { vegg: v, senter: finnLedig(v, a.bredde) })}
                         disabled={disabled}
                       >
-                        {VEGG_NAVN[v].split(' ')[0]}
+                        {v.startsWith('f') && v !== 'front' ? veggNavn(v, floyer) : veggNavn(v).split(' ')[0]}
                       </SegBtn>
                     ))}
                   </Segment>

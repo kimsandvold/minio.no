@@ -49,6 +49,10 @@ export interface OptionChoice {
    * `{ [gruppe.key]: valg.id }`.
    */
   patch?: Partial<DesignConfig>
+  /** Som `patch`, men avhengig av det kunden allerede har valgt. Slås sammen til slutt. */
+  patchFor?: (config: DesignConfig) => Partial<DesignConfig>
+  /** Vis valget kun når det faktisk kan brukes – aldri en knapp som ikke gjør noe. */
+  visibleWhen?: (config: DesignConfig) => boolean
 }
 
 /** En gruppe enumererte valg – vist som knapper (ikke farge). */

@@ -1046,6 +1046,18 @@ export default function DesignerViewport({ template, config, onConfigChange, onD
     const prikkRetn = new THREE.Vector3()
     const prikkSkjult = new Map<string, boolean>()
     let prikkTakt = 0
+    /**
+     * Hører ankeret til en vegg (`userData.utover`), og vender den veggen bort
+     * fra kameraet? Da skal prikken ikke vises i det hele tatt – ellers ser den
+     * ut til å sitte på veggen man ser på, og tilvalget havner på feil side.
+     */
+    const venderBort = (a: THREE.Object3D): boolean => {
+      const u = a.userData.utover as [number, number, number] | undefined
+      if (!u) return false
+      prikkAnker.setFromMatrixPosition(a.matrixWorld)
+      prikkRetn.set(u[0], u[1], u[2]).transformDirection(a.matrixWorld)
+      return prikkRetn.dot(prikkAnker.sub(camera.position)) >= 0
+    }
     /** Ligger ankeret bak noe synlig i modellen? */
     const bakBygget = (a: THREE.Object3D): boolean => {
       const mg = modelGroupRef.current
@@ -1065,7 +1077,8 @@ export default function DesignerViewport({ template, config, onConfigChange, onD
           if (!o.visible) { synlig = false; break }
           o = o.parent
         }
-        if (synlig) return true
+        // Boligen garasjen står inntil er gjennomsiktig og skjuler ingenting.
+        if (synlig && t.object.userData.part !== 'kontekst') return true
       }
       return false
     }
@@ -1256,8 +1269,10 @@ export default function DesignerViewport({ template, config, onConfigChange, onD
           if (!a || !synlig) { el.style.visibility = 'hidden'; continue }
           prikkPos.setFromMatrixPosition(a.matrixWorld).project(camera)
           if (prikkPos.z > 1) { el.style.visibility = 'hidden'; continue }
-          if (sjekkOkklusjon) prikkSkjult.set(id, bakBygget(a))
-          // Prikker bak bygget tones ned og krympes i stedet for å skjules:
+          if (sjekkOkklusjon || !prikkSkjult.has(id)) prikkSkjult.set(id, bakBygget(a))
+          // Prikker som hører til en vegg vises bare fra den siden veggen er på.
+          if (a.userData.utover && aapenTilvalgRef.current !== id && (venderBort(a) || prikkSkjult.get(id))) { el.style.visibility = 'hidden'; continue }
+          // Andre prikker (møbler, kasser) bak modellen tones ned og krympes i stedet for å skjules:
           // da leser de som «på baksiden» i stedet for å lyse gjennom taket,
           // samtidig som tilvalget fortsatt er synlig og klikkbart.
           const bak = Boolean(prikkSkjult.get(id)) && aapenTilvalgRef.current !== id

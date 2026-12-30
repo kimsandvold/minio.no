@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react'
 import type { DesignConfig } from '../../../../designer/types'
 import { garasjeApninger } from '../../../../designer/templates/garasje'
-import { formFloyer, lesFloyer, lesForm } from '../../../../designer/templates/garasje-modell'
+import { gjeldendeFloyer } from '../../../../designer/templates/garasje-modell'
 import ApningerPanel from './ApningerPanel'
 import FloyPanel from './FloyPanel'
 import PlanEditor from './PlanEditor'
@@ -53,6 +53,9 @@ export interface ProduktEditor {
   velgFraPid?: (pid: string) => string | null
 }
 
+/** «f1-kled-3» (tilbygg) eller «st-f1-ute-4» (bygningsdel) → «f1». */
+const velgFloy = (pid: string) => /(?:^|-)(f\d+)(?:-|$)/.exec(pid)?.[1] ?? null
+
 /** Antall i flertall på norsk, f.eks. «2 vinduer». */
 const tell = (n: number, ental: string, flertall: string) => `${n} ${n === 1 ? ental : flertall}`
 
@@ -66,20 +69,22 @@ export const PRODUKT_EDITORER: Record<string, ProduktEditor[]> = {
     meta: (config) => {
       const B = Number(config.bredde ?? 360)
       const D = Number(config.dybde ?? 600)
-      const f = lesFloyer(config) ?? formFloyer(lesForm(config), B * 10, D * 10)
+      const f = gjeldendeFloyer(config, B * 10, D * 10).filter((x) => !x.integrert)
       return `${B} × ${D} cm${f.length ? ` + ${tell(f.length, 'tilbygg', 'tilbygg')}` : ''}`
     },
     komponent: PlanEditor,
-    velgFraPid: (pid) => /^(f\d+)-/.exec(pid)?.[1] ?? null,
+    velgFraPid: velgFloy,
   }, {
     id: 'floyer',
-    tittel: 'Fløyer og tilbygg',
+    tittel: 'Deler og tilbygg',
     meta: (config) => {
-      const f = lesFloyer(config) ?? formFloyer(lesForm(config), Number(config.bredde ?? 360) * 10, Number(config.dybde ?? 600) * 10)
-      return f.length ? tell(f.length, 'fløy', 'fløyer') : 'Ingen'
+      const f = gjeldendeFloyer(config, Number(config.bredde ?? 360) * 10, Number(config.dybde ?? 600) * 10)
+      const deler = f.filter((x) => x.integrert).length
+      const tilbygg = f.length - deler
+      return [deler && tell(deler, 'del', 'deler'), tilbygg && tell(tilbygg, 'tilbygg', 'tilbygg')].filter(Boolean).join(', ') || 'Ingen'
     },
     komponent: FloyPanel,
-    velgFraPid: (pid) => /^(f\d+)-/.exec(pid)?.[1] ?? null,
+    velgFraPid: velgFloy,
   }, {
     id: 'apninger',
     tittel: 'Åpninger',

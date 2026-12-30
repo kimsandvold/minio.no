@@ -402,9 +402,9 @@ function ShapeIcon({ shape }: { shape: string }) {
     case 'plan-l':
       return <svg viewBox="0 0 26 22" aria-hidden><path d="M4 5 H22 V17 H12 V11 H4 Z" {...stroke} /></svg>
     case 'plan-t':
-      return <svg viewBox="0 0 26 22" aria-hidden><path d="M9 3 H17 V9 H23 V13 H17 V19 H9 V13 H3 V9 H9 Z" {...stroke} /></svg>
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M13 3 H21 V19 H13 V14 H5 V8 H13 Z" {...stroke} /></svg>
     case 'plan-u':
-      return <svg viewBox="0 0 26 22" aria-hidden><path d="M3 4 H9 V10 H17 V4 H23 V18 H3 Z" {...stroke} /></svg>
+      return <svg viewBox="0 0 26 22" aria-hidden><path d="M5 3 H21 V19 H5 V14 H14 V8 H5 Z" {...stroke} /></svg>
     case 'inside-corner':
       return (
         <svg viewBox="0 0 26 22" aria-hidden style={{ transform: 'rotate(135deg)' }}>
@@ -1836,7 +1836,7 @@ export default function DesignerPage() {
                           <ShapeBtn
                             key={s.id}
                             $active={cfg[template.former!.key] === s.id}
-                            onClick={() => patch({ [template.former!.key]: s.id, ...(s.patch ?? {}) })}
+                            onClick={() => patch({ [template.former!.key]: s.id, ...(s.patch ?? {}), ...(s.patchFor?.(cfg) ?? {}) })}
                           >
                             <ShapeIcon shape={s.ikon ?? s.id} />
                             <span>{s.label}</span>
@@ -1933,7 +1933,7 @@ export default function DesignerPage() {
                           <SubGroup key={a.key}>
                             <SubLabel>{a.label}</SubLabel>
                             <SegRow>
-                              {a.choices.map((c) => (
+                              {a.choices.filter((c) => !c.visibleWhen || c.visibleWhen(cfg)).map((c) => (
                                 <SegBtn key={c.id} $active={cfg[a.key] === c.id} onClick={() => patch({ [a.key]: c.id, ...(c.patch ?? {}) })}>
                                   {c.label}
                                 </SegBtn>

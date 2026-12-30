@@ -17,9 +17,9 @@ import type { ByggesakResultat } from '../byggesak'
 import { lagBeregningsrapport, tilPlanVedlegg } from '../beregningsgrunnlag'
 import { dimensjonerTakstol } from './felles-fagverk'
 import type { TakstolResultat } from './felles-fagverk'
-import { AX, boks, byggGruppe, halvplanLinje, iXY, kappLengde, kappVinkler, klippAlle, lagKappliste, omslutt, polyAreal, rad, rekt, roterY, stavPoly, tilFormer, treInnkjop } from './felles-3d'
+import { AX, boks, byggGruppe, halvplanLinje, iXY, iZY, kappLengde, kappVinkler, klippAlle, lagKappliste, omslutt, polyAreal, rad, rekt, roterY, stavPoly, tilFormer, treInnkjop } from './felles-3d'
 import type { Halvplan, KappInfo, P2, Prisme, V3 } from './felles-3d'
-import { DOR_BREDDE, DOR_HOYDE, FELT, HJORNE_MARG, PORT_BREDDER, VEGG_NAVN, VINDU_BREDDE, VINDU_BRYSTNING, VINDU_HOYDE, formFloyer, lesApninger, lesFloyer, lesForm, skrivListe, standardPorter, veggNavn } from './garasje-modell'
+import { DOR_BREDDE, DOR_HOYDE, FELT, HJORNE_MARG, PORT_BREDDER, VINDU_BREDDE, VINDU_BRYSTNING, VINDU_HOYDE, antallOverlapp, floyRekt, delTak, gjeldendeFloyer, harDeler, lesApninger, maksDelLengde, skrivListe, standardPorter, takForDeler, veggNavn } from './garasje-modell'
 import type { ApningSpec, ApningType, FloySpec, HovedVegg, VeggId } from './garasje-modell'
 import { byggFloy } from './garasje-floy'
 import type { FloyResultat } from './garasje-floy'
@@ -66,6 +66,8 @@ export interface GarasjeConfig {
   apninger: string
   /** Fløyene kunden har lagt til, som JSON (`FloySpec[]`). Tom = rent rektangel. */
   floyer: string
+  /** 'ett' = L/T/U er ett bygg. Tomt = design fra før det fantes (fløyer som tilbygg). */
+  bygg: string
   /** Grunnform: 'rektangel' | 'l' | 't' | 'u' – snarvei som setter opp fløyene. */
   form: string
   /**
@@ -133,6 +135,8 @@ interface Norm {
   /** Spenn (ytterliv–ytterliv bærevegger) og lengde langs takstolene. */
   S: number
   Lr: number
+  /** Bygningsdeler (L/T/U) som er del av samme bygg. */
+  del: FloySpec[]
 }
 
 function normaliser(c: GarasjeConfig): Norm {
@@ -141,20 +145,25 @@ function normaliser(c: GarasjeConfig): Norm {
   // Flatt tak bygges som et pulttak med minimumsfall: et «flatt» tak skal
   // likevel ha fall til avrenning (SINTEF Byggforsk 525.207 anbefaler ≥ 1:40,
   // altså ca. 1,5°; vi holder 2–5° så takpappen drenerer sikkert).
-  const flatt = c.taktype === 'flatt'
-  const type: Norm['type'] = flatt || c.taktype === 'pulttak' ? 'pulttak' : c.taktype === 'valmtak' ? 'valmtak' : 'saltak'
-  const vinkel = flatt ? Math.max(2, Math.min(5, Number(c.takvinkel) || 3)) : Math.max(type === 'pulttak' ? 3 : 10, Math.min(45, Number(c.takvinkel) || 27))
-  const tk = c.taktekke === 'stålplater' ? 'stal' : c.taktekke === 'shingel' ? 'shingel' : 'takpapp'
+  // L-, T- og U-form kan ha flatt tak eller saltak. Mønet på delene går på
+  // tvers av hovedmønet, og takene møtes i kilrenner.
+  const del = gjeldendeFloyer(c, B, D).filter((f) => f.integrert)
+  const flatt = c.taktype === 'flatt' || (del.length > 0 && delTak(c) === 'flatt')
+  const type: Norm['type'] = del.length && !flatt ? 'saltak' : flatt || c.taktype === 'pulttak' ? 'pulttak' : c.taktype === 'valmtak' ? 'valmtak' : 'saltak'
+  const vinkel = flatt ? (c.taktype === 'flatt' ? Math.max(2, Math.min(5, Number(c.takvinkel) || 3)) : 2) : Math.max(type === 'pulttak' ? 3 : 10, Math.min(45, Number(c.takvinkel) || 27))
+  const tk = del.length && flatt ? 'takpapp' : c.taktekke === 'stålplater' ? 'stal' : c.taktekke === 'shingel' ? 'shingel' : 'takpapp'
   const tekke = taktekkeFra(tk)
   let rot = 0
   let S = B
   let Lr = D
-  if (type === 'saltak' && c.moneretning === 'bredde') {
+  // Delene vokser ut av en raftevegg, så hovedmønet følger veggen de står på.
+  if (type === 'saltak' && (del.length ? del[0].side === 'bak' || del[0].side === 'front' : c.moneretning === 'bredde')) {
     rot = 1
     S = D
     Lr = B
   } else if (type === 'pulttak') {
-    const r = c.takretning
+    // Taket faller mot den første bygningsdelen, så takflaten fortsetter ut over den.
+    const r = del.length ? del[0].side : c.takretning
     if (r === 'hoyre') rot = 2
     else if (r === 'front') { rot = 1; S = D; Lr = B }
     else if (r === 'bak') { rot = 3; S = D; Lr = B }
@@ -179,6 +188,7 @@ function normaliser(c: GarasjeConfig): Norm {
     rot,
     S,
     Lr,
+    del,
   }
 }
 
@@ -235,6 +245,25 @@ interface Vegglinje {
   s0: number
   s1: number
   baerende: boolean
+  /** Hvor øvre toppsvill slutter i forhold til s0/s1 (forband i hjørnene). */
+  svillExt?: [number, number]
+  /** Lastbredde fra taket (m) når veggen bærer noe annet enn hovedtaket. */
+  last?: number
+}
+
+/** En bygningsdel plassert i plan. t måles utover fra hovedveggens ytterliv. */
+interface Del {
+  spec: FloySpec
+  langsZ: boolean
+  /** Utstrekning langs fellesveggen (ytterliv). */
+  s0: number
+  s1: number
+  /** Fellesveggens ytterliv og retningen utover. */
+  feste: number
+  ut: 1 | -1
+  U: number
+  /** Ligger delen på hovedtakets lave side? */
+  lav: boolean
 }
 
 /**
@@ -245,7 +274,7 @@ interface Vegglinje {
 interface Apning {
   spec: ApningSpec
   vegg: Vegg
-  type: ApningType
+  type: ApningType | 'passasje'
   a: number
   b: number
   sc: number
@@ -275,6 +304,8 @@ interface GarasjeModell {
   valm?: ValmGeometri
   /** Takbjelke ved flatt tak (kompakttak) – erstatter takstolen. */
   flattSperre?: Dimensjonering
+  /** Takbjelkene over bygningsdelene. */
+  delSperre?: Dimensjonering
   stender: Dimensjonering
   stenderVind: Medlemskontroll
   portbjelke: Dimensjonering
@@ -316,14 +347,28 @@ function modell(c: GarasjeConfig): GarasjeModell {
 
 const imp = (c: GarasjeConfig) => (c.treslag === 'impregnert' ? 'NTR AB' : TRESLAG[c.treslag]?.label ?? c.treslag)
 
-function lagModell(c: GarasjeConfig): GarasjeModell {
-  const n = normaliser(c)
+/** Faste verdier når en bygningsdels saltak bygges med samme motor som hovedtaket. */
+interface DelTvang { n: Norm; hO: number; hU: number; dS: number; cc: number }
+
+function lagModell(c: GarasjeConfig, tv?: DelTvang): GarasjeModell {
+  const n = tv?.n ?? normaliser(c)
   const { B, D, H, vinkel, oh, S, Lr, rot } = n
   const tan = Math.tan(rad(vinkel))
   const cos = Math.cos(rad(vinkel))
   const meldinger: string[] = []
   const sk = snolastForConfig(c)
-  const flater = taklaster({ sk: sk.sk, vinkelGrader: vinkel, tekke: n.tekke })
+  // Der to saltak møtes, samler snøen seg i kilrenna: μ2 = 0,8·(1 + α/30) ≤ 1,6
+  // (NS-EN 1991-1-3 5.3.4), pluss egenvekten av kilrammene oppå hovedtaket.
+  const kil = Boolean(tv) || (n.del.length > 0 && n.type === 'saltak')
+  const takLaster = (v: number) =>
+    taklaster({ sk: sk.sk, vinkelGrader: v, tekke: n.tekke, ekstraEgenvekt: kil ? 0.35 : 0 }).map((f) => {
+      if (!kil || f.type !== 'sno') return f
+      const mu = 0.8 * (1 + Math.min(v, 30) / 30)
+      return { ...f, navn: `Snølast i kilrenne μ2·sk = ${fmt(mu, 2)}·${fmt(sk.sk, 1)}`, qk: mu * sk.sk }
+    })
+  const flater = takLaster(vinkel)
+  // Vegger uten kilrenne over seg bærer vanlig snølast.
+  const flaterVanlig = kil ? taklaster({ sk: sk.sk, vinkelGrader: vinkel, tekke: n.tekke }) : flater
   const gTak = flater.filter((f) => f.type === 'egen').reduce((s, f) => s + f.qk, 0)
   const sTak = flater.filter((f) => f.type === 'sno').reduce((s, f) => s + f.qk, 0)
   const yPlate = SLAB + H
@@ -339,8 +384,8 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
   const solid = erSolid(c)
   const gMin = solid ? gurtMin(S) : 0
   const ts = (ccM: number, opp = 98, v = vinkel) =>
-    dimensjonerTakstol({ type: tsType, spennMm: S, vinkelGrader: v, utstikkMm: oh, hoyUtstikkMm: n.type === 'pulttak' ? oh : undefined, ccM, flatelaster: v === vinkel ? flater : taklaster({ sk: sk.sk, vinkelGrader: v, tekke: n.tekke }), opplegglengdeMm: opp, minOvergurtH: gMin, minUndergurtH: gMin })
-  for (const ccM of [0.6, 0.45, 0.4]) {
+    dimensjonerTakstol({ type: tsType, spennMm: S, vinkelGrader: v, utstikkMm: oh, hoyUtstikkMm: n.type === 'pulttak' ? oh : undefined, ccM, flatelaster: v === vinkel ? flater : takLaster(v), opplegglengdeMm: opp, minOvergurtH: gMin, minUndergurtH: gMin })
+  for (const ccM of tv ? [tv.cc] : [0.6, 0.45, 0.4]) {
     takstol = ts(ccM)
     cc = ccM
     if (takstol.ok) break
@@ -394,8 +439,9 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
     if (!funnet) meldinger.push('Bæretakstolen ved valmen må prosjekteres av takstolfabrikk (for stor last for 3 lag 48 mm).')
   }
   // Alle takstoler (og valmens sperrer) får samme gurthøyder, så takflatene ligger i ett plan.
-  let hU = Math.max(takstol!.undergurt.valgt.h, bæretakstol?.undergurt.valgt.h ?? 0, gMin)
-  let hO = Math.max(takstol!.overgurt.valgt.h, bæretakstol?.overgurt.valgt.h ?? 0, skifte?.valgt.h ?? 0, gMin)
+  // En del er aldri bredere enn hovedbygget, så hovedtakets gurter holder også der.
+  let hU = Math.max(takstol!.undergurt.valgt.h, bæretakstol?.undergurt.valgt.h ?? 0, gMin, tv?.hU ?? 0)
+  let hO = Math.max(takstol!.overgurt.valgt.h, bæretakstol?.overgurt.valgt.h ?? 0, skifte?.valgt.h ?? 0, gMin, tv?.hO ?? 0)
   const ensrett = () => {
     const minG = { minOvergurtH: hO, minUndergurtH: hU }
     takstol = dimensjonerTakstol({ type: tsType, spennMm: S, vinkelGrader: vinkel, utstikkMm: oh, hoyUtstikkMm: n.type === 'pulttak' ? oh : undefined, ccM: cc, flatelaster: flater, opplegglengdeMm: 98, ...minG })
@@ -414,11 +460,28 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
   // bare sperrehøyden pluss fallet.
   let flattSperre: Dimensjonering | undefined
   if (n.flatt) {
-    flattSperre = dimensjonerSperre({ spennHorisontalM: S / 1000, vinkelGrader: vinkel, ccM: cc, tekke: n.tekke, sk: sk.sk, tjenesteklasse: 2, opplegglengdeMm: 98 })
-    hO = flattSperre.valgt.h
+    // Enkle bjelker først, tettere når spennet krever det, så doble.
+    sok: for (const kandidater of [undefined, DOBLE_C24.filter((t) => t.antall === 2)]) {
+      for (const ccM of [0.6, 0.45, 0.4]) {
+        flattSperre = dimensjonerSperre({ spennHorisontalM: S / 1000, vinkelGrader: vinkel, ccM, tekke: n.tekke, sk: sk.sk, tjenesteklasse: 2, opplegglengdeMm: 98, kandidater })
+        cc = ccM
+        if (flattSperre.ok) break sok
+      }
+    }
+    hO = flattSperre!.valgt.h
     hU = 0
-    if (!flattSperre.ok) meldinger.push(`Flatt tak over ${fmt(S / 1000, 1)} m holder ikke med 48 mm C24 – kort ned spennet, legg fallet på tvers, eller sett inn en drager.`)
+    if (!flattSperre!.ok) meldinger.push(`Flatt tak over ${fmt(S / 1000, 1)} m er for langt for vanlige takbjelker. Gjør bygget smalere${n.del.length ? '' : ', eller legg fallet på tvers'}.`)
   }
+  const lagF = flattSperre?.valgt.antall ?? 1 // bjelker side om side
+  let delSperre: Dimensjonering | undefined
+  if (n.flatt) for (const f of n.del) {
+    // c/c 0,65: delens bjelker legges ved siden av hovedtakets og kan forskyves en bjelkebredde.
+    const d = dimensjonerSperre({ spennHorisontalM: f.utstikk / 1000, vinkelGrader: vinkel, ccM: Math.min(0.65, cc + 0.05), tekke: n.tekke, sk: sk.sk, tjenesteklasse: 2, opplegglengdeMm: 98 })
+    if (!d.ok) meldinger.push(`En del av bygget stikker ${fmt(f.utstikk / 1000, 1)} m ut. Det er for langt for takbjelkene – dra den litt inn.`)
+    if (!delSperre || d.valgt.h > delSperre.valgt.h) delSperre = d
+  }
+  // Samme høyde på alle takbjelkene, så takflaten ligger i ett plan.
+  if (delSperre) hO = Math.max(hO, delSperre.valgt.h)
   const hSt = takstol!.stav.valgt.h
 
   // ── Åpninger kunden har plassert ──
@@ -439,6 +502,9 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
 
   // ── Vegger: stender + bjelke over åpning ──
   const lastbredde = (S / 2 + oh) / 1000
+  // Fellesveggen bærer taket fra begge sider.
+  // Med saltak bærer den takstolene i hovedbygget, og delens egne langvegger resten.
+  const lastFelles = !n.del.length ? lastbredde : n.flatt ? lastbredde + Math.max(...n.del.map((f) => f.utstikk)) / 2000 : Math.max(lastbredde, ...n.del.map((f) => (f.lengde / 2 + oh) / 1000))
   const lStender = H - 3 * T
   let stender!: Dimensjonering
   let stenderVind!: Medlemskontroll
@@ -447,18 +513,18 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
   let portHEff = n.portH
   let jackAnt = 1
   const minStender = Math.max(minDS, solid && H > SOLID.hoyVeggMm ? 148 : 98)
-  for (const tv of STENDERE.filter((t) => t.h >= minStender)) {
-    const st = dimensjonerStender({ hoydeM: lStender / 1000, ccM: cc, lastbreddeM: lastbredde, flatelaster: flater, tjenesteklasse: 2, losholtM: 0.6, kandidater: [tv] })
+  for (const tv2 of STENDERE.filter((t) => (tv ? t.h === tv.dS : t.h >= minStender))) {
+    const st = dimensjonerStender({ hoydeM: lStender / 1000, ccM: cc, lastbreddeM: lastFelles, flatelaster: flater, tjenesteklasse: 2, losholtM: 0.6, kandidater: [tv2] })
     const NGk = st.kontroll.laster.find((l) => l.type === 'egen')?.verdi ?? 0
     const NSk = st.kontroll.laster.filter((l) => l.type === 'sno').reduce((s, l) => s + l.verdi, 0)
-    const sv = stenderVindKontroll(tv, lStender, NGk, NSk, vind.qp)
+    const sv = stenderVindKontroll(tv2, lStender, NGk, NSk, vind.qp)
     // Portbjelke: plass mellom portåpning og toppsvill.
     const rom = yPlate - 2 * T - SLAB - hoysteTopp
     const gavlLast = n.type === 'saltak' && !portVeggBaerende ? (S / 2) * tan / 1000 / 2 : 0.3
     const dIn = {
       spennM: (storsteSpenn + T) / 1000,
       lastbreddeM: portVeggBaerende ? lastbredde : 0.3,
-      flatelaster: flater,
+      flatelaster: flaterVanlig,
       ekstraLinjelaster: [{ navn: 'Vegg/kledning over port', type: 'egen' as const, qk: 0.25 * Math.max(0.3, gavlLast + (rom > 0 ? 0.3 : 0)) }],
       sidestottet: true,
       tjenesteklasse: 2 as const,
@@ -466,8 +532,8 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
     // Solid: limtre GL30c (≥ 90 × 225) over porten – ett stykke, formstabilt, og
     // vanlig norsk praksis for garasjeporter. Minimum: dobbel C24 først.
     const kand = solid
-      ? LIMTRE_GL30C.filter((t) => t.b <= tv.h + 2 && t.h >= SOLID.portbjelkeH)
-      : [...DOBLE_C24.filter((t) => t.b * t.antall <= tv.h + 2), ...LIMTRE_GL30C.filter((t) => t.b <= tv.h + 2)]
+      ? LIMTRE_GL30C.filter((t) => t.b <= tv2.h + 2 && t.h >= SOLID.portbjelkeH)
+      : [...DOBLE_C24.filter((t) => t.b * t.antall <= tv2.h + 2), ...LIMTRE_GL30C.filter((t) => t.b <= tv2.h + 2)]
     // Helst en portbjelke som får plass under toppsvilla; ellers den som holder (porthøyden reduseres da).
     let pb: Dimensjonering | undefined
     const passer = kand.filter((t) => t.h <= rom)
@@ -484,7 +550,7 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
     stender = st
     stenderVind = sv
     portbjelke = pb!
-    dS = tv.h
+    dS = tv2.h
     if (st.ok && sv.ok && pb!.ok) break
   }
   if (!stender.ok || !stenderVind.ok) meldinger.push('Stenderne holder ikke med 48 mm C24 c/c 600 – reduser vegghøyden/c/c eller få veggen prosjektert.')
@@ -502,6 +568,36 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
   const geo = sperreGeometri({ vinkelGrader: vinkel, sperreHoydeMm: hO, svillBreddeMm: n.type === 'valmtak' ? T : dS, utstikkMm: oh, topp: n.type === 'pulttak' ? { type: 'vegg', lopMm: S, svillBreddeMm: dS, utstikkMm: oh } : { type: 'mone', lopMm: S / 2, moneTykkelseMm: 0 } })
   const s = geo.fuglemunn.seteMm
 
+  // ── Bygningsdeler (L/T/U) ──
+  // Alle vegger har samme høyde. Fallet bygges opp på toppen med stubbstendere:
+  // `loft` er hvor mye hovedtaket heves for at taket skal kunne falle videre
+  // ut over delene og lande på toppsvilla ytterst.
+  const dels: Del[] = n.del.map((spec) => {
+    const q = floyRekt(spec, B, D)
+    const langsZ = spec.side === 'venstre' || spec.side === 'hoyre'
+    const ut: 1 | -1 = spec.side === 'venstre' || spec.side === 'bak' ? -1 : 1
+    return { spec, langsZ, s0: langsZ ? q.z0 : q.x0, s1: langsZ ? q.z1 : q.x1, feste: (ut * (langsZ ? B : D)) / 2, ut, U: spec.utstikk, lav: spec.side === n.del[0].side }
+  })
+  const loft = !n.flatt ? 0 : Math.max(0, ...dels.map((d) => (d.lav ? d.U + s : d.U + s - S) * tan))
+  const delerPaa = (v: string) => dels.filter((d) => d.spec.side === v)
+  // Saltak på delene: samme motor bygger takstoler og vindskier for hver del.
+  // Taket til en del ligger mellom langveggene dens, med gavl ytterst.
+  const delTakene = new Map<string, GarasjeModell>()
+  if (dels.length && !n.flatt) {
+    for (const d of dels) {
+      const W = d.s1 - d.s0
+      const sub = lagModell(
+        { ...c, apninger: '[]', floyer: '[]', inntilHus: '', garasjetype: 'enkel' },
+        { n: { ...n, B: W, D: d.U, S: W, Lr: d.U, rot: 0, del: [], motHus: null, porter: 1 }, hO, hU, dS, cc },
+      )
+      if (!sub.takstol!.ok) meldinger.push('Takstolene over en del av bygget holder ikke med vanlige dimensjoner. Gjør delen smalere eller taket brattere.')
+      delTakene.set(d.spec.id, sub)
+    }
+    for (const d of dels) for (const e of dels) {
+      if (d !== e && d.spec.side === e.spec.side && e.s0 >= d.s1 && e.s0 - d.s1 < 2 * oh + 200) meldinger.push('To deler av bygget står så tett at takutstikkene møtes. Dra dem litt fra hverandre.')
+    }
+  }
+
   // ── Prismer ──
   const deler: Prisme[] = []
   let orden = 0
@@ -514,6 +610,12 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
 
   // Betongplate.
   leggTil({ pid: 'plate', part: 'plate', navn: 'Betongplate (støpt gulv)', profil: `${plateMm(c)} mm armert`, ...boks([-B / 2 - 50, -300, -D / 2 - 50], [B / 2 + 50, SLAB, D / 2 + 50]), flate: 'betong', explode: [0, -0.5, 0] })
+  for (const d of dels) {
+    const t0 = d.feste + d.ut * 50
+    const t1 = d.feste + d.ut * (d.U + 50)
+    const [n0, n1] = [Math.min(t0, t1), Math.max(t0, t1)]
+    leggTil({ pid: `plate-${d.spec.id}`, part: 'plate', navn: 'Betongplate (støpt gulv)', profil: `${plateMm(c)} mm armert`, ...(d.langsZ ? boks([n0, -300, d.s0 - 50], [n1, SLAB, d.s1 + 50]) : boks([d.s0 - 50, -300, n0], [d.s1 + 50, SLAB, n1])), flate: 'betong', explode: [0, -0.5, 0] })
+  }
 
   // Vegglinjer (front/bak hele bredden, sider mellom).
   const vegger: Vegglinje[] = [
@@ -522,6 +624,40 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
     { id: 'venstre', akse: 'z', ytre: -B / 2, inn: 1, s0: -D / 2 + dS, s1: D / 2 - dS, baerende: rot % 2 === 0 || n.type === 'valmtak' },
     { id: 'hoyre', akse: 'z', ytre: B / 2, inn: -1, s0: -D / 2 + dS, s1: D / 2 - dS, baerende: rot % 2 === 0 || n.type === 'valmtak' },
   ]
+  // Bygningsdelenes yttervegger går gjennom samme motor som resten: hjørner,
+  // innramming, avstivning og åpninger blir like. x-vegger går helt ut i
+  // hjørnet, z-vegger står mellom dem – som i hovedbygget.
+  for (const d of dels) {
+    const id = d.spec.id
+    const ytterst = d.feste + d.ut * d.U
+    // Flatt tak hviler på veggen ytterst; saltak på de to langveggene, med gavl ytterst.
+    const last = d.U / 2000
+    const lang = n.flatt ? { baerende: false } : { baerende: true, last: ((d.s1 - d.s0) / 2 + oh) / 1000 }
+    if (d.langsZ) {
+      vegger.push({ id: `${id}-ute`, akse: 'z', ytre: ytterst, inn: -d.ut, s0: d.s0 + dS, s1: d.s1 - dS, baerende: n.flatt, last })
+      const [a, b] = [Math.min(d.feste, ytterst), Math.max(d.feste, ytterst)]
+      const svillExt: [number, number] = d.ut < 0 ? [dS, 0] : [0, -dS]
+      vegger.push({ id: `${id}-v`, akse: 'x', ytre: d.s0, inn: 1, s0: a, s1: b, ...lang, svillExt })
+      vegger.push({ id: `${id}-h`, akse: 'x', ytre: d.s1, inn: -1, s0: a, s1: b, ...lang, svillExt })
+    } else {
+      vegger.push({ id: `${id}-ute`, akse: 'x', ytre: ytterst, inn: -d.ut, s0: d.s0, s1: d.s1, baerende: n.flatt, last })
+      const [a, b] = d.ut < 0 ? [ytterst + dS, d.feste] : [d.feste, ytterst - dS]
+      const svillExt: [number, number] = d.ut < 0 ? [-dS, 0] : [0, dS]
+      vegger.push({ id: `${id}-v`, akse: 'z', ytre: d.s0, inn: 1, s0: a, s1: b, ...lang, svillExt })
+      vegger.push({ id: `${id}-h`, akse: 'z', ytre: d.s1, inn: -1, s0: a, s1: b, ...lang, svillExt })
+    }
+  }
+  /** Delene av et intervall på en vegg som vender ut (ikke inn i en bygningsdel). */
+  const utvendig = (v: Vegglinje, a: number, b: number, klaring = 0): Array<[number, number]> => {
+    let ut: Array<[number, number]> = [[a, b]]
+    for (const d of delerPaa(v.id)) {
+      ut = ut.flatMap(([p, q]): Array<[number, number]> => {
+        const biter: Array<[number, number]> = [[p, Math.min(q, d.s0 - klaring)], [Math.max(p, d.s1 + klaring), q]]
+        return biter.filter(([x, y]) => y - x > 60)
+      })
+    }
+    return ut
+  }
   // Prisme langs en vegg: s-intervall, y-intervall, dybde fra ytterliv [d0, d1] innover.
   const veggBoks = (v: Vegglinje, s0: number, s1: number, y0: number, y1: number, d0: number, d1: number) => {
     const a = v.ytre + v.inn * d0
@@ -542,12 +678,12 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
      * garasjeport); smalere åpninger rammes inn med dobbel C24 som i SINTEF
      * Byggforsk 523.251.
      */
-    const bjelkeFor = (bredde: number, baerende: boolean, topp: number): Dimensjonering => {
+    const bjelkeFor = (bredde: number, baerende: boolean, topp: number, last?: number): Dimensjonering => {
       const rom = yPlate - 2 * T - SLAB - topp
       const dIn = {
         spennM: (bredde + T) / 1000,
-        lastbreddeM: baerende ? lastbredde : 0.3,
-        flatelaster: flater,
+        lastbreddeM: baerende ? (last ?? lastbredde) : 0.3,
+        flatelaster: last === undefined ? flaterVanlig : flater,
         ekstraLinjelaster: [{ navn: 'Vegg/kledning over åpning', type: 'egen' as const, qk: 0.25 * Math.max(0.3, rom > 0 ? 0.6 : 0.3) }],
         sidestottet: true,
         tjenesteklasse: 2 as const,
@@ -582,14 +718,18 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
       const lov1 = v.s1 - marg
       const maksB = lov1 - lov0
       if (maksB < 400) {
-        kuttet.push(`${VEGG_NAVN[spec.vegg]} er for kort til åpningen «${spec.id}»`)
+        kuttet.push(`${veggNavn(spec.vegg, n.del)} er for kort til åpningen «${spec.id}»`)
         continue
       }
       const bredde = Math.min(spec.bredde, maksB)
-      const sc = Math.max(lov0 + bredde / 2, Math.min(lov1 - bredde / 2, spec.senter))
+      const sc = Math.max(lov0 + bredde / 2, Math.min(lov1 - bredde / 2, (v.s0 + v.s1) / 2 + spec.senter))
+      if (delerPaa(v.id).some((d) => sc + bredde / 2 > d.s0 - 300 && sc - bredde / 2 < d.s1 + 300)) {
+        kuttet.push(`«${spec.id}» er tatt bort fordi veggen er åpen der – dra inn en ny på en yttervegg`)
+        continue
+      }
       // Høyde: byggåpningen må ha plass til bjelken under toppsvilla.
       const brystning = spec.type === 'vindu' ? spec.brystning : 0
-      const bjelke = bjelkeFor(bredde, v.baerende, brystning + spec.hoyde)
+      const bjelke = bjelkeFor(bredde, v.baerende, brystning + spec.hoyde, v.last)
       const hBj = bjelke.valgt.h
       const maksTopp = yPlate - 2 * T - hBj - SLAB
       let hoyde = spec.hoyde
@@ -598,13 +738,37 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
         if (hoyde >= 300) kuttet.push(`«${spec.id}» er senket til ${Math.round(hoyde / 10)} cm for å gi plass til bjelken (${bjelke.valgt.profil})`)
       }
       if (hoyde < 300) {
-        kuttet.push(`${VEGG_NAVN[spec.vegg]} er for lav til åpningen «${spec.id}»`)
+        kuttet.push(`${veggNavn(spec.vegg, n.del)} er for lav til åpningen «${spec.id}»`)
         continue
       }
       const y0 = SLAB + brystning
       apninger.push({ spec, vegg: spec.vegg, type: spec.type, a: sc - bredde / 2, b: sc + bredde / 2, sc, bredde, y0, y1: y0 + hoyde, bjelke, hBj, jack: jackAnt })
     }
-    if (kuttet.length) meldinger.push(`Åpninger justert: ${kuttet.join('; ')}. Øk vegghøyden eller veggens lengde for å få plass.`)
+    if (kuttet.length) meldinger.push(`Åpninger justert: ${kuttet.join('; ')}.`)
+
+    // Åpent mellom bygningsdelene: drager under toppsvilla så bred som mulig,
+    // delt med en pilar når spennet blir for langt.
+    for (const d of dels) {
+      const v = vegger.find((w) => w.id === d.spec.side)!
+      const inn = (jackAnt + 1) * T
+      const lo = Math.max(v.s0 + 2 * T, d.s0 + dS) + inn
+      const hi = Math.min(v.s1 - 2 * T, d.s1 - dS) - inn
+      let ok = false
+      for (let ant = 1; ant <= 5 && !ok; ant++) {
+        const b = (hi - lo - (ant - 1) * 2 * inn) / ant
+        if (b < 600) break
+        const bjelke = bjelkeFor(b, true, 2050, lastFelles)
+        const topp = yPlate - 2 * T - bjelke.valgt.h
+        if (!bjelke.ok || topp - SLAB < Math.min(2000, H - 2 * T - 225)) continue
+        ok = true
+        for (let i = 0; i < ant; i++) {
+          const a = lo + i * (b + 2 * inn)
+          const spec: ApningSpec = { id: `${d.spec.id}p${i + 1}`, vegg: v.id, senter: a + b / 2, bredde: b, hoyde: topp - SLAB, brystning: 0, type: 'dor', etasje: 0 }
+          apninger.push({ spec, vegg: v.id, type: 'passasje', a, b: a + b, sc: a + b / 2, bredde: b, y0: SLAB, y1: topp, bjelke, hBj: bjelke.valgt.h, jack: jackAnt })
+        }
+      }
+      if (!ok) meldinger.push('Åpningen mellom to deler av bygget får ikke plass. Gjør delen lengre eller veggene høyere.')
+    }
   }
   // Porthøyden som brukes i materialliste og tegninger (den første porten).
   {
@@ -628,8 +792,10 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
         for (let i = 0; i <= k; i++) takPosZ.push(-gz + (i * 2 * gz) / k)
       }
     } else {
-      const k = Math.max(1, Math.ceil((z1 - z0) / (cc * 1000) - 1e-9))
-      for (let i = 0; i <= k; i++) takPosZ.push(z0 + (i * (z1 - z0)) / k)
+      // Flatt tak: ytterste bjelke står innenfor veggen, så parapeten får stå på svilla.
+      const inn = n.flatt ? dS + ((lagF - 1) * T) / 2 : 0
+      const k = Math.max(1, Math.ceil((z1 - z0 - 2 * inn) / (cc * 1000) - 1e-9))
+      for (let i = 0; i <= k; i++) takPosZ.push(z0 + inn + (i * (z1 - z0 - 2 * inn)) / k)
     }
   }
   const girderDybde = girderLag * T
@@ -649,6 +815,7 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
 
   // Lastpunkter (verden, langs veggens s-akse) per vegg.
   const lastpunkt: Record<Vegg, number[]> = { front: [], bak: [], venstre: [], hoyre: [] }
+  for (const d of dels) for (const w of ['ute', 'v', 'h']) lastpunkt[`${d.spec.id}-${w}`] = []
   // Lastpunkt på kanonisk vegg 'x' (x_c = ±S/2, langs bærevegg) eller 'z' (z_c = ±Lr/2, endevegg).
   const leggLast = (xc: number, zc: number, paa: 'x' | 'z' = 'x') => {
     const [x, z] = tilVerden(rot, xc, zc)
@@ -685,6 +852,32 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
     }
   }
 
+  // Takbjelkene over en bygningsdel ligger side om side med hovedtakets over
+  // fellesveggen (omlegg), så begge får fullt opplegg.
+  const bjelkeAvstand = ((lagF + 1) * T) / 2
+  const delBjelker = new Map<string, number[]>()
+  for (const [id, sub] of delTakene) {
+    const d = dels.find((x) => x.spec.id === id)!
+    const xs = sub.takPosZ.map((z) => d.feste + d.ut * (d.U / 2 + z))
+    lastpunkt[`${id}-v`].push(...xs)
+    lastpunkt[`${id}-h`].push(...xs)
+  }
+  if (n.flatt) for (const d of dels) {
+    const lo = d.s0 + dS + T / 2
+    const hi = d.s1 - dS - T / 2
+    const hoved = lastpunkt[d.spec.side].slice()
+    const kolliderer = (q: number) => hoved.some((h) => Math.abs(h - q) < bjelkeAvstand - 0.5)
+    const flytt = (q: number, retn: number) => {
+      for (let i = 0; i < 8 && kolliderer(q); i++) q += (retn * T) / 2
+      return q
+    }
+    const forst = flytt(lo, 1)
+    const sist = flytt(hi, -1)
+    const xs = [forst, ...hoved.map((h) => h + bjelkeAvstand).filter((q) => q > forst + 150 && q < sist - 150), sist].sort((p, q) => p - q)
+    delBjelker.set(d.spec.id, xs)
+    lastpunkt[`${d.spec.id}-ute`].push(...xs)
+  }
+
   // ── Stenderverk ──
   const yStB = SLAB + T
   const yStT = yPlate - 2 * T
@@ -719,6 +912,12 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
       }
       pos.set(Math.round(a.a - T / 2 - a.jack * T), { navn: 'Stender', bunn: yStB, topp: yStT })
       pos.set(Math.round(a.b + T / 2 + a.jack * T), { navn: 'Stender', bunn: yStB, topp: yStT })
+    }
+    // Spikerslag der bygningsdelens yttervegg møter fellesveggen.
+    for (const d of delerPaa(v.id)) {
+      for (const x of [d.s0 + dS / 2, d.s1 - dS / 2]) {
+        if (x > v.s0 && x < v.s1 && ![...pos.keys()].some((k) => Math.abs(k - x) < T)) settStender(x, 'Stender')
+      }
     }
     const lp = lastpunkt[v.id].filter((x) => x > v.s0 + T && x < v.s1 - T)
     for (const x of lp) {
@@ -767,7 +966,7 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
       const lagN = limtre ? 1 : pbTv.antall
       const lagB = pbTv.b
       const d0 = (dS - lagB * lagN) / 2
-      const navnBj = a.type === 'port' ? 'Portbjelke' : a.type === 'dor' ? 'Dørbjelke' : 'Vindusbjelke'
+      const navnBj = a.type === 'passasje' ? 'Drager over åpning' : a.type === 'port' ? 'Portbjelke' : a.type === 'dor' ? 'Dørbjelke' : 'Vindusbjelke'
       for (let l = 0; l < lagN; l++) {
         leggTil({ pid: `bjelke-${v.id}-${a.spec.id}-${l}`, part: 'konstruksjon', navn: navnBj, profil: limtre ? pbTv.profil : pbTv.boardProfil, ...veggBoks(v, a0, b0, a.y1, yb, d0 + l * lagB, d0 + (l + 1) * lagB), flate: 'tre', darken: 0.8, kapp: { kvalitet: limtre ? 'GL30c' : kvC24, lengdeMm: R(b0 - a0), prisId: pbTv.pris ?? `limtre-${pbTv.b}x${pbTv.h}`, kategori: 'konstruksjon', merknad: `Opplegg ${a.jack} × 48 mm oppleggsstender i hver side${lagN > 1 ? '; lagene spikres sammen c/c 300' : ''}` } })
       }
@@ -828,7 +1027,7 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
     svillBiter.forEach(([a, b], i) => leggTil({ pid: `membran-${v.id}-${i}`, part: 'plate', navn: 'Svillmembran', profil: 'EPDM 150 mm', ...veggBoks(v, a, b, SLAB - 2, SLAB, -10, dS + 10), flate: 'membran' }))
     // Dobbel toppsvill i forband.
     const nedre: [number, number] = v.akse === 'x' ? [v.s0, v.s1] : [v.s0, v.s1]
-    const ovre: [number, number] = v.akse === 'x' ? [v.s0 + dS, v.s1 - dS] : [v.s0 - dS, v.s1 + dS]
+    const ovre: [number, number] = v.svillExt ? [v.s0 + v.svillExt[0], v.s1 + v.svillExt[1]] : v.akse === 'x' ? [v.s0 + dS, v.s1 - dS] : [v.s0 - dS, v.s1 + dS]
     ;[nedre, ovre].forEach(([a, b], lag) => {
       const biter: Array<[number, number]> = []
       let x = a
@@ -859,7 +1058,7 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
   // ── Porter, dører og vinduer ──
   for (const a of apninger) {
     const v = vegger.find((w) => w.id === a.vegg)
-    if (!v) continue
+    if (!v || a.type === 'passasje') continue
     const ut: V3 = v.akse === 'x' ? [0, 0, -v.inn * 0.4] : [-v.inn * 0.4, 0, 0]
     const h = a.y1 - a.y0
     if (a.type === 'port') {
@@ -870,12 +1069,15 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
         leggTil({ pid: `port-${a.spec.id}-${k}`, part: 'port', navn: 'Garasjeport (seksjon)', profil: 'sandwich 40 mm', ...veggBoks(v, a.a + 5, a.b - 5, a.y0 + k * ph + 3, a.y0 + (k + 1) * ph - 3, dS + 5, dS + 45), flate: 'port', explode: ut })
       }
     } else if (a.type === 'dor') {
-      leggTil({ pid: `karm-${a.spec.id}`, part: 'port', navn: 'Dørkarm', profil: '48 × 98 mm', ...veggBoks(v, a.a, a.b, a.y0, a.y1, 0, dS), flate: 'tre', darken: 0.75 })
+      // Karmen er en ramme – ikke en plate foran dørbladet.
+      const karm: Array<[number, number, number, number]> = [[a.a, a.a + 52, a.y0, a.y1], [a.b - 52, a.b, a.y0, a.y1], [a.a + 52, a.b - 52, a.y1 - 52, a.y1]]
+      karm.forEach(([p, q, y0, y1], i) => leggTil({ pid: `karm-${a.spec.id}-${i}`, part: 'port', navn: 'Dørkarm', profil: '48 × 98 mm', ...veggBoks(v, p, q, y0, y1, 0, dS), flate: 'tre', darken: 0.75 }))
       leggTil({ pid: `dor-${a.spec.id}`, part: 'port', navn: 'Ytterdør', profil: `${Math.round(a.bredde)} × ${Math.round(h)} mm`, ...veggBoks(v, a.a + 55, a.b - 55, a.y0 + 20, a.y1 - 55, dS - 60, dS - 10), flate: 'port', explode: ut })
     } else {
       // Vindu: karm rundt byggåpningen + glass i midten.
       const kb = 55
-      leggTil({ pid: `karm-${a.spec.id}`, part: 'port', navn: 'Vinduskarm', profil: 'karm 56 mm', ...veggBoks(v, a.a, a.b, a.y0, a.y1, 10, dS - 10), flate: 'tre', darken: 0.72 })
+      const karm: Array<[number, number, number, number]> = [[a.a, a.a + kb, a.y0, a.y1], [a.b - kb, a.b, a.y0, a.y1], [a.a + kb, a.b - kb, a.y0, a.y0 + kb], [a.a + kb, a.b - kb, a.y1 - kb, a.y1]]
+      karm.forEach(([p, q, y0, y1], i) => leggTil({ pid: `karm-${a.spec.id}-${i}`, part: 'port', navn: 'Vinduskarm', profil: 'karm 56 mm', ...veggBoks(v, p, q, y0, y1, 10, dS - 10), flate: 'tre', darken: 0.72 }))
       leggTil({ pid: `glass-${a.spec.id}`, part: 'port', navn: 'Vindusglass', profil: '3-lags', ...veggBoks(v, a.a + kb, a.b - kb, a.y0 + kb, a.y1 - kb, 18, dS - 18), flate: 'akryl', explode: ut })
     }
   }
@@ -885,7 +1087,7 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
   const tLegg = (p: Omit<Prisme, 'kapp'> & { kapp?: Omit<KappInfo, 'orden'> }) => {
     tak.push({ ...p, kapp: p.kapp ? { ...p.kapp, orden: (ORD[p.navn] ??= orden++) } : undefined } as Prisme)
   }
-  const yU = yPlate + hU // overkant undergurt/oppforing = sperregeometriens y = 0
+  const yU = yPlate + hU + loft // overkant undergurt/oppforing = sperregeometriens y = 0
   const xL = -S / 2 // ytterliv lav/venstre bærevegg
   // Overkant takstol-overgurt (tak-referanse) i kanonisk x.
   const yOverkant = (x: number): number => {
@@ -970,10 +1172,31 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
     if (n.type === 'pulttak') ut.push(...pultStaver(hs).filter((st) => st.navn === 'Takstol – endestav'))
     return ut
   }
+  // Delene i takets eget koordinatsystem: raftesiden de står på og bredden de dekker.
+  const kilDeler = dels.filter(() => !n.flatt).map((d) => {
+    const midt = (d.s0 + d.s1) / 2
+    const [xc, zc] = d.langsZ ? tilKanon(rot, d.feste, midt) : tilKanon(rot, midt, d.feste)
+    return { d, sx: (xc < 0 ? -1 : 1) as 1 | -1, zc, W: d.s1 - d.s0, za: zc - (d.s1 - d.s0) / 2, zb: zc + (d.s1 - d.s0) / 2 }
+  })
+  /** Takutstikket stopper der en del møter hovedtaket. Avstand utenfor vegglivet ved z. */
+  const utstikkVed = (z: number, sx: 1 | -1) =>
+    Math.min(oh, ...kilDeler.filter((k) => k.sx === sx).map((k) => Math.max(0, k.za - z - T, z - k.zb - T)))
+  const kortHale = (poly: P2[], z: number, sx: 1 | -1): P2[] => {
+    const u = utstikkVed(z, sx)
+    return u >= oh ? poly : klippAlle(poly, [{ a: sx, b: 0, c: S / 2 + u }])
+  }
   const leggTakstol = (z: number, i: string, lag: number, gavl: boolean, ts0: TakstolResultat) => {
+    const vHale = n.type === 'saltak' ? kortHale(overV, z, -1) : overV
+    const hHale = n.type === 'saltak' ? kortHale(overH, z, 1) : overH
     // Kompakttak: bare sperra, ingen undergurt, staver eller spikerplater.
     if (n.flatt) {
-      tLegg({ pid: `sperre-${i}`, part: 'spaer', navn: 'Takbjelke (flatt tak)', profil: pr(48, hO), ...iXY(overV, z - T / 2, T), flate: 'tre', explode: [0, 0.5, 0], kapp: { kvalitet: kvT, lengdeMm: lenO(overV, dirO), prisId: `bjelke-48x${hO}`, kategori: 'konstruksjon', endeA: { vinkel: Math.round(vinkel * 10) / 10, type: 'gjaering' }, endeB: { vinkel: Math.round(vinkel * 10) / 10, type: 'gjaering' }, merknad: `Fuglemunn sete ${Math.round(s)} mm på toppsvilla; fall ${fmt(vinkel, 1)}° til avrenning` } })
+      for (let l = 0; l < lagF; l++) tLegg({ pid: lagF > 1 ? `sperre-${i}-${l}` : `sperre-${i}`, part: 'spaer', navn: 'Takbjelke (flatt tak)', profil: pr(48, hO), ...iXY(overV, z - (lagF * T) / 2 + l * T, T), flate: 'tre', explode: [0, 0.5, 0], kapp: { kvalitet: kvT, lengdeMm: lenO(overV, dirO), prisId: `bjelke-48x${hO}`, kategori: 'konstruksjon', endeA: { vinkel: Math.round(vinkel * 10) / 10, type: 'gjaering' }, endeB: { vinkel: Math.round(vinkel * 10) / 10, type: 'gjaering' }, merknad: `Fuglemunn sete ${Math.round(s)} mm på toppsvilla; fall ${fmt(vinkel, 1)}° til avrenning${lagF > 1 ? '; to bjelker spikres sammen c/c 300' : ''}` } })
+      // Stubbstendere fra toppsvill til bjelke i begge ender – de lager fallet.
+      for (const [xa, xb] of [[xL, xL + dS], [xL + S - dS, xL + S]]) {
+        const [ya, yb] = [Math.max(yPlate, xa === xL ? yU : bunnL(xa)), Math.max(yPlate, xa === xL ? yU : bunnL(xb))]
+        if (yb - yPlate < 12) continue
+        for (let l = 0; l < lagF; l++) tLegg({ pid: `stubb-${i}-${xa === xL ? 'l' : 'h'}-${l}`, part: 'konstruksjon', navn: 'Stubbstender under takbjelke', profil: studProfil, ...iXY([[xa, yPlate], [xb, yPlate], [xb, yb], [xa, ya]], z - (lagF * T) / 2 + l * T, T), flate: 'tre', darken: 0.84, kapp: { kvalitet: kvC24, lengdeMm: R(yb - yPlate), prisId: studPris, kategori: 'konstruksjon', merknad: 'Bærer takbjelken og lager fallet; festes med vinkelbeslag' } })
+      }
       return
     }
     const hu = hU
@@ -985,8 +1208,8 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
       const kv = lag > 1 ? `${kvT} – bæretakstol ${lag} lag` : kvT
       if (n.type === 'pulttak') tLegg({ pid: `ts-${i}-${l}-ov`, part: 'spaer', navn: 'Takstol – overgurt', profil: pr(48, hO), ...iXY(overV, z0, T), flate: 'tre', explode: ex, kapp: { kvalitet: kv, lengdeMm: lenO(overV, dirO), prisId: `bjelke-48x${hO}`, kategori: 'konstruksjon', endeA: { vinkel: Math.round(vinkel * 10) / 10, type: 'gjaering', merknad: 'loddkutt' }, endeB: { vinkel: Math.round(vinkel * 10) / 10, type: 'gjaering', merknad: 'loddkutt' }, merknad: `Sete ${Math.round(s)} mm på undergurt i begge ender` } })
       else {
-        tLegg({ pid: `ts-${i}-${l}-ov`, part: 'spaer', navn: 'Takstol – overgurt', profil: pr(48, hO), ...iXY(overV, z0, T), flate: 'tre', explode: ex, kapp: { kvalitet: kv, lengdeMm: lenO(overV, dirO), prisId: `bjelke-48x${hO}`, kategori: 'konstruksjon', endeA: { vinkel: Math.round(vinkel * 10) / 10, type: 'gjaering', merknad: 'loddkutt raft' }, endeB: { vinkel: Math.round(vinkel * 10) / 10, type: 'gjaering', merknad: 'loddkutt møne' }, merknad: `Sete ${Math.round(s)} mm på undergurt, hæl ${Math.round(geo.fuglemunn.haelMm)} mm` } })
-        tLegg({ pid: `ts-${i}-${l}-oh`, part: 'spaer', navn: 'Takstol – overgurt', profil: pr(48, hO), ...iXY(overH, z0, T), flate: 'tre', explode: ex, kapp: { kvalitet: kv, lengdeMm: lenO(overV, dirO), prisId: `bjelke-48x${hO}`, kategori: 'konstruksjon', endeA: { vinkel: Math.round(vinkel * 10) / 10, type: 'gjaering', merknad: 'loddkutt raft' }, endeB: { vinkel: Math.round(vinkel * 10) / 10, type: 'gjaering', merknad: 'loddkutt møne' }, merknad: `Sete ${Math.round(s)} mm på undergurt, hæl ${Math.round(geo.fuglemunn.haelMm)} mm` } })
+        tLegg({ pid: `ts-${i}-${l}-ov`, part: 'spaer', navn: 'Takstol – overgurt', profil: pr(48, hO), ...iXY(vHale, z0, T), flate: 'tre', explode: ex, kapp: { kvalitet: kv, lengdeMm: lenO(vHale, dirO), prisId: `bjelke-48x${hO}`, kategori: 'konstruksjon', endeA: { vinkel: Math.round(vinkel * 10) / 10, type: 'gjaering', merknad: 'loddkutt raft' }, endeB: { vinkel: Math.round(vinkel * 10) / 10, type: 'gjaering', merknad: 'loddkutt møne' }, merknad: `Sete ${Math.round(s)} mm på undergurt, hæl ${Math.round(geo.fuglemunn.haelMm)} mm` } })
+        tLegg({ pid: `ts-${i}-${l}-oh`, part: 'spaer', navn: 'Takstol – overgurt', profil: pr(48, hO), ...iXY(hHale, z0, T), flate: 'tre', explode: ex, kapp: { kvalitet: kv, lengdeMm: lenO(hHale, [-dirO[0], dirO[1]]), prisId: `bjelke-48x${hO}`, kategori: 'konstruksjon', endeA: { vinkel: Math.round(vinkel * 10) / 10, type: 'gjaering', merknad: 'loddkutt raft' }, endeB: { vinkel: Math.round(vinkel * 10) / 10, type: 'gjaering', merknad: 'loddkutt møne' }, merknad: `Sete ${Math.round(s)} mm på undergurt, hæl ${Math.round(geo.fuglemunn.haelMm)} mm` } })
       }
       tLegg({ pid: `ts-${i}-${l}-ug`, part: 'spaer', navn: 'Takstol – undergurt', profil: pr(48, hu), ...iXY(rekt(xL, yPlate, xL + S, yPlate + hu), z0, T), flate: 'tre', darken: 0.95, explode: ex, kapp: { kvalitet: kv, lengdeMm: R(S), prisId: `bjelke-48x${hu}`, kategori: 'konstruksjon' } })
       staver.forEach((st, k) => {
@@ -1007,7 +1230,7 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
   }
 
   if (n.type !== 'valmtak') {
-    takPosZ.forEach((z, i) => leggTakstol(z, `${i}`, 1, i === 0 || i === takPosZ.length - 1, takstol!))
+    takPosZ.forEach((z, i) => leggTakstol(z, `${i}`, 1, (i === 0 && !tv) || i === takPosZ.length - 1, takstol!)) // i en del er innerste takstol åpen inn mot resten
   } else {
     const vd = valmData!
     takPosZ.forEach((z, i) => {
@@ -1120,7 +1343,7 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
 
   // ── Takflater: tekking/lekter, raftebord, vindski, renner (kanonisk) ──
   // Takflate i et skråplan: origo på vegglinja (ytterliv) i takflatens overkant, U langs raftet, V opp langs fallet, W normal ut.
-  interface Flate { navn: string; O: V3; U: V3; Vs: V3; Wn: V3; poly: P2[]; e0: number; e1: number; dMin: number; dMaks: number; renne: boolean; egen: string }
+  interface Flate { baer?: number[]; navn: string; O: V3; U: V3; Vs: V3; Wn: V3; poly: P2[]; e0: number; e1: number; dMin: number; dMaks: number; renne: boolean; egen: string }
   const flater2: Flate[] = []
   const yTopp0 = yOverkant(xL) - (n.type === 'pulttak' ? 0 : 0) + (0 - 0)
   void yTopp0
@@ -1157,8 +1380,60 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
     lagFlate('ef', 0, Lr / 2, -1, 0, 0, -1, -S / 2, S / 2, S / 2, true, true, 'ef')
     lagFlate('eb', 0, -Lr / 2, 1, 0, 0, 1, -S / 2, S / 2, S / 2, true, true, 'eb')
   }
+  // Delenes takflater går inn over hovedtaket til kilrenna. e måles langs raftet, t = utover.
+  const raft: Array<{ f: Flate; e0: number; e1: number; ext0: number; ext1: number; sf0: number; sf1: number; id: string }> = []
+  for (const f of flater2) {
+    const sx = f.egen === 'v' ? -1 : 1
+    const her = n.type === 'saltak' ? kilDeler.filter((k) => k.sx === sx).map((k) => {
+      const [a, b] = [k.za * f.U[2], k.zb * f.U[2]]
+      return [Math.min(a, b), Math.max(a, b)] as [number, number]
+    }).sort((p, q) => p[0] - q[0]) : []
+    if (!her.length) { raft.push({ f, e0: f.e0, e1: f.e1, ext0: ohG, ext1: ohG, sf0: f.e0, sf1: f.e1, id: f.egen }); continue }
+    // Raften går bare der det ikke står en del.
+    let a = f.e0
+    let ext0 = ohG
+    her.forEach(([p, q], i) => {
+      if (p - a > oh + 100) raft.push({ f, e0: a, e1: p - oh, ext0, ext1: 0, sf0: a - (ext0 ? 0 : oh), sf1: p, id: `${f.egen}${i || ''}` })
+      a = q + oh
+      ext0 = 0
+    })
+    if (f.e1 - a > 100) raft.push({ f, e0: a, e1: f.e1, ext0: 0, ext1: ohG, sf0: a - oh, sf1: f.e1, id: `${f.egen}s` })
+    // Innhakk i takflaten der delens tak tar over utstikket.
+    const v = (d2: number) => d2 / cos
+    const eMin = f.e0 - ohG
+    const eMaks = f.e1 + ohG
+    const kant: P2[] = [[eMin, v(-oh)]]
+    for (const [p, q] of her) {
+      if (p - oh <= eMin) kant.splice(0, kant.length, [eMin, v(eMin - p)])
+      else kant.push([p - oh, v(-oh)])
+      kant.push([p, 0], [q, 0])
+      if (q + oh >= eMaks) kant.push([eMaks, v(q - eMaks)])
+      else kant.push([q + oh, v(-oh)])
+    }
+    if (her[her.length - 1][1] + oh < eMaks) kant.push([eMaks, v(-oh)])
+    f.poly = [...kant, [eMaks, v(f.dMaks)], [eMin, v(f.dMaks)]]
+  }
+  for (const k of kilDeler) {
+    const id = k.d.spec.id
+    const baer = delTakene.get(id)!.takPosZ.map((z) => z + k.d.U / 2)
+    for (const [side, oz, dz] of [['a', k.za, 1], ['b', k.zb, -1]] as Array<['a' | 'b', number, 1 | -1]>) {
+      lagFlate(`${id}${side}`, k.sx * (S / 2), oz, dz, 0, 0, dz, 0, k.d.U, k.W / 2, false, true, `${id}${side}`)
+      const f = flater2[flater2.length - 1]
+      const g = k.sx * dz // e = g·t
+      const v = (d2: number) => d2 / cos
+      const pts: P2[] = [[oh, v(-oh)], [k.d.U + ohG, v(-oh)], [k.d.U + ohG, v(k.W / 2)], [-k.W / 2, v(k.W / 2)]]
+      f.poly = pts.map(([t, y]) => [g * t, y] as P2)
+      if (g < 0) f.poly.reverse()
+      f.baer = [...baer, ...Array.from({ length: Math.floor(k.W / 2 / (cc * 1000)) }, (_, i) => -(i + 1) * cc * 1000)].map((t) => g * t).sort((p, q) => p - q)
+      const [e0, e1] = g > 0 ? [oh, k.d.U] : [-k.d.U, -oh]
+      f.e0 = Math.min(g * 0, g * k.d.U)
+      f.e1 = Math.max(g * 0, g * k.d.U)
+      raft.push({ f, e0, e1, ext0: g > 0 ? 0 : ohG, ext1: g > 0 ? ohG : 0, sf0: f.e0, sf1: f.e1, id: f.egen })
+    }
+  }
   // Posisjoner (e langs raftet) der lekter kan skjøtes: takstoler/sperrer under flaten.
   const bæreE = (f: Flate): number[] => {
+    if (f.baer) return f.baer
     const langsZ = Math.abs(f.U[2]) > 0.5
     const pos = langsZ ? [...takPosZ, ...(valmData ? [...valmData.langZ, ...valmData.langZ.map((z) => -z)] : [])] : valmData ? [0, ...valmData.endeX] : []
     return pos.map((q) => q * (langsZ ? f.U[2] : f.U[0])).sort((a2, b2) => a2 - b2)
@@ -1179,7 +1454,14 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
       for (let j = 0; j < nL; j++) {
         const va = v0 + 10 + (j * (v1 - v0 - LEKT - 20)) / (nL - 1)
         const es = f.poly.map((p) => p[0])
-        const lekt = klippAlle(rekt(Math.min(...es) - 10, va, Math.max(...es) + 10, va + LEKT), polyHalvplan(f.poly))
+        // Hovedflaten med innhakk er ikke konveks: rekkene under vegglivet deles rundt delene.
+        const hakk = f.poly.length > 4 && !f.baer
+        const rader = !hakk
+          ? [klippAlle(rekt(Math.min(...es) - 10, va, Math.max(...es) + 10, va + LEKT), polyHalvplan(f.poly))]
+          : va + LEKT > 0
+            ? [rekt(Math.min(...es), va, Math.max(...es), va + LEKT)]
+            : raft.filter((r) => r.f === f).map((r) => rekt(r.e0 - r.ext0, va, r.e1 + r.ext1, va + LEKT))
+        for (const [rad2, lekt] of rader.entries()) {
         if (lekt.length < 3) continue
         // Skjøt midt på takstol/sperre når lekta blir lengre enn lagerlengden.
         const eLo = Math.min(...lekt.map((p) => p[0]))
@@ -1199,7 +1481,8 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
           const [va2, vb2] = kappVinkler(bit, [1, 0])
           const L = kappLengde(bit, [1, 0])
           lektLm += L
-          tLegg({ pid: `lekt-${f.egen}-${j}-${q}`, part: 'tak', navn: 'Taklekt', profil: pr(48, 48), poly: bit, ...base, t: LEKT, flate: 'tre', darken: 0.85, explode: [0, 0.8, 0], kapp: { kvalitet: kvC24, lengdeMm: L, prisId: 'taklekt-48x48', kategori: 'tak', endeA: { vinkel: va2 }, endeB: { vinkel: vb2 }, merknad: kutt.length ? 'Skjøt midt på takstol' : undefined } })
+          tLegg({ pid: rad2 ? `lekt-${f.egen}-${j}-${q}-${rad2}` : `lekt-${f.egen}-${j}-${q}`, part: 'tak', navn: 'Taklekt', profil: pr(48, 48), poly: bit, ...base, t: LEKT, flate: 'tre', darken: 0.85, explode: [0, 0.8, 0], kapp: { kvalitet: kvC24, lengdeMm: L, prisId: 'taklekt-48x48', kategori: 'tak', endeA: { vinkel: va2 }, endeB: { vinkel: vb2 }, merknad: kutt.length ? 'Skjøt midt på takstol' : undefined } })
+        }
         }
       }
       tLegg({ pid: `tekke-${f.egen}`, part: 'tak', navn: n.tekkeNavn, profil: 'tekking', poly: f.poly, O: [f.O[0] + f.Wn[0] * LEKT, f.O[1] + f.Wn[1] * LEKT, f.O[2] + f.Wn[2] * LEKT], U: f.U, V: f.Vs, W: f.Wn, t: 8, flate: 'tekke', farge: tekkeFarge, explode: [0, 1.2, 0] })
@@ -1215,21 +1498,22 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
   const fToppHoy = yRef + (S + oh) * tan + dekke + 10
   const ySoffH = Math.min(fToppHoy - VS_H + 10, yRef + S * tan - hO / cos - 14)
   const fHHoy = fasciaH(fToppHoy, ySoffH)
+  const enBygning = dels.length > 0 && n.flatt // parapet hele veien rundt – ingen raft, vindski eller utvendig renne
   // Raftebord på sperreendene langs raftet (alle flater med renne), og vindski på gavler.
   let renner = 0
   let renneLm = 0
-  for (const f of flater2) {
+  for (const { f, e0: re0, e1: re1, ext0, ext1, id: raftId } of enBygning ? [] : n.type === 'valmtak' || n.type === 'pulttak' ? flater2.map((f) => ({ f, e0: f.e0, e1: f.e1, ext0: 0, ext1: 0, id: f.egen })) : raft) {
     const lang = n.type !== 'valmtak' || f.egen === 'lv' || f.egen === 'lh'
     // Raftebord: loddrett bord i plan d = −oh, fra overkant sperre ned VS_H.
     const yTail = yRef + -oh * tan
     const ext = n.type === 'valmtak' ? (lang ? VS_T : -0) : ohG
-    const e0 = f.e0 - (n.type === 'valmtak' ? oh : 0) - ext
-    const e1 = f.e1 + (n.type === 'valmtak' ? oh : 0) + ext
+    const e0 = re0 - (n.type === 'valmtak' ? oh : 0) - (n.type === 'saltak' ? ext0 : ext)
+    const e1 = re1 + (n.type === 'valmtak' ? oh : 0) + (n.type === 'saltak' ? ext1 : ext)
     const ox = f.O[0] + -f.Wn[0] * 0 + (f.Vs[0] / cos) * -oh
     const oz = f.O[2] + (f.Vs[2] / cos) * -oh
     const nx = f.Vs[0] / cos
     const nz = f.Vs[2] / cos
-    const rb: Prisme = { pid: `raftebord-${f.egen}`, part: 'tak', navn: 'Raftebord', profil: pr(VS_T, fHLav), poly: rekt(e0, fToppLav - fHLav, e1, fToppLav), O: [ox, 0, oz], U: f.U, V: AX.y, W: [-nx, 0, -nz], t: VS_T, flate: 'tre', darken: 0.78, explode: [0, 0.9, 0] }
+    const rb: Prisme = { pid: `raftebord-${raftId}`, part: 'tak', navn: 'Raftebord', profil: pr(VS_T, fHLav), poly: rekt(e0, fToppLav - fHLav, e1, fToppLav), O: [ox, 0, oz], U: f.U, V: AX.y, W: [-nx, 0, -nz], t: VS_T, flate: 'tre', darken: 0.78, explode: [0, 0.9, 0] }
     tLegg({ ...rb, kapp: { kvalitet: 'Grunnet gran', lengdeMm: R(e1 - e0), prisId: fHLav > VS_H ? 'vindskibord-22x198' : 'vindskibord-22x148', kategori: 'tak', merknad: e1 - e0 > STOKK ? 'Skjøtes med 45° skrå skjøt over sperre' : n.type === 'valmtak' ? 'Gjæres 45° i hjørnene' : undefined } })
     if (n.type === 'pulttak') {
       // Høy raft: raftebord på høy ende.
@@ -1256,24 +1540,27 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
       // Profil i (d, y) – ekstrudert langs raftet (U).
       const Wd: V3 = [nx, 0, nz]
       const Or: V3 = [ox + f.U[0] * ge0, 0, oz + f.U[2] * ge0]
-      tLegg({ pid: `renne-${f.egen}`, part: 'tak', navn: 'Takrenne 125 mm', profil: 'stål', poly: halv, O: Or, U: Wd, V: AX.y, W: f.U, t: gl, flate: 'metall', farge: 0x3c4046, explode: [0, 0.7, 0] })
+      tLegg({ pid: `renne-${raftId}`, part: 'tak', navn: 'Takrenne 125 mm', profil: 'stål', poly: halv, O: Or, U: Wd, V: AX.y, W: f.U, t: gl, flate: 'metall', farge: 0x3c4046, explode: [0, 0.7, 0] })
       renner++
       renneLm += gl
       if (lang) {
         // Nedløp ved ene enden.
-        const pe = ge0 + 130
+        // Nedløpet står ved den ytre enden, ikke inne i innerhjørnet.
+        const pe = kilDeler.length && n.type === 'saltak' && !ext0 && ext1 ? ge0 + gl - 130 : ge0 + 130
         const px = ox + f.U[0] * pe + nx * dc
         const pz = oz + f.U[2] * pe + nz * dc
-        tLegg({ pid: `nedlop-${f.egen}`, part: 'tak', navn: 'Nedløp', profil: 'Ø87 stål', ...boks([px - 40, SLAB + 50, pz - 40], [px + 40, yr - 40, pz + 40]), flate: 'metall', farge: 0x3c4046, explode: [0, 0, 0] })
+        tLegg({ pid: `nedlop-${raftId}`, part: 'tak', navn: 'Nedløp', profil: 'Ø87 stål', ...boks([px - 40, SLAB + 50, pz - 40], [px + 40, yr - 40, pz + 40]), flate: 'metall', farge: 0x3c4046, explode: [0, 0, 0] })
       }
     }
   }
   // Vindski på gavlene (saltak/pult), og vindskisperre under gavlutstikket.
   let vindskiLm = 0
-  if (n.type !== 'valmtak') {
+  if (n.type !== 'valmtak' && !enBygning) {
     for (const sz of [-1, 1]) {
       const zs = sz > 0 ? Lr / 2 + ohG : -Lr / 2 - ohG - VS_T
-      const seg: Array<[number, number]> = n.type === 'saltak' ? [[xL - oh, 0], [0, -xL + oh]] : [[xL - oh, -xL + oh]]
+      // Står en del i flukt med gavlen, stopper vindskia der takene møtes.
+      const uv = (sx: 1 | -1) => (n.type === 'saltak' ? utstikkVed(sz * (Lr / 2 + ohG), sx) : oh)
+      const seg: Array<[number, number]> = n.type === 'saltak' ? [[xL - uv(-1), 0], [0, -xL + uv(1)]] : [[xL - oh, -xL + oh]]
       for (const [x0, x1] of seg) {
         const topp = (x: number) => yOverkant(x) + dekke + 10
         const poly: P2[] = [[x0, topp(x0)], [x1, topp(x1)], [x1, topp(x1) - VS_H / cos], [x0, topp(x0) - VS_H / cos]]
@@ -1294,17 +1581,17 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
     }
   }
   // Raftekasse (soffitt) under utstikket langs raftene.
-  for (const f of flater2) {
-    if (n.type === 'pulttak' && f.egen !== 'p') continue
+  for (const { f, sf0, sf1, id: raftId } of n.type === 'saltak' ? raft : flater2.map((f) => ({ f, sf0: f.e0, sf1: f.e1, id: f.egen }))) {
+    if (enBygning || (n.type === 'pulttak' && f.egen !== 'p')) continue
     const lang = n.type !== 'valmtak' || f.egen === 'lv' || f.egen === 'lh'
     const nx = f.Vs[0] / cos
     const nz = f.Vs[2] / cos
-    const e0 = f.e0 - (n.type === 'valmtak' && lang ? oh : 0)
-    const e1 = f.e1 + (n.type === 'valmtak' && lang ? oh : 0)
+    const e0 = sf0 - (n.type === 'valmtak' && lang ? oh : 0)
+    const e1 = sf1 + (n.type === 'valmtak' && lang ? oh : 0)
     const poly: P2[] = n.type === 'valmtak' ? (lang ? [[e0, -oh], [e1, -oh], [e1 - oh, 0], [e0 + oh, 0]] : [[e0 - oh, -oh], [e1 + oh, -oh], [e1, 0], [e0, 0]]) : rekt(e0, -oh, e1, 0)
     // poly i (e, d) – horisontalt plan.
     const O: V3 = [f.O[0], ySoff, f.O[2]]
-    tLegg({ pid: `soffitt-${f.egen}`, part: 'tak', navn: 'Raftekasse (undertak)', profil: 'panel 12 mm', poly: poly.map(([e, d]) => [e, d] as P2), O, U: f.U, V: [nx, 0, nz], W: AX.y, t: 12, flate: 'tre', darken: 0.92, explode: [0, 0.6, 0] })
+    tLegg({ pid: `soffitt-${raftId}`, part: 'tak', navn: 'Raftekasse (undertak)', profil: 'panel 12 mm', poly: poly.map(([e, d]) => [e, d] as P2), O, U: f.U, V: [nx, 0, nz], W: AX.y, t: 12, flate: 'tre', darken: 0.92, explode: [0, 0.6, 0] })
     if (n.type === 'pulttak') {
       const dH = S
       const ySH = ySoffH
@@ -1312,8 +1599,104 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
     }
   }
 
+  // ── Saltak på bygningsdelene: takstoler, vindski og kilrammer ──
+  for (const k of kilDeler) {
+    const id = k.d.spec.id
+    const sub = delTakene.get(id)!
+    const dx = k.sx * (S / 2 + k.d.U / 2)
+    for (const p of sub.deler) {
+      const takstolDel = p.pid.startsWith('ts-') || p.pid.startsWith('pl-')
+      if (!takstolDel && !p.pid.startsWith('vindski-1-') && !p.pid.startsWith('vindskisperre-1-')) continue
+      let q = p
+      if (p.navn === 'Takstol – overgurt') {
+        // Halen på de innerste takstolene stopper i kilrenna.
+        const t = p.O[2] + p.t / 2 + k.d.U / 2
+        if (t < oh) {
+          const poly = klippAlle(p.poly, [{ a: 1, b: 0, c: k.W / 2 + t }, { a: -1, b: 0, c: k.W / 2 + t }])
+          q = { ...p, poly, kapp: p.kapp ? { ...p.kapp, lengdeMm: Math.min(p.kapp.lengdeMm, Math.max(lenO(poly, dirO), lenO(poly, [-dirO[0], dirO[1]]))) } : undefined }
+        }
+      }
+      const r = roterY(q, k.sx > 0 ? 1 : 3)
+      const kappInfo = q.kapp ? { ...q.kapp } : undefined
+      if (kappInfo) delete (kappInfo as Partial<KappInfo>).orden
+      tLegg({ ...r, pid: p.pid.replace(/^([a-z]+)-/, `$1-${id}-`), O: [r.O[0] + dx, r.O[1], r.O[2] + k.zc], kapp: kappInfo })
+    }
+    // Kilrammer: små takstoler som står på hovedtakets undertak og former
+    // delens tak inn til kilrenna. Hovedtakstolene under går ubrutt.
+    const oppaa = (papp(n.tekke) ? PLY + 6 : LEKT) / cos
+    const ty = (q: number) => yRef + q * tan
+    for (let i = 1; ; i++) {
+      const m0 = i * cc * 1000 - T
+      const base = yRef + (m0 + T) * tan + oppaa
+      const qBase = (base - yRef) / tan
+      const halv = k.W / 2 - qBase
+      if (halv < 120) break
+      const x0 = k.sx < 0 ? xL + m0 : -xL - m0 - T
+      const midt: P2 = [k.zc, base + 1]
+      const uA = halvplanLinje([k.za, ty(0)], [1, tan], midt)
+      const uB = halvplanLinje([k.zb, ty(0)], [-1, tan], midt)
+      const kapp = (navn: string, poly: P2[], dir: P2, del: string, h = 98) => {
+        if (poly.length < 3) return
+        const [va, vb] = kappVinkler(poly, dir)
+        tLegg({ pid: `kil-${id}-${i}-${del}`, part: 'spaer', navn, profil: pr(48, h), ...iZY(poly, x0, T), flate: 'tre', darken: 0.94, explode: [0, 0.6, 0], kapp: { kvalitet: kvC24, lengdeMm: kappLengde(poly, dir), prisId: 'bjelke-48x98', kategori: 'konstruksjon', endeA: { vinkel: va, type: 'gjaering' }, endeB: { vinkel: vb, type: 'gjaering' }, merknad: 'Står på hovedtakets undertak og skrus ned i takstolene' } })
+      }
+      const lagt = Math.min(48, halv * tan * 0.4)
+      kapp('Kilramme – bunnplanke', klippAlle(rekt(k.za, base, k.zb, base + lagt), [uA, uB]), [1, 0], 'b')
+      const over: Halvplan = { a: 0, b: -1, c: -(base + lagt) }
+      const hS = 98 / cos
+      const nA = halvplanLinje([k.za, ty(0) - hS], [1, tan], [k.za, ty(0)])
+      const nB = halvplanLinje([k.zb, ty(0) - hS], [-1, tan], [k.zb, ty(0)])
+      const boksA = rekt(k.za, base, k.zc, base + S)
+      const boksB = rekt(k.zc, base, k.zb, base + S)
+      kapp('Kilramme – sperre', klippAlle(boksA, [uA, nA, over]), dirO, 'a')
+      kapp('Kilramme – sperre', klippAlle(boksB, [uB, nB, over]), [-dirO[0], dirO[1]], 'c')
+      // Støtte under mønet og c/c ≤ 1200 ned til bunnplanken.
+      const topp = ty(k.W / 2) - hS
+      if (topp - base - lagt > 150) kapp('Kilramme – stolpe', rekt(k.zc - 24, base + lagt, k.zc + 24, topp - 24 * tan), [0, 1], 's')
+    }
+    // Kilrennebeslag langs begge kilrennene, i hovedtakets plan.
+    const hf = flater2.find((f) => f.egen === (k.sx < 0 ? 'v' : 'h'))!
+    const lengde = Math.hypot(k.W / 2 + oh, (k.W / 2 + oh) / cos)
+    for (const [kant, retn] of [[k.za, 1], [k.zb, -1]] as Array<[number, 1 | -1]>) {
+      const u = hf.U[2]
+      const poly = stavPoly([(kant - retn * oh) * u, -oh / cos], [(kant + (retn * k.W) / 2) * u, k.W / 2 / cos], 300)
+      const w = dekke + 2
+      tLegg({ pid: `kilrenne-${id}-${retn > 0 ? 'a' : 'b'}`, part: 'tak', navn: 'Kilrennebeslag', profil: 'stål', poly, O: [hf.O[0] + hf.Wn[0] * w, hf.O[1] + hf.Wn[1] * w, hf.O[2] + hf.Wn[2] * w], U: hf.U, V: hf.Vs, W: hf.Wn, t: 1, flate: 'metall', farge: 0x3d4146, lengdeCm: lengde / 10, explode: [0, 1.1, 0] })
+    }
+    if (n.tekke === 'stal') {
+      const ym = yRef + (k.W / 2) * tan + dekke
+      const L = k.W / 2 + k.d.U + ohG
+      tLegg({ pid: `monebeslag-${id}`, part: 'tak', navn: 'Mønebeslag', profil: 'stål', ...iZY([[k.zc - 160, ym - 160 * tan + 2], [k.zc, ym + 8], [k.zc + 160, ym - 160 * tan + 2], [k.zc + 160, ym - 160 * tan + 8], [k.zc, ym + 14], [k.zc - 160, ym - 160 * tan + 8]], k.sx > 0 ? S / 2 - k.W / 2 : -S / 2 - k.d.U - ohG, L), flate: 'metall', farge: 0x3d4146, explode: [0, 1.25, 0] })
+    }
+  }
+
   // Roter taket til verden.
   for (const p of tak) deler.push(roterY(p, rot))
+
+  // ── Flatt tak over bygningsdelene ──
+  // Samme plan som hovedtaket på den lave siden; på den høye siden faller det
+  // utover fra fellesveggen.
+  if (n.flatt) for (const d of dels) {
+    const u0 = d.lav ? yU - s * tan : yU + (S - s) * tan
+    const under = (t: number) => u0 - Math.max(t, d.lav ? t : 0) * tan
+    const over = (t: number) => under(t) + hO / cos
+    const omriss = (pts: P2[]): P2[] => {
+      const q = pts.map(([t, y]) => [d.feste + d.ut * t, y] as P2)
+      return d.ut < 0 ? q.reverse() : q
+    }
+    const paa = (pts: P2[], q0: number, tykk: number) => (d.langsZ ? iXY(omriss(pts), q0, tykk) : iZY(omriss(pts), q0, tykk))
+    delBjelker.get(d.spec.id)!.forEach((q, i) => {
+      leggTil({ pid: `sperre-${d.spec.id}-${i}`, part: 'spaer', navn: 'Takbjelke (flatt tak)', profil: pr(48, hO), ...paa([[-dS, under(-dS)], [d.U, under(d.U)], [d.U, over(d.U)], [-dS, over(-dS)]], q - T / 2, T), flate: 'tre', explode: [0, 0.5, 0], kapp: { kvalitet: 'C24 (takstol)', lengdeMm: R((d.U + dS) / cos), prisId: `bjelke-48x${hO}`, kategori: 'konstruksjon', endeA: { vinkel: Math.round(vinkel * 10) / 10, type: 'gjaering' }, endeB: { vinkel: Math.round(vinkel * 10) / 10, type: 'gjaering' }, merknad: 'Legges ved siden av hovedtakets bjelke over fellesveggen og spikres sammen' } })
+      for (const [ta, tb, e] of [[-dS, 0, 'i'], [d.U - dS, d.U, 'u']] as Array<[number, number, string]>) {
+        const h = Math.max(under(ta), under(tb)) - yPlate
+        if (h < 12) continue
+        leggTil({ pid: `stubb-${d.spec.id}-${i}-${e}`, part: 'konstruksjon', navn: 'Stubbstender under takbjelke', profil: studProfil, ...paa([[ta, yPlate], [tb, yPlate], [tb, under(tb)], [ta, under(ta)]], q - T / 2, T), flate: 'tre', darken: 0.84, kapp: { kvalitet: kvC24, lengdeMm: R(h), prisId: studPris, kategori: 'konstruksjon', merknad: 'Bærer takbjelken og lager fallet; festes med vinkelbeslag' } })
+      }
+    })
+    const flateT = (y0: number, y1: number): P2[] => [[0, over(0) + y0], [d.U, over(d.U) + y0], [d.U, over(d.U) + y1], [0, over(0) + y1]]
+    leggTil({ pid: `kryssfiner-${d.spec.id}`, part: 'tak', navn: 'Takplate 18 mm kryssfiner', profil: '18 mm', ...paa(flateT(0, PLY), d.s0, d.s1 - d.s0), flate: 'plate', explode: [0, 1.0, 0] })
+    leggTil({ pid: `tekke-${d.spec.id}`, part: 'tak', navn: n.tekkeNavn, profil: 'tekking', ...paa(flateT(PLY, PLY + 6), d.s0, d.s1 - d.s0), flate: 'tekke', farge: tekkeFarge, explode: [0, 1.2, 0] })
+  }
 
   // ── Parapet (funkis) ──
   // Flatt tak får oppkant hele veien rundt, så takflaten ikke synes fra bakken
@@ -1323,22 +1706,41 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
   if (n.flatt) {
     const hoyPunkt = Math.max(yOverkant(xL), yOverkant(xL + S)) + dekke
     parapetY = hoyPunkt + 150
-    for (const v of vegger) {
+    for (const v0 of vegger) for (const [bit, [p0, p1]] of utvendig(v0, v0.s0, v0.s1).entries()) {
+      const v = { ...v0, s0: p0, s1: p1 }
+      const merke = bit ? `${v.id}-${bit}` : v.id
       const yBunn = yPlate
       // Ramme i oppkanten: stendere c/c 600 + toppsvill.
       const lengde = v.s1 - v.s0
       const nSt = Math.max(2, Math.ceil(lengde / 600 - 1e-9))
       for (let i = 0; i <= nSt; i++) {
-        const sPos = Math.min(v.s1 - T / 2, Math.max(v.s0 + T / 2, v.s0 + (i * lengde) / nSt))
-        leggTil({ pid: `parapet-st-${v.id}-${i}`, part: 'konstruksjon', navn: 'Parapetstender', profil: pr(48, 98), ...veggBoks(v, sPos - T / 2, sPos + T / 2, yBunn, parapetY - T, 0, 98), flate: 'tre', darken: 0.86, kapp: { kvalitet: kvC24, lengdeMm: R(parapetY - T - yBunn), prisId: 'stolpe-48x98', kategori: 'konstruksjon' } })
+        let sPos = Math.min(v.s1 - T / 2, Math.max(v.s0 + T / 2, v.s0 + (i * lengde) / nSt))
+        // Parapetstenderen står ved siden av takbjelken, ikke i den.
+        const treff = lastpunkt[v.id].find((x) => Math.abs(x - sPos) < bjelkeAvstand)
+        if (treff !== undefined) sPos = treff + bjelkeAvstand < v.s1 - T / 2 ? treff + bjelkeAvstand : treff - bjelkeAvstand
+        leggTil({ pid: `parapet-st-${merke}-${i}`, part: 'konstruksjon', navn: 'Parapetstender', profil: pr(48, 98), ...veggBoks(v, sPos - T / 2, sPos + T / 2, yBunn, parapetY - T, 0, 98), flate: 'tre', darken: 0.86, kapp: { kvalitet: kvC24, lengdeMm: R(parapetY - T - yBunn), prisId: 'stolpe-48x98', kategori: 'konstruksjon' } })
       }
-      leggTil({ pid: `parapet-topp-${v.id}`, part: 'konstruksjon', navn: 'Parapet toppsvill', profil: pr(48, 98), ...veggBoks(v, v.s0, v.s1, parapetY - T, parapetY, 0, 98), flate: 'tre', darken: 0.8, kapp: { kvalitet: kvC24, lengdeMm: R(lengde), prisId: 'stolpe-48x98', kategori: 'konstruksjon' } })
+      leggTil({ pid: `parapet-topp-${merke}`, part: 'konstruksjon', navn: 'Parapet toppsvill', profil: pr(48, 98), ...veggBoks(v, v.s0, v.s1, parapetY - T, parapetY, 0, 98), flate: 'tre', darken: 0.8, kapp: { kvalitet: kvC24, lengdeMm: R(lengde), prisId: 'stolpe-48x98', kategori: 'konstruksjon' } })
       // Takpappen føres opp innsiden av oppkanten og inn under beslaget –
       // det er denne oppbretten som gjør parapeten tett (SINTEF 544.204).
-      leggTil({ pid: `parapet-opp-${v.id}`, part: 'tak', navn: 'Oppbrett takpapp (parapet)', profil: '2-lags', ...veggBoks(v, v.s0, v.s1, yPlate, parapetY, 98, 106), flate: 'tekke' })
+      leggTil({ pid: `parapet-opp-${merke}`, part: 'tak', navn: 'Oppbrett takpapp (parapet)', profil: '2-lags', ...veggBoks(v, v.s0, v.s1, yPlate, parapetY, 98, 106), flate: 'tekke' })
       // Gesimsbeslag over oppkanten, med fall inn mot taket.
-      leggTil({ pid: `parapet-beslag-${v.id}`, part: 'tak', navn: 'Gesimsbeslag (parapet)', profil: 'lakkert stål', ...veggBoks(v, v.s0 - 20, v.s1 + 20, parapetY, parapetY + 8, -30, 130), flate: 'metall', farge: 0x3d4146 })
+      leggTil({ pid: `parapet-beslag-${merke}`, part: 'tak', navn: 'Gesimsbeslag (parapet)', profil: 'lakkert stål', ...veggBoks(v, v.s0 - 20, v.s1 + 20, parapetY, parapetY + 8, -30, 130), flate: 'metall', farge: 0x3d4146 })
     }
+  }
+  // Avløp gjennom parapeten på hver lave yttervegg.
+  if (enBygning) {
+    const lave: Array<{ v: Vegglinje; s: number; y: number }> = []
+    const hv = vegger.find((w) => w.id === n.del[0].side)!
+    utvendig(hv, hv.s0, hv.s1).forEach(([p, q]) => lave.push({ v: hv, s: (p + q) / 2, y: yOverkant(xL) }))
+    for (const d of dels) {
+      const v = vegger.find((w) => w.id === `${d.spec.id}-ute`)!
+      lave.push({ v, s: v.s0 + 150, y: (d.lav ? yU - s * tan : yU + (S - s) * tan) - d.U * tan + hO / cos })
+    }
+    lave.forEach(({ v, s: q, y }, i) => {
+      leggTil({ pid: `spygatt-${i}`, part: 'tak', navn: 'Taksluk gjennom parapet', profil: 'stål', ...veggBoks(v, q - 50, q + 50, y + 10, y + 90, -110, 110), flate: 'metall', farge: 0x3c4046 })
+      leggTil({ pid: `nedlop-${i}`, part: 'tak', navn: 'Nedløp', profil: 'Ø87 stål', ...veggBoks(v, q - 40, q + 40, SLAB + 50, y + 10, -110, -30), flate: 'metall', farge: 0x3c4046 })
+    })
   }
 
   // ── Kledning (stående bord) ──
@@ -1349,6 +1751,13 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
     // Funkis: kledningen føres helt opp til parapetens overkant, så veggen
     // leser som én flate og takflaten blir usynlig fra bakken.
     if (n.flatt) return parapetY - 4
+    const del = dels.find((d) => v.id.startsWith(`${d.spec.id}-`))
+    if (del) {
+      // Gavl ytterst på delen, raft langs sidene.
+      if (!v.id.endsWith('-ute')) return ySoff - 2
+      const q = del.langsZ ? wz : wx
+      return yRef + Math.max(0, Math.min(q - del.s0, del.s1 - q)) * tan - 8
+    }
     const [xc, zc] = tilKanon(rot, wx, wz)
     const erGavl = n.type !== 'valmtak' && Math.abs(Math.abs(zc) - Lr / 2) < 5 && Math.abs(Math.abs(xc) - S / 2) > 5
     void v
@@ -1363,16 +1772,32 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
   for (const v of vegger) {
     // Veggen som står inntil boligen kles ikke – der er det hus på utsiden.
     if (n.motHus === v.id) continue
-    const L0 = v.akse === 'x' ? -B / 2 - kl.t : -D / 2 - kl.t
-    const L1 = -L0
+    const halvV = (v.akse === 'x' ? B : D) / 2
+    const eier = dels.find((d) => v.id.startsWith(`${d.spec.id}-`))
+    let ende: [number, number] = [-halvV - kl.t, halvV + kl.t]
+    if (eier && v.id.endsWith('-ute')) ende = [eier.s0 - kl.t, eier.s1 + kl.t]
+    else if (eier) {
+      // Returvegg: i flukt med hovedbyggets hjørne, ellers stopper den mot kledningen i innerhjørnet.
+      const flukt = Math.abs(Math.abs(v.ytre) - (eier.langsZ ? D : B) / 2) < 1
+      const inne = eier.feste + eier.ut * (flukt ? 0 : kl.t + 2)
+      const ute = eier.feste + eier.ut * (eier.U + kl.t)
+      ende = [Math.min(inne, ute), Math.max(inne, ute)]
+    } else {
+      // Hovedvegg som fortsetter rett ut i en bygningsdel skal ikke ha hjørnebord der.
+      for (const d of dels) {
+        if ((v.akse === 'x') !== d.langsZ) continue
+        if (Math.abs((v.ytre < 0 ? d.s0 : d.s1) - v.ytre) < 1) ende[d.ut < 0 ? 0 : 1] = d.feste
+      }
+    }
+    for (const [L0, L1] of utvendig(v, ende[0], ende[1], kl.t + 2)) {
     const nB = Math.round((L1 - L0) / (kl.b + glipe))
     const step = (L1 - L0) / nB
     for (let i = 0; i < nB; i++) {
       const sc = L0 + (i + 0.5) * step
       const bb = step - glipe
-      const wx = v.akse === 'x' ? Math.max(-B / 2, Math.min(B / 2, sc)) : v.ytre
-      const wz = v.akse === 'x' ? v.ytre : Math.max(-D / 2, Math.min(D / 2, sc))
-      const sKl = (q: number) => (v.akse === 'x' ? Math.max(-B / 2, Math.min(B / 2, q)) : Math.max(-D / 2, Math.min(D / 2, q)))
+      const wx = v.akse === 'x' ? (eier ? sc : Math.max(-B / 2, Math.min(B / 2, sc))) : v.ytre
+      const wz = v.akse === 'x' ? v.ytre : eier ? sc : Math.max(-D / 2, Math.min(D / 2, sc))
+      const sKl = (q: number) => eier ? q : (v.akse === 'x' ? Math.max(-B / 2, Math.min(B / 2, q)) : Math.max(-D / 2, Math.min(D / 2, q)))
       const toppVed = (q: number) => (v.akse === 'x' ? kledTopp(sKl(q), wz, v) : kledTopp(wx, sKl(q), v))
       const s0 = sc - bb / 2
       const s1 = sc + bb / 2
@@ -1423,11 +1848,12 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
         kledningM2 += (lengde * (bb + glipe)) / 1e6
       }
     }
+    }
   }
   // Omramming: vannbrett over hver åpning, og beslått sålbenk under vinduene.
   for (const a of apninger) {
     const v = vegger.find((w) => w.id === a.vegg)
-    if (!v) continue
+    if (!v || a.type === 'passasje') continue
     deler.push({ pid: `vannbrett-${a.spec.id}`, part: 'kledning', navn: 'Vannbrett over åpning', profil: 'beslag', ...veggBoks(v, a.a - 30, a.b + 30, a.y1, a.y1 + 6, -kl.t - 40, 0), flate: 'metall', farge: 0x3d4146 })
     if (a.type === 'vindu') deler.push({ pid: `salbenk-${a.spec.id}`, part: 'kledning', navn: 'Sålbenkbeslag', profil: 'beslag', ...veggBoks(v, a.a - 25, a.b + 25, a.y0 - 8, a.y0, -kl.t - 35, 10), flate: 'metall', farge: 0x3d4146 })
   }
@@ -1436,9 +1862,19 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
   // Hovedvolumet er alltid et rektangel; L-, T- og U-formen oppstår ved at
   // kunden henger fløyer på sidene. Hver fløy bygges for seg og legger både
   // deler og vegglinjer (så åpninger kan plasseres på dem) inn i modellen.
-  const floySpecs: FloySpec[] = lesFloyer(c) ?? formFloyer(lesForm(c), B, D)
+  const floySpecs: FloySpec[] = gjeldendeFloyer(c, B, D)
   const floyer: FloyResultat[] = []
   for (const spec of floySpecs) {
+    if (spec.integrert) {
+      // Delen er allerede bygget sammen med resten; her trengs bare målene.
+      const q = floyRekt(spec, B, D)
+      const d = dels.find((x) => x.spec.id === spec.id)!
+      floyer.push({
+        geo: { spec, ...q, yInne: yPlate, yUte: yPlate, fall: vinkel, utheng: { for: 0, bak: 0 }, spennAkse: d.langsZ ? 'x' : 'z', vegger: [], arealM2: ((q.x1 - q.x0) * (q.z1 - q.z0)) / 1e6 },
+        deler: [], sperre: delSperre ?? delTakene.get(spec.id)!.takstol!.overgurt, kledningLm: 0, kledningM2: 0, takArealM2: n.flatt ? ((d.U / cos) * (d.s1 - d.s0)) / 1e6 : 0 /* er med i takflatene */, meldinger: [], raad: [],
+      })
+      continue
+    }
     // Fløyen arver hovedbyggets materialer, men kan overstyre hver for seg –
     // det er dette som lar L-en få funkistak og annen kledning enn garasjen.
     const floyTekke = spec.taktekke ? taktekkeFra(spec.taktekke === 'stålplater' ? 'stal' : spec.taktekke === 'shingel' ? 'shingel' : 'takpapp') : n.tekke
@@ -1462,25 +1898,12 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
     deler.push(...r.deler)
     meldinger.push(...r.meldinger)
   }
-  // Fløyer på tilstøtende sider kan nå strekke seg forbi hjørnet og krasje i
-  // hverandre. Det stoppes ikke – kunden kan ha ment det – men det må sies
-  // fra, for to tak som møtes i et hjørne trenger kilrenne og egen detalj.
-  for (let i = 0; i < floyer.length; i++) {
-    for (let j = i + 1; j < floyer.length; j++) {
-      const a = floyer[i].geo
-      const b2 = floyer[j].geo
-      const krysser = a.x0 < b2.x1 - 1 && b2.x0 < a.x1 - 1 && a.z0 < b2.z1 - 1 && b2.z0 < a.z1 - 1
-      if (krysser) {
-        const navnA = a.spec.navn ?? `fløy ${i + 1}`
-        const navnB = b2.spec.navn ?? `fløy ${j + 1}`
-        meldinger.push(`«${navnA}» og «${navnB}» overlapper i hjørnet. Det lar seg bygge, men de to takflatene må møtes i en kilrenne med eget beslag – tegn detaljen med byggmester før du bestiller.`)
-      }
-    }
-  }
+  // Editoren hindrer dette, men eldre design kan ha det lagret.
+  if (antallOverlapp(floySpecs, B, D) > 0) meldinger.push('To tilbygg står oppå hverandre og kan ikke bygges slik. Dra det ene unna.')
 
   // ── Beregninger, høyder, byggesak ──
   const moneTopp = (n.type === 'pulttak' ? yOverkant(-xL) : yOverkant(0)) + dekke
-  const gesims = n.type === 'pulttak' ? moneTopp : yRef + -oh * tan + dekke
+  const gesims = enBygning ? parapetY : n.type === 'pulttak' ? moneTopp : yRef + -oh * tan + dekke
   // Fløyenes takflater og kledning teller med i materiallista på linje med hovedbyggets.
   const takAreal = flater2.reduce((sum, f) => sum + polyAreal(f.poly), 0) / 1e6 + floyer.reduce((s2, f) => s2 + f.takArealM2, 0)
   const frost = frostForConfig(c, { snofri: true }) // innvendig/under tak: snøfri
@@ -1527,6 +1950,7 @@ function lagModell(c: GarasjeConfig): GarasjeModell {
     skifte,
     valm,
     flattSperre,
+    delSperre,
     stender,
     stenderVind,
     portbjelke,
@@ -1596,8 +2020,10 @@ function beregn(c: GarasjeConfig): Bom {
     linjer.push({ ...l, prisKr: p })
   }
   // Fundament: plate med kantforsterkning.
-  const A = ((n.B + 100) * (n.D + 100)) / 1e6
-  const omkrets = (2 * (n.B + n.D)) / 1000
+  // Bygningsdeler og tilbygg står på støpt plate de også.
+  const delA = m.floyer.reduce((sum, f) => sum + f.geo.arealM2, 0)
+  const A = ((n.B + 100) * (n.D + 100)) / 1e6 + delA
+  const omkrets = (2 * (n.B + n.D) + m.floyer.reduce((sum, f) => sum + 2 * f.geo.spec.utstikk + (f.geo.spec.integrert ? 0 : f.geo.spec.lengde), 0)) / 1000
   const kantB = Math.max(0.3, m.saale)
   const tP = plateMm(c) / 1000
   const betong = A * tP + omkrets * kantB * (0.3 - tP)
@@ -1605,7 +2031,7 @@ function beregn(c: GarasjeConfig): Bom {
   legg({ navn: PRISER['armeringsnett'].navn, spesifikasjon: 'K131, 2 lag i kantforsterkningen', antall: Math.ceil((A * 1.15) / 10) + Math.ceil(omkrets / 5), enhet: 'stk', kategori: 'fundament', prisId: 'armeringsnett' }, prisFor('armeringsnett'))
   legg({ navn: PRISER['markisolasjon-xps'].navn, spesifikasjon: 'Under plata + 1,2 m vinger ut fra kanten (frostsikring uoppvarmet bygg, Byggforsk 521.111)', antall: Math.round((A + omkrets * 1.2) * 10) / 10, enhet: 'm²', kategori: 'fundament', prisId: 'markisolasjon-xps' }, prisFor('markisolasjon-xps'))
   legg({ navn: PRISER['radonsperre'].navn, antall: Math.round(A * 1.15 * 10) / 10, enhet: 'm²', kategori: 'fundament', prisId: 'radonsperre' }, prisFor('radonsperre'))
-  legg({ navn: PRISER['grus-pukk'].navn, spesifikasjon: '200 mm komprimert under plata', antall: Math.round(((n.B + 1000) * (n.D + 1000) * 0.2) / 1e6 * 10) / 10, enhet: 'm³', kategori: 'fundament', prisId: 'grus-pukk' }, prisFor('grus-pukk'))
+  legg({ navn: PRISER['grus-pukk'].navn, spesifikasjon: '200 mm komprimert under plata', antall: Math.round((((n.B + 1000) * (n.D + 1000)) / 1e6 + delA) * 0.2 * 10) / 10, enhet: 'm³', kategori: 'fundament', prisId: 'grus-pukk' }, prisFor('grus-pukk'))
   // Trelast fra kapplista.
   for (const t of treInnkjop(kappliste(c), m.deler)) {
     const tre = !t.prisId.startsWith('limtre') && t.prisId !== 'vindskibord-22x148'
@@ -1623,9 +2049,11 @@ function beregn(c: GarasjeConfig): Bom {
   const tekkeId = n.tekke === 'stal' ? 'taktekke-stalplater' : n.tekke === 'shingel' ? 'taktekke-shingel' : 'taktekke-takpapp'
   legg({ navn: n.tekkeNavn, antall: Math.round(takA * 10) / 10, enhet: 'm²', kategori: 'tak', kommentar: 'inkl. 10 % svinn/omlegg', prisId: tekkeId }, prisFor(tekkeId))
   if (n.tekke === 'stal') {
-    if (n.type === 'saltak') legg({ navn: PRISER['monebeslag'].navn, antall: Math.round((n.Lr / 1000 + 0.8) * 10) / 10, enhet: 'lm', kategori: 'tak', prisId: 'monebeslag' }, prisFor('monebeslag'))
+    if (n.type === 'saltak') legg({ navn: PRISER['monebeslag'].navn, antall: Math.round((n.Lr / 1000 + 0.8 + n.del.reduce((sum, f) => sum + (f.utstikk + f.lengde / 2) / 1000 + 0.4, 0)) * 10) / 10, enhet: 'lm', kategori: 'tak', prisId: 'monebeslag' }, prisFor('monebeslag'))
     if (m.vindskiLm > 0) legg({ navn: PRISER['vindskibeslag'].navn, antall: Math.round((m.vindskiLm / 1000) * 10) / 10, enhet: 'lm', kategori: 'tak', prisId: 'vindskibeslag' }, prisFor('vindskibeslag'))
   }
+  const kilLm = m.deler.filter((d) => d.navn === 'Kilrennebeslag').reduce((sum, d) => sum + (d.lengdeCm ?? 0), 0) / 100
+  if (kilLm) legg({ navn: 'Kilrennebeslag (stål, bredde 600 mm)', antall: Math.ceil(kilLm * 1.1), enhet: 'lm', kategori: 'tak', kommentar: 'Der takene møtes, inkl. omlegg', prisId: 'monebeslag' }, prisFor('monebeslag'))
   const soffM2 = m.deler.filter((d) => d.navn === 'Raftekasse (undertak)').reduce((sum, d) => sum + polyAreal(d.poly), 0) / 1e6
   legg({ navn: 'Raftekasse – kledning/panel 12×120 mm', antall: Math.round(soffM2 * 1.15 * 10) / 10, enhet: 'm²', kategori: 'tak', prisId: 'veggpanel' }, prisFor('veggpanel') * 0.6)
   if (m.renneLm > 0) {
@@ -1635,6 +2063,10 @@ function beregn(c: GarasjeConfig): Bom {
     legg({ navn: PRISER['nedlop'].navn, antall: Math.round(nedlop * ((m.yPlate - SLAB) / 1000 + 0.8) * 10) / 10, enhet: 'lm', kategori: 'tak', prisId: 'nedlop' }, prisFor('nedlop'))
     legg({ navn: PRISER['renne-ende'].navn, antall: m.renner, enhet: 'stk', kategori: 'tak', prisId: 'renne-ende' }, prisFor('renne-ende'))
   }
+  if (n.del.length && n.flatt) {
+    const ror = m.deler.filter((d) => d.navn === 'Nedløp')
+    legg({ navn: PRISER['nedlop'].navn, spesifikasjon: `${ror.length} taksluk gjennom parapeten`, antall: Math.round((ror.length * (m.yPlate + 300)) / 100) / 10, enhet: 'lm', kategori: 'tak', prisId: 'nedlop' }, prisFor('nedlop'))
+  }
   // Beslag og festemidler.
   const svillLm = m.deler.filter((d) => d.navn === 'Bunnsvill').reduce((sum, d) => sum + (d.kapp?.lengdeMm ?? 0), 0) / 1000
   legg({ navn: PRISER['svillmembran'].navn, antall: Math.ceil(svillLm * 1.05), enhet: 'lm', kategori: 'fundament', prisId: 'svillmembran' }, prisFor('svillmembran'))
@@ -1642,7 +2074,7 @@ function beregn(c: GarasjeConfig): Bom {
   legg({ navn: PRISER['betongskrue'].navn, spesifikasjon: 'c/c ≤ 1000 og 200 mm fra hver ende', antall: Math.ceil(svillLm) + nSvill * 2, enhet: 'stk', kategori: 'festemidler', prisId: 'betongskrue' }, prisFor('betongskrue'))
   const nPl = m.deler.filter((d) => d.navn === 'Spikerplate').length
   legg({ navn: PRISER['spikerplate'].navn, antall: nPl, enhet: 'stk', kategori: 'beslag', kommentar: 'Takstolknutepunkter, begge sider', prisId: 'spikerplate' }, prisFor('spikerplate'))
-  const nTs = new Set(m.deler.filter((d) => d.navn === 'Takstol – undergurt').map((d) => d.pid.split('-').slice(0, 3).join('-'))).size
+  const nTs = m.deler.filter((d) => d.navn === 'Takstol – undergurt').length
   const nSperrer = m.deler.filter((d) => (d.navn === 'Skiftesperre' || d.navn === 'Kongesperre') && d.kapp).length
   legg({ navn: PRISER['vinkelbeslag'].navn, antall: (nTs + nSperrer) * 2, enhet: 'stk', kategori: 'beslag', kommentar: 'Takstol/sperre → toppsvill, begge sider (vindsug)', prisId: 'vinkelbeslag' }, prisFor('vinkelbeslag'))
   const kryss = m.deler.filter((d) => d.navn === 'Vindkryss (stålbånd)')
@@ -1682,12 +2114,12 @@ function beregn(c: GarasjeConfig): Bom {
     legg({ navn: PRISER['beslag-vindu'].navn, antall: dorer.length + vinduer.length, enhet: 'stk', kategori: 'kledning', kommentar: 'Vannbrett over åpningen; vindu får i tillegg sålbenkbeslag', prisId: 'beslag-vindu' }, prisFor('beslag-vindu') * (dorer.length + vinduer.length))
   }
 
-  const areal = (n.B * n.D) / 1e6
+  const areal = (n.B * n.D) / 1e6 + delA
   let timer = 45 + areal * 2.2
   timer += Math.max(0, porter.length - 1) * 10 + dorer.length * 2 + vinduer.length * 1.5
   if (n.type === 'valmtak') timer += 18
   else if (n.type === 'saltak') timer += 6
-  const sammendrag = `${c.bredde} × ${c.dybde} cm · vegghøyde ${c.hoyde} cm · ${n.type} ${fmt(n.vinkel, 0)}° · ${apningTekst(m)} · stendere ${pr(48, m.dS)} c/c ${Math.round(m.cc * 1000)}`
+  const sammendrag = `${c.bredde} × ${c.dybde} cm · vegghøyde ${c.hoyde} cm · ${n.flatt ? 'flatt tak' : n.type} ${fmt(n.vinkel, 0)}° · ${apningTekst(m)} · stendere ${pr(48, m.dS)} c/c ${Math.round(m.cc * 1000)}`
   return { linjer, estimatKr: Math.round(kr / 10) * 10, sammendrag, arealM2: Math.round(areal * 100) / 100, maal: `${c.bredde} × ${c.dybde} cm`, arbeidstimer: Math.round(timer) }
 }
 
@@ -1736,7 +2168,7 @@ function plan(c: GarasjeConfig): Riss2D {
   const m = modell(c)
   const { n } = m
   const sett = m.deler.filter((d) => ['Bunnsvill', 'Stender', 'Hjørnestender', 'Oppleggsstender'].includes(d.navn))
-  const takKant = omslutt(m.deler.filter((d) => d.navn === 'Raftebord' || d.navn === 'Vindski'))
+  const takKant = omslutt(m.deler.filter((d) => (n.del.length && n.flatt ? d.navn.startsWith('Gesimsbeslag') : d.navn === 'Raftebord' || d.navn === 'Vindski')))
   const alt = omslutt(m.deler.filter((d) => d.part !== 'plate'))
   const x0 = alt.min[0]
   const z0 = alt.min[2]
@@ -1757,16 +2189,18 @@ function plan(c: GarasjeConfig): Riss2D {
   ]
   for (const a of m.apninger) {
     // Front/bak måles langs x, sideveggene langs z.
-    const langsX = a.vegg === 'front' || a.vegg === 'bak'
-    const ytre = a.vegg === 'front' ? cz(n.D / 2) : a.vegg === 'bak' ? cz(-n.D / 2) : a.vegg === 'hoyre' ? cx(n.B / 2) : cx(-n.B / 2)
-    const utover = a.vegg === 'front' || a.vegg === 'hoyre' ? 50 : -50
+    const v = m.vegger.find((w) => w.id === a.vegg)
+    if (!v) continue
+    const langsX = v.akse === 'x'
+    const ytre = langsX ? cz(v.ytre) : cx(v.ytre)
+    const utover = v.inn < 0 ? 50 : -50
     maal.push(
       langsX
         ? { x1: cx(a.a), y1: ytre, x2: cx(a.b), y2: ytre, label: `${Math.round(a.bredde / 10)}`, offset: utover }
         : { x1: ytre, y1: cz(a.a), x2: ytre, y2: cz(a.b), label: `${Math.round(a.bredde / 10)}`, offset: utover },
     )
   }
-  return { id: 'plan', navn: 'Plan (stenderverk)', type: 'plan', bredde: B, hoyde: H, former, maal, tekster: [{ x: B / 2, y: H / 2, tekst: `${m.apninger.filter((a) => a.type === 'port').length >= 2 ? 'Dobbel' : 'Enkel'} garasje ${fmt((n.B * n.D) / 1e6, 1)} m²` }] }
+  return { id: 'plan', navn: 'Plan (stenderverk)', type: 'plan', bredde: B, hoyde: H, former, maal, tekster: [{ x: B / 2, y: H / 2, tekst: `${m.apninger.filter((a) => a.type === 'port').length >= 2 ? 'Dobbel' : 'Enkel'} garasje ${fmt((n.B * n.D) / 1e6 + m.floyer.reduce((sum, f) => sum + f.geo.arealM2, 0), 1)} m²` }] }
 }
 
 function snitt(c: GarasjeConfig): Riss2D {
@@ -1850,12 +2284,14 @@ function beregningsgrunnlag(c: GarasjeConfig): Beregningsgrunnlag {
   sett('Stender – aksial', m.stender, 'Stender')
   sett('Stender – vind + aksial', m.stenderVind, 'Stender')
   sett('Portbjelke', m.portbjelke, 'Portbjelke')
+  sett('Drager over åpning mellom bygningsdelene', m.apninger.filter((a) => a.type === 'passasje').sort((a, b) => b.bredde - a.bredde)[0]?.bjelke, 'Drager over åpning')
   const t = TAKTEKKE[n.tekke]
   const rapport = lagBeregningsrapport({
     produkt: 'garasje',
     tittel: `Garasje ${c.bredde} × ${c.dybde} cm – ${n.type}`,
     forutsetninger: [
       { navn: 'Taktype', verdi: n.flatt ? `Flatt kompakttak, fall ${fmt(n.vinkel, 1)}°, takbjelker c/c ${Math.round(m.cc * 1000)} mm` : `${n.type} ${fmt(n.vinkel, 1)}°, takstoler c/c ${Math.round(m.cc * 1000)} mm` },
+      ...(n.del.length && !n.flatt ? [{ navn: 'Snø i kilrenner', verdi: `μ2 = ${fmt(0.8 * (1 + Math.min(n.vinkel, 30) / 30), 2)} på alle takstoler, pluss 0,35 kN/m² for kilrammene`, kilde: 'NS-EN 1991-1-3 5.3.4' }] : []),
       { navn: 'Taktekking', verdi: t.navn, kilde: `g_k = ${fmt(t.gk, 2)} kN/m² takflate (${t.oppbygging})` },
       { navn: 'Pålitelighetsklasse', verdi: 'CC1/RC1 (K_FI = 1,0)', kilde: 'NS-EN 1990 NA' },
       { navn: 'Tjenesteklasse', verdi: 'TK 2 (uisolert, ventilert bygg)', kilde: 'NS-EN 1995-1-1 2.3.1.3' },
@@ -1885,7 +2321,7 @@ function beregningsgrunnlag(c: GarasjeConfig): Beregningsgrunnlag {
 function byggeregler(c: GarasjeConfig) {
   const m = modell(c)
   const b = tilByggeregler(m.byggesak)
-  b.punkter.splice(1, 0, `BYA ${fmt((m.n.B * m.n.D) / 1e6, 1)} m² (utvendig vegg; takutstikk ≤ 1,0 m teller ikke). Mønehøyde ${fmt(m.hoyder.mone / 1000, 2)} m og gesimshøyde ${fmt(m.hoyder.gesims / 1000, 2)} m målt fra terreng (plate 10 cm over terreng).`)
+  b.punkter.splice(1, 0, `BYA ${fmt((m.n.B * m.n.D) / 1e6 + m.floyer.reduce((sum, f) => sum + f.geo.arealM2, 0), 1)} m² (utvendig vegg; takutstikk ≤ 1,0 m teller ikke). Mønehøyde ${fmt(m.hoyder.mone / 1000, 2)} m og gesimshøyde ${fmt(m.hoyder.gesims / 1000, 2)} m målt fra terreng (plate 10 cm over terreng).`)
   return b
 }
 
@@ -1903,7 +2339,7 @@ function monteringPlan(c: GarasjeConfig): MonteringSteg[] {
       trinn: 'reisverk',
       tittel: 'Åpninger med bjelke og innramming',
       tekst: `${m.apninger
-        .map((a) => `${a.type === 'port' ? 'Port' : a.type === 'dor' ? 'Dør' : 'Vindu'} i ${veggNavn(a.vegg, m.floyer.map((f) => f.geo.spec)).toLowerCase()}: byggåpning ${Math.round(a.bredde)} × ${Math.round(a.y1 - a.y0)} mm${a.y0 > SLAB + 10 ? ` med underkant ${Math.round(a.y0 - SLAB)} mm over gulv` : ''}, ${a.bjelke.valgt.profil} ${a.bjelke.valgt.materiale}${a.bjelke.valgt.materiale.startsWith('GL') ? '' : ' (lagene spikret sammen c/c 300)'} på ${a.jack} × 48 mm oppleggsstender i hver side`)
+        .map((a) => `${a.type === 'passasje' ? 'Åpent mellom rommene' : a.type === 'port' ? 'Port' : a.type === 'dor' ? 'Dør' : 'Vindu'} i ${veggNavn(a.vegg, m.floyer.map((f) => f.geo.spec)).toLowerCase()}: byggåpning ${Math.round(a.bredde)} × ${Math.round(a.y1 - a.y0)} mm${a.y0 > SLAB + 10 ? ` med underkant ${Math.round(a.y0 - SLAB)} mm over gulv` : ''}, ${a.bjelke.valgt.profil} ${a.bjelke.valgt.materiale}${a.bjelke.valgt.materiale.startsWith('GL') ? '' : ' (lagene spikret sammen c/c 300)'} på ${a.jack} × 48 mm oppleggsstender i hver side`)
         .join('. ')}. Hver åpning har hel stender utenfor oppleggsstenderne, krybbestendere c/c ≤ 600 opp til toppsvillen, og vinduene får brystningssvill med stendere ned til bunnsvilla.`,
       tidTimer: 3,
       advarsel: 'Sjekk portleverandørens krav til overhøyde (typisk 250 mm) og sidemål før du låser høyden.',
@@ -1913,8 +2349,10 @@ function monteringPlan(c: GarasjeConfig): MonteringSteg[] {
   if (n.type === 'valmtak') {
     steg.push({ trinn: 'tak', tittel: 'Takstoler og bæretakstol', tekst: `Reis takstolene i mønepartiet c/c ${Math.round(m.cc * 1000)}. Bæretakstolen${m.takPosZ.length === 1 ? '' : 'e'} i hver ende av mønet er ${m.bæretakstol?.overgurt.valgt.antall ?? 2} takstoler spikret sammen (c/c 150 i to rader). Fest alle med sperrebeslag i begge sider.`, tidTimer: 6 })
     steg.push({ trinn: 'tak', tittel: `Oppforing, grat og skiftesperrer (pos. ${p('Gratsperre')}/${p('Skiftesperre')})`, tekst: `Legg oppforing 48×${m.hU} høykant på toppsvilla i valmendene. Gratsperrene (${m.grat?.valgt.profil}) går fra hjørnet til bæretakstolen, helning ${fmtGrader(m.valm!.gratVinkelGrader)}, senket ${Math.round(m.valm!.senkingMm)} mm. Kongesperra står midt på endeveggen. Skiftesperrene c/c ${Math.round(m.cc * 1000)} kappes med loddkutt ${fmtGrader(n.vinkel)} og kinnkutt (kappsag: gjæring ${fmtGrader(n.vinkel)}, skråsnitt 45°) mot grata – lengdene står i kapplista.`, tidTimer: 10, advarsel: 'Mål og kontroller hver skiftesperre mot grata før kapping – små avvik i veggene forplanter seg.' })
+  } else if (n.flatt) {
+    steg.push({ trinn: 'tak', tittel: `Takbjelker (pos. ${p('Takbjelke (flatt tak)')})`, tekst: `Sett stubbstenderne på toppsvilla – de lager fallet på ${fmtGrader(n.vinkel)} – og legg takbjelkene${m.flattSperre?.valgt.antall === 2 ? ' (doble, spikret sammen c/c 300)' : ''} ${pr(48, m.hO)} c/c ${Math.round(m.cc * 1000)} oppå.${n.del.length ? ' Der bygningsdelene møtes, legges bjelkene side om side over drageren og spikres sammen.' : ''} Fest hver ende med vinkelbeslag, og reis parapeten til slutt.`, tidTimer: 6 + m.takPosZ.length * 0.3 })
   } else {
-    steg.push({ trinn: 'tak', tittel: `Takstoler (pos. ${p('Takstol – overgurt')}/${p('Takstol – undergurt')})`, tekst: `${n.type === 'pulttak' ? 'Pulttakstoler' : 'W-takstoler'} med spenn ${Math.round(n.S / 10)} cm, c/c ${Math.round(m.cc * 1000)}, rett over stenderne. Lag én mal og kontroller mål/vinkler (${fmtGrader(n.vinkel)}) før resten. Gavltakstolene har loddrette gavlstendere c/c 600 for kledningen. Fest hver takstol med sperrebeslag i begge sider og stiv av med lekt diagonalt i takflaten.`, tidTimer: 6 + m.takPosZ.length * 0.3, advarsel: 'Takstoler kan bestilles ferdig fra takstolfabrikk med denne geometrien – de prosjekterer spikerplatene.' })
+    steg.push({ trinn: 'tak', tittel: `Takstoler (pos. ${p('Takstol – overgurt')}/${p('Takstol – undergurt')})`, tekst: `${n.type === 'pulttak' ? 'Pulttakstoler' : 'W-takstoler'} med spenn ${Math.round(n.S / 10)} cm, c/c ${Math.round(m.cc * 1000)}, rett over stenderne. Lag én mal og kontroller mål/vinkler (${fmtGrader(n.vinkel)}) før resten. Gavltakstolene har loddrette gavlstendere c/c 600 for kledningen. Fest hver takstol med sperrebeslag i begge sider og stiv av med lekt diagonalt i takflaten.${n.del.length ? ' Hovedbyggets takstoler går ubrutt forbi åpningene. Legg undertaket på hovedtaket først, og sett så kilrammene oppå det der delenes tak går inn over. Skru hver kilramme ned i takstolene under, og legg kilrennebeslag i begge kilrennene før tekkingen.' : ''}`, tidTimer: 6 + m.takPosZ.length * 0.3, advarsel: 'Takstoler kan bestilles ferdig fra takstolfabrikk med denne geometrien – de prosjekterer spikerplatene.' })
   }
   steg.push({ trinn: 'tak', tittel: 'Takflater', tekst: papp(n.tekke) ? `18 mm kryssfiner (not/fjær) med skjøter på takstol, deretter ${n.tekke === 'shingel' ? 'underlagsbelegg og shingel' : 'underlags- og overlagspapp'} etter leverandørens anvisning.` : 'Lekter 48×48 c/c ≤ 600 (og sløyfer/undertak om ønsket), deretter stålplater med omlegg og tetningsskruer. Mønebeslag og vindskibeslag til slutt.', tidTimer: 8 })
   steg.push({ trinn: 'tak', tittel: 'Raftebord, vindski, raftekasse og renner', tekst: `Raftebord 22×148 på sperreendene, ${n.type === 'valmtak' ? 'gjæret i hjørnene' : 'vindski 22×148 på vindskisperrene i gavlene'}. Raftekasse (undertak) under utstikket. Takrenner med fall 1:200 mot nedløp.`, tidTimer: 6 })
@@ -1946,6 +2384,29 @@ function raad(c: GarasjeConfig): string[] {
 }
 
 // ── 3D / bounds ────────────────────────────────────────────────────
+
+/**
+ * Hvor knappen for dør og vindu hører hjemme: på åpningen når den finnes,
+ * ellers på en bar yttervegg med plass. Null når det ikke er noe ledig sted.
+ */
+function tilvalgSted(m: GarasjeModell, type: 'dor' | 'vindu'): { vegg: VeggId; s: number } | null {
+  const har = m.apninger.find((a) => a.type === type)
+  if (har) return { vegg: har.vegg, s: har.sc }
+  const { B, D } = m.n
+  const b = type === 'dor' ? DOR_BREDDE : VINDU_BREDDE
+  const kand: Array<[HovedVegg, number]> = type === 'dor'
+    ? [['venstre', -D / 4], ['venstre', D / 4], ['hoyre', -D / 4], ['hoyre', D / 4], ['bak', 0]]
+    : [['bak', 0], ['hoyre', 0], ['venstre', 0], ['hoyre', D / 4], ['venstre', D / 4], ['bak', B / 4]]
+  for (const [vegg, s] of kand) {
+    if (vegg === m.n.motHus) continue
+    const fri = (p: number, q: number) => s + b / 2 + 300 <= p || s - b / 2 - 300 >= q
+    const langsZ = vegg === 'venstre' || vegg === 'hoyre'
+    if (!m.apninger.filter((a) => a.vegg === vegg).every((a) => fri(a.a, a.b))) continue
+    if (!m.floyer.filter((f) => f.geo.spec.side === vegg).every((f) => (langsZ ? fri(f.geo.z0, f.geo.z1) : fri(f.geo.x0, f.geo.x1)))) continue
+    return { vegg, s }
+  }
+  return null
+}
 
 function buildMesh(c: GarasjeConfig, opts?: BuildOptions): THREE.Group {
   const m = modell(c)
@@ -1979,27 +2440,30 @@ function buildMesh(c: GarasjeConfig, opts?: BuildOptions): THREE.Group {
       if (side === 'hoyre') return [((f ? f.geo.x1 : B / 2) + 400) / 1000, yMid, 0]
       return [0, yMid, ((f ? f.geo.z0 : -D / 2) - 400) / 1000]
     }
-    const ankre: Array<{ id: string; p: [number, number, number] }> = [
-      { id: 'floy-venstre', p: ankerFloy('venstre') },
-      { id: 'floy-hoyre', p: ankerFloy('hoyre') },
-      { id: 'floy-bak', p: ankerFloy('bak') },
-      { id: 'sidedor', p: [(-B / 2 - 120) / 1000, (SLAB + 1000) / 1000, -D / 4 / 1000] },
-      { id: 'vindu', p: [0, (SLAB + 1600) / 1000, (-D / 2 - 120) / 1000] },
-      ...(m.n.motHus
-        ? [{
-            id: 'husdor',
-            p: (m.n.motHus === 'bak'
-              ? [0, (SLAB + 1000) / 1000, (-D / 2 + 200) / 1000]
-              : m.n.motHus === 'front'
-                ? [0, (SLAB + 1000) / 1000, (D / 2 - 200) / 1000]
-                : [((m.n.motHus === 'venstre' ? -B / 2 : B / 2) + (m.n.motHus === 'venstre' ? 200 : -200)) / 1000, (SLAB + 1000) / 1000, 0]) as [number, number, number],
-          }]
-        : []),
+    const UTOVER: Record<HovedVegg, [number, number, number]> = { venstre: [-1, 0, 0], hoyre: [1, 0, 0], bak: [0, 0, -1], front: [0, 0, 1] }
+    const ankre: Array<{ id: string; p: [number, number, number]; utover: [number, number, number] }> = [
+      { id: 'floy-venstre', p: ankerFloy('venstre'), utover: UTOVER.venstre },
+      { id: 'floy-hoyre', p: ankerFloy('hoyre'), utover: UTOVER.hoyre },
+      { id: 'floy-bak', p: ankerFloy('bak'), utover: UTOVER.bak },
     ]
+    /** Like utenfor en vegg, i høyden y over gulvet. */
+    const paaVegg = (id: string, vegg: VeggId, sted: number, y: number) => {
+      const v = m.vegger.find((w) => w.id === vegg)
+      if (!v) return
+      const u = (v.ytre - v.inn * 120) / 1000
+      const h = (SLAB + y) / 1000
+      ankre.push(v.akse === 'x' ? { id, p: [sted / 1000, h, u], utover: [0, 0, -v.inn] } : { id, p: [u, h, sted / 1000], utover: [-v.inn, 0, 0] })
+    }
+    const dor = tilvalgSted(m, 'dor')
+    if (dor) paaVegg('sidedor', dor.vegg, dor.s, 1000)
+    const vindu = tilvalgSted(m, 'vindu')
+    if (vindu) paaVegg('vindu', vindu.vegg, vindu.s, 1600)
+    if (m.n.motHus) paaVegg('husdor', m.n.motHus, 0, 1000)
     for (const a of ankre) {
       const o = new THREE.Object3D()
       o.position.set(a.p[0], a.p[1], a.p[2])
       o.userData.hotspot = a.id
+      o.userData.utover = a.utover
       g.add(o)
     }
   }
@@ -2016,7 +2480,11 @@ function handtak(c: GarasjeConfig): Handtak[] {
   const ut: Handtak[] = []
   const specs = m.floyer.map((f) => f.geo.spec)
   const skrivFloyer = (liste: FloySpec[]) => skrivListe(FELT.floyer, liste) as Partial<DesignConfig>
-  const bytt = (id: string, endring: Partial<FloySpec>) => skrivFloyer(specs.map((s2) => (s2.id === id ? { ...s2, ...endring } : s2)))
+  const bytt = (id: string, endring: Partial<FloySpec>) => {
+    const ny = specs.map((s2) => (s2.id === id ? { ...s2, ...endring } : s2))
+    // To rom kan ikke stå oppå hverandre: draget stopper der de møtes.
+    return antallOverlapp(ny, m.n.B, m.n.D) > antallOverlapp(specs, m.n.B, m.n.D) ? {} : skrivFloyer(ny)
+  }
 
   for (const f of m.floyer) {
     const { geo } = f
@@ -2054,7 +2522,7 @@ function handtak(c: GarasjeConfig): Handtak[] {
         akse: langsZ ? 'z' : 'x',
         verdi: Math.round(spec.lengde / 10),
         min: 120,
-        maks: Math.round((langsZ ? n(c).D : n(c).B) / 10),
+        maks: Math.round((spec.integrert ? Math.min(maksDelLengde(c, spec.side, m.n.B, m.n.D), (langsZ ? m.n.D : m.n.B) / 2 - ende * (langsZ ? (ende < 0 ? geo.z1 : geo.z0) : ende < 0 ? geo.x1 : geo.x0)) : langsZ ? n(c).D : n(c).B) / 10),
         steg: 5,
         retning: ende,
         skriv: (v) => {
@@ -2065,6 +2533,7 @@ function handtak(c: GarasjeConfig): Handtak[] {
       })
     }
 
+    if (spec.integrert) continue // samme vegghøyde som resten av bygget
     // Vegghøyde ytterst.
     ut.push({
       id: `${spec.id}-hoyde`,
@@ -2092,7 +2561,7 @@ const n = (c: GarasjeConfig) => normaliser(c)
 function hotspots(c: GarasjeConfig): Hotspot[] {
   const m = modell(c)
   const specs = m.floyer.map((f) => f.geo.spec)
-  const apninger = m.apninger.map((a) => a.spec)
+  const apninger = m.apninger.filter((a) => a.type !== 'passasje').map((a) => a.spec)
   const ut: Hotspot[] = []
 
   const nyFloy = (side: HovedVegg): FloySpec => ({
@@ -2109,6 +2578,8 @@ function hotspots(c: GarasjeConfig): Hotspot[] {
   })
   for (const side of ['venstre', 'hoyre', 'bak'] as HovedVegg[]) {
     const finnes = specs.find((f) => f.side === side)
+    if (finnes?.integrert) continue // formen endres i planen, ikke med en tilbyggknapp
+    if (!finnes && antallOverlapp([...specs, nyFloy(side)], m.n.B, m.n.D) > antallOverlapp(specs, m.n.B, m.n.D)) continue
     ut.push({
       id: `floy-${side}`,
       tittel: side === 'bak' ? 'Tilbygg bak' : `Tilbygg på ${side === 'venstre' ? 'venstre' : 'høyre'} side`,
@@ -2121,12 +2592,13 @@ function hotspots(c: GarasjeConfig): Hotspot[] {
 
   // Sidedør og vindu – de to tilvalgene folk oftest vil ha.
   const harDor = apninger.find((a) => a.type === 'dor')
-  ut.push({
+  const dorSted = tilvalgSted(m, 'dor')
+  if (dorSted) ut.push({
     id: 'sidedor',
     tittel: 'Sidedør',
     tekst: 'Vanlig ytterdør i sideveggen, så du slipper å åpne porten for å komme inn.',
     aktiv: Boolean(harDor),
-    paa: skrivListe(FELT.apninger, [...apninger, { id: `dor${apninger.length + 1}`, vegg: 'venstre', senter: -Math.round(m.n.D / 4), bredde: DOR_BREDDE, hoyde: DOR_HOYDE, brystning: 0, type: 'dor', etasje: 0 }]) as Partial<DesignConfig>,
+    paa: skrivListe(FELT.apninger, [...apninger, { id: `dor${apninger.length + 1}`, vegg: dorSted.vegg, senter: Math.round(dorSted.s), bredde: DOR_BREDDE, hoyde: DOR_HOYDE, brystning: 0, type: 'dor', etasje: 0 }]) as Partial<DesignConfig>,
     av: skrivListe(FELT.apninger, apninger.filter((a) => a.type !== 'dor')) as Partial<DesignConfig>,
   })
   if (m.n.motHus) {
@@ -2141,12 +2613,13 @@ function hotspots(c: GarasjeConfig): Hotspot[] {
     })
   }
   const harVindu = apninger.find((a) => a.type === 'vindu')
-  ut.push({
+  const vinduSted = tilvalgSted(m, 'vindu')
+  if (vinduSted) ut.push({
     id: 'vindu',
     tittel: 'Vindu',
     tekst: 'Dagslys inn i garasjen. Legg til flere og plasser dem fritt under «Åpninger».',
     aktiv: Boolean(harVindu),
-    paa: skrivListe(FELT.apninger, [...apninger, { id: `vindu${apninger.length + 1}`, vegg: 'bak', senter: 0, bredde: VINDU_BREDDE, hoyde: VINDU_HOYDE, brystning: VINDU_BRYSTNING, type: 'vindu', etasje: 0 }]) as Partial<DesignConfig>,
+    paa: skrivListe(FELT.apninger, [...apninger, { id: `vindu${apninger.length + 1}`, vegg: vinduSted.vegg, senter: Math.round(vinduSted.s), bredde: VINDU_BREDDE, hoyde: VINDU_HOYDE, brystning: VINDU_BRYSTNING, type: 'vindu', etasje: 0 }]) as Partial<DesignConfig>,
     av: skrivListe(FELT.apninger, apninger.filter((a) => a.type !== 'vindu')) as Partial<DesignConfig>,
   })
   return ut
@@ -2192,6 +2665,7 @@ export const garasje: ProductTemplate<GarasjeConfig> & {
     apninger: '',
     floyer: '',
     form: 'rektangel',
+    bygg: '',
     inntilHus: '',
     taktekke: 'takpapp',
     takpapp: true,
@@ -2203,10 +2677,10 @@ export const garasje: ProductTemplate<GarasjeConfig> & {
     key: 'form',
     label: 'Grunnform',
     choices: [
-      { id: 'rektangel', label: 'Rektangel', ikon: 'plan-rektangel', note: 'Ett volum', patch: { floyer: '' } },
-      { id: 'l', label: 'L-form', ikon: 'plan-l', note: 'Fløy på én side', patch: { floyer: '' } },
-      { id: 't', label: 'T-form', ikon: 'plan-t', note: 'Fløy på begge sider', patch: { floyer: '' } },
-      { id: 'u', label: 'U-form', ikon: 'plan-u', note: 'To lange fløyer', patch: { floyer: '' } },
+      { id: 'rektangel', label: 'Rektangel', ikon: 'plan-rektangel', note: 'Ett volum', patch: { floyer: '', bygg: 'ett' } },
+      { id: 'l', label: 'L-form', ikon: 'plan-l', note: 'Ett bygg med vinkel', patch: { floyer: '', bygg: 'ett' }, patchFor: takForDeler },
+      { id: 't', label: 'T-form', ikon: 'plan-t', note: 'Ett bygg med del midt på siden', patch: { floyer: '', bygg: 'ett' }, patchFor: takForDeler },
+      { id: 'u', label: 'U-form', ikon: 'plan-u', note: 'Ett bygg rundt et åpent tun', patch: { floyer: '', bygg: 'ett' }, patchFor: takForDeler },
     ],
   },
   dimensjoner: [
@@ -2225,14 +2699,14 @@ export const garasje: ProductTemplate<GarasjeConfig> & {
       key: 'taktype',
       label: 'Taktype',
       choices: [
-        { id: 'saltak', label: 'Saltak', note: 'W-takstoler', patch: { takvinkel: 27 } },
-        { id: 'pulttak', label: 'Pulttak', note: 'Pulttakstoler', patch: { takvinkel: 10, taktekke: 'stålplater' } },
-        { id: 'valmtak', label: 'Valmtak', note: 'Grat og skiftesperrer', patch: { takvinkel: 25 } },
+        { id: 'saltak', label: 'Saltak', note: 'W-takstoler', patch: { takvinkel: 27, takutstikk: 30 } },
+        { id: 'pulttak', label: 'Pulttak', note: 'Pulttakstoler', visibleWhen: (c) => !harDeler(c), patch: { takvinkel: 10, taktekke: 'stålplater' } },
+        { id: 'valmtak', label: 'Valmtak', note: 'Grat og skiftesperrer', visibleWhen: (c) => !harDeler(c), patch: { takvinkel: 25 } },
         { id: 'flatt', label: 'Flatt (funkis)', note: 'Kompakttak med minimumsfall, parapet rundt og uten takutstikk.', patch: { takvinkel: 2, takretning: 'venstre', takutstikk: 0, taktekke: 'takpapp' } },
       ],
     },
-    { key: 'takretning', label: 'Fallretning', visibleWhen: (c) => c.taktype === 'pulttak' || c.taktype === 'flatt', choices: [{ id: 'venstre', label: 'Mot venstre' }, { id: 'hoyre', label: 'Mot høyre' }, { id: 'bak', label: 'Bakover' }, { id: 'front', label: 'Framover', note: 'Lav side over porten.' }] },
-    { key: 'moneretning', label: 'Møneretning', visibleWhen: (c) => c.taktype === 'saltak', choices: [{ id: 'dybde', label: 'Gavl mot port' }, { id: 'bredde', label: 'Møne langs port' }] },
+    { key: 'takretning', label: 'Fallretning', visibleWhen: (c) => (c.taktype === 'pulttak' || c.taktype === 'flatt') && !harDeler(c), choices: [{ id: 'venstre', label: 'Mot venstre' }, { id: 'hoyre', label: 'Mot høyre' }, { id: 'bak', label: 'Bakover' }, { id: 'front', label: 'Framover', note: 'Lav side over porten.' }] },
+    { key: 'moneretning', label: 'Møneretning', visibleWhen: (c) => c.taktype === 'saltak' && !harDeler(c), choices: [{ id: 'dybde', label: 'Gavl mot port' }, { id: 'bredde', label: 'Møne langs port' }] },
     { key: 'taktekke', label: 'Taktekke', choices: [{ id: 'takpapp', label: 'Takpapp', note: 'På 18 mm kryssfiner' }, { id: 'shingel', label: 'Shingel', note: 'Min. 15°' }, { id: 'stålplater', label: 'Stålplater', note: 'På lekter, min. 6°' }] },
     {
       key: 'utforelse',
@@ -2291,7 +2765,26 @@ export const garasjeModell = (c: Partial<GarasjeConfig>) => modell({ ...garasje.
  * portene ikke forsvinner idet kunden legger til sitt første vindu.
  */
 export const garasjeApninger = (c: Partial<GarasjeConfig>): ApningSpec[] =>
-  garasjeModell(c).apninger.map((a) => a.spec)
+  garasjeModell(c).apninger.filter((a) => a.type !== 'passasje').map((a) => a.spec)
+
+/** En strekning yttervegg der en dør, port eller et vindu kan stå. */
+export interface PlanVegg { id: VeggId; akse: 'x' | 'z'; ytre: number; inn: number; s0: number; s1: number; midt: number }
+
+/** Ytterveggene og åpningene slik de faktisk står – til planeditoren. */
+export function garasjePlan(c: Partial<GarasjeConfig>): { vegger: PlanVegg[]; apninger: Array<{ spec: ApningSpec; vegg: PlanVegg; a: number; b: number }>; meldinger: string[] } {
+  const m = garasjeModell(c)
+  const hel = (v: Vegglinje): PlanVegg => ({ id: v.id, akse: v.akse, ytre: v.ytre, inn: v.inn, s0: v.s0, s1: v.s1, midt: (v.s0 + v.s1) / 2 })
+  const vegger = m.vegger.flatMap((v) => {
+    let biter: Array<[number, number]> = [[v.s0 + HJORNE_MARG, v.s1 - HJORNE_MARG]]
+    for (const f of m.floyer.filter((x) => x.geo.spec.side === v.id && (x.geo.spec.integrert || x.geo.spec.bruk !== 'carport'))) {
+      const [a, b] = v.akse === 'z' ? [f.geo.z0, f.geo.z1] : [f.geo.x0, f.geo.x1]
+      biter = biter.flatMap(([p, q]): Array<[number, number]> => [[p, Math.min(q, a - 310)], [Math.max(p, b + 310), q]])
+    }
+    return biter.filter(([p, q]) => q - p >= 400).map(([p, q]) => ({ ...hel(v), s0: p, s1: q }))
+  })
+  const apninger = m.apninger.filter((a) => a.type !== 'passasje').map((a) => ({ spec: a.spec, vegg: hel(m.vegger.find((v) => v.id === a.vegg)!), a: a.a, b: a.b }))
+  return { vegger, apninger, meldinger: m.meldinger }
+}
 
 /** Plassen en åpning kan flyttes innenfor på hver vegg (mm fra veggmidten). */
 export function garasjeVeggrom(c: Partial<GarasjeConfig>): Record<VeggId, { halv: number; maksBredde: number }> {

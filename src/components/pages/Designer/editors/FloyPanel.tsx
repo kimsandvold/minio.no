@@ -7,12 +7,14 @@ import {
   FLOY_BRUK_NAVN,
   FLOY_TAK_NAVN,
   floyNavn,
-  formFloyer,
+  antallOverlapp,
+  floyEndringOk,
   formFraFloyer,
-  lesFloyer,
-  lesForm,
+  gjeldendeFloyer,
+  kanIntegreres,
   nyId,
   skrivListe,
+  takForDeler,
 } from '../../../../designer/templates/garasje-modell'
 import type { FloyBruk, FloySpec, FloyTak, HovedVegg } from '../../../../designer/templates/garasje-modell'
 import { FARGER } from '../../../../designer/materials'
@@ -59,7 +61,7 @@ interface Props {
 export default function FloyPanel({ config, patch, disabled, valgtElement }: Props) {
   const B = Number(config.bredde ?? 360) * 10
   const D = Number(config.dybde ?? 600) * 10
-  const floyer = useMemo(() => lesFloyer(config) ?? formFloyer(lesForm(config), B, D), [config, B, D])
+  const floyer = useMemo(() => gjeldendeFloyer(config, B, D), [config, B, D])
   const [egetValg, setEgetValg] = useState<string | null>(null)
   // Klikker man på fløyen i 3D, er det den som skal stå åpen her.
   const [sisteKlikk, setSisteKlikk] = useState<string | null>(null)
@@ -72,7 +74,8 @@ export default function FloyPanel({ config, patch, disabled, valgtElement }: Pro
 
   // Formknappene over skal speile det som faktisk står der, ikke hva man
   // startet fra – derfor oppdateres `form` sammen med fløylista.
-  const skriv = (liste: FloySpec[]) => patch({ ...skrivListe(FELT.floyer, liste), form: formFraFloyer(liste) })
+  // To rom kan ikke stå oppå hverandre, så en slik endring tas ikke imot.
+  const skriv = (liste: FloySpec[]) => { if (floyEndringOk(floyer, liste, B, D)) patch({ ...skrivListe(FELT.floyer, liste), form: formFraFloyer(liste, B, D), ...(liste.some((f) => f.integrert) ? takForDeler(config) : {}) }) }
   const endre = (id: string, felt: Partial<FloySpec>) => skriv(floyer.map((f) => (f.id === id ? { ...f, ...felt } : f)))
   const slett = (id: string) => {
     skriv(floyer.filter((f) => f.id !== id))
@@ -81,34 +84,34 @@ export default function FloyPanel({ config, patch, disabled, valgtElement }: Pro
 
   const leggTil = () => {
     // Velg en side som ikke er i bruk, så den nye fløyen ikke havner oppå en annen.
-    const brukt = new Set(floyer.map((f) => f.side))
-    const side = (SIDER.find((s) => !brukt.has(s.id)) ?? SIDER[0]).id
-    const langsZ = side === 'venstre' || side === 'hoyre'
-    const ny: FloySpec = {
+    const lag = (side: HovedVegg): FloySpec => ({
       id: nyId('f', floyer),
       side,
       utstikk: Math.round(Math.min(3000, Math.max(1800, B * 0.6))),
-      lengde: Math.round((langsZ ? D : B) * 0.5),
+      lengde: Math.round((side === 'venstre' || side === 'hoyre' ? D : B) * 0.5),
       forskyvning: 0,
       hoyde: 2200,
       festehoyde: 0,
       bruk: 'bod',
       tak: 'pult',
       terrasse: false,
-    }
+    })
+    const side = SIDER.find((s) => !floyer.some((f) => f.side === s.id) && antallOverlapp([...floyer, lag(s.id)], B, D) === antallOverlapp(floyer, B, D))?.id
+    if (!side) return
+    const ny = lag(side)
     skriv([...floyer, ny])
     setValgt(ny.id)
   }
 
   return (
     <Wrap>
-      <Hjelp>Fløyer gir bygget L-, T- eller U-form. Hver fløy får pulttak som faller ut fra garasjen.</Hjelp>
+      <Hjelp>En <b>del av bygget</b> har felles gulv, vegger og tak med resten. Et <b>tilbygg</b> er et eget volum som står inntil, med eget tak.</Hjelp>
 
       <LeggBtn type="button" onClick={leggTil} disabled={disabled}>
-        <Icon name="faPlus" /> Legg til fløy
+        <Icon name="faPlus" /> Legg til tilbygg
       </LeggBtn>
 
-      {floyer.length === 0 && <Tom>Ingen fløyer – bygget er et rektangel.</Tom>}
+      {floyer.length === 0 && <Tom>Ingen – bygget er et rektangel.</Tom>}
 
       <Liste>
         {floyer.map((f, i) => {
@@ -122,12 +125,18 @@ export default function FloyPanel({ config, patch, disabled, valgtElement }: Pro
                 <Merke><Icon name="faLayerGroup" /></Merke>
                 <Navn>
                   <b>{floyNavn(f, i + 1)} · {cm(f.lengde)} × {cm(f.utstikk)} cm</b>
-                  <em>{SIDER.find((s) => s.id === f.side)?.navn} · {FLOY_TAK_NAVN[f.tak]}{f.terrasse ? ' · takterrasse' : ''}</em>
+                  <em>{SIDER.find((s) => s.id === f.side)?.navn} · {f.integrert ? 'del av bygget' : `tilbygg · ${FLOY_TAK_NAVN[f.tak]}`}{!f.integrert && f.terrasse ? ' · takterrasse' : ''}</em>
                 </Navn>
                 <Chevron $apen={apen}><Icon name="faChevronDown" /></Chevron>
               </Hode>
               {apen && (
                 <Krop>
+                  <Segment $n={2}>
+                    <SegBtn type="button" $aktiv={Boolean(f.integrert)} onClick={() => endre(f.id, { integrert: true })} disabled={disabled || !kanIntegreres(f.side, floyer.filter((x) => x.id !== f.id))}>Del av bygget</SegBtn>
+                    <SegBtn type="button" $aktiv={!f.integrert} onClick={() => endre(f.id, { integrert: undefined })} disabled={disabled}>Eget tilbygg</SegBtn>
+                  </Segment>
+
+                  {!f.integrert && <>
                   <Lbl>Side</Lbl>
                   <Segment $n={4}>
                     {SIDER.map((s) => (
@@ -136,6 +145,7 @@ export default function FloyPanel({ config, patch, disabled, valgtElement }: Pro
                       </SegBtn>
                     ))}
                   </Segment>
+                  </>}
 
                   <Lbl htmlFor={`floynavn-${f.id}`}>Navn</Lbl>
                   <Navnefelt
@@ -146,6 +156,7 @@ export default function FloyPanel({ config, patch, disabled, valgtElement }: Pro
                     onChange={(e) => endre(f.id, { navn: e.target.value || undefined })}
                   />
 
+                  {!f.integrert && <>
                   <Lbl>Bruk</Lbl>
                   <Segment $n={4}>
                     {BRUK.map((bv) => (
@@ -195,20 +206,23 @@ export default function FloyPanel({ config, patch, disabled, valgtElement }: Pro
                       )
                     })}
                   </Fargerad>
+                  </>}
 
                   <Tall label="Lengde langs garasjen" verdi={f.lengde} min={1200} maks={langsMaks} steg={100} disabled={disabled} onChange={(v) => endre(f.id, { lengde: v })} />
                   <Tall label="Utstikk fra veggen" verdi={f.utstikk} min={1200} maks={6000} steg={100} disabled={disabled} onChange={(v) => endre(f.id, { utstikk: v })} />
+                  {!f.integrert && <>
                   <Tall label="Vegghøyde ytterst" verdi={f.hoyde} min={1900} maks={2800} steg={50} disabled={disabled} onChange={(v) => endre(f.id, { hoyde: v })} />
                   <Tall label="Taket møter garasjen (over gulv)" verdi={f.festehoyde || Number(config.hoyde ?? 250) * 10 - 60} min={Math.max(2000, f.hoyde + 100)} maks={Number(config.hoyde ?? 250) * 10 - 60} steg={50} disabled={disabled} onChange={(v) => endre(f.id, { festehoyde: v })} />
+                  </>}
                   <Tall label="Plassering langs veggen" verdi={f.forskyvning} min={-halv} maks={halv} steg={100} midt disabled={disabled} onChange={(v) => endre(f.id, { forskyvning: v })} />
 
-                  <Bryter type="button" onClick={() => endre(f.id, { terrasse: !f.terrasse })} disabled={disabled}>
+                  {!f.integrert && <Bryter type="button" onClick={() => endre(f.id, { terrasse: !f.terrasse })} disabled={disabled}>
                     <span>Takterrasse med rekkverk</span>
                     <Spor $on={f.terrasse}><Knott $on={f.terrasse} /></Spor>
-                  </Bryter>
+                  </Bryter>}
 
                   <Slett type="button" onClick={() => slett(f.id)} disabled={disabled}>
-                    <Icon name="faTrash" /> Fjern fløyen
+                    <Icon name="faTrash" /> Fjern
                   </Slett>
                 </Krop>
               )}
