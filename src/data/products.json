@@ -173,7 +173,7 @@
     "slug": "kattehus",
     "title": "Kattehus på stolpe i tre",
     "shortDescription": "Utekattehus i tre, hevet over bakken med veranda, rund inngang og rømningsåpning. Velg rampe og klorestolpe, tegn det i 3D og se prisen med en gang.",
-    "price": "Pris fra 3 050,-",
+    "price": "Pris fra 5 050,-",
     "images": [
       { "src": "/images/products/kattehus.webp", "alt": "Illustrasjon: utekattehus i tre på bein med veranda, rund inngang, takpapp, rampe og klorestolpe i sisal" }
     ],
@@ -183,6 +183,6 @@
     "isFeatured": false,
     "hasPromoRibbon": false,
     "hasConfigurator": true,
-    "basePrice": 3050
+    "basePrice": 5050
   }
 ]

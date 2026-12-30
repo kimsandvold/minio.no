@@ -58,7 +58,7 @@ Graverte gaver etter anledning (frister, tekstideer og vanlige spørsmål for hv
 ## Produkter i tre
 
 - [Produkter](https://minio.no/produkter): Siden har to deler. «Laget av Minio» er ferdige produkter på bestilling. «Ferdige design» er digitale byggeplaner (PDF) som kunden bygger etter selv.
-- Laget av Minio: [garasje til robotklipper](https://minio.no/produkter/robotklippergarasje) fra 4 900 kr, [pidestall/krakk til planter](https://minio.no/produkter/pidestall-krakk) (30–60 cm bred, 30–80 cm høy) fra 1 500 kr, [hundehus](https://minio.no/produkter/hundehus) fra 4 500 kr og [kattehus](https://minio.no/produkter/kattehus) fra 3 050 kr.
+- Laget av Minio: [garasje til robotklipper](https://minio.no/produkter/robotklippergarasje) fra 4 900 kr, [pidestall/krakk til planter](https://minio.no/produkter/pidestall-krakk) (30–60 cm bred, 30–80 cm høy) fra 1 500 kr, [hundehus](https://minio.no/produkter/hundehus) fra 4 500 kr og [kattehus](https://minio.no/produkter/kattehus) fra 5 050 kr.
 - Produktsider for det som også kan tegnes i designverktøyet, og resten av sortimentet: [Plantekasser](https://minio.no/produkter/plantekasser), [Varmepumpehus](https://minio.no/produkter/varmepumpehus), [Søppelboder](https://minio.no/produkter/soppelboder), [Vedskjul](https://minio.no/produkter/vedskjul), [Postkassestativer](https://minio.no/produkter/postkassestativer), [Levegger](https://minio.no/produkter/levegger), [Hundehus](https://minio.no/produkter/hundehus), [Kattehus](https://minio.no/produkter/kattehus), [Robotklippergarasje](https://minio.no/produkter/robotklippergarasje)
 
 ## Hundehus og kattehus
@@ -67,7 +67,7 @@ Graverte gaver etter anledning (frister, tekstideer og vanlige spørsmål for hv
 - Pris hundehus: fra 4 500 kr. Ca. 5 050 kr for liten hund, 6 350 kr for middels, 8 600 kr for stor og 11 250 kr for ekstra stor hund. Grunning, maling, takpapp og levering i tillegg.
 - Grunning, maling og beis tilbys bare fra mai til september på alle produkter. Fra oktober til april leveres alt ubehandlet.
 - [Kattehus ute i tre](https://minio.no/produkter/kattehus) (utekattehus, katthus, kattehytte): hevet over bakken på fire bein med rammebjelker og knekter, veranda med kantlist, rund inngang og egen rømningsåpning på siden så katten ikke kan stenges inne. Innvendig 30–60 cm, 60–160 cm over bakken. Tilvalg: rampe med trinnlister og klorestolpe i sisal.
-- Pris kattehus: fra 3 050 kr; typisk 40 × 40 × 40 cm, 90 cm over bakken, ca. 3 690 kr. Rampe fra 310 kr, klorestolpe 430 kr.
+- Pris kattehus: fra 5 050 kr; typisk 40 × 40 × 40 cm, 90 cm over bakken, ca. 6 040 kr. Rampe fra 310 kr, klorestolpe 430 kr.
 - Levering av hundehus og kattehus: fra Lillehammer, 15 kr per km tur/retur inntil 200 km (bl.a. Gjøvik, Hamar, Elverum, Gudbrandsdalen, Valdres og Oslo-området). Lenger unna: egen leveringspris.
 - Bestilling: kunden tegner huset i 3D-konfiguratoren, sender forespørsel og får endelig tilbud med pris og leveringstid før noe er bestemt.
 
