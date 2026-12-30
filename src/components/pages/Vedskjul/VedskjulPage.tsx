@@ -357,7 +357,7 @@ export default function VedskjulPage() {
                 <li><strong>Presise mål</strong> – Bredde, høyde og dybde skreddersydd etter plassen du har til rådighet</li>
                 <li><strong>Takform</strong> – Valmtak eller flatt tak med justerbar takvinkel og fallretning</li>
                 <li><strong>Konstruksjon</strong> – Hvittre eller impregnert tre. Impregnert gir bedre holdbarhet mot råte og fukt, og legger til 20 % på totalprisen</li>
-                <li><strong>Overflatebehandling</strong> – Ubehandlet, grunnet eller ferdig malt i ønsket farge</li>
+                <li><strong>Overflatebehandling</strong> – Ubehandlet, grunnet eller ferdig malt i ønsket farge (grunning og maling mai–september)</li>
                 <li><strong>Taktype</strong> – Panel, takpapp eller impregnert – tilpasset boligens stil</li>
                 <li><strong>Kvalitet</strong> – Standard eller forsterket utførelse med tykkere materialer for ekstra holdbarhet</li>
                 <li><strong>Levering og montering</strong> – Vi leverer og monterer på stedet om du ønsker</li>

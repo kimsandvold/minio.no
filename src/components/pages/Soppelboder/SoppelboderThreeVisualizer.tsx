@@ -1,4 +1,6 @@
 import { useRef, useEffect, useState } from 'react'
+import { malingTilbys } from '../../../data/sesong'
+import MalingNotis from '../../shared/MalingNotis'
 import styled from 'styled-components'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
@@ -791,9 +793,10 @@ export default function SoppelboderThreeVisualizer(props: SoppelboderVisualizerP
               <SbLabel>Overflatebehandling</SbLabel>
               <SegRow>
                 <SegBtn $active={props.finish === '0'} onClick={() => update({ finish: '0' })}>Ubehandlet</SegBtn>
-                <SegBtn $active={props.finish === '1200'} onClick={() => update({ finish: '1200' })}>Grunnet</SegBtn>
-                <SegBtn $active={props.finish === '2500'} onClick={() => update({ finish: '2500' })}>Malt</SegBtn>
+                <SegBtn $active={props.finish === '1200'} disabled={!malingTilbys()} onClick={() => update({ finish: '1200' })}>Grunnet</SegBtn>
+                <SegBtn $active={props.finish === '2500'} disabled={!malingTilbys()} onClick={() => update({ finish: '2500' })}>Malt</SegBtn>
               </SegRow>
+              <MalingNotis />
             </SbSection>
 
             <SbSection>

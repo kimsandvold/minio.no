@@ -1,4 +1,6 @@
 import { useRef, useEffect, useState } from 'react'
+import { malingTilbys } from '../../../data/sesong'
+import MalingNotis from '../../shared/MalingNotis'
 import styled from 'styled-components'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
@@ -502,9 +504,10 @@ export default function ThreeVisualizer(props: ThreeVisualizerProps) {
               <SbLabel>Overflatebehandling</SbLabel>
               <SegRow>
                 <SegBtn $active={props.finish === 'ubehandlet'} onClick={() => update({ finish: 'ubehandlet' })}>Ubehandlet</SegBtn>
-                <SegBtn $active={props.finish === 'grunnet'} onClick={() => update({ finish: 'grunnet' })}>Grunnet</SegBtn>
-                <SegBtn $active={props.finish === 'malt'} onClick={() => update({ finish: 'malt' })}>Malt</SegBtn>
+                <SegBtn $active={props.finish === 'grunnet'} disabled={!malingTilbys()} onClick={() => update({ finish: 'grunnet' })}>Grunnet</SegBtn>
+                <SegBtn $active={props.finish === 'malt'} disabled={!malingTilbys()} onClick={() => update({ finish: 'malt' })}>Malt</SegBtn>
               </SegRow>
+              <MalingNotis />
             </SbSection>
 
             <SbSection>

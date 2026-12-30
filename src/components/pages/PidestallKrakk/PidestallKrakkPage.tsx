@@ -32,7 +32,7 @@ const PIDESTALL_FAQ = {
       name: 'Kan pidestallen stå ute hele året?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Ja. Pidestallen er bygget i solid treverk og tåler norske forhold. Velg malt eller beiset finish for ekstra beskyttelse mot fukt.',
+        text: 'Ja. Pidestallen er bygget i solid treverk og tåler norske forhold. Malt eller beiset finish gir ekstra beskyttelse mot fukt, og tilbys fra mai til september.',
       },
     },
     {
@@ -446,7 +446,7 @@ export default function PidestallKrakkPage() {
                 <h3>Solid håndverk fra Lillehammer</h3>
                 <p>
                   Pidestallen er bygget med solide ben og kraftige rammer for et stødig produkt som tåler
-                  norske forhold. Velg malt eller beiset finish om du vil at den skal stå ute hele året.
+                  norske forhold. Malt eller beiset finish er lurt om den skal stå ute hele året – det tilbyr vi fra mai til september.
                 </p>
               </Article>
 

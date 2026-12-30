@@ -330,7 +330,7 @@ export default function PostkasseStativPage() {
                 <li><strong>Antall postkasser</strong> – Plass til 1 til 8 postkasser. Bredden justeres automatisk, eller du kan stille den inn manuelt.</li>
                 <li><strong>Mål</strong> – Bredde, høyde og dybde tilpasses dine postkasser og tilgjengelig plass.</li>
                 <li><strong>Konstruksjon</strong> – Velg mellom hvitt treverk eller trykkimpregnert for ekstra holdbarhet mot råte og fukt.</li>
-                <li><strong>Overflatebehandling</strong> – Ubehandlet, grunnet eller ferdig grunnet og malt.</li>
+                <li><strong>Overflatebehandling</strong> – Ubehandlet, grunnet eller ferdig grunnet og malt (grunning og maling mai–september).</li>
                 <li><strong>Taktype</strong> – Paneltak, takpapp eller impregnert tak.</li>
                 <li><strong>Skilt</strong> – Legg til husnummer, adresseskilt eller annen gravering. Design selv i skiltdesigneren.</li>
                 <li><strong>Belysning</strong> – Lysinstallasjon per postkasse for god synlighet hele året.</li>

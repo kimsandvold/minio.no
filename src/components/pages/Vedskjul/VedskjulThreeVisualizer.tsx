@@ -1,4 +1,6 @@
 import { useRef, useEffect, useState } from 'react'
+import { malingTilbys } from '../../../data/sesong'
+import MalingNotis from '../../shared/MalingNotis'
 import styled from 'styled-components'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
@@ -950,9 +952,10 @@ export default function VedskjulThreeVisualizer(props: VedskjulVisualizerProps) 
               <SbLabel>Overflatebehandling</SbLabel>
               <SegRow>
                 <SegBtn $active={props.finish === '0'} onClick={() => update({ finish: '0' })}>Ubehandlet</SegBtn>
-                <SegBtn $active={props.finish === '2000'} onClick={() => update({ finish: '2000' })}>Grunnet</SegBtn>
-                <SegBtn $active={props.finish === '4500'} onClick={() => update({ finish: '4500' })}>Malt</SegBtn>
+                <SegBtn $active={props.finish === '2000'} disabled={!malingTilbys()} onClick={() => update({ finish: '2000' })}>Grunnet</SegBtn>
+                <SegBtn $active={props.finish === '4500'} disabled={!malingTilbys()} onClick={() => update({ finish: '4500' })}>Malt</SegBtn>
               </SegRow>
+              <MalingNotis />
             </SbSection>
 
             <SbSection>

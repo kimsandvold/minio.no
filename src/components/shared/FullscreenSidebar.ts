@@ -154,6 +154,11 @@ export const SegBtn = styled.button<{ $active: boolean }>`
   &:hover {
     color: ${({ $active }) => ($active ? '#fff' : '#7a6f61')};
   }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
 `
 
 export const ToggleRow = styled.label`

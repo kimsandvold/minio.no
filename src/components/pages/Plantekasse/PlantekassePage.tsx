@@ -463,7 +463,7 @@ export default function PlantekassePage() {
                   </li>
                   <li>
                     <strong>Overflatebehandling</strong> – Lever ubehandlet, grunnet eller ferdig grunnet og malt i
-                    ønsket farge.
+                    ønsket farge. Grunning, maling og beis tilbys mai–september.
                   </li>
                   <li>
                     <strong>Levering og montering</strong> – Vi kjører ut inntil 200 km fra Lillehammer og kan sette

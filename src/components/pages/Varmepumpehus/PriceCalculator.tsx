@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { malingTilbys } from '../../../data/sesong'
+import MalingNotis from '../../shared/MalingNotis'
 import styled from 'styled-components'
 import Icon from '../../shared/Icon'
 import { useBasketContext } from '../../../context/BasketContext'
@@ -85,6 +87,11 @@ const ButtonGroupBtn = styled.button<{ $active: boolean }>`
     font-size: 0.64rem;
     font-weight: 400;
     opacity: 0.75;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
 `
 
@@ -871,13 +878,14 @@ export default function PriceCalculator({ basePrice, config, onDimensionsChange 
       <SectionTitle>Overflatebehandling</SectionTitle>
       <ButtonGroup>
         <ButtonGroupBtn $active={finish === 'ubehandlet'} onClick={() => setFinish('ubehandlet')}>Ubehandlet</ButtonGroupBtn>
-        <ButtonGroupBtn $active={finish === 'grunnet'} onClick={() => setFinish('grunnet')}>
+        <ButtonGroupBtn $active={finish === 'grunnet'} disabled={!malingTilbys()} onClick={() => setFinish('grunnet')}>
           Grunnet<small>+{formatPrice(overflatePris('grunnet'))}</small>
         </ButtonGroupBtn>
-        <ButtonGroupBtn $active={finish === 'malt'} onClick={() => setFinish('malt')}>
+        <ButtonGroupBtn $active={finish === 'malt'} disabled={!malingTilbys()} onClick={() => setFinish('malt')}>
           Grunnet og malt<small>+{formatPrice(overflatePris('malt'))}</small>
         </ButtonGroupBtn>
       </ButtonGroup>
+      <MalingNotis />
 
       {/* Roof type */}
       <SectionTitle>Taktype</SectionTitle>

@@ -47,7 +47,7 @@ const FAQ = [
   },
   {
     q: 'Kan jeg velge farge og finish selv?',
-    a: 'Ja. Du kan velge mellom ubehandlet, grunnet eller ferdig malt/beiset i ønsket farge.',
+    a: 'Ja. Du kan velge mellom ubehandlet, grunnet eller ferdig malt/beiset i ønsket farge. Vi grunner, maler og beiser bare fra mai til september – resten av året leveres alt ubehandlet.',
   },
   {
     q: 'Hvordan fungerer bestillingsprosessen?',

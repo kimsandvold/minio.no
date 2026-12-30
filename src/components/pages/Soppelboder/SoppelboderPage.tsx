@@ -351,7 +351,7 @@ export default function SoppelboderPage() {
                 <li><strong>Antall dunker</strong> – Fra én enkelt dunk til fem på rad, nøyaktig som du trenger</li>
                 <li><strong>Presise mål</strong> – Bredde, høyde og dybde skreddersydd etter dine dunker og plassen du har til rådighet</li>
                 <li><strong>Konstruksjon</strong> – Velg mellom hvittre eller impregnert tre. Impregnert gir bedre holdbarhet mot råte og fukt, og legger til 20 % på totalprisen</li>
-                <li><strong>Overflatebehandling</strong> – Ubehandlet, grunnet eller grunnet og malt i ønsket farge</li>
+                <li><strong>Overflatebehandling</strong> – Ubehandlet, grunnet eller grunnet og malt i ønsket farge (grunning og maling mai–september)</li>
                 <li><strong>Tak</strong> – Panel, takpapp eller impregnert – tilpasset boligens stil</li>
                 <li><strong>Kvalitet</strong> – Standard eller forsterket utførelse med tykkere vegger for ekstra holdbarhet</li>
                 <li><strong>Levering og montering</strong> – Vi leverer og monterer på stedet om du ønsker</li>

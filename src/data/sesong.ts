@@ -44,6 +44,15 @@ export function erJulegavesesong(dato: Date = naa()): boolean {
   return false
 }
 
+/**
+ * Grunning, maling og beis gjøres bare fra og med mai til og med september.
+ * Fra oktober til april er valgene slått av på alle produkter.
+ */
+export function malingTilbys(dato: Date = naa()): boolean {
+  const maned = dato.getMonth()
+  return maned >= 4 && maned <= 8
+}
+
 interface SesongInnhold {
   /** Rekkefølgen på forsidens seksjoner. Alle vises – bare rekkefølgen endres. */
   forsideRekkefolge: Array<'veier' | 'gravering' | 'produkter' | 'designer' | 'kompass' | 'guider' | 'spill' | 'levering'>

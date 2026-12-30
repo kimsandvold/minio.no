@@ -17,7 +17,7 @@ export const processSteps: ProcessStepData[] = [
     icon: 'faPalette',
     number: 3,
     title: '3. Valg av materiale og finish',
-    description: 'Du velger hvilken tresorter og overflatebehandling som passer best for deg. Ønsker du ubehandlet tre, grunnet, beiset eller ferdig malt? Vi hjelper deg med å finne den løsningen som gir best resultat og holdbarhet.',
+    description: 'Du velger hvilken tresorter og overflatebehandling som passer best for deg. Ønsker du ubehandlet tre, grunnet, beiset eller ferdig malt? Grunning, maling og beis gjør vi fra mai til september. Vi hjelper deg med å finne den løsningen som gir best resultat og holdbarhet.',
   },
   {
     icon: 'faHammer',

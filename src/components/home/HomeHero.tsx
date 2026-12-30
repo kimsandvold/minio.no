@@ -10,11 +10,13 @@ import { Knapp } from '../editorial'
  * Bildene er idébilder – ikke prosjekter Minio har bygget – og merkes slik.
  * Første bilde må være det som forhåndslastes i index.html.
  */
-const BILDER = [
-  { src: '/images/planleggere/carport-foto.webp', navn: 'Carport', til: '/designverktoy/carport' },
-  { src: '/images/planleggere/pergola-inspirasjon.webp', navn: 'Pergola', til: '/designverktoy/pergola' },
-  { src: '/images/planleggere/terrasse-inspirasjon.webp', navn: 'Terrasse', til: '/designverktoy/terrasse' },
-  { src: '/images/hero/utekjokken-hage-forside.webp', navn: 'Utekjøkken', til: '/designverktoy/utekjokken' },
+const BILDER: { src: string; navn: string; til: string; eier: 'din' | 'ditt'; fokus?: string }[] = [
+  // `fokus` holder mønet under menyen på brede skjermer og døren i bildet på mobil.
+  { src: '/images/hero/drivhus-hage-forside.webp', navn: 'Drivhus', eier: 'ditt', til: '/designverktoy/drivhus', fokus: '38% 12%' },
+  { src: '/images/planleggere/carport-foto.webp', navn: 'Carport', eier: 'din', til: '/designverktoy/carport' },
+  { src: '/images/planleggere/pergola-inspirasjon.webp', navn: 'Pergola', eier: 'din', til: '/designverktoy/pergola' },
+  { src: '/images/planleggere/terrasse-inspirasjon.webp', navn: 'Terrasse', eier: 'din', til: '/designverktoy/terrasse' },
+  { src: '/images/hero/utekjokken-hage-forside.webp', navn: 'Utekjøkken', eier: 'ditt', til: '/designverktoy/utekjokken' },
 ]
 
 const VARIGHET = 7000
@@ -44,6 +46,7 @@ export default function HomeHero() {
           alt=""
           $aktiv={i === aktiv}
           $animer={!pauset}
+          $fokus={b.fokus}
           fetchPriority={i === 0 ? 'high' : 'low'}
           loading={i === 0 ? 'eager' : 'lazy'}
           decoding="async"
@@ -85,7 +88,7 @@ export default function HomeHero() {
           ))}
         </Faner>
         <BildeLenke to={bilde.til}>
-          Design din {bilde.navn.toLowerCase()} <Icon name="faArrowRight" />
+          Design {bilde.eier} {bilde.navn.toLowerCase()} <Icon name="faArrowRight" />
         </BildeLenke>
       </Bunn>
     </Helt>
@@ -114,12 +117,13 @@ const Helt = styled.section`
   color: ${({ theme }) => theme.colors.inkInverted};
 `
 
-const Bilde = styled.img<{ $aktiv: boolean; $animer: boolean }>`
+const Bilde = styled.img<{ $aktiv: boolean; $animer: boolean; $fokus?: string }>`
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: ${({ $fokus }) => $fokus ?? '50% 50%'};
   opacity: ${({ $aktiv }) => ($aktiv ? 1 : 0)};
   transition: opacity 1.4s ease;
 
@@ -134,6 +138,7 @@ const Skygge = styled.div`
   position: absolute;
   inset: 0;
   background:
+    linear-gradient(90deg, rgba(12, 11, 10, 0.55) 0%, rgba(12, 11, 10, 0.3) 40%, rgba(12, 11, 10, 0) 65%),
     linear-gradient(180deg, rgba(12, 11, 10, 0.55) 0%, rgba(12, 11, 10, 0) 22%),
     linear-gradient(0deg, rgba(12, 11, 10, 0.88) 0%, rgba(12, 11, 10, 0.35) 45%, rgba(12, 11, 10, 0) 70%);
   pointer-events: none;

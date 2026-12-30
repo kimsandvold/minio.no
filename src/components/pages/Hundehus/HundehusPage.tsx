@@ -21,7 +21,7 @@ import { blueprintGrid, blueprintGridVignette } from '../../../styles/blueprintG
 const FAQ: Array<{ q: string; a: string }> = [
   {
     q: 'Hva koster et hundehus i tre?',
-    a: 'Et hundehus etter mål koster fra 2 500 kr for minste størrelse (40 × 40 × 35 cm innvendig). Til en liten hund (under 10 kg) ligger prisen rundt 2 800 kr, til en middels hund rundt 3 400 kr, et stort hundehus til f.eks. labrador eller schæfer rundt 4 550 kr, og et ekstra stort hundehus rundt 5 850 kr. Grunning, maling, takpapp og levering kommer i tillegg. Konfiguratoren viser eksakt pris for målene du velger.',
+    a: 'Et hundehus etter mål koster fra 4 500 kr for minste størrelse (40 × 40 × 35 cm innvendig). Til en liten hund (under 10 kg) ligger prisen rundt 5 050 kr, til en middels hund rundt 6 350 kr, et stort hundehus til f.eks. labrador eller schæfer rundt 8 600 kr, og et ekstra stort hundehus rundt 11 250 kr. Grunning, maling, takpapp og levering kommer i tillegg. Vi grunner og maler bare fra mai til september. Konfiguratoren viser eksakt pris for målene du velger.',
   },
   {
     q: 'Hvilken størrelse trenger hunden?',
@@ -84,7 +84,7 @@ const DETALJER = [
   { ikon: 'faHome', tittel: 'Saltak med utstikk', tekst: 'Velg takvinkel selv. Utstikket over gavl og takfot holder regn og snø unna veggene og inngangen.' },
   { ikon: 'faBorderAll', tittel: 'Liggende kledning', tekst: 'Falsede bord med hjørnebord, ført helt opp i gavlene – tett, solid og pent fra alle kanter.' },
   { ikon: 'faRulerCombined', tittel: 'Inngang etter mål', tekst: 'Bestem bredde og høyde på åpningen. Karm, overligger og vannbrett leder vannet ut fra veggen.' },
-  { ikon: 'faSwatchbook', tittel: 'Overflate og tak', tekst: 'Ubehandlet, grunnet eller ferdig malt – med takbord i tre eller tett takpapp.' },
+  { ikon: 'faSwatchbook', tittel: 'Overflate og tak', tekst: 'Ubehandlet, grunnet eller ferdig malt – med takbord i tre eller tett takpapp. Grunning og maling mai–september.' },
 ]
 
 const Hero = styled.section`
@@ -441,10 +441,14 @@ const FaqList = styled.div`
 /*
  * Prisgrunnlag: timepris 450 kr, uten mva (Minio er ikke mva-registrert).
  * Hundehuset er enklere enn kattehuset – minste størrelse ca. 4 t + ca. 700 kr
- * materialer → 2 500,-. Større hus prises etter overflate (vegg, gulv, tak, gavl):
- * 560 kr per ekstra m², som dekker materialer og den ekstra tiden større hus tar.
+ * materialer + ca. 2 000 kr for henting av plank, skruer og småting (nesten likt
+ * for små og store hus) → 4 500,-. Større hus prises etter overflate (vegg, gulv, tak, gavl).
+ * Satsen per ekstra m² er satt etter et hus Minio har bygget: 120 × 80 × 70 cm
+ * tok 8 t + ca. 4 000 kr i materialer, pluss skruer, småting og henting av
+ * plank → 10 000,- (ubehandlet, paneltak, 40° takvinkel).
  */
-const DEFAULT_BASE_PRICE = 2500
+const DEFAULT_BASE_PRICE = 4500
+const KR_PER_M2 = 1121.7
 const START = STORRELSER[1]
 
 export default function HundehusPage() {
@@ -482,7 +486,7 @@ export default function HundehusPage() {
     ? productJsonLd(product, '/produkter/hundehus', {
         alternativeNavn: ['Hundebu', 'Hundehytte', 'Hundehus i tre etter mål'],
         kategori: 'Kjæledyr > Hund > Hundehus',
-        hoyestePris: 8650,
+        hoyestePris: 15310,
         egenskaper: [
           ['Materiale', 'Tre (furu) med liggende kledning'],
           ['Innvendig bredde', '40–120 cm'],
@@ -490,7 +494,7 @@ export default function HundehusPage() {
           ['Innvendig høyde', '35–90 cm'],
           ['Takvinkel', '15–50°'],
           ['Tak', 'Panel eller takpapp'],
-          ['Overflate', 'Ubehandlet, grunnet eller grunnet og malt'],
+          ['Overflate', 'Ubehandlet, grunnet eller grunnet og malt (grunning og maling mai–september)'],
           ['Inngang', 'Rektangulær åpning med karm og vannbrett, valgfri bredde og høyde'],
           ['Levering', 'Fra Lillehammer, 15 kr/km tur/retur inntil 200 km'],
         ],
@@ -640,7 +644,7 @@ export default function HundehusPage() {
                   depth={{ min: 40, max: 120 }}
                   height={{ min: 35, max: 90 }}
                   volumeCostFactor={0.004}
-                  arealKrPerM2={560}
+                  arealKrPerM2={KR_PER_M2}
                   finishPrices={{ primed: 600, painted: 1200 }}
                   roofPrices={{ felt: 300 }}
                   roofPitch={{ min: 15, max: 50, standard: 40 }}

@@ -60,7 +60,7 @@ const TJENESTER: Tjeneste[] = [
       'Plantekasser, varmepumpehus, søppelboder, vedskjul, postkassestativ, utedo og utekjøkken bygger vi ferdig på bestilling.',
     punkter: [
       'Massivt tre, håndlaget på bestilling',
-      'Ubehandlet, grunnet eller ferdig malt',
+      'Ubehandlet, grunnet eller ferdig malt (maling mai–september)',
       `Levert innenfor ${LEVERING_MAKS_KM} km kjørevei`,
     ],
     til: '/produkter',

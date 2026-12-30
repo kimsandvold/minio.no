@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { malingTilbys } from '../../../data/sesong'
+import MalingNotis from '../../shared/MalingNotis'
 import styled from 'styled-components'
 import Icon from '../../shared/Icon'
 import { useBasketContext } from '../../../context/BasketContext'
@@ -91,6 +93,11 @@ const ButtonGroupBtn = styled.button<{ $active: boolean }>`
 
   &:hover {
     background: ${({ $active }) => ($active ? '#2e2a26' : '#f4efe8')};
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
 `
 
@@ -947,20 +954,21 @@ export default function PlantekassePriceCalculator({
         </ButtonGroupBtn>
         {construction === 'whitewood' && (
           <>
-            <ButtonGroupBtn $active={finish === '800'} onClick={() => setFinish('800')}>
+            <ButtonGroupBtn $active={finish === '800'} disabled={!malingTilbys()} onClick={() => setFinish('800')}>
               Grunnet
             </ButtonGroupBtn>
-            <ButtonGroupBtn $active={finish === '1500'} onClick={() => setFinish('1500')}>
+            <ButtonGroupBtn $active={finish === '1500'} disabled={!malingTilbys()} onClick={() => setFinish('1500')}>
               Grunnet og malt
             </ButtonGroupBtn>
           </>
         )}
         {construction === 'impregnated' && (
-          <ButtonGroupBtn $active={finish === '1200'} onClick={() => setFinish('1200')}>
+          <ButtonGroupBtn $active={finish === '1200'} disabled={!malingTilbys()} onClick={() => setFinish('1200')}>
             Beiset (+1 200,-)
           </ButtonGroupBtn>
         )}
       </ButtonGroup>
+      <MalingNotis />
 
       <SectionTitle>Tilleggstjenester</SectionTitle>
       <CheckboxBox $checked={deliveryChecked}>

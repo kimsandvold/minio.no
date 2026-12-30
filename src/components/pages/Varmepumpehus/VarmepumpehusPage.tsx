@@ -333,7 +333,7 @@ const FaqList = styled.div`
 const FAQ: Array<{ q: string; a: string }> = [
   {
     q: 'Hva koster et varmepumpehus i tre?',
-    a: 'Et varmepumpehus etter mål koster fra 3 590 kr for minste størrelse (70 × 50 × 40 cm innvendig). Et hus på 100 × 75 × 50 cm koster for eksempel ca. 4 560 kr ubehandlet, og et på 120 × 100 × 60 cm ca. 5 680 kr. Grunning og maling følger størrelsen: grunnet og malt koster fra 1 500 kr for minste hus, og ca. 2 130 kr på 100 × 75 × 50 cm. Levering og montering kommer i tillegg. Priskalkulatoren viser prisen for akkurat dine mål.',
+    a: 'Et varmepumpehus etter mål koster fra 3 590 kr for minste størrelse (70 × 50 × 40 cm innvendig). Et hus på 100 × 75 × 50 cm koster for eksempel ca. 4 560 kr ubehandlet, og et på 120 × 100 × 60 cm ca. 5 680 kr. Grunning og maling følger størrelsen: grunnet og malt koster fra 1 500 kr for minste hus, og ca. 2 130 kr på 100 × 75 × 50 cm. Vi grunner og maler bare fra mai til september. Levering og montering kommer i tillegg. Priskalkulatoren viser prisen for akkurat dine mål.',
   },
   {
     q: 'Hvorfor koster det mer enn et varmepumpehus fra butikken?',
@@ -468,7 +468,7 @@ export default function VarmepumpehusPage() {
           ['Tak', 'Faspanel, takpapp eller over-/underligger, pulttak med fall framover'],
           ['Kledning', 'Skrå spjeld av lekt kløyvd i 45°'],
           ['Kvalitet', 'Standard eller forsterket'],
-          ['Overflate', 'Ubehandlet, grunnet eller grunnet og malt – pris etter størrelse'],
+          ['Overflate', 'Ubehandlet, grunnet eller grunnet og malt – pris etter størrelse. Grunning og maling mai–september'],
           ['Levering', 'Fra Lillehammer, 15 kr/km tur/retur inntil 200 km'],
           ['Montering av Minio', '1 000 kr'],
           ['Utførelse', 'Håndlaget på bestilling; egne ønsker prises i tilbudet'],
@@ -592,7 +592,7 @@ export default function VarmepumpehusPage() {
                 <li><strong>Tak</strong> – pulttak med fall framover i faspanel, takpapp eller over-/underligger, med valgfri takvinkel</li>
                 <li><strong>Standard utførelse</strong> – solid konstruksjon for vanlig bruk</li>
                 <li><strong>Forsterket utførelse</strong> – hele huset i kraftigere 36×48 lekt i stedet for 23×48, anbefalt der snø og is fra hustaket faller ned på huset</li>
-                <li><strong>Overflate</strong> – ubehandlet (du beiser eller maler selv), grunnet (klar for maling i din farge) eller grunnet og malt (ferdig til montering). Prisen følger størrelsen på huset</li>
+                <li><strong>Overflate</strong> – ubehandlet (du beiser eller maler selv), grunnet (klar for maling i din farge) eller grunnet og malt (ferdig til montering). Grunning og maling tilbys mai–september. Prisen følger størrelsen på huset</li>
               </ul>
 
               <h3>Varmepumpehus, varmepumpekasse eller varmepumpetak?</h3>

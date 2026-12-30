@@ -21,7 +21,7 @@ import { blueprintGrid, blueprintGridVignette } from '../../../styles/blueprintG
 const FAQ: Array<{ q: string; a: string }> = [
   {
     q: 'Hva koster et kattehus i tre?',
-    a: 'Et kattehus etter mål koster fra 3 050 kr for minste størrelse (30 × 30 × 30 cm innvendig, 60 cm over bakken). Et typisk kattehus på 40 × 40 × 40 cm som står 90 cm over bakken koster rundt 3 690 kr. Rampe (fra 310 kr), klorestolpe i sisal (430 kr), grunning, maling, takpapp og levering kommer i tillegg. Konfiguratoren viser eksakt pris for målene du velger.',
+    a: 'Et kattehus etter mål koster fra 3 050 kr for minste størrelse (30 × 30 × 30 cm innvendig, 60 cm over bakken). Et typisk kattehus på 40 × 40 × 40 cm som står 90 cm over bakken koster rundt 3 690 kr. Rampe (fra 310 kr), klorestolpe i sisal (430 kr), grunning, maling, takpapp og levering kommer i tillegg. Vi grunner og maler bare fra mai til september. Konfiguratoren viser eksakt pris for målene du velger.',
   },
   {
     q: 'Hvorfor bør et kattehus stå hevet over bakken?',
@@ -311,7 +311,7 @@ export default function KattehusPage() {
           ['Plattform', 'Veranda med kantlist på fire bein med knekter og fotplater'],
           ['Tilvalg', 'Rampe med trinnlister, klorestolpe i sisal'],
           ['Tak', 'Panel eller takpapp'],
-          ['Overflate', 'Ubehandlet, grunnet eller grunnet og malt'],
+          ['Overflate', 'Ubehandlet, grunnet eller grunnet og malt (grunning og maling mai–september)'],
           ['Levering', 'Fra Lillehammer, 15 kr/km tur/retur inntil 200 km'],
         ],
       })
@@ -371,7 +371,7 @@ export default function KattehusPage() {
                   <li><strong>Innvendige mål</strong> – bredde, dybde og høyde</li>
                   <li><strong>Stolpehøyde</strong> – hvor høyt over bakken huset skal stå</li>
                   <li><strong>Tak</strong> – panel eller takpapp</li>
-                  <li><strong>Overflate</strong> – ubehandlet, grunnet eller ferdig malt</li>
+                  <li><strong>Overflate</strong> – ubehandlet, grunnet eller ferdig malt (grunning og maling mai–september)</li>
                   <li><strong>Tilvalg</strong> – rampe med trinnlister og klorestolpe i sisal</li>
                   <li><strong>Levering</strong> – kryss av og skriv inn sted, så legges tilkjøringen til prisen</li>
                 </ul>

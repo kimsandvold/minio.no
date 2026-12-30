@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { malingTilbys } from '../../../data/sesong'
+import MalingNotis from '../../shared/MalingNotis'
 import styled from 'styled-components'
 import Icon from '../../shared/Icon'
 import { useBasketContext } from '../../../context/BasketContext'
@@ -69,6 +71,11 @@ const ButtonGroupBtn = styled.button<{ $active: boolean }>`
 
   &:hover {
     background: ${({ $active }) => $active ? '#2e2a26' : '#f4efe8'};
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
 `
 
@@ -742,9 +749,10 @@ export default function SoppelboderPriceCalculator({ basePrice, config, onConfig
       <SectionTitle>Overflatebehandling</SectionTitle>
       <ButtonGroup>
         <ButtonGroupBtn $active={finish === '0'} onClick={() => setFinish('0')}>Ubehandlet</ButtonGroupBtn>
-        <ButtonGroupBtn $active={finish === '1200'} onClick={() => setFinish('1200')}>Grunnet</ButtonGroupBtn>
-        <ButtonGroupBtn $active={finish === '2500'} onClick={() => setFinish('2500')}>Grunnet og malt</ButtonGroupBtn>
+        <ButtonGroupBtn $active={finish === '1200'} disabled={!malingTilbys()} onClick={() => setFinish('1200')}>Grunnet</ButtonGroupBtn>
+        <ButtonGroupBtn $active={finish === '2500'} disabled={!malingTilbys()} onClick={() => setFinish('2500')}>Grunnet og malt</ButtonGroupBtn>
       </ButtonGroup>
+      <MalingNotis />
 
       {/* Roof type */}
       <SectionTitle>Taktype</SectionTitle>
