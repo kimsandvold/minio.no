@@ -48,7 +48,7 @@ const KAMPANJER: Record<string, { tittel: string; tekst: string; lenke: string; 
   },
   badstue: {
     tittel: 'Gi en badstue:',
-    tekst: '999 kr dekker byggeplanen til alle tre badstuene – Glød (599 kr), Ly (799 kr) og Lysning med veranda (999 kr). Mottakeren tegner badstuen med egne mål i',
+    tekst: '999 kr dekker byggeplanen til hvilken som helst av de seks badstuene – fra Glød (599 kr) til Lysning og Tun med veranda (999 kr). Mottakeren tegner badstuen med egne mål i',
     lenke: '/designverktoy/badstue',
     lenkeTekst: 'designverktøyet',
     etter: 'og løser inn koden når planen lastes ned.',

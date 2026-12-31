@@ -217,6 +217,8 @@ export const PRISER: Record<string, PrisPost> = {
   'badstuepanel-or': { id: 'badstuepanel-or', navn: 'Badstuepanel or (older) 15 × 90 mm', enhet: 'lm', pris: 69 },
   'benkeliste-osp': { id: 'benkeliste-osp', navn: 'Benkeliste osp 28 × 90 mm, kvistfri', enhet: 'lm', pris: 69 },
   'badstueovn-ved': { id: 'badstueovn-ved', navn: 'Vedfyrt badstuovn (8–16 m³)', enhet: 'stk', pris: 8990 },
+  // Veiledende anslag, ikke kontrollert mot butikk.
+  'badstueovn-ved-stor': { id: 'badstueovn-ved-stor', navn: 'Vedfyrt badstuovn (14–24 m³)', enhet: 'stk', pris: 11990 },
   'badstueovn-el': { id: 'badstueovn-el', navn: 'Elektrisk badstuovn 4,5–8 kW med styring', enhet: 'stk', pris: 6990 },
   badstustein: { id: 'badstustein', navn: 'Badstustein 20 kg', enhet: 'stk', pris: 299 },
   'pipe-isolert': { id: 'pipe-isolert', navn: 'Isolert stålpipe-sett Ø115 for badstue (himling + tak, gnistfanger)', enhet: 'stk', pris: 9990 },
@@ -224,6 +226,10 @@ export const PRISER: Record<string, PrisPost> = {
   stralevern: { id: 'stralevern', navn: 'Strålingsvern (ikke-brennbar plate med luftspalte)', enhet: 'm²', pris: 690 },
   'badstudor-glass': { id: 'badstudor-glass', navn: 'Badstudør 7 × 19 i herdet glass', enhet: 'stk', pris: 3990 },
   'vindu-fast-badstue': { id: 'vindu-fast-badstue', navn: 'Fastkarmvindu, 2-lags isolerglass', enhet: 'stk', pris: 2990 },
+  // Store fastfelt og ståltak: veiledende anslag, ikke kontrollert mot butikk.
+  'vindu-fast-stor': { id: 'vindu-fast-stor', navn: 'Fastkarmvindu 1,2–2,2 m², isolerglass med sikkerhetsglass', enhet: 'stk', pris: 7490 },
+  'vindu-panorama': { id: 'vindu-panorama', navn: 'Panoramavindu over 2,2 m², isolerglass med sikkerhetsglass', enhet: 'stk', pris: 12900 },
+  underlagsbelegg: { id: 'underlagsbelegg', navn: 'Underlagsbelegg for tak', enhet: 'm²', pris: 60 },
   'vindu-lysband': { id: 'vindu-lysband', navn: 'Lysbånd, fastkarmvindu 2-lags isolerglass', enhet: 'stk', pris: 2790 },
   'bjelke-48x98-ubeh': { id: 'bjelke-48x98-ubeh', navn: 'Konstruksjonsvirke 48×98 mm, ubehandlet (benkerammer)', enhet: 'lm', pris: 29 },
   'listverk-osp': { id: 'listverk-osp', navn: 'Listverk osp 15 × 42 mm (taklist, hjørne- og dørlist)', enhet: 'lm', pris: 29 },

@@ -131,12 +131,16 @@ Graverte gaver etter anledning (frister, tekstideer og vanlige spørsmål for hv
 - Prisene gjelder byggeplanen (PDF), ikke materialer eller ferdig produkt.
 - Ferdig bygget: på de mindre produktene i designverktøyet kan kunden sende en uforpliktende forespørsel om bygging. Det gjelder plantekasse, varmepumpehus, søppelbod, vedskjul, postkassestativ, utedo, fuglekasse, arbeidsbenk, hagebenk, hagebord, hagesofa, hjørnesofa, putekasse, levegg, solseng og utedusj. Minio tar det på seg når det er ledig tid, og svarer med pris og tidspunkt. Carport, garasje, terrasse, pergola, utekjøkken, drivhus, badstue, hagebod og lekehus selges bare som byggeplan.
 
-## Badstue – byggeplan i tre modeller
+## Badstue – byggeplan i seks modeller
 
-- [3D-designverktøy for badstue](https://minio.no/designverktoy/badstue): gratis å tegne. Tre modeller i samme moderne nordiske arkitektur, med pulttak som løfter seg mot glassfronten, dypt takutstikk, stående mørke spiler og lyst panel inne. Bredde, dybde, vegghøyde, ovn, panel, kledning og farge kan endres fritt.
-- Glød – terrassebadstue, 599 kr: 2–3 personer, ca. 180 × 210 cm. Står på en eksisterende terrasse på liggende strøer. El-ovn anbefales.
-- Ly – hagebadstue, 799 kr: 4 personer, ca. 220 × 240 cm, på frostsikre punktfundament. Vedovn med isolert stålpipe eller el-ovn.
-- Lysning – badstue med veranda, 999 kr: 4 personer pluss overbygd, åpen veranda med benk under samme tak, ca. 360 × 240 cm.
+- [3D-designverktøy for badstue](https://minio.no/designverktoy/badstue): gratis å tegne. Seks modeller med hver sin moderne arkitektur. Felles er glass fra gulv til dørhøyde, stående spiler, slank sort takkant og lyst panel inne. Bredde, dybde, vegghøyde, ovn, panel, kledning, taktekking og farge kan endres.
+- Glød – terrassebadstue, 599 kr: 2–3 personer, ca. 190 × 210 cm. Lys kube i lerk med nesten flatt tak. Står på en eksisterende terrasse på liggende strøer. El-ovn anbefales.
+- Ly – hagebadstue, 799 kr: 4 personer, ca. 280 × 240 cm. Mørk, med pulttak som løfter seg mot en bred glassfront.
+- Tind – badstue med saltak, 799 kr: 3–4 personer, ca. 250 × 250 cm. Bratt saltak i sort falset stål, gavl mot front.
+- Utsyn – panoramabadstue, 799 kr: 5 personer, ca. 340 × 230 cm. Panoramavindu foran benkene.
+- Lysning – badstue med veranda, 999 kr: 3–4 personer pluss overbygd, åpen veranda med benk under samme flate tak, ca. 400 × 240 cm.
+- Tun – langhus med veranda, 999 kr: 3–4 personer pluss overbygd veranda i gavlenden, saltak i sort falset stål, ca. 400 × 240 cm.
+- Alle unntatt Glød står på frostsikre punktfundament, med vedovn og isolert stålpipe eller el-ovn.
 - Byggeplanen (PDF) har materialliste med pris, kappliste, målsatte tegninger og steg-for-steg montering for akkurat de valgte målene. Den dekker fundament, stenderverk, tak, vindsperre og luftet kledning, 100 mm mineralull, aluminiumsfolie, badstuepanel (osp, termo-osp eller or), himling, benker i to nivåer, ovn, pipe og ventiler.
 - Oppbygging etter SINTEF Byggforsk 553.151 (badstuer): panel 15 mm, lekter 23 × 48 (luftespalte), aluminiumsfolie, 100 mm mineralull, vindsperre og luftet kledning. Tilluftsventil lavt ved ovnen og avtrekk høyt på motsatt vegg.
 - Ovnsvalg: hver m² glass regnes som 1,2 m³ ekstra volum. Nytt ildsted (vedovn) skal meldes til kommunen før bruk, pipa skal stå minst 800 mm over takflaten, og el-ovn kobles til av elektriker (NEK 400 del 7-703).

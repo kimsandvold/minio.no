@@ -3,65 +3,121 @@ import type { BomLinePlan, PlanUtvidelser } from '../plan-typer'
 import { prisFor } from '../priser'
 import { treslagValg, fargeValg } from '../materials'
 import { basisInn, FELLES_PARTS, KLEDNING_VALG, smahusMetoder, TAK_DIMENSJONER, type SmahusConfig } from './smahus/template'
-import type { ApningInn, VinduSpec } from './smahus/modell'
+import type { ApningInn, TilleggDel, VinduSpec } from './smahus/modell'
 import type { Modell } from './smahus/modell'
 import type { OvnType, PanelType } from './smahus/badstue'
 
 /**
- * Badstue – tre modeller i samme arkitektur:
- *  - Glød (terrasse): kompakt, 2–3 personer, står på en eksisterende terrasse.
- *  - Ly (hage): 4 personer, på punktfundament i hagen.
- *  - Lysning (veranda): badstue + overbygd veranda med benk under samme tak.
+ * Badstue – seks modeller, hver med sin egen arkitektur:
+ *  - Glød:    lys kube i lerk med sort takkant, for terrassen.
+ *  - Ly:      mørk hagebadstue med pulttak som løfter seg mot en bred glassfront.
+ *  - Tind:    bratt saltak uten utstikk, falset ståltak og gavl mot front.
+ *  - Utsyn:   lang og lav, med panoramavindu foran benkene.
+ *  - Lysning: badstue + overbygd veranda under ett flatt tak.
+ *  - Tun:     langhus med saltak – badstue + veranda i gavlenden.
  *
- * Arkitekturen: ett skrått pulttak som løfter seg mot glassfronten, dypt
- * takutstikk, stående mørke spiler over sort fasadeduk – og lyst panel inne
- * som lyser ut gjennom glassdøra. Et liggende lysbånd i sideveggen gir utsikt
- * fra overbenken.
+ * Felles: glass fra gulv til dørhøyde i sorte, smale karmer, stående spiler
+ * over sort fasadeduk, slank takkant med sort stålbeslag, og lyst panel inne
+ * som lyser ut gjennom glasset.
  *
  * Konstruksjonen er småhus-modellen (stenderverk, tak, statikk) med det varme
  * rommet fra `smahus/badstue.ts` (isolasjon, folie, panel, himling, benker,
  * ovn, pipe og ventiler – SINTEF Byggforsk 553.151).
  */
 export interface BadstueConfig extends SmahusConfig {
-  modell: string // 'terrasse' | 'hage' | 'veranda'
+  modell: string // nøkkel i MODELLER
   ovn: string // 'ved' | 'el'
   panel: string // 'osp' | 'termo' | 'or'
   plassering: string // 'bakke' | 'terrasse'
   verandabredde: number // cm
   lysband: boolean
+  tekking: string // 'papp' | 'stal'
+  /**
+   * 1 = designet slik det ble tegnet fram til desember 2026, 2 = dagens.
+   * Lagrede og kjøpte planer uten feltet tegnes som 1 (se `eldreConfig`), så en
+   * betalt byggeplan aldri endrer seg.
+   */
+  utgave: number
 }
 
-export const PLANPRIS: Record<string, number> = { terrasse: 599, hage: 799, veranda: 999 }
-const MODELLER: Record<string, { navn: string; kort: string; note: string; config: Partial<BadstueConfig> }> = {
+interface ModellSpec {
+  navn: string
+  kort: string
+  note: string
+  pris: number
+  veranda?: boolean
+  tak: { type: 'pulttak' | 'saltak'; retning?: 'bak' | 'venstre'; mone?: 'bredde' | 'dybde' }
+  config: Partial<BadstueConfig>
+}
+const FELLES = { utgave: 2, lysband: true, takpapp: true, kledningsbord: 'lekt', verandabredde: 0 }
+const MODELLER: Record<string, ModellSpec> = {
   terrasse: {
     navn: 'Glød',
     kort: 'Terrassebadstue',
-    note: '2–3 personer · ca. 180 × 210 cm · står på terrassen · el-ovn',
-    config: { bredde: 180, dybde: 210, hoyde: 230, ovn: 'el', plassering: 'terrasse', verandabredde: 0 },
+    note: '2–3 personer · ca. 190 × 210 cm · står på terrassen · el-ovn',
+    pris: 599,
+    tak: { type: 'pulttak', retning: 'bak' },
+    config: { ...FELLES, bredde: 190, dybde: 210, hoyde: 230, ovn: 'el', panel: 'osp', plassering: 'terrasse', takvinkel: 4, takutstikk: 5, tekking: 'papp', treslag: 'lerk', farge: 'ubehandlet' },
   },
   hage: {
     navn: 'Ly',
     kort: 'Hagebadstue',
-    note: '4 personer · ca. 220 × 240 cm · punktfundament · vedovn med pipe',
-    config: { bredde: 220, dybde: 240, hoyde: 240, ovn: 'ved', plassering: 'bakke', verandabredde: 0 },
+    note: '4 personer · ca. 280 × 240 cm · bred glassfront · vedovn med pipe',
+    pris: 799,
+    tak: { type: 'pulttak', retning: 'bak' },
+    config: { ...FELLES, bredde: 280, dybde: 240, hoyde: 230, ovn: 'ved', panel: 'osp', plassering: 'bakke', takvinkel: 8, takutstikk: 25, tekking: 'papp', treslag: 'impregnert', farge: 'sort' },
+  },
+  tind: {
+    navn: 'Tind',
+    kort: 'Badstue med saltak',
+    note: '3–4 personer · ca. 250 × 250 cm · bratt saltak i sort stål · vedovn med pipe',
+    pris: 799,
+    tak: { type: 'saltak', mone: 'dybde' },
+    config: { ...FELLES, bredde: 250, dybde: 250, hoyde: 230, ovn: 'ved', panel: 'osp', plassering: 'bakke', takvinkel: 42, takutstikk: 5, tekking: 'stal', treslag: 'impregnert', farge: 'sort' },
+  },
+  utsyn: {
+    navn: 'Utsyn',
+    kort: 'Panoramabadstue',
+    note: '5 personer · ca. 340 × 230 cm · panoramavindu foran benkene · vedovn med pipe',
+    pris: 799,
+    tak: { type: 'pulttak', retning: 'bak' },
+    config: { ...FELLES, bredde: 340, dybde: 230, hoyde: 230, ovn: 'ved', panel: 'termo', plassering: 'bakke', takvinkel: 4, takutstikk: 5, tekking: 'papp', treslag: 'royal', farge: 'ubehandlet' },
   },
   veranda: {
     navn: 'Lysning',
     kort: 'Badstue med veranda',
-    note: '4 personer + overbygd veranda med benk · ca. 360 × 240 cm · vedovn',
-    config: { bredde: 360, dybde: 240, hoyde: 240, ovn: 'ved', plassering: 'bakke', verandabredde: 140 },
+    note: '3–4 personer + overbygd veranda med benk · ca. 400 × 240 cm · vedovn med pipe',
+    pris: 999,
+    veranda: true,
+    tak: { type: 'pulttak', retning: 'bak' },
+    config: { ...FELLES, bredde: 400, dybde: 240, hoyde: 230, ovn: 'ved', panel: 'osp', plassering: 'bakke', verandabredde: 150, takvinkel: 4, takutstikk: 20, tekking: 'papp', treslag: 'lerk', farge: 'ubehandlet' },
+  },
+  tun: {
+    navn: 'Tun',
+    kort: 'Langhus med veranda',
+    note: '3–4 personer + overbygd veranda med benk · ca. 400 × 240 cm · saltak i sort stål · vedovn med pipe',
+    pris: 999,
+    veranda: true,
+    tak: { type: 'saltak', mone: 'bredde' },
+    config: { ...FELLES, bredde: 400, dybde: 240, hoyde: 230, ovn: 'ved', panel: 'osp', plassering: 'bakke', verandabredde: 150, takvinkel: 38, takutstikk: 5, tekking: 'stal', treslag: 'impregnert', farge: 'morkegra' },
   },
 }
-const REKKEFOLGE = ['terrasse', 'hage', 'veranda']
+const REKKEFOLGE = ['terrasse', 'hage', 'tind', 'utsyn', 'veranda', 'tun']
+export const PLANPRIS: Record<string, number> = Object.fromEntries(REKKEFOLGE.map((id) => [id, MODELLER[id].pris]))
 
 const SB = 98
 const INN = 39
+const T = 48
 const SORT = 0x222326
 
 const tall = (v: unknown, d: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, typeof v === 'number' && Number.isFinite(v) ? v : d))
 const modellAv = (c: BadstueConfig) => (MODELLER[c.modell] ? c.modell : 'hage')
+const specAv = (c: BadstueConfig) => MODELLER[modellAv(c)]
+const erSaltak = (c: BadstueConfig) => specAv(c).tak.type === 'saltak'
+const harStal = (c: BadstueConfig) => c.tekking === 'stal' && Number(c.takvinkel) >= 8
+const gammel = (c: BadstueConfig) => c.utgave === 1
 
-function dorSpec(): VinduSpec {
+function dorSpec(gml: boolean): VinduSpec {
   return {
     ramme: 42,
     dybde: 68,
@@ -71,13 +127,13 @@ function dorSpec(): VinduSpec {
     sprosser: [0, 0],
     dor: true,
     stkMat: 'badstudor-glass',
-    stkNavn: 'Badstudør 7 × 19, herdet glass 8 mm (bronse)',
-    glass: { farge: 0x8c765a, opasitet: 0.36, tykkelse: 8, navn: 'Herdet glass 8 mm (følger døra)' },
+    stkNavn: gml ? 'Badstudør 7 × 19, herdet glass 8 mm (bronse)' : 'Badstudør 7 × 19, herdet klart glass 8 mm',
+    glass: { farge: gml ? 0x8c765a : 0xb9c4c6, opasitet: gml ? 0.36 : 0.16, tykkelse: 8, navn: 'Herdet glass 8 mm (følger døra)' },
   }
 }
-function vinduSpec(navn: string, mat: string): VinduSpec {
+function vinduSpec(navn: string, mat: string, ramme = 52): VinduSpec {
   return {
-    ramme: 52,
+    ramme,
     dybde: 90,
     farge: SORT,
     egenRamme: false,
@@ -93,7 +149,7 @@ function vinduSpec(navn: string, mat: string): VinduSpec {
 function maal(c: BadstueConfig) {
   const b = basisInn(c)
   const modell = modellAv(c)
-  const veranda = modell === 'veranda'
+  const veranda = !!MODELLER[modell].veranda
   const vb = veranda ? Math.round(tall(c.verandabredde, 140, 100, Math.max(100, (b.B - 1700) / 10)) * 10) : 0
   const skilleX = veranda ? b.B / 2 - vb : undefined
   const rx0 = -b.B / 2 + SB
@@ -103,24 +159,28 @@ function maal(c: BadstueConfig) {
   return { b, modell, veranda, vb, skilleX, rx0, rx1, innH, overH }
 }
 
-export function tilInn(c: BadstueConfig) {
+/** Fast glassfelt med pris etter størrelse (glass under 0,8 m skal være sikkerhetsglass, TEK17 § 12-17). */
+function glassfelt(b: number, h: number): VinduSpec {
+  const m2 = (b * h) / 1e6
+  if (m2 > 2.2) return vinduSpec('Panoramavindu, 2-lags isolerglass med sikkerhetsglass', 'vindu-panorama', 42)
+  if (m2 > 1.2) return vinduSpec('Fastkarmvindu, 2-lags isolerglass med sikkerhetsglass', 'vindu-fast-stor', 42)
+  return vinduSpec('Fastkarmvindu, 2-lags isolerglass med sikkerhetsglass', 'vindu-fast-badstue', 42)
+}
+
+/** Åpningene slik de ble tegnet i utgave 1 – beholdes for lagrede og kjøpte planer. */
+function apningerUtgave1(c: BadstueConfig): ApningInn[] {
   const { b, veranda, skilleX, rx0, rx1, innH, overH } = maal(c)
-  const ovn: OvnType = c.ovn === 'el' ? 'el' : 'ved'
-  const panel: PanelType = c.panel === 'termo' || c.panel === 'or' ? c.panel : 'osp'
   const apninger: ApningInn[] = []
-  // Glassdør i fronten, til venstre for ovnen.
   const xi0 = rx0 + INN
   const xi1 = rx1 - INN
-  const ovnSone = ovn === 'el' ? 340 : 120 + 420 + 120
-  // Fronten: glassfelt foran benkene (utsikt fra benken) – glassdør – ovnen i hjørnet.
+  const ovnSone = c.ovn === 'el' ? 340 : 120 + 420 + 120
   const dorX = xi1 - ovnSone - 48 - 355
-  apninger.push({ side: 'front', navn: 'Badstudør', senter: dorX, bredde: 710, bunn: 0, topp: 1910, terskel: true, blad: 'vindu', vindu: dorSpec(), hengsel: 'hoyre' })
+  apninger.push({ side: 'front', navn: 'Badstudør', senter: dorX, bredde: 710, bunn: 0, topp: 1910, terskel: true, blad: 'vindu', vindu: dorSpec(true), hengsel: 'hoyre' })
   const ledig = dorX - 355 - 96 - (xi0 + 60)
   if (ledig >= 300) {
     const w = Math.min(900, Math.floor(ledig / 10) * 10)
     apninger.push({ side: 'front', navn: 'Glassfelt', senter: dorX - 355 - 96 - w / 2, bredde: w, bunn: 350, topp: 1910, terskel: false, blad: 'vindu', vindu: vinduSpec('Fastkarmvindu, 2-lags isolerglass', 'vindu-fast-badstue') })
   }
-  // Lysbånd i venstre vegg ved overbenken – utsikt fra benken.
   if (c.lysband !== false) {
     const zBak = -b.D / 2 + SB + INN
     const bredde = Math.min(1200, b.D - 2 * SB - 2 * INN - 500)
@@ -129,26 +189,98 @@ export function tilInn(c: BadstueConfig) {
     if (bredde >= 600 && topp - bunn >= 250) apninger.push({ side: 'venstre', navn: 'Lysbånd', senter: zBak + 120 + bredde / 2, bredde, bunn, topp, terskel: false, blad: 'vindu', vindu: vinduSpec('Lysbånd, fastkarm 2-lags isolerglass', 'vindu-lysband') })
   }
   if (veranda && skilleX !== undefined) {
-    // Verandaen: åpen front og en «ramme» mot siden over brystningen.
     apninger.push({ side: 'front', navn: 'Verandaåpning', sone: [skilleX + SB / 2, b.B / 2 - SB], bunn: 0, topp: 99999, terskel: false, blad: null, splitt: true })
     apninger.push({ side: 'hoyre', navn: 'Verandavindu (åpent)', sone: [-b.D / 2 + SB + 500, b.D / 2 - SB - 300], bunn: 900, topp: 99999, terskel: false, blad: null, splitt: true })
   }
+  return apninger
+}
+
+function apningerFor(c: BadstueConfig): { apninger: ApningInn[]; trinn: [number, number] } {
+  const { b, veranda, skilleX, rx0, rx1, innH, overH } = maal(c)
+  const apninger: ApningInn[] = []
+  // Fronten fra høyre: ovnen i hjørnet (tett vegg) – glassdør – glass helt ut mot venstre hjørne.
+  const xi0 = rx0 + INN
+  const xi1 = rx1 - INN
+  const ovnSone = c.ovn === 'el' ? 340 : 120 + 420 + 120
+  const dorX = xi1 - ovnSone - 48 - 355
+  const TOPP = 1910
+  apninger.push({ side: 'front', navn: 'Badstudør', senter: dorX, bredde: 710, bunn: 0, topp: TOPP, terskel: true, blad: 'vindu', vindu: dorSpec(false), hengsel: 'hoyre' })
+  const kant = dorX - 355 - 96
+  const ledig = kant - (xi0 + 60)
+  let venstre = dorX - 355
+  if (ledig >= 300) {
+    const w = Math.min(1900, Math.floor(ledig / 10) * 10)
+    apninger.push({ side: 'front', navn: 'Glassfelt', senter: kant - w / 2, bredde: w, bunn: 100, topp: TOPP, terskel: false, blad: 'vindu', vindu: glassfelt(w, TOPP - 100) })
+    venstre = kant - w
+  }
+  // Lysbånd ved overbenken: i høyre vegg bak ovnen, eller i venstre vegg når verandaen ligger til høyre.
+  if (c.lysband !== false) {
+    const zBak = -b.D / 2 + SB + INN
+    const bredde = veranda ? Math.min(1200, b.D - 2 * SB - 2 * INN - 500) : 800
+    const bunn = overH + 380
+    const topp = Math.min(bunn + 420, innH - 60)
+    if (topp - bunn >= 250) apninger.push({ side: veranda ? 'venstre' : 'hoyre', navn: 'Lysbånd', senter: zBak + 130 + bredde / 2, bredde, bunn, topp, terskel: false, blad: 'vindu', vindu: vinduSpec('Lysbånd, fastkarm 2-lags isolerglass', 'vindu-lysband', 42) })
+  }
+  if (veranda && skilleX !== undefined) {
+    // Verandaen er åpen mot front og mot siden – bare hjørnestolpen og ryggen bak benken står igjen.
+    apninger.push({ side: 'front', navn: 'Verandaåpning', sone: [skilleX + SB / 2, b.B / 2 - SB], bunn: 0, topp: 99999, terskel: false, blad: null, splitt: true })
+    apninger.push({ side: 'hoyre', navn: 'Sideåpning veranda', sone: [-b.D / 2 + SB + 480, b.D / 2 - SB], bunn: 0, topp: 99999, terskel: false, blad: null, splitt: true })
+  }
+  return { apninger, trinn: [venstre, veranda ? b.B / 2 - SB : dorX + 355] }
+}
+
+/** Inngangstrinn i hele glassfrontens bredde, på liggende strøer – deler høyden opp til gulvet i to. */
+function inngangstrinn(x0: number, x1: number, zVegg: number, gulv: number): TilleggDel[] {
+  const vange = gulv - 174 > 230 ? 148 : 98
+  const topp = T + vange + 28
+  const z0 = zVegg + 15
+  const ut: TilleggDel[] = [0, 272].map((dz) => ({ navn: 'Inngangstrinn: strø', profil: '48 × 98 mm', mat: 'bjelke-48x98', part: 'gulv', fra: [x0, 0, z0 + dz], til: [x1, T, z0 + dz + 98], akse: [1, 0, 0], merknad: 'Flatt på heller eller komprimert pukk. Impregnert.' }))
+  const n = Math.max(2, Math.ceil((x1 - x0 - 48) / 600) + 1)
+  for (let i = 0; i < n; i++) {
+    const x = x0 + (i * (x1 - x0 - 48)) / (n - 1)
+    ut.push({ navn: 'Inngangstrinn: vange', profil: `48 × ${vange} mm`, mat: `bjelke-48x${vange}`, part: 'gulv', fra: [x, T, z0], til: [x + 48, topp - 28, z0 + 342], akse: [0, 0, 1], merknad: 'c/c ≤ 600, skrus til strøene.' })
+  }
+  for (let i = 0; i < 3; i++) ut.push({ navn: 'Inngangstrinn: bord', profil: '28 × 120 mm', mat: 'terrassebord-28x120', part: 'gulv', fra: [x0, topp - 28, z0 + i * 125], til: [x1, topp, z0 + i * 125 + 120], akse: [1, 0, 0] })
+  ut.push({ navn: 'Inngangstrinn: frontbord', profil: '28 × 120 mm', mat: 'terrassebord-28x120', part: 'gulv', fra: [x0, topp - 148, z0 + 342], til: [x1, topp - 28, z0 + 370], akse: [1, 0, 0], merknad: 'På høykant foran vangene.' })
+  return ut
+}
+
+export function tilInn(c: BadstueConfig) {
+  const { b, veranda, skilleX } = maal(c)
+  const gml = gammel(c)
+  const ovn: OvnType = c.ovn === 'el' ? 'el' : 'ved'
+  const panel: PanelType = c.panel === 'termo' || c.panel === 'or' ? c.panel : 'osp'
+  const { tak } = specAv(c)
+  const saltak = tak.type === 'saltak'
+  const paTerrasse = c.plassering === 'terrasse'
+  const ny = gml ? undefined : apningerFor(c)
+  const kt = 70 // 47 mm krysslekting + 23 mm spile
   return {
     ...b,
-    taktype: 'pulttak' as const,
+    taktype: tak.type,
+    retning: gml ? b.retning : (tak.retning ?? 'bak'),
+    moneretning: tak.mone ?? 'bredde',
+    vinkel: gml ? b.vinkel : saltak ? tall(c.takvinkel, 40, 30, 45) : tall(c.takvinkel, 6, 4, 20),
+    utstikk: gml ? b.utstikk : tall(c.takutstikk, 20, 5, 50) * 10,
+    takpapp: b.takpapp || (!gml && harStal(c)),
     produkt: 'badstue',
-    spalte: b.kledning === 'lekt' ? 20 : 8,
+    spalte: b.kledning === 'lekt' ? (gml ? 20 : 14) : 8,
     dekkeSprekk: 5,
-    fundSynlig: c.plassering === 'terrasse' ? 48 : 250,
-    paTerrasse: c.plassering === 'terrasse',
-    presisFundament: c.plassering !== 'terrasse',
+    fundSynlig: paTerrasse ? 48 : gml ? 250 : 200,
+    paTerrasse,
+    presisFundament: !paTerrasse,
     bruk: 'bod' as const,
-    apninger,
+    apninger: ny ? ny.apninger : apningerUtgave1(c),
     skillevegger: skilleX !== undefined ? [skilleX] : undefined,
     config: c,
     lufting: true,
     kledLekt: 47,
     badstue: { ovn, panel, skilleX, veranda },
+    ...(ny && {
+      stramt: true,
+      stalfalser: harStal(c),
+      tillegg: paTerrasse ? undefined : ({ gulv }: { gulv: number }) => inngangstrinn(ny.trinn[0], ny.trinn[1], b.D / 2 + kt, gulv),
+    }),
   }
 }
 
@@ -238,6 +370,13 @@ function ekstraLinjer(m: Modell): BomLinePlan[] {
     linje('listverk-osp', 'Listverk osp 15 × 42 mm', Math.ceil(bs.listverkM * 1.1), 'lm', 'innvendig', 'taklist, hjørnelister og list rundt dør og vinduer', 'inkl. 10 % svinn'),
     linje('dykkert-rustfri', 'Dykkert rustfri 1,6 × 35 mm (pakke 250)', Math.max(1, Math.ceil((dykkert * 1.15) / 250)), 'stk', 'festemidler', `≈ ${dykkert} stk – skjult spikring i fjæra`),
   ]
+  if (m.inn.stramt) {
+    // Takbeslag rundt hele taket (møne i tillegg på saltak).
+    const kanter = m.deler.filter((d) => d.navn === 'Takbeslag, sort stål').reduce((a, d) => a + d.lengdeMm, 0) / 1000
+    ut.push(linje('vindskibeslag', 'Takbeslag, sort lakkert stål', Math.ceil(kanter * 1.1), 'lm', 'tak', 'rundt hele takkanten', 'inkl. 10 % omlegg'))
+    if (m.inn.taktype === 'saltak') ut.push(linje('monebeslag', 'Mønebeslag, sort lakkert stål', Math.ceil(((m.ramme.M + 2 * m.gOh) / 1000) * 1.1), 'lm', 'tak'))
+    if (m.inn.stalfalser) ut.push(linje('underlagsbelegg', 'Underlagsbelegg under ståltaket', Math.ceil(m.takArealM2 * 1.1), 'm²', 'tak', undefined, 'inkl. omlegg'))
+  }
   if (bs.glassApninger) ut.push(linje('beslag-vindu', 'Beslag over dør og vinduer', bs.glassApninger, 'stk', 'beslag', 'vannbrett med fall ut, over karmen'))
   return ut
 }
@@ -250,43 +389,34 @@ const metoder = smahusMetoder<BadstueConfig>({
   ekstraLinjer,
 })
 
+const TAKVINKEL = TAK_DIMENSJONER.find((d) => d.key === 'takvinkel')!
+const TAKUTSTIKK = TAK_DIMENSJONER.find((d) => d.key === 'takutstikk')!
+
 export const badstue: ProductTemplate<BadstueConfig> & PlanUtvidelser<BadstueConfig> = {
   id: 'badstue',
   navn: 'Badstue',
   ikon: 'faFireBurner',
   bilde: '/images/products/badstue-3d.webp',
-  beskrivelse: 'Tegn badstuen i 3D – terrassebadstue, hagebadstue eller badstue med veranda. Isolert rom med panel, benker i to nivåer, ved- eller el-ovn, pipe og glassdør. Moderne nordisk arkitektur.',
-  seoBeskrivelse: 'Bygg badstue selv: tegn terrassebadstue, hagebadstue eller badstue med veranda i 3D. Materialliste, kappliste, isolasjon, benker, ovn og pipe – byggeplan fra 599 kr.',
-  seoNokkelord: 'bygge badstue, badstue tegning, utebadstue, hagebadstue, terrassebadstue, badstue med veranda, bygge badstue selv, badstue vedovn, badstue el-ovn, badstue materialliste, badstue byggeplan',
+  beskrivelse: 'Tegn badstuen i 3D – seks moderne modeller, fra terrassebadstue til langhus med veranda. Isolert rom med panel, benker i to nivåer, ved- eller el-ovn, og glass fra gulv til dørhøyde.',
+  seoBeskrivelse: 'Bygg badstue selv: seks moderne modeller i 3D – terrasse, hage, saltak, panorama eller veranda. Materialliste, kappliste, isolasjon, benker, ovn og pipe – byggeplan fra 599 kr.',
+  seoNokkelord: 'bygge badstue, badstue tegning, utebadstue, hagebadstue, terrassebadstue, moderne badstue, badstue med saltak, badstue med panoramavindu, badstue med veranda, bygge badstue selv, badstue vedovn, badstue el-ovn, badstue materialliste, badstue byggeplan',
   seoProdukt: {
     navn: 'Byggeplan for badstue (PDF)',
-    beskrivelse: 'Byggeplan for badstuen du har tegnet: materialliste med pris, kappliste, målsatte tegninger og steg-for-steg montering – fundament, stenderverk, tak, luftet kledning, isolasjon og aluminiumsfolie, panel, benker, ved- eller el-ovn med pipe og ventilasjon. Tre modeller: terrassebadstue, hagebadstue og badstue med veranda.',
+    beskrivelse: 'Byggeplan for badstuen du har tegnet: materialliste med pris, kappliste, målsatte tegninger og steg-for-steg montering – fundament, stenderverk, tak, luftet kledning, isolasjon og aluminiumsfolie, panel, benker, ved- eller el-ovn med pipe og ventilasjon. Seks modeller: terrassebadstue, hagebadstue, badstue med saltak, panoramabadstue, badstue med veranda og langhus med veranda.',
     tilbud: REKKEFOLGE.map((id) => ({ navn: `${MODELLER[id].navn} – ${MODELLER[id].kort.toLowerCase()}`, pris: PLANPRIS[id] })),
   },
   tilgjengelig: true,
   fraPris: 599,
   leveranser: ['plan'],
   defaultConfig: {
-    modell: 'hage',
-    bredde: 220,
-    dybde: 240,
-    hoyde: 240,
-    ovn: 'ved',
-    panel: 'osp',
-    plassering: 'bakke',
-    verandabredde: 0,
-    lysband: true,
     gulvbord: '28x120',
-    kledningsbord: 'lekt',
-    taktype: 'pulttak',
-    takvinkel: 8,
-    takutstikk: 40,
     takretning: 'bak',
     moneretning: 'bredde',
-    takpapp: true,
-    treslag: 'impregnert',
-    farge: 'sort',
-  },
+    taktype: 'pulttak',
+    modell: 'hage',
+    ...(MODELLER.hage.config as Omit<BadstueConfig, 'gulvbord' | 'takretning' | 'moneretning' | 'taktype' | 'modell'>),
+  } as BadstueConfig,
+  eldreConfig: { utgave: 1 },
   presets: REKKEFOLGE.map((id) => ({
     id,
     navn: `${MODELLER[id].navn} – ${MODELLER[id].kort.toLowerCase()}`,
@@ -300,15 +430,18 @@ export const badstue: ProductTemplate<BadstueConfig> & PlanUtvidelser<BadstueCon
       id,
       label: `${MODELLER[id].navn} – ${MODELLER[id].kort}`,
       note: `${MODELLER[id].note} · byggeplan ${PLANPRIS[id]} kr`,
+      bilde: `/images/products/badstue/${id}.webp`,
       patch: MODELLER[id].config,
     })),
   },
   dimensjoner: [
-    { key: 'bredde', label: 'Bredde', min: 160, max: 420, step: 5, axis: 'x', markers: [180, 220, 360] },
+    { key: 'bredde', label: 'Bredde', min: 160, max: 420, step: 5, axis: 'x', markers: [190, 280, 340, 400] },
     { key: 'dybde', label: 'Dybde', min: 190, max: 300, step: 5, axis: 'z', markers: [210, 240] },
     { key: 'hoyde', label: 'Vegghøyde (lav side)', min: 225, max: 260, step: 5, axis: 'y', handle: false, markers: [230, 240] },
-    { key: 'verandabredde', label: 'Verandabredde', min: 100, max: 200, step: 5, axis: 'x', handle: false, visibleWhen: (c) => c.modell === 'veranda' },
-    ...TAK_DIMENSJONER.map((d) => (d.key === 'takvinkel' ? { ...d, min: 4, max: 20, markers: [6, 8, 12] } : d)),
+    { key: 'verandabredde', label: 'Verandabredde', min: 100, max: 200, step: 5, axis: 'x', handle: false, visibleWhen: (c) => !!specAv(c as BadstueConfig).veranda },
+    { ...TAKVINKEL, min: 4, max: 20, markers: [4, 8, 12], visibleWhen: (c) => !erSaltak(c as BadstueConfig) },
+    { ...TAKVINKEL, min: 30, max: 45, markers: [38, 42], visibleWhen: (c) => erSaltak(c as BadstueConfig) },
+    { ...TAKUTSTIKK, min: 5, max: 40, markers: [5, 20, 30] },
   ],
   alternativer: [
     {
@@ -337,13 +470,21 @@ export const badstue: ProductTemplate<BadstueConfig> & PlanUtvidelser<BadstueCon
       ],
     },
     KLEDNING_VALG,
+    {
+      key: 'tekking',
+      label: 'Taktekking',
+      choices: [
+        { id: 'papp', label: 'Takpapp', note: 'To lag på 18 mm kryssfiner. Rimeligst.' },
+        { id: 'stal', label: 'Falset ståltak, sort', note: 'Stående falser. Krever minst 8° fall.', visibleWhen: (c) => Number(c.takvinkel) >= 8 },
+      ],
+    },
   ],
   materialer: [
     { key: 'treslag', label: 'Treslag (utvendig)', choices: treslagValg(['impregnert', 'gran', 'royal', 'lerk', 'kebony']) },
     { key: 'farge', label: 'Farge / beis', asSwatches: true, choices: fargeValg(['sort', 'morkegra', 'brun', 'klar', 'ubehandlet', 'lysgra']) },
   ],
   valg: [
-    { key: 'lysband', label: 'Lysbånd ved overbenken', note: 'Liggende vindu i sideveggen – utsikt fra benken' },
+    { key: 'lysband', label: 'Lysbånd ved overbenken', note: 'Liggende vindu i sideveggen, ved overbenken' },
     { key: 'takpapp', label: 'Takpapp', note: 'To-lags takpapp på 18 mm kryssfiner' },
   ],
   parts: [

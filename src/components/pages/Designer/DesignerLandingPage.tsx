@@ -49,7 +49,7 @@ const KORT: Record<string, string> = {
   levegg: 'Rett, i vinkel eller med blomsterkasse – samme stil som hagemøblene.',
   solseng: 'Enkel eller dobbel, med rygg i fire stillinger. Pute ordner du selv.',
   utedusj: 'Åpen eller skjermet, med tregulv og hylle. Dusjen velger du selv.',
-  badstue: 'Terrasse-, hage- eller verandabadstue – isolert, med panel, benker, ved- eller el-ovn.',
+  badstue: 'Seks moderne modeller, fra terrassebadstue til langhus med veranda – isolert, med ved- eller el-ovn.',
 }
 
 type Filter = 'alle' | 'store' | 'sma'

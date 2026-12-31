@@ -18,9 +18,12 @@ const SITE_URL = 'https://minio.no'
  * mål, oppbygging og benkehøyder.
  */
 const MODELLER = [
-  { navn: 'Glød', type: 'Terrassebadstue', pris: 599, mal: 'ca. 180 × 210 cm', personer: '2–3 personer', star: 'På en eksisterende terrasse (liggende strøer)', ovn: 'El-ovn (anbefalt) eller vedovn' },
-  { navn: 'Ly', type: 'Hagebadstue', pris: 799, mal: 'ca. 220 × 240 cm', personer: '4 personer', star: 'Frostsikre punktfundament i hagen', ovn: 'Vedovn med pipe eller el-ovn' },
-  { navn: 'Lysning', type: 'Badstue med veranda', pris: 999, mal: 'ca. 360 × 240 cm', personer: '4 personer + veranda', star: 'Frostsikre punktfundament i hagen', ovn: 'Vedovn med pipe eller el-ovn' },
+  { navn: 'Glød', type: 'Terrassebadstue', pris: 599, mal: 'ca. 190 × 210 cm', personer: '2–3 personer', star: 'På en eksisterende terrasse (liggende strøer)', ovn: 'El-ovn (anbefalt) eller vedovn' },
+  { navn: 'Ly', type: 'Hagebadstue', pris: 799, mal: 'ca. 280 × 240 cm', personer: '4 personer', star: 'Frostsikre punktfundament i hagen', ovn: 'Vedovn med pipe eller el-ovn' },
+  { navn: 'Tind', type: 'Badstue med saltak', pris: 799, mal: 'ca. 250 × 250 cm', personer: '3–4 personer', star: 'Frostsikre punktfundament i hagen', ovn: 'Vedovn med pipe eller el-ovn' },
+  { navn: 'Utsyn', type: 'Panoramabadstue', pris: 799, mal: 'ca. 340 × 230 cm', personer: '5 personer', star: 'Frostsikre punktfundament i hagen', ovn: 'Vedovn med pipe eller el-ovn' },
+  { navn: 'Lysning', type: 'Badstue med veranda', pris: 999, mal: 'ca. 400 × 240 cm', personer: '3–4 personer + veranda', star: 'Frostsikre punktfundament i hagen', ovn: 'Vedovn med pipe eller el-ovn' },
+  { navn: 'Tun', type: 'Langhus med veranda', pris: 999, mal: 'ca. 400 × 240 cm', personer: '3–4 personer + veranda', star: 'Frostsikre punktfundament i hagen', ovn: 'Vedovn med pipe eller el-ovn' },
 ]
 
 /** Veggoppbygging innenfra og ut – samme lag som modellen tegner. */
@@ -38,7 +41,7 @@ const LAG = [
 const FAQ = [
   {
     q: 'Hvor stor bør en badstue være?',
-    a: 'Regn med ca. 60 cm benkelengde per person. En terrassebadstue på ca. 180 × 210 cm gir plass til 2–3 personer, og en hagebadstue på ca. 220 × 240 cm til 4. Innvendig takhøyde på 2,0–2,2 m er nok: varmen samler seg under taket, og en for høy badstue blir tung å varme opp.',
+    a: 'Regn med ca. 60 cm benkelengde per person. En terrassebadstue på ca. 190 × 210 cm gir plass til 2–3 personer, og en hagebadstue på ca. 280 × 240 cm til 4. Innvendig takhøyde på 2,0–2,2 m er nok: varmen samler seg under taket, og en for høy badstue blir tung å varme opp.',
   },
   {
     q: 'Hvor høyt skal badstuebenkene være?',
@@ -66,7 +69,7 @@ const FAQ = [
   },
   {
     q: 'Hva koster det å bygge en badstue selv?',
-    a: 'Materialene til en isolert utebadstue koster typisk 55 000–120 000 kr, avhengig av størrelse, ovn og treslag. Ovn og pipesett utgjør ofte 15 000–20 000 kr av dette. Designverktøyet regner ut en veiledende materialliste med pris for akkurat dine mål. Byggeplanen koster 599, 799 eller 999 kr.',
+    a: 'Materialene til en isolert utebadstue koster typisk 70 000–135 000 kr, avhengig av størrelse, ovn og treslag. Ovn og pipesett utgjør ofte 15 000–20 000 kr av dette. Designverktøyet regner ut en veiledende materialliste med pris for akkurat dine mål. Byggeplanen koster 599, 799 eller 999 kr.',
   },
 ]
 
@@ -269,7 +272,7 @@ export default function BadstuePage() {
     keywords:
       'bygge badstue, bygge badstue selv, utebadstue, hagebadstue, terrassebadstue, badstue på terrassen, badstue mål, badstuebenk høyde, isolere badstue, aluminiumsfolie badstue, badstue vedovn, badstue el-ovn, badstue byggeplan, badstue tegning',
     ogImage: '/images/products/badstue-3d.webp',
-    ogImageAlt: '3D-tegning av en moderne badstue med pulttak, mørk spilekledning, glassdør, lysbånd og overbygd veranda',
+    ogImageAlt: '3D-tegning av en moderne badstue med bratt saltak i sort stål, stående spiler, glassfront og overbygd veranda i gavlenden',
     jsonLd: [
       {
         '@context': 'https://schema.org',
@@ -285,7 +288,7 @@ export default function BadstuePage() {
         },
         inLanguage: 'nb-NO',
         description:
-          'Byggeguide for en isolert utebadstue på punktfundament eller terrasse: stenderverk, pulttak, luftet kledning, mineralull, aluminiumsfolie, badstuepanel, benker i to nivåer, ovn, pipe og ventilasjon.',
+          'Byggeguide for en isolert utebadstue på punktfundament eller terrasse: stenderverk, pulttak eller saltak, luftet kledning, mineralull, aluminiumsfolie, badstuepanel, benker i to nivåer, ovn, pipe og ventilasjon.',
         image: imageUrl,
         supply: [
           { '@type': 'HowToSupply', name: 'Konstruksjonsvirke 48 × 98 mm C24' },
@@ -386,20 +389,21 @@ export default function BadstuePage() {
               <Figure>
                 <HeroImg
                   src="/images/products/badstue-3d.webp"
-                  alt="3D-tegning av en moderne badstue med pulttak, mørk spilekledning, glassdør, lysbånd og overbygd veranda"
+                  alt="3D-tegning av en moderne badstue med bratt saltak i sort stål, stående spiler, glassfront og overbygd veranda i gavlenden"
                   width={1000}
                   height={700}
                 />
-                <figcaption>Lysning – badstue med veranda, tegnet i Minios 3D-designverktøy.</figcaption>
+                <figcaption>Tun – langhus med veranda, tegnet i Minios 3D-designverktøy.</figcaption>
               </Figure>
 
               <Section>
-                <h2>Tre modeller i samme arkitektur</h2>
+                <h2>Seks moderne modeller</h2>
                 <P>
-                  Alle modellene har ett skrått pulttak som løfter seg mot glassfronten, dypt
-                  takutstikk, stående mørke spiler og lyst panel inne som lyser ut gjennom glassdøra. Et
-                  liggende lysbånd i sideveggen gir utsikt fra overbenken. Mål, ovn, panel, kledning og
-                  farge kan endres fritt.
+                  Hver modell har sin egen arkitektur: Glød er en lys kube med flatt tak, Ly har pulttak
+                  som løfter seg mot glassfronten, Tind har bratt saltak i sort stål, Utsyn har
+                  panoramavindu foran benkene, og Lysning og Tun har overbygd veranda. Felles er
+                  glass fra gulv til dørhøyde, stående spiler og lyst panel inne. Mål, ovn, panel,
+                  kledning, tak og farge kan endres.
                 </P>
                 <DataTable>
                   <caption>Modellene i Minios designverktøy (standardmål)</caption>
@@ -596,7 +600,7 @@ export default function BadstuePage() {
                 </P>
                 <P>
                   Vil du gi bort en badstue, passer et <Link to="/gavekort?gave=badstue">gavekort</Link> –
-                  999 kr dekker byggeplanen til alle tre modellene.
+                  999 kr dekker byggeplanen til alle seks modellene.
                 </P>
               </Section>
 
@@ -612,7 +616,7 @@ export default function BadstuePage() {
 
               <Cta>
                 <h3>Tegn din egen badstue</h3>
-                <p>Terrasse-, hage- eller verandabadstue – gratis å tegne, med byggeplan fra 599 kr.</p>
+                <p>Seks moderne modeller – gratis å tegne, med byggeplan fra 599 kr.</p>
                 <Link to="/designverktoy/badstue">Åpne designverktøyet</Link>
               </Cta>
             </Container>

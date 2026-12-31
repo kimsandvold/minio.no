@@ -270,6 +270,13 @@ export interface SmahusInput {
   paTerrasse?: boolean
   /** Badstue: isolert varmt rom, himling, benker, ovn og pipe (se `badstue.ts`). */
   badstue?: BadstueInn
+  /**
+   * Stramme, moderne detaljer: mørke vannbord/vindskier med takbeslag i sort
+   * stål over platekanten, og smale (48 mm), mørke gerikter rundt åpningene.
+   */
+  stramt?: boolean
+  /** Falset ståltak (stående falser) i stedet for synlig takpapp. */
+  stalfalser?: boolean
 }
 
 // ── Utdata ─────────────────────────────────────────────────────────
@@ -422,6 +429,8 @@ export interface Modell {
 
 const T = 48
 const SB = 98
+/** Sort lakkert stål / mørkbeiset listverk i `stramt`-utførelsen. */
+const STRAMT_FARGE = 0x25272a
 const RAD = Math.PI / 180
 const STD = [98, 148, 198, 223]
 const bordMat = (h: number) => `bord-19x${h}`
@@ -1152,10 +1161,11 @@ export function lagModell(inn: SmahusInput): Modell {
   for (let i = 0; i < nSp; i++) sperreV.push(-M / 2 + T / 2 + (i * (M - T)) / (nSp - 1))
   // Badstue med vedovn: sperrene legges utenom pipa (flyttes til siden, og en
   // ekstra sperre settes inn der avstanden ellers ville blitt over c/c).
-  if (inn.badstue?.ovn === 'ved' && inn.taktype === 'pulttak') {
+  if (inn.badstue?.ovn === 'ved' && !(inn.taktype === 'valmtak')) {
     const rom = badstueRom(inn)
     const v0 = tilR(rom.ox, rom.oz)[1]
-    const kl = PIPE_KLARING
+    // Saltak har sperrebind (48 mm) på siden av sperrene – litt mer klaring.
+    const kl = PIPE_KLARING + (inn.taktype === 'saltak' ? T : 0)
     for (let i = 1; i < sperreV.length - 1; i++) {
       const d = sperreV[i] - v0
       if (Math.abs(d) < kl) sperreV[i] = v0 + (d >= 0 ? kl : -kl)
@@ -1615,17 +1625,20 @@ export function lagModell(inn: SmahusInput): Modell {
     takflate(`Takplate, kanalplate polykarbonat ${GLASSTAK_T} mm`, `${GLASSTAK_T} mm`, `polykarbonat-${GLASSTAK_T}`, poly, yb, GLASSTAK_T, 0xeef5f7, 'tak', 'Kanalene i fallretningen. Plateskjøter på sperre med alu H-profil; endeprofil med filtertape i underkant, tett tape i overkant.', 0.26)
 
   // Vannbord-/vindski-dimensjoner
-  const hv = kasse ? hvK : finnStd(h / cos + 2)
-  const hvv = finnStd(h + 20)
+  // Stramt: bordet rippes så det akkurat dekker sperrene – slankest mulig takkant.
+  const hvS = Math.ceil(h / cos) + 4
+  const hv = kasse ? hvK : inn.stramt ? hvS : finnStd(h / cos + 2)
+  const hvv = inn.stramt ? h + 4 : finnStd(h + 20)
   const vbMat = (hh: number) => (kasse && hh === hv ? (hh <= 73 ? 'bord-19x73' : 'bord-19x98') : bordMat(hh))
   const vbMeta = (navn: string, hh: number, merknad: string, ekstra: Partial<Meta> = {}): Meta => ({
     navn,
-    profil: `19 × ${hh} mm`,
-    mat: vbMat(hh),
+    profil: `19 × ${inn.stramt ? finnStd(hh) : hh} mm`,
+    mat: inn.stramt ? bordMat(finnStd(hh)) : vbMat(hh),
     part: 'tak',
     kategori: 'tak',
     gruppe: 'tekking',
-    merknad: kasse && hh === hv ? `Slankt vannbord – overkant like over takplaten (pappen brettes over kanten og festes med takfotbeslag)${hh > 73 ? `, rippes til ${hh} mm` : ''}. Takfotbordene under butter mot baksiden.` : merknad,
+    merknad: kasse && hh === hv ? `Slankt vannbord – overkant like over takplaten (pappen brettes over kanten og festes med takfotbeslag)${hh > 73 ? `, rippes til ${hh} mm` : ''}. Takfotbordene under butter mot baksiden.` : inn.stramt ? `Rippes til ${hh} mm, beises sort. ${merknad}` : merknad,
+    farge: inn.stramt ? STRAMT_FARGE : undefined,
     ...ekstra,
   })
   const e = ohU + 19
@@ -1781,9 +1794,35 @@ export function lagModell(inn: SmahusInput): Modell {
       if (inn.glasstak) glassTakflate(f.poly, plateY)
       else {
         takflate('Sutak, 18 mm kryssfiner', '18 mm', 'kryssfiner-18', f.poly, plateY, 18, undefined, 'tak', 'Skrus til sperrene c/c 150 i kant, 300 i felt. Plateskjøter på sperre.')
-        if (inn.takpapp) takflate('Takpapp (2-lags)', '', 'taktekke-takpapp', f.poly, (u, v) => plateY(u, v) + 18 / cos + PAPP_LOFT, 4, 0x2a2c2e, 'tak', 'Underlag + overlag, klemt med takpappspiker. Brettes over vannbord og vindski.')
+        const yTekke = (u: number, v: number) => plateY(u, v) + 18 / cos + PAPP_LOFT
+        if (inn.stalfalser) {
+          takflate('Falset ståltak, sort', '0,6 mm', 'taktekke-stalplater', f.poly, yTekke, 4, STRAMT_FARGE, 'tak', 'Stående falser i fallretningen, på underlagsbelegg. Bestilles ferdig kappet i taklengden.')
+          const us = f.poly.map((q) => q[0])
+          const u0 = Math.min(...us)
+          const u1 = Math.max(...us)
+          const n = Math.max(2, Math.ceil((2 * Vg) / 420))
+          for (let i = 1; i < n; i++) {
+            const v = -Vg + (i * 2 * Vg) / n
+            takStripe({ navn: 'Stående fals (følger ståltaket)', profil: '', mat: '', part: 'tak', kategori: 'tak', gruppe: 'tekking', tre: false, farge: STRAMT_FARGE }, [[u0, v - 5], [u1, v - 5], [u1, v + 5], [u0, v + 5]], (u, vv) => yTekke(u, vv) + 4 / cos, 28)
+          }
+        } else if (inn.takpapp) takflate('Takpapp (2-lags)', '', 'taktekke-takpapp', f.poly, yTekke, 4, 0x2a2c2e, 'tak', 'Underlag + overlag, klemt med takpappspiker. Brettes over vannbord og vindski.')
       }
     })
+    // Takbeslag i sort stål: dekker plate- og pappkanten og øverste del av vannbord/vindski.
+    if (inn.stramt && !inn.glasstak) {
+      const bm: Meta = { navn: 'Takbeslag, sort stål', profil: '', mat: '', part: 'tak', kategori: 'tak', gruppe: 'tekking', tre: false, farge: STRAMT_FARGE, merknad: 'Brettes ned 50 mm over vannbord/vindski og klemmer tekkingen.' }
+      const opp = 24 / cos + 3
+      const kant = (u0: number, u1: number, yk: number) => legg(bm, boks([u0, yP + yk - 50, -(Vg + 2)], [u1, yP + yk + opp, Vg + 2]), ez)
+      kant(-e - 2, -e, topp(-e))
+      kant(L + e, L + e + 2, pult ? topp(L + e) : topp(-e))
+      for (const sv of [-1, 1])
+        for (const speil of pult ? [false] : [false, true]) {
+          const x1 = pult ? L + e : L / 2
+          const profil: P2[] = [[-e, yP + topp(-e) - 50], [x1, yP + topp(x1) - 50], [x1, yP + topp(x1) + opp], [-e, yP + topp(-e) + opp]]
+          const ex2: V3 = speil ? [-1, 0, 0] : ex
+          legg(bm, prisme(speil ? [L, 0, 0] : [0, 0, 0], ex2, ey, ez, profil, sv > 0 ? Vg : -Vg - 2, sv > 0 ? Vg + 2 : -Vg), sperreAkse(ex2))
+        }
+    }
     // Glasstak: alu H-profil over plateskjøtene (hver andre sperre, 1200 mm plater) + kantene.
     if (inn.glasstak) {
       const flater: Array<[number, number]> = pult ? [[-e, L + e]] : [[-e, L / 2], [L / 2, L + e]]
@@ -2177,6 +2216,7 @@ export function lagModell(inn: SmahusInput): Modell {
       cur = o.x1
     }
     if (run[1] > cur) segs.push({ a: cur, b: run[1] })
+    const rutenett = new Map(ks.lag.map((lag) => [lag, fordelBord(run[0], run[1], lag.w, lag.gap)]))
     for (const lag of ks.lag) {
       const { tak, hind } = takFn(lag.t1, lag.t0)
       const lagBord = (s0: number, s1: number, yb: number, ytFlat?: number, merk?: string) => {
@@ -2207,6 +2247,9 @@ export function lagModell(inn: SmahusInput): Modell {
             const c = (under[i][1] + under[i + 1][0]) / 2
             bord.push([c - lag.w / 2, c + lag.w / 2])
           }
+        } else if (inn.stramt) {
+          // Ett gjennomgående spilemønster over hele veggen, også over og under åpningene.
+          bord = rutenett.get(lag)!.map(([p, q]) => [Math.max(p, sg2.a), Math.min(q, sg2.b)] as [number, number]).filter(([p, q]) => q - p >= 12)
         } else bord = fordelBord(sg2.a, sg2.b, lag.w, lag.gap)
         // Lave felt over/under en åpning kles med liggende bord (overstykke).
         let horisO = false
@@ -2310,7 +2353,7 @@ export function lagModell(inn: SmahusInput): Modell {
       if (g.blad === 'lameller') byggLameller(v.side, 'hoy', g.x0, g.x1, g.bunnAbs, g.toppAbs, 4, SB - 6, O3, exw, ezw)
     }
     // Gerikt + blad
-    const geriktMeta = (bredde: number): Meta => ({ navn: 'Gerikt', profil: `19 × ${bredde > 98 ? 148 : 98} mm`, mat: bordMat(bredde > 98 ? 148 : 98), part: 'kledning', kategori: 'kledning', gruppe: 'kledning', merknad: bredde < 97 || (bredde > 99 && bredde < 147) ? `Rippes til ${Math.round(bredde)} mm.` : undefined })
+    const geriktMeta = (bredde: number): Meta => ({ navn: 'Gerikt', profil: `19 × ${bredde > 98 ? 148 : 98} mm`, mat: bordMat(bredde > 98 ? 148 : 98), part: 'kledning', kategori: 'kledning', gruppe: 'kledning', farge: inn.stramt ? STRAMT_FARGE : undefined, merknad: bredde < 97 || (bredde > 99 && bredde < 147) ? `Rippes til ${Math.round(bredde)} mm.` : undefined })
     const gT0 = -kt - 19
     const gT1 = -kt
     const takMin = (s: number) => takFn(ks.lag[ks.lag.length - 1].t1, ks.lag[ks.lag.length - 1].t0).tak(s)
@@ -2318,7 +2361,7 @@ export function lagModell(inn: SmahusInput): Modell {
       const o = aps[i]
       const nest = aps[i + 1]
       const forrige = aps[i - 1]
-      const gb = 98
+      const gb = inn.stramt ? 48 : 98
       const gapN = nest ? nest.x0 - o.x1 : Infinity
       const gapF = forrige ? o.x0 - forrige.x1 : Infinity
       const delt = gapN <= 150

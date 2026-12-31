@@ -10,8 +10,8 @@ import { useSEO } from '../../../hooks/useSEO'
 import { useAuthContext } from '../../../context/AuthContext'
 import { Wrap } from '../../editorial'
 import { getTemplate } from '../../../designer/registry'
+import { lagretConfig } from '../../../designer/lagretConfig'
 import { konfigTekst } from '../../../designer/konfigTekst'
-import type { DesignConfig } from '../../../designer/types'
 import DesignerViewport from '../Designer/DesignerViewport'
 import PlanSmakebit from '../Designer/PlanSmakebit'
 import ByggeplanForhandsvisning from '../Designer/ByggeplanForhandsvisning'
@@ -110,7 +110,7 @@ export default function FerdigDesignPage() {
   }, [slug])
 
   const template = f ? getTemplate(f.templateId) : undefined
-  const cfg = useMemo(() => (template && f ? ({ ...template.defaultConfig, ...f.config } as DesignConfig) : null), [template, f])
+  const cfg = useMemo(() => (template && f ? lagretConfig(template, f.config) : null), [template, f])
   const bom = useMemo(() => (template && cfg ? template.beregn(cfg) : null), [template, cfg])
   const spesifikasjon = useMemo(
     () => (template && cfg && f ? konfigTekst(template, cfg, f.overrides ?? {}).split('\n').filter(Boolean) : []),

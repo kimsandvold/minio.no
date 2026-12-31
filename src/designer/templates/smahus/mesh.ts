@@ -118,11 +118,14 @@ export function byggMesh(m: Modell, c: { treslag: string; farge: string }, opts?
   }
   const kryssfiner = new THREE.MeshStandardMaterial({ color: 0xcdb48a, roughness: 0.85 })
   // Naturlig tre innvendig (badstuepanel, benker): egen lys farge, tretekstur, uavhengig av beis.
+  // I badstuen er lyset på inne: panel og benker gløder svakt, så rommet leses gjennom glasset.
+  const glod = m.badstue ? 0.2 : 0
   const naturTre = (farge: number, darken: number) => {
     const key = `natur|${farge}|${darken.toFixed(3)}`
     let mat = fastMat.get(key)
     if (!mat) {
       mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(farge).multiplyScalar(darken), roughness: 0.78, metalness: 0.02 })
+      if (glod) mat.emissive = new THREE.Color(farge).multiply(new THREE.Color(0xffc98a)).multiplyScalar(glod)
       if (tex) mat.map = tex
       fastMat.set(key, mat)
     }

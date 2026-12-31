@@ -414,7 +414,9 @@ export function byggBadstue(k: BadstueKtx): BadstueResultat {
     const vx = xi1 - 25
     put({ navn: 'Strålingsvern (vegg)', profil: '', mat: 'stralevern', part: 'ovn', kategori: 'utstyr', gruppe: 'ovn', tre: false, farge: 0x6c7075, m2: ((ov.d + 500) * 1500) / 1e6, merknad: 'Ikke-brennbar plate (f.eks. 2 × 12 mm kalsiumsilikat eller rustfri stålplate) med 25–30 mm luftspalte mot panelet, åpent i topp og bunn.' }, G(vx - 8, yD + 100, oz - ov.d / 2 - 250, vx, yD + 1600, oz + ov.d / 2 + 250), [0, 0, 1])
     // Ovnskropp, steinmagasin, dør og stein.
-    put({ navn: OVN.ved.navn, profil: '', mat: OVN.ved.mat, part: 'ovn', kategori: 'utstyr', gruppe: 'ovn', tre: false, farge: ovnFarge, stk: true, merknad: 'Velg en CE-merket ovn som passer rommets volum. Følg ovnens sikkerhetsavstander nøyaktig.' }, G(ox - ov.b / 2, yD + 6, oz - ov.d / 2, ox + ov.b / 2, yD + 6 + ov.h - 220, oz + ov.d / 2), [0, 1, 0])
+    // Glass teller 1,2 m³ per m² – store glassflater krever den større ovnen.
+    const storOvn = !!inn.stramt && volumM3 + glassM2 * 1.2 > 16
+    put({ navn: storOvn ? 'Vedfyrt badstuovn med steinmagasin (14–24 m³)' : OVN.ved.navn, profil: '', mat: storOvn ? 'badstueovn-ved-stor' : OVN.ved.mat, part: 'ovn', kategori: 'utstyr', gruppe: 'ovn', tre: false, farge: ovnFarge, stk: true, merknad: 'Velg en CE-merket ovn som passer rommets volum. Følg ovnens sikkerhetsavstander nøyaktig.' }, G(ox - ov.b / 2, yD + 6, oz - ov.d / 2, ox + ov.b / 2, yD + 6 + ov.h - 220, oz + ov.d / 2), [0, 1, 0])
     put({ navn: 'Steinmagasin (illustrasjon)', profil: '', mat: '', part: 'ovn', kategori: 'annet', gruppe: 'ovn', tre: false, farge: 0x3a3c40 }, G(ox - ov.b / 2 + 10, yD + 6 + ov.h - 220, oz - ov.d / 2 + 10, ox + ov.b / 2 - 10, yD + 6 + ov.h, oz + ov.d / 2 - 10), [0, 1, 0])
     for (let i = 0; i < 9; i++) {
       const sx = ox - ov.b / 2 + 60 + (i % 3) * ((ov.b - 120) / 2)
@@ -427,7 +429,7 @@ export function byggBadstue(k: BadstueKtx): BadstueResultat {
     const yOvnTopp = yD + 6 + ov.h - 220
     put({ navn: 'Røykrør Ø115 (stål)', profil: 'Ø115 mm', mat: '', part: 'ovn', kategori: 'annet', gruppe: 'ovn', tre: false, farge: 0x2e3135, merknad: 'Følger ovnen / pipesettet.' }, { type: 'sylinder', c: [ox, yOvnTopp, oz], h: yHim - 150 - yOvnTopp, r, segs: 24 }, [0, 1, 0])
     const topp = k.takOverkantVerden(ox, oz) + 800
-    put({ navn: 'Isolert stålpipe Ø115/200 med takgjennomføring', profil: 'Ø115/200 mm', mat: 'pipe-isolert', part: 'ovn', kategori: 'utstyr', gruppe: 'ovn', tre: false, farge: 0xb8bcc0, stk: true, merknad: `Ferdig pipesett (himlingsgjennomføring, takgjennomføring med beslag, gnistfanger). Minst 800 mm over takflaten. Avstand til brennbart etter pipeprodusentens anvisning.` }, { type: 'sylinder', c: [ox, yHim - 150, oz], h: topp - yHim + 150, r: 100, segs: 28 }, [0, 1, 0])
+    put({ navn: 'Isolert stålpipe Ø115/200 med takgjennomføring', profil: 'Ø115/200 mm', mat: 'pipe-isolert', part: 'ovn', kategori: 'utstyr', gruppe: 'ovn', tre: false, farge: inn.stramt ? 0x2a2c2f : 0xb8bcc0, stk: true, merknad: `Ferdig pipesett (himlingsgjennomføring, takgjennomføring med beslag, gnistfanger). Minst 800 mm over takflaten. Avstand til brennbart etter pipeprodusentens anvisning.` }, { type: 'sylinder', c: [ox, yHim - 150, oz], h: topp - yHim + 150, r: 100, segs: 28 }, [0, 1, 0])
     put({ navn: 'Gnistfanger (illustrasjon)', profil: '', mat: '', part: 'ovn', kategori: 'annet', gruppe: 'ovn', tre: false, farge: 0x2e3135 }, { type: 'sylinder', c: [ox, topp, oz], h: 140, r: 115, segs: 28 }, [0, 1, 0])
     put({ navn: 'Himlingskrage (illustrasjon)', profil: '', mat: '', part: 'ovn', kategori: 'annet', gruppe: 'ovn', tre: false, farge: 0xb8bcc0 }, { type: 'sylinder', c: [ox, yHim - 6, oz], h: 6, r: 190, segs: 28 }, [0, 1, 0])
     pipe = { x: ox, z: oz, overTak: 800 }

@@ -81,7 +81,7 @@ export function prisFor(templateId: string, vare: Vare): number {
 const PAKKE_PRIS: Record<string, { felt: string; priser: Record<string, number> }> = {
   fuglekasse: { felt: 'pakke', priser: { hobby: 149, kursleder: 249 } },
   arbeidsbenk: { felt: 'modell', priser: { enkel: 249, verksted: 349, snekker: 449 } },
-  badstue: { felt: 'modell', priser: { terrasse: 599, hage: 799, veranda: 999 } },
+  badstue: { felt: 'modell', priser: { terrasse: 599, hage: 799, tind: 799, utsyn: 799, veranda: 999, tun: 999 } },
   hagebenk: { felt: 'modell', priser: { apen: 149, rygg: 199, arm: 249 } },
   hagebord: { felt: 'modell', priser: { sofa: 149, spise: 199 } },
   hagesofa: { felt: 'modell', priser: { stol: 199, to: 249, tre: 299 } },

@@ -43,6 +43,8 @@ export interface OptionChoice {
   note?: string
   /** Valgfritt ikon-navn / form-id for visuell knapp. */
   ikon?: string
+  /** Bilde av varianten – vises i stedet for ikonet. */
+  bilde?: string
   /**
    * Config-verdier som settes samtidig som dette valget velges (f.eks. en
    * fornuftig standard takvinkel når taktypen byttes). Slås sammen med
@@ -360,6 +362,11 @@ export interface ProductTemplate<C extends DesignConfig = DesignConfig> {
   presets?: Array<{ id: string; navn: string; beskrivelse?: string; config: Partial<C> }>
   /** Form-/varianvalg vist først med ikoner (f.eks. kvadrat/L-form). */
   former?: OptionGroup
+  /**
+   * Verdier for felt som mangler i en eldre, lagret config. Lar templaten endre
+   * designet uten at lagrede og betalte planer endrer seg (se `lagretConfig`).
+   */
+  eldreConfig?: Partial<C>
   dimensjoner: DimensionSpec[]
   materialer: MaterialGroup[]
   /** Enumererte konstruksjonsvalg (stolpedimensjon, o.l.). */

@@ -10,6 +10,7 @@ import { erPrerender } from '../../../utils/naa'
 import { useScrollLock } from '../../../hooks/useScrollLock'
 import { useAuthContext } from '../../../context/AuthContext'
 import { TEMPLATES, KOMMER_SNART, getTemplate } from '../../../designer/registry'
+import { lagretConfig } from '../../../designer/lagretConfig'
 import { FARGER } from '../../../designer/materials'
 import { useByggepriser } from '../../../hooks/useByggepriser'
 import { regnPris, timerForDesign } from '../../../utils/byggekalkyle'
@@ -829,7 +830,7 @@ export default function DesignerPage() {
     ferdigParamHandtert.current = true
     void hentFerdigDesign(slug).then((f) => {
       if (!f || f.templateId !== template.id) return
-      setConfig({ ...template.defaultConfig, ...f.config } as DesignConfig)
+      setConfig(lagretConfig(template, f.config))
       setOverrides(f.overrides ?? {})
       setFerdig(f)
       flash(`Åpnet «${f.navn}»`)
@@ -1176,7 +1177,7 @@ export default function DesignerPage() {
     if (!template) return
     setFrozenView(false)
     preFrozenRef.current = null
-    setConfig({ ...template.defaultConfig, ...p.config } as DesignConfig)
+    setConfig(lagretConfig(template, p.config))
     setOverrides(p.overrides ?? {})
     setCurrentDesignId(p.id)
     // Tilgang leses fra designets egne entitlements via `har()`; nullstill kun
@@ -1313,7 +1314,7 @@ export default function DesignerPage() {
   const enterFrozenView = () => {
     if (!template || !currentDesign?.frosset) return
     preFrozenRef.current = { config, overrides }
-    setConfig({ ...template.defaultConfig, ...currentDesign.frosset.config } as DesignConfig)
+    setConfig(lagretConfig(template, currentDesign.frosset.config))
     setOverrides(currentDesign.frosset.overrides ?? {})
     setFrozenView(true)
     setPaintMode(false)
@@ -1566,7 +1567,7 @@ export default function DesignerPage() {
       if (v.c && typeof v.c === 'object') {
         // Vent til nullstillingen ved produktvalg har kjørt.
         window.setTimeout(() => {
-          setConfig({ ...template.defaultConfig, ...v.c } as DesignConfig)
+          setConfig(lagretConfig(template, v.c))
           setOverrides(v.o ?? {})
           // Den ene delingen vi kan måle hele veien: lenke delt → lenke åpnet.
           trackEvent('delt_design_apnet', 'deling', template.id)
@@ -1838,7 +1839,7 @@ export default function DesignerPage() {
                             $active={cfg[template.former!.key] === s.id}
                             onClick={() => patch({ [template.former!.key]: s.id, ...(s.patch ?? {}), ...(s.patchFor?.(cfg) ?? {}) })}
                           >
-                            <ShapeIcon shape={s.ikon ?? s.id} />
+                            {s.bilde ? <ShapeBilde src={s.bilde} alt="" width={320} height={240} loading="lazy" /> : <ShapeIcon shape={s.ikon ?? s.id} />}
                             <span>{s.label}</span>
                           </ShapeBtn>
                         ))}
@@ -3489,6 +3490,14 @@ const ShapeBtn = styled.button<{ $active: boolean }>`
   &:hover { border-color: ${({ $active }) => ($active ? 'var(--d-accent)' : 'var(--d-line-strong)')}; }
   svg { width: 30px; height: 26px; }
   span { font-size: 0.8rem; font-weight: 600; text-align: center; line-height: 1.2; }
+`
+
+const ShapeBilde = styled.img`
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 9px;
 `
 
 const PresetGrid = styled.div`
