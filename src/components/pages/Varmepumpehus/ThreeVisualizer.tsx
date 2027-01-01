@@ -31,7 +31,8 @@ interface ThreeVisualizerProps extends VisualizerConfig {
 
 const Wrapper = styled.div<{ $fullscreen?: boolean }>`
   width: 100%;
-  margin-bottom: 2rem;
+  height: var(--visning-hoyde, auto);
+  margin-bottom: var(--visning-marg, 2rem);
 
   ${({ $fullscreen }) => $fullscreen && `
     position: fixed;
@@ -53,7 +54,8 @@ const Viewport = styled.div<{ $fullscreen?: boolean }>`
     min-width: 0;
   ` : `
     width: 100%;
-    aspect-ratio: 4 / 3;
+    height: var(--visning-hoyde, auto);
+  aspect-ratio: var(--visning-forhold, 4 / 3);
   `}
   position: relative;
   border-radius: ${({ $fullscreen }) => $fullscreen ? '0' : '8px'};

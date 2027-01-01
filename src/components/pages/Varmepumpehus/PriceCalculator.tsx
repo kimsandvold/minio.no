@@ -4,6 +4,11 @@ import MalingNotis from '../../shared/MalingNotis'
 import styled from 'styled-components'
 import Icon from '../../shared/Icon'
 import { useBasketContext } from '../../../context/BasketContext'
+import BestillLinje from '../../shared/konfigurator/BestillLinje'
+import MaalSlider from '../../shared/konfigurator/MaalSlider'
+import {
+  CalculatorContainer, SectionTitle, ButtonGroup, ButtonGroupBtn, VolumeDisplay, CheckboxBox, HiddenCheckbox, CheckMark, DeliveryDetails, InputGroup, InputLabel, InputWrapper, SearchIcon, StyledInput, InputNote, StatusMessage, WarningBox, PriceSection, PriceRow, Note,
+} from '../../shared/konfigurator/felter'
 import { company } from '../../../data/company'
 import type { VisualizerConfig } from './ThreeVisualizer'
 import {
@@ -34,140 +39,6 @@ const LILLEHAMMER_LAT = 61.1153
 const LILLEHAMMER_LON = 10.4662
 
 // ── Styled components ──────────────────────────────────────────────
-
-const CalculatorContainer = styled.div`
-  padding: 0;
-`
-
-const SectionTitle = styled.h3`
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: ${({ theme }) => theme.colors.textDark};
-  margin: 1.25rem 0 0.5rem 0;
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-
-  &:first-child {
-    margin-top: 0;
-  }
-`
-
-const ButtonGroup = styled.div`
-  display: flex;
-  border-radius: 6px;
-  overflow: hidden;
-  border: 1px solid #e8e1d7;
-  margin-bottom: 1rem;
-`
-
-const ButtonGroupBtn = styled.button<{ $active: boolean }>`
-  flex: 1;
-  padding: 0.45rem 0.3rem;
-  font-size: 0.72rem;
-  border: none;
-  background: ${({ $active }) => $active ? '#2e2a26' : '#fff'};
-  color: ${({ $active }) => $active ? '#fff' : '#5a5249'};
-  cursor: pointer;
-  transition: all 0.15s;
-  font-weight: ${({ $active }) => $active ? '600' : '400'};
-  white-space: nowrap;
-
-  &:not(:last-child) {
-    border-right: 1px solid #e8e1d7;
-  }
-
-  &:hover {
-    background: ${({ $active }) => $active ? '#2e2a26' : '#f4efe8'};
-  }
-
-  small {
-    display: block;
-    margin-top: 0.1rem;
-    font-size: 0.64rem;
-    font-weight: 400;
-    opacity: 0.75;
-  }
-
-  &:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-`
-
-const SliderGroup = styled.div`
-  margin-bottom: 0.75rem;
-`
-
-const SliderLabel = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.78rem;
-  color: ${({ theme }) => theme.colors.textDark};
-  margin-bottom: 0.25rem;
-`
-
-const SliderValue = styled.span`
-  font-weight: 600;
-  font-size: 0.78rem;
-`
-
-const StyledSlider = styled.input`
-  width: 100%;
-  height: 6px;
-  border-radius: 3px;
-  background: #e8e1d7;
-  outline: none;
-  appearance: none;
-  cursor: pointer;
-  touch-action: none;
-
-  &::-webkit-slider-thumb {
-    appearance: none;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: ${({ theme }) => theme.colors.textDark};
-    cursor: pointer;
-    border: 2px solid #fff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-  }
-
-  &::-moz-range-thumb {
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: ${({ theme }) => theme.colors.textDark};
-    cursor: pointer;
-    border: 2px solid #fff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-  }
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
-    height: 8px;
-    border-radius: 8px;
-
-    &::-webkit-slider-thumb {
-      width: 30px;
-      height: 30px;
-      border-width: 3px;
-    }
-
-    &::-moz-range-thumb {
-      width: 30px;
-      height: 30px;
-      border-width: 3px;
-    }
-  }
-`
-
-const VolumeDisplay = styled.div`
-  text-align: center;
-  font-size: 0.75rem;
-  color: #7a6f61;
-  margin-top: 0.25rem;
-`
 
 /* «Regn ut fra varmepumpen» – sammenleggbar, så de som kan målene sine
    slipper å se den. Inndatafeltene er 16 px, så iOS ikke zoomer inn. */
@@ -300,213 +171,8 @@ const UtregningSvar = styled.div`
   strong { color: ${({ theme }) => theme.colors.textDark}; }
 `
 
-const CheckboxBox = styled.label<{ $checked?: boolean }>`
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.6rem 0.75rem;
-  border: 2px solid ${({ $checked, theme }) => ($checked ? theme.colors.textDark : '#e8e1d7')};
-  border-radius: ${({ theme }) => theme.borderRadius.small};
-  cursor: pointer;
-  font-size: 0.8rem;
-  color: ${({ theme }) => theme.colors.textDark};
-  transition: border-color ${({ theme }) => theme.transitions.default};
-  margin-bottom: 0.5rem;
-
-  &:last-child {
-    margin-bottom: 0;
-  }
-`
-
-const HiddenCheckbox = styled.input`
-  display: none;
-`
-
-const CheckMark = styled.span<{ $checked: boolean }>`
-  width: 18px;
-  height: 18px;
-  border: 2px solid ${({ $checked, theme }) => ($checked ? theme.colors.textDark : '#d6ccbe')};
-  border-radius: 3px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  background: ${({ $checked, theme }) => ($checked ? theme.colors.textDark : '#fff')};
-  color: #fff;
-  font-size: 0.6rem;
-  transition: all ${({ theme }) => theme.transitions.default};
-`
-
-const DeliveryDetails = styled.div`
-  margin-top: 0.5rem;
-  padding: 0.75rem;
-  background: #faf7f2;
-  border-radius: ${({ theme }) => theme.borderRadius.small};
-  border: 1px solid #eae3d9;
-`
-
-const InputGroup = styled.div`
-  margin-bottom: 0.6rem;
-
-  &:last-child {
-    margin-bottom: 0;
-  }
-`
-
-const InputLabel = styled.label`
-  display: block;
-  font-size: 0.72rem;
-  font-weight: 500;
-  color: ${({ theme }) => theme.colors.textDark};
-  margin-bottom: 0.25rem;
-`
-
-const InputWrapper = styled.div`
-  position: relative;
-`
-
-const SearchIcon = styled.span`
-  position: absolute;
-  left: 0.5rem;
-  top: 50%;
-  transform: translateY(-50%);
-  color: #b3a797;
-  font-size: 0.75rem;
-  pointer-events: none;
-`
-
-const StyledInput = styled.input<{ $hasIcon?: boolean }>`
-  width: 100%;
-  padding: 0.45rem 0.6rem;
-  padding-left: ${({ $hasIcon }) => ($hasIcon ? '1.8rem' : '0.6rem')};
-  border: 2px solid #e8e1d7;
-  border-radius: ${({ theme }) => theme.borderRadius.small};
-  font-size: 0.78rem;
-  color: ${({ theme }) => theme.colors.textDark};
-  transition: border-color ${({ theme }) => theme.transitions.default};
-  box-sizing: border-box;
-
-  &:focus {
-    outline: none;
-    border-color: ${({ theme }) => theme.colors.textDark};
-  }
-`
-
-const InputNote = styled.div`
-  font-size: 0.65rem;
-  color: #7a6f61;
-  margin-top: 0.2rem;
-`
-
-const StatusMessage = styled.div<{ $type?: 'success' | 'error' | 'warning' | 'info' }>`
-  font-size: 0.7rem;
-  margin-top: 0.3rem;
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-  color: ${({ $type }) => {
-    switch ($type) {
-      case 'success':
-        return '#3f7d52'
-      case 'error':
-        return '#b3382f'
-      case 'warning':
-        return '#ff9800'
-      case 'info':
-        return '#7a6f61'
-      default:
-        return '#7a6f61'
-    }
-  }};
-`
-
-const WarningBox = styled.div`
-  margin-top: 0.4rem;
-  padding: 0.4rem 0.6rem;
-  background: #f7e8de;
-  border: 1px solid #e0895f;
-  border-radius: ${({ theme }) => theme.borderRadius.small};
-  font-size: 0.7rem;
-  color: #a8512c;
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-`
-
-const PriceSection = styled.div`
-  margin-top: 1.5rem;
-  border: 3px solid ${({ theme }) => theme.colors.textDark};
-  border-radius: ${({ theme }) => theme.borderRadius.medium};
-  padding: 1rem;
-  text-align: center;
-`
-
-const PriceRow = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.8rem;
-  color: ${({ theme }) => theme.colors.textDark};
-  margin-bottom: 0.3rem;
-`
-
-const PriceTotal = styled.div`
-  font-size: 1.3rem;
-  font-weight: 700;
-  color: ${({ theme }) => theme.colors.textDark};
-  margin-top: 0.1rem;
-`
-
-const PriceNote = styled.div`
-  margin-top: 0.3rem;
-  font-size: 0.68rem;
-  color: #7a6f61;
-`
-
-const PriceTotalLabel = styled.div`
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: #7a6f61;
-  margin-bottom: 0.15rem;
-`
-
-const AddToBasketButton = styled.button`
-  width: 100%;
-  padding: 0.85rem 1rem;
-  background: ${({ theme }) => theme.colors.textDark};
-  color: #fff;
-  border: none;
-  border-radius: ${({ theme }) => theme.borderRadius.small};
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  margin-top: 1rem;
-  transition: transform ${({ theme }) => theme.transitions.default},
-    box-shadow ${({ theme }) => theme.transitions.default};
-
-  &:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(60, 42, 28, 0.2);
-  }
-
-  &:active {
-    transform: translateY(0);
-  }
-`
-
-const Note = styled.p`
-  font-size: 0.65rem;
-  color: #7a6f61;
-  text-align: center;
-  margin-top: 0.75rem;
-  margin-bottom: 0;
-`
-
 const TooltipWrapper = styled.span`
+  margin-left: 0.4rem;
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -549,27 +215,6 @@ const TooltipContent = styled.div`
   }
 `
 
-const Toast = styled.div<{ $visible: boolean }>`
-  position: fixed;
-  bottom: 2rem;
-  left: 50%;
-  transform: translateX(-50%) translateY(${({ $visible }) => ($visible ? '0' : '20px')});
-  background: ${({ theme }) => theme.colors.success};
-  color: #fff;
-  padding: 0.75rem 1.5rem;
-  border-radius: ${({ theme }) => theme.borderRadius.pill};
-  font-size: 0.85rem;
-  font-weight: 600;
-  box-shadow: 0 4px 16px rgba(60, 42, 28, 0.2);
-  z-index: ${({ theme }) => theme.zIndex.modal};
-  opacity: ${({ $visible }) => ($visible ? 1 : 0)};
-  transition: opacity 0.3s, transform 0.3s;
-  pointer-events: none;
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-`
-
 // ── Component ──────────────────────────────────────────────────────
 
 export default function PriceCalculator({ basePrice, config, onDimensionsChange }: PriceCalculatorProps) {
@@ -596,7 +241,6 @@ export default function PriceCalculator({ basePrice, config, onDimensionsChange 
     message: string
   } | null>(null)
   const [isSearching, setIsSearching] = useState(false)
-  const [showToast, setShowToast] = useState(false)
   // Utregning fra varmepumpens mål (utedel, cm) – tekstfelt, så tomt er lov.
   const [vp, setVp] = useState({ b: '', h: '', d: '' })
   const [klaring, setKlaring] = useState(String(STANDARD_KLARING))
@@ -758,29 +402,10 @@ export default function PriceCalculator({ basePrice, config, onDimensionsChange 
       price: formatPrice(totalPrice),
       maalMerknad: fraVpGjelder ? `innvendige mål – regnet fra ${fraVp.tekst}` : 'innvendige mål',
     })
-
-    setShowToast(true)
-    setTimeout(() => setShowToast(false), 2000)
   }
 
   return (
     <CalculatorContainer>
-      {/* Roof angle */}
-      <SliderGroup>
-        <SliderLabel>
-          <span>Takvinkel</span>
-          <SliderValue>{angle}°</SliderValue>
-        </SliderLabel>
-        <StyledSlider
-          type="range" aria-label="Takvinkel"
-          min={0}
-          max={45}
-          step={1}
-          value={angle}
-          onChange={(e) => setAngle(parseInt(e.target.value, 10))}
-        />
-      </SliderGroup>
-
       {/* Dimensions */}
       <SectionTitle>Innvendig mål</SectionTitle>
       <Utregning>
@@ -828,48 +453,9 @@ export default function PriceCalculator({ basePrice, config, onDimensionsChange 
           </UtregningSvar>
         </UtregningInnhold>
       </Utregning>
-      <SliderGroup>
-        <SliderLabel>
-          <span>Bredde</span>
-          <SliderValue>{width} cm</SliderValue>
-        </SliderLabel>
-        <StyledSlider
-          type="range" aria-label="Bredde"
-          min={70}
-          max={200}
-          step={1}
-          value={width}
-          onChange={(e) => setWidth(parseInt(e.target.value, 10))}
-        />
-      </SliderGroup>
-      <SliderGroup>
-        <SliderLabel>
-          <span>Høyde</span>
-          <SliderValue>{height} cm</SliderValue>
-        </SliderLabel>
-        <StyledSlider
-          type="range" aria-label="Høyde"
-          min={50}
-          max={200}
-          step={1}
-          value={height}
-          onChange={(e) => setHeight(parseInt(e.target.value, 10))}
-        />
-      </SliderGroup>
-      <SliderGroup>
-        <SliderLabel>
-          <span>Dybde</span>
-          <SliderValue>{depth} cm</SliderValue>
-        </SliderLabel>
-        <StyledSlider
-          type="range" aria-label="Dybde"
-          min={40}
-          max={150}
-          step={1}
-          value={depth}
-          onChange={(e) => setDepth(parseInt(e.target.value, 10))}
-        />
-      </SliderGroup>
+      <MaalSlider navn="Bredde" verdi={width} min={70} max={200} onEndre={setWidth} />
+      <MaalSlider navn="Høyde" verdi={height} min={50} max={200} onEndre={setHeight} />
+      <MaalSlider navn="Dybde" verdi={depth} min={40} max={150} onEndre={setDepth} />
       <VolumeDisplay>
         Volum: {(volumeCm3 / 1000000).toFixed(3)} m³
       </VolumeDisplay>
@@ -888,7 +474,8 @@ export default function PriceCalculator({ basePrice, config, onDimensionsChange 
       <MalingNotis />
 
       {/* Roof type */}
-      <SectionTitle>Taktype</SectionTitle>
+      <SectionTitle>Tak</SectionTitle>
+      <MaalSlider navn="Takvinkel" verdi={angle} min={0} max={45} enhet="°" onEndre={setAngle} />
       <ButtonGroup>
         {(Object.keys(VPH_TAK) as VphTak[]).map((t) => (
           <ButtonGroupBtn key={t} $active={roofType === t} onClick={() => setRoofType(t)}>
@@ -931,7 +518,7 @@ export default function PriceCalculator({ basePrice, config, onDimensionsChange 
       {deliveryChecked && (
         <DeliveryDetails>
           <InputGroup>
-            <InputLabel>Sted / postnummer</InputLabel>
+            <InputLabel htmlFor="levering-sted">Sted eller postnummer</InputLabel>
             <InputWrapper>
               <SearchIcon>
                 {isSearching ? (
@@ -941,9 +528,10 @@ export default function PriceCalculator({ basePrice, config, onDimensionsChange 
                 )}
               </SearchIcon>
               <StyledInput
+                id="levering-sted"
                 $hasIcon
                 type="text"
-                placeholder="Søk etter sted..."
+                placeholder="F.eks. 2615 eller Gjøvik"
                 value={location}
                 onChange={(e) => handleLocationChange(e.target.value)}
               />
@@ -960,8 +548,9 @@ export default function PriceCalculator({ basePrice, config, onDimensionsChange 
           </InputGroup>
 
           <InputGroup>
-            <InputLabel>Avstand fra Lillehammer (km)</InputLabel>
+            <InputLabel htmlFor="levering-km">Avstand fra Lillehammer (km)</InputLabel>
             <StyledInput
+              id="levering-km"
               type="number"
               min={0}
               max={200}
@@ -993,37 +582,30 @@ export default function PriceCalculator({ basePrice, config, onDimensionsChange 
       </CheckboxBox>
 
       {/* Price display */}
-      <PriceSection>
-        {VAT_PERCENTAGE > 0 && (
-          <>
-            <PriceRow>
-              <span>Pris eks. mva</span>
-              <span>{formatPrice(priceExclVat)}</span>
-            </PriceRow>
-            <PriceRow>
-              <span>Mva ({VAT_PERCENTAGE} %)</span>
-              <span>{formatPrice(vatAmount)}</span>
-            </PriceRow>
-          </>
-        )}
-        <PriceTotalLabel>Estimert pris</PriceTotalLabel>
-        <PriceTotal>{formatPrice(totalPrice)}</PriceTotal>
-        {VAT_PERCENTAGE === 0 && <PriceNote>Ingen mva – Minio er ikke mva-registrert.</PriceNote>}
-      </PriceSection>
+      {VAT_PERCENTAGE > 0 && (
+        <PriceSection>
+          <PriceRow>
+            <span>Pris eks. mva</span>
+            <span>{formatPrice(priceExclVat)}</span>
+          </PriceRow>
+          <PriceRow>
+            <span>Mva ({VAT_PERCENTAGE} %)</span>
+            <span>{formatPrice(vatAmount)}</span>
+          </PriceRow>
+        </PriceSection>
+      )}
 
-      {/* Add to basket */}
-      <AddToBasketButton onClick={handleAddToBasket}>
-        <Icon name="faPaperPlane" />
-        Legg til i forespørsel
-      </AddToBasketButton>
+      <BestillLinje
+        pris={formatPrice(totalPrice)}
+        detalj={deliveryCost > 0 ? `inkl. levering ${formatPrice(deliveryCost)}` : undefined}
+        onLeggTil={handleAddToBasket}
+      />
 
-      <Note>* Dette er et estimat. Kontakt oss for eksakt tilbud.</Note>
+      <Note>
+        Prisen er et estimat. Du får et endelig tilbud før noe er bestemt.
+        {VAT_PERCENTAGE === 0 && ' Ingen mva – Minio er ikke mva-registrert.'}
+      </Note>
 
-      {/* Toast notification */}
-      <Toast $visible={showToast}>
-        <Icon name="faCheck" />
-        Lagt til i forespørselen!
-      </Toast>
     </CalculatorContainer>
   )
 }

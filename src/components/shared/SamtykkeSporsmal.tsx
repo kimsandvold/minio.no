@@ -52,6 +52,12 @@ const Kort = styled.div`
   bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
   z-index: 950;
   width: min(360px, calc(100vw - 2rem));
+
+  /* Produktsidene har pris og knapp fast nede til høyre (BestillLinje). */
+  [data-bestill-linje] & {
+    bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+    @media (min-width: 901px) { right: auto; left: 1rem; bottom: 1rem; }
+  }
   padding: 1rem 1.1rem;
   background: ${({ theme }) => theme.colors.surface};
   color: ${({ theme }) => theme.colors.ink};

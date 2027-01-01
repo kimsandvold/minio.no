@@ -2,6 +2,11 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import styled from 'styled-components'
 import Icon from '../../shared/Icon'
 import { useBasketContext } from '../../../context/BasketContext'
+import BestillLinje from '../../shared/konfigurator/BestillLinje'
+import MaalSlider from '../../shared/konfigurator/MaalSlider'
+import {
+  CalculatorContainer, SectionTitle, CheckboxBox, HiddenCheckbox, CheckMark, DeliveryDetails, InputGroup, InputLabel, InputWrapper, SearchIcon, StyledInput, InputNote, StatusMessage, WarningBox, PriceSection, PriceRow, Note, SlotIntro, SlotGrid, SlotBox, SlotNumber, SlotDims, SlotPrice, SlotPlaceholder, SlotDiscount, SlotPriceLabel, SlotPriceAmount, RemoveSlotButton, DiscountRow,
+} from '../../shared/konfigurator/felter'
 
 interface PidestallConfig {
   width: number
@@ -37,444 +42,31 @@ const DISCOUNT_BY_COUNT: Record<number, number> = {
   6: 0.1,
 }
 
-const CalculatorContainer = styled.div`
-  padding: 0;
-`
-
-const SectionTitle = styled.h3`
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: ${({ theme }) => theme.colors.textDark};
-  margin: 1.25rem 0 0.5rem 0;
-
-  &:first-child {
-    margin-top: 0;
-  }
-`
-
-const SlotIntro = styled.p`
-  font-size: 0.72rem;
-  color: #6b6157;
-  line-height: 1.45;
-  margin: 0 0 0.6rem;
-`
-
-const SlotGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.55rem;
-  margin-bottom: 0.5rem;
-`
-
-const SlotBox = styled.button<{ $active: boolean; $focused: boolean }>`
-  position: relative;
-  min-height: 78px;
-  padding: 0.55rem 0.4rem 0.5rem;
-  border: 2px ${({ $active }) => ($active ? 'solid' : 'dashed')}
-    ${({ $focused, $active, theme }) =>
-      $focused ? theme.colors.textDark : $active ? '#bdbdbd' : '#d8d8d8'};
-  background: ${({ $focused, $active, theme }) =>
-    $focused ? theme.colors.textDark : $active ? '#fff' : '#faf7f2'};
-  color: ${({ $focused, $active }) =>
-    $focused ? '#fff' : $active ? '#242019' : '#9a9a9a'};
-  border-radius: ${({ theme }) => theme.borderRadius.small};
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.15rem;
-  text-align: center;
-  transition: all 0.15s ease;
-
-  &:hover {
-    border-color: ${({ theme }) => theme.colors.textDark};
-    transform: translateY(-1px);
-  }
-`
-
-const SlotNumber = styled.span`
-  font-weight: 700;
-  font-size: 1rem;
-  line-height: 1;
-`
-
-const SlotDims = styled.span`
-  font-size: 0.62rem;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  opacity: 0.9;
-`
-
-const SlotPrice = styled.span`
-  font-size: 0.62rem;
-  font-weight: 600;
-  opacity: 0.95;
-`
-
-const SlotPlaceholder = styled.span`
-  font-size: 0.6rem;
-  font-weight: 500;
-  color: inherit;
-  opacity: 0.7;
-`
-
-const SlotDiscount = styled.span<{ $focused: boolean; $active: boolean }>`
-  position: absolute;
-  top: 4px;
-  right: 5px;
-  font-size: 0.5rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  padding: 0.05rem 0.3rem;
-  border-radius: 999px;
-  color: ${({ $focused, $active }) =>
-    $focused ? '#fff' : $active ? '#fff' : '#6b6157'};
-  background: ${({ $focused, $active }) =>
-    $focused ? '#2e7d32' : $active ? '#43a047' : '#e8e1d7'};
-`
-
 const FocusBadge = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  background: #f4f4f4;
-  border-radius: ${({ theme }) => theme.borderRadius.small};
-  font-size: 0.75rem;
-  color: #4a433c;
-  margin: 0.25rem 0 0.75rem;
+  gap: 0.75rem;
+  font-size: 0.86rem;
+  color: ${({ theme }) => theme.colors.inkMuted};
 
-  strong {
-    color: ${({ theme }) => theme.colors.textDark};
-  }
-`
+  strong { color: ${({ theme }) => theme.colors.textDark}; }
 
-const SliderGroup = styled.div`
-  margin-bottom: 0.75rem;
-`
-
-const SliderLabel = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.78rem;
-  color: ${({ theme }) => theme.colors.textDark};
-  margin-bottom: 0.25rem;
-`
-
-const SliderValue = styled.span`
-  font-weight: 600;
-  font-size: 0.78rem;
-`
-
-const StyledSlider = styled.input`
-  width: 100%;
-  height: 6px;
-  border-radius: 3px;
-  background: #e8e1d7;
-  outline: none;
-  appearance: none;
-  cursor: pointer;
-  touch-action: none;
-
-  &::-webkit-slider-thumb {
-    appearance: none;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: ${({ theme }) => theme.colors.textDark};
+  button {
+    padding: 0.4rem 0;
+    border: 0;
+    background: none;
+    color: ${({ theme }) => theme.colors.accent};
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: 600;
     cursor: pointer;
-    border: 2px solid #fff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-  }
 
-  &::-moz-range-thumb {
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: ${({ theme }) => theme.colors.textDark};
-    cursor: pointer;
-    border: 2px solid #fff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-  }
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
-    height: 8px;
-    border-radius: 8px;
-
-    &::-webkit-slider-thumb {
-      width: 30px;
-      height: 30px;
-      border-width: 3px;
-    }
-
-    &::-moz-range-thumb {
-      width: 30px;
-      height: 30px;
-      border-width: 3px;
-    }
+    &:hover { text-decoration: underline; }
+    &:focus-visible { outline: 2px solid ${({ theme }) => theme.colors.focus}; outline-offset: 2px; border-radius: 4px; }
   }
 `
 
-const CheckboxBox = styled.label<{ $checked?: boolean }>`
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.6rem 0.75rem;
-  border: 2px solid ${({ $checked, theme }) => ($checked ? theme.colors.textDark : '#e8e1d7')};
-  border-radius: ${({ theme }) => theme.borderRadius.small};
-  cursor: pointer;
-  font-size: 0.8rem;
-  color: ${({ theme }) => theme.colors.textDark};
-  transition: border-color ${({ theme }) => theme.transitions.default};
-`
-
-const HiddenCheckbox = styled.input`
-  display: none;
-`
-
-const CheckMark = styled.span<{ $checked: boolean }>`
-  width: 18px;
-  height: 18px;
-  border: 2px solid ${({ $checked, theme }) => ($checked ? theme.colors.textDark : '#d6ccbe')};
-  border-radius: 3px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  background: ${({ $checked, theme }) => ($checked ? theme.colors.textDark : '#fff')};
-  color: #fff;
-  font-size: 0.6rem;
-  transition: all ${({ theme }) => theme.transitions.default};
-`
-
-const DeliveryDetails = styled.div`
-  margin-top: 0.5rem;
-  padding: 0.75rem;
-  background: #faf7f2;
-  border-radius: ${({ theme }) => theme.borderRadius.small};
-  border: 1px solid #eae3d9;
-`
-
-const InputGroup = styled.div`
-  margin-bottom: 0.6rem;
-
-  &:last-child {
-    margin-bottom: 0;
-  }
-`
-
-const InputLabel = styled.label`
-  display: block;
-  font-size: 0.72rem;
-  font-weight: 500;
-  color: ${({ theme }) => theme.colors.textDark};
-  margin-bottom: 0.25rem;
-`
-
-const InputWrapper = styled.div`
-  position: relative;
-`
-
-const SearchIcon = styled.span`
-  position: absolute;
-  left: 0.5rem;
-  top: 50%;
-  transform: translateY(-50%);
-  color: #b3a797;
-  font-size: 0.75rem;
-  pointer-events: none;
-`
-
-const StyledInput = styled.input<{ $hasIcon?: boolean }>`
-  width: 100%;
-  padding: 0.45rem 0.6rem;
-  padding-left: ${({ $hasIcon }) => ($hasIcon ? '1.8rem' : '0.6rem')};
-  border: 2px solid #e8e1d7;
-  border-radius: ${({ theme }) => theme.borderRadius.small};
-  font-size: 0.78rem;
-  color: ${({ theme }) => theme.colors.textDark};
-  transition: border-color ${({ theme }) => theme.transitions.default};
-  box-sizing: border-box;
-
-  &:focus {
-    outline: none;
-    border-color: ${({ theme }) => theme.colors.textDark};
-  }
-`
-
-const InputNote = styled.div`
-  font-size: 0.65rem;
-  color: #7a6f61;
-  margin-top: 0.2rem;
-`
-
-const StatusMessage = styled.div<{ $type?: 'success' | 'error' | 'warning' | 'info' }>`
-  font-size: 0.7rem;
-  margin-top: 0.3rem;
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-  color: ${({ $type }) => {
-    switch ($type) {
-      case 'success':
-        return '#3f7d52'
-      case 'error':
-        return '#b3382f'
-      case 'warning':
-        return '#ff9800'
-      default:
-        return '#7a6f61'
-    }
-  }};
-`
-
-const WarningBox = styled.div`
-  margin-top: 0.4rem;
-  padding: 0.4rem 0.6rem;
-  background: #f7e8de;
-  border: 1px solid #e0895f;
-  border-radius: ${({ theme }) => theme.borderRadius.small};
-  font-size: 0.7rem;
-  color: #a8512c;
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-`
-
-const PriceSection = styled.div`
-  margin-top: 1.5rem;
-  border: 3px solid ${({ theme }) => theme.colors.textDark};
-  border-radius: ${({ theme }) => theme.borderRadius.medium};
-  padding: 1rem;
-  text-align: center;
-`
-
-const PriceRow = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.8rem;
-  color: ${({ theme }) => theme.colors.textDark};
-  margin-bottom: 0.3rem;
-  gap: 0.4rem;
-`
-
-const SlotPriceLabel = styled.span`
-  flex: 1;
-  text-align: left;
-`
-
-const SlotPriceAmount = styled.span`
-  white-space: nowrap;
-`
-
-const RemoveSlotButton = styled.button`
-  flex-shrink: 0;
-  width: 22px;
-  height: 22px;
-  border: none;
-  background: transparent;
-  color: #7a6f61;
-  font-size: 0.75rem;
-  cursor: pointer;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.15s;
-
-  &:hover {
-    background: #fde2e1;
-    color: #c0392b;
-  }
-
-  &:disabled {
-    visibility: hidden;
-    pointer-events: none;
-  }
-`
-
-const DiscountRow = styled(PriceRow)`
-  color: #2e7d32;
-  font-weight: 600;
-`
-
-const PriceTotalLabel = styled.div`
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: #7a6f61;
-  margin-bottom: 0.15rem;
-`
-
-const PriceTotal = styled.div`
-  font-size: 1.3rem;
-  font-weight: 700;
-  color: ${({ theme }) => theme.colors.textDark};
-  margin-top: 0.5rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid #e8e1d7;
-`
-
-
-const AddToBasketButton = styled.button`
-  width: 100%;
-  padding: 0.85rem 1rem;
-  background: ${({ theme }) => theme.colors.textDark};
-  color: #fff;
-  border: none;
-  border-radius: ${({ theme }) => theme.borderRadius.small};
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  margin-top: 1rem;
-  transition: transform ${({ theme }) => theme.transitions.default},
-    box-shadow ${({ theme }) => theme.transitions.default};
-
-  &:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(60, 42, 28, 0.2);
-  }
-
-  &:active {
-    transform: translateY(0);
-  }
-`
-
-const Note = styled.p`
-  font-size: 0.65rem;
-  color: #7a6f61;
-  text-align: center;
-  margin-top: 0.75rem;
-  margin-bottom: 0;
-`
-
-const Toast = styled.div<{ $visible: boolean }>`
-  position: fixed;
-  bottom: 2rem;
-  left: 50%;
-  transform: translateX(-50%) translateY(${({ $visible }) => ($visible ? '0' : '20px')});
-  background: ${({ theme }) => theme.colors.success};
-  color: #fff;
-  padding: 0.75rem 1.5rem;
-  border-radius: ${({ theme }) => theme.borderRadius.pill};
-  font-size: 0.85rem;
-  font-weight: 600;
-  box-shadow: 0 4px 16px rgba(60, 42, 28, 0.2);
-  z-index: ${({ theme }) => theme.zIndex.modal};
-  opacity: ${({ $visible }) => ($visible ? 1 : 0)};
-  transition: opacity 0.3s, transform 0.3s;
-  pointer-events: none;
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-`
 
 function unitPriceFor(slot: PidestallConfig, basePrice: number): number {
   return (
@@ -496,7 +88,6 @@ export default function PidestallKrakkPriceCalculator({ basePrice, onConfigChang
   )
   const [count, setCount] = useState(1)
   const [focused, setFocused] = useState(0)
-  const [showToast, setShowToast] = useState(false)
   const [deliveryChecked, setDeliveryChecked] = useState(false)
   const [distance, setDistance] = useState(0)
   const [location, setLocation] = useState('')
@@ -597,12 +188,6 @@ export default function PidestallKrakkPriceCalculator({ basePrice, onConfigChang
   }
 
   const handleSlotClick = (index: number) => {
-    const isActive = index < count
-    const isFocused = index === focused
-    if (isActive && isFocused && count > 1) {
-      handleRemoveSlot(index)
-      return
-    }
     setFocused(index)
     if (index + 1 > count) setCount(index + 1)
   }
@@ -645,16 +230,14 @@ export default function PidestallKrakkPriceCalculator({ basePrice, onConfigChang
       item.lockQuantity = true
     }
     addItem(item, 1)
-    setShowToast(true)
-    setTimeout(() => setShowToast(false), 2000)
   }
 
   return (
     <CalculatorContainer>
-      <SectionTitle>Velg antall &amp; konfigurer hver pidestall</SectionTitle>
+      <SectionTitle>Hvor mange trenger du?</SectionTitle>
       <SlotIntro>
-        Klikk på en boks for å velge hvor mange du vil ha – og for å redigere målene
-        på den enkelte pidestallen. Hver boks kan ha sine egne mål.
+        Trykk på en ledig boks for å legge til flere. Hver pidestall kan ha egne mål, og prisen per
+        stk går ned når du tar flere.
       </SlotIntro>
       <SlotGrid>
         {slots.map((slot, i) => {
@@ -669,6 +252,7 @@ export default function PidestallKrakkPriceCalculator({ basePrice, onConfigChang
               $active={active}
               $focused={isFocused}
               onClick={() => handleSlotClick(i)}
+              aria-pressed={isFocused}
               aria-label={`Pidestall ${i + 1}${active ? ` – ${slot.width}×${slot.depth}×${slot.height} cm` : ' (ikke valgt)'}`}
             >
               {discount > 0 && (
@@ -691,73 +275,17 @@ export default function PidestallKrakkPriceCalculator({ basePrice, onConfigChang
           )
         })}
       </SlotGrid>
-      <FocusBadge>
-        <span>
-          Redigerer <strong>pidestall #{focused + 1}</strong>
-          {count > 1 && <> av {count}</>}
-        </span>
-        {count > 1 && focused < count - 1 && (
-          <button
-            type="button"
-            onClick={() => setFocused(focused + 1)}
-            style={{
-              background: 'transparent',
-              border: 0,
-              padding: 0,
-              color: '#1976d2',
-              cursor: 'pointer',
-              fontSize: '0.72rem',
-              fontWeight: 600,
-            }}
-          >
-            Neste &rarr;
-          </button>
-        )}
-      </FocusBadge>
+      {count > 1 && (
+        <FocusBadge>
+          <span>Du endrer <strong>pidestall #{focused + 1}</strong> av {count}</span>
+          <button type="button" onClick={() => handleRemoveSlot(focused)}>Fjern denne</button>
+        </FocusBadge>
+      )}
 
-      <SectionTitle>Mål for pidestall #{focused + 1}</SectionTitle>
-      <SliderGroup>
-        <SliderLabel>
-          <span>Bredde</span>
-          <SliderValue>{focusedSlot.width} cm</SliderValue>
-        </SliderLabel>
-        <StyledSlider
-          type="range" aria-label="Bredde"
-          min={30}
-          max={60}
-          step={5}
-          value={focusedSlot.width}
-          onChange={(e) => updateFocusedSlot({ width: parseInt(e.target.value, 10) })}
-        />
-      </SliderGroup>
-      <SliderGroup>
-        <SliderLabel>
-          <span>Dybde</span>
-          <SliderValue>{focusedSlot.depth} cm</SliderValue>
-        </SliderLabel>
-        <StyledSlider
-          type="range" aria-label="Dybde"
-          min={30}
-          max={60}
-          step={5}
-          value={focusedSlot.depth}
-          onChange={(e) => updateFocusedSlot({ depth: parseInt(e.target.value, 10) })}
-        />
-      </SliderGroup>
-      <SliderGroup>
-        <SliderLabel>
-          <span>Høyde</span>
-          <SliderValue>{focusedSlot.height} cm</SliderValue>
-        </SliderLabel>
-        <StyledSlider
-          type="range" aria-label="Høyde"
-          min={30}
-          max={80}
-          step={5}
-          value={focusedSlot.height}
-          onChange={(e) => updateFocusedSlot({ height: parseInt(e.target.value, 10) })}
-        />
-      </SliderGroup>
+      <SectionTitle>Mål{count > 1 && ` for pidestall #${focused + 1}`}</SectionTitle>
+      <MaalSlider navn="Bredde" verdi={focusedSlot.width} min={30} max={60} steg={5} onEndre={(v) => updateFocusedSlot({ width: v })} />
+      <MaalSlider navn="Dybde" verdi={focusedSlot.depth} min={30} max={60} steg={5} onEndre={(v) => updateFocusedSlot({ depth: v })} />
+      <MaalSlider navn="Høyde" verdi={focusedSlot.height} min={30} max={80} steg={5} onEndre={(v) => updateFocusedSlot({ height: v })} />
 
       <SectionTitle>Tilleggstjenester</SectionTitle>
       <CheckboxBox $checked={deliveryChecked}>
@@ -773,15 +301,16 @@ export default function PidestallKrakkPriceCalculator({ basePrice, onConfigChang
       {deliveryChecked && (
         <DeliveryDetails>
           <InputGroup>
-            <InputLabel>Sted / postnummer</InputLabel>
+            <InputLabel htmlFor="levering-sted">Sted eller postnummer</InputLabel>
             <InputWrapper>
               <SearchIcon>
                 {isSearching ? <Icon name="faSpinner" spin /> : <Icon name="faSearch" />}
               </SearchIcon>
               <StyledInput
+                id="levering-sted"
                 $hasIcon
                 type="text"
-                placeholder="Søk etter sted..."
+                placeholder="F.eks. 2615 eller Gjøvik"
                 value={location}
                 onChange={(e) => handleLocationChange(e.target.value)}
               />
@@ -798,8 +327,9 @@ export default function PidestallKrakkPriceCalculator({ basePrice, onConfigChang
           </InputGroup>
 
           <InputGroup>
-            <InputLabel>Avstand fra Lillehammer (km)</InputLabel>
+            <InputLabel htmlFor="levering-km">Avstand fra Lillehammer (km)</InputLabel>
             <StyledInput
+              id="levering-km"
               type="number"
               min={0}
               max={200}
@@ -818,57 +348,54 @@ export default function PidestallKrakkPriceCalculator({ basePrice, onConfigChang
         </DeliveryDetails>
       )}
 
-      <PriceSection>
-        {activeSlots.map((slot, i) => (
-          <PriceRow key={i}>
-            <SlotPriceLabel>
-              #{i + 1} ({slot.width}×{slot.depth}×{slot.height})
-            </SlotPriceLabel>
-            <SlotPriceAmount>{formatPrice(unitPriceFor(slot, basePrice))}</SlotPriceAmount>
-            <RemoveSlotButton
-              type="button"
-              onClick={() => handleRemoveSlot(i)}
-              disabled={count <= 1}
-              aria-label={`Fjern pidestall ${i + 1}`}
-              title="Fjern denne pidestallen"
-            >
-              <Icon name="faTimes" />
-            </RemoveSlotButton>
-          </PriceRow>
-        ))}
-        {count > 1 && (
-          <PriceRow>
-            <span>Sum {count} stk</span>
-            <span>{formatPrice(grossTotal)}</span>
-          </PriceRow>
-        )}
-        {discountPct > 0 && (
-          <DiscountRow>
-            <span>Mengderabatt ({Math.round(discountPct * 100)}%)</span>
-            <span>−{formatPrice(discountAmount)}</span>
-          </DiscountRow>
-        )}
-        {deliveryChecked && deliveryCost > 0 && (
-          <PriceRow>
-            <SlotPriceLabel>Levering ({distance} km × 2)</SlotPriceLabel>
-            <SlotPriceAmount>{formatPrice(deliveryCost)}</SlotPriceAmount>
-          </PriceRow>
-        )}
-        <PriceTotalLabel>Estimert totalpris</PriceTotalLabel>
-        <PriceTotal>{formatPrice(totalPrice)}</PriceTotal>
-      </PriceSection>
+      {(count > 1 || deliveryCost > 0) && (
+        <PriceSection>
+          {activeSlots.map((slot, i) => (
+            <PriceRow key={i}>
+              <SlotPriceLabel>
+                #{i + 1} ({slot.width}×{slot.depth}×{slot.height})
+              </SlotPriceLabel>
+              <SlotPriceAmount>{formatPrice(unitPriceFor(slot, basePrice))}</SlotPriceAmount>
+              <RemoveSlotButton
+                type="button"
+                onClick={() => handleRemoveSlot(i)}
+                disabled={count <= 1}
+                aria-label={`Fjern pidestall ${i + 1}`}
+                title="Fjern denne pidestallen"
+              >
+                <Icon name="faTimes" />
+              </RemoveSlotButton>
+            </PriceRow>
+          ))}
+          {count > 1 && (
+            <PriceRow>
+              <span>Sum {count} stk</span>
+              <span>{formatPrice(grossTotal)}</span>
+            </PriceRow>
+          )}
+          {discountPct > 0 && (
+            <DiscountRow>
+              <span>Mengderabatt ({Math.round(discountPct * 100)}%)</span>
+              <span>−{formatPrice(discountAmount)}</span>
+            </DiscountRow>
+          )}
+          {deliveryChecked && deliveryCost > 0 && (
+            <PriceRow>
+              <SlotPriceLabel>Levering ({distance} km × 2)</SlotPriceLabel>
+              <SlotPriceAmount>{formatPrice(deliveryCost)}</SlotPriceAmount>
+            </PriceRow>
+          )}
+        </PriceSection>
+      )}
 
-      <AddToBasketButton onClick={handleAddToBasket}>
-        <Icon name="faPaperPlane" />
-        Legg til i forespørsel
-      </AddToBasketButton>
+      <BestillLinje
+        pris={formatPrice(totalPrice)}
+        detalj={count > 1 ? `for ${count} stk` : undefined}
+        onLeggTil={handleAddToBasket}
+      />
 
-      <Note>* Dette er et estimat. Kontakt oss for eksakt tilbud.</Note>
+      <Note>Prisen er et estimat. Du får et endelig tilbud før noe er bestemt.</Note>
 
-      <Toast $visible={showToast}>
-        <Icon name="faCheck" />
-        Lagt til i forespørselen!
-      </Toast>
     </CalculatorContainer>
   )
 }

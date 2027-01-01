@@ -4,6 +4,11 @@ import MalingNotis from '../../shared/MalingNotis'
 import styled from 'styled-components'
 import Icon from '../../shared/Icon'
 import { useBasketContext } from '../../../context/BasketContext'
+import BestillLinje from '../../shared/konfigurator/BestillLinje'
+import MaalSlider from '../../shared/konfigurator/MaalSlider'
+import {
+  CalculatorContainer, SectionTitle, ButtonGroup, ButtonGroupBtn, CheckboxBox, HiddenCheckbox, CheckMark, DeliveryDetails, InputGroup, InputLabel, InputWrapper, SearchIcon, StyledInput, InputNote, StatusMessage, WarningBox, PriceSection, PriceRow, Note,
+} from '../../shared/konfigurator/felter'
 
 type PlantekasseShape = 'square' | 'rect' | 'outside-corner' | 'inside-corner'
 
@@ -50,57 +55,6 @@ const REGULAR_MULTIPLIER = 10 / 7
  */
 const KAMPANJE_AKTIV = false
 
-const CalculatorContainer = styled.div`
-  padding: 0;
-`
-
-const SectionTitle = styled.h3`
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: ${({ theme }) => theme.colors.textDark};
-  margin: 1.25rem 0 0.5rem 0;
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-
-  &:first-child {
-    margin-top: 0;
-  }
-`
-
-const ButtonGroup = styled.div`
-  display: flex;
-  border-radius: 6px;
-  overflow: hidden;
-  border: 1px solid #e8e1d7;
-`
-
-const ButtonGroupBtn = styled.button<{ $active: boolean }>`
-  flex: 1;
-  padding: 0.45rem 0.3rem;
-  font-size: 0.72rem;
-  border: none;
-  background: ${({ $active }) => ($active ? '#2e2a26' : '#fff')};
-  color: ${({ $active }) => ($active ? '#fff' : '#5a5249')};
-  cursor: pointer;
-  transition: all 0.15s;
-  font-weight: ${({ $active }) => ($active ? '600' : '400')};
-  white-space: nowrap;
-
-  &:not(:last-child) {
-    border-right: 1px solid #e8e1d7;
-  }
-
-  &:hover {
-    background: ${({ $active }) => ($active ? '#2e2a26' : '#f4efe8')};
-  }
-
-  &:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-`
-
 const ShapeGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -109,29 +63,28 @@ const ShapeGrid = styled.div`
 `
 
 const ShapeBtn = styled.button<{ $active: boolean }>`
-  width: 100%;
-  padding: 0.45rem 0.25rem 0.4rem;
-  font-size: 0.6rem;
-  line-height: 1.15;
-  text-align: center;
-  border: 1px solid ${({ $active }) => ($active ? '#6b6157' : '#d8d8d8')};
-  background: #fff;
-  color: ${({ $active, theme }) => ($active ? theme.colors.textDark : '#6b6157')};
-  border-radius: 8px;
-  outline: none;
-  -webkit-tap-highlight-color: transparent;
-  cursor: pointer;
+  min-width: 0;
+  min-height: 78px;
+  padding: 0.6rem 0.2rem 0.5rem;
+  font-family: inherit;
+  font-size: 0.74rem;
   font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  border: 1.5px solid ${({ $active, theme }) => ($active ? theme.colors.accent : theme.colors.border)};
+  border-radius: 12px;
+  background: ${({ $active, theme }) => ($active ? theme.colors.accentSoft : '#fff')};
+  color: ${({ $active, theme }) => ($active ? theme.colors.accentInk : theme.colors.inkMuted)};
+  cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.3rem;
-  transition: all 0.15s;
+  gap: 0.4rem;
+  transition: border-color 0.15s ease, background 0.15s ease;
 
-  &:hover {
-    background: #faf7f2;
-  }
+  &:hover { border-color: ${({ theme }) => theme.colors.accent}; }
+  &:focus-visible { outline: 2px solid ${({ theme }) => theme.colors.focus}; outline-offset: 2px; }
 
   svg {
     stroke: currentColor;
@@ -141,221 +94,6 @@ const ShapeBtn = styled.button<{ $active: boolean }>`
     height: 22px;
     flex-shrink: 0;
   }
-`
-
-const SliderGroup = styled.div`
-  margin-bottom: 0.75rem;
-`
-
-const SliderLabel = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.78rem;
-  color: ${({ theme }) => theme.colors.textDark};
-  margin-bottom: 0.25rem;
-`
-
-const SliderValue = styled.span`
-  font-weight: 600;
-  font-size: 0.78rem;
-`
-
-const StyledSlider = styled.input`
-  width: 100%;
-  height: 6px;
-  border-radius: 3px;
-  background: #e8e1d7;
-  outline: none;
-  appearance: none;
-  cursor: pointer;
-  touch-action: none;
-
-  &::-webkit-slider-thumb {
-    appearance: none;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: ${({ theme }) => theme.colors.textDark};
-    cursor: pointer;
-    border: 2px solid #fff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-  }
-
-  &::-moz-range-thumb {
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: ${({ theme }) => theme.colors.textDark};
-    cursor: pointer;
-    border: 2px solid #fff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-  }
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
-    height: 8px;
-    border-radius: 8px;
-
-    &::-webkit-slider-thumb {
-      width: 30px;
-      height: 30px;
-      border-width: 3px;
-    }
-
-    &::-moz-range-thumb {
-      width: 30px;
-      height: 30px;
-      border-width: 3px;
-    }
-  }
-`
-
-const CheckboxBox = styled.label<{ $checked?: boolean }>`
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.6rem 0.75rem;
-  border: 2px solid ${({ $checked, theme }) => ($checked ? theme.colors.textDark : '#e8e1d7')};
-  border-radius: ${({ theme }) => theme.borderRadius.small};
-  cursor: pointer;
-  font-size: 0.8rem;
-  color: ${({ theme }) => theme.colors.textDark};
-  transition: border-color ${({ theme }) => theme.transitions.default};
-  margin-bottom: 0.5rem;
-
-  &:last-child {
-    margin-bottom: 0;
-  }
-`
-
-const HiddenCheckbox = styled.input`
-  display: none;
-`
-
-const CheckMark = styled.span<{ $checked: boolean }>`
-  width: 18px;
-  height: 18px;
-  border: 2px solid ${({ $checked, theme }) => ($checked ? theme.colors.textDark : '#d6ccbe')};
-  border-radius: 3px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  background: ${({ $checked, theme }) => ($checked ? theme.colors.textDark : '#fff')};
-  color: #fff;
-  font-size: 0.6rem;
-  transition: all ${({ theme }) => theme.transitions.default};
-`
-
-const DeliveryDetails = styled.div`
-  margin-top: 0.5rem;
-  padding: 0.75rem;
-  background: #faf7f2;
-  border-radius: ${({ theme }) => theme.borderRadius.small};
-  border: 1px solid #eae3d9;
-`
-
-const InputGroup = styled.div`
-  margin-bottom: 0.6rem;
-
-  &:last-child {
-    margin-bottom: 0;
-  }
-`
-
-const InputLabel = styled.label`
-  display: block;
-  font-size: 0.72rem;
-  font-weight: 500;
-  color: ${({ theme }) => theme.colors.textDark};
-  margin-bottom: 0.25rem;
-`
-
-const InputWrapper = styled.div`
-  position: relative;
-`
-
-const SearchIcon = styled.span`
-  position: absolute;
-  left: 0.5rem;
-  top: 50%;
-  transform: translateY(-50%);
-  color: #b3a797;
-  font-size: 0.75rem;
-  pointer-events: none;
-`
-
-const StyledInput = styled.input<{ $hasIcon?: boolean }>`
-  width: 100%;
-  padding: 0.45rem 0.6rem;
-  padding-left: ${({ $hasIcon }) => ($hasIcon ? '1.8rem' : '0.6rem')};
-  border: 2px solid #e8e1d7;
-  border-radius: ${({ theme }) => theme.borderRadius.small};
-  font-size: 0.78rem;
-  color: ${({ theme }) => theme.colors.textDark};
-  transition: border-color ${({ theme }) => theme.transitions.default};
-  box-sizing: border-box;
-
-  &:focus {
-    outline: none;
-    border-color: ${({ theme }) => theme.colors.textDark};
-  }
-`
-
-const InputNote = styled.div`
-  font-size: 0.65rem;
-  color: #7a6f61;
-  margin-top: 0.2rem;
-`
-
-const StatusMessage = styled.div<{ $type?: 'success' | 'error' | 'warning' | 'info' }>`
-  font-size: 0.7rem;
-  margin-top: 0.3rem;
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-  color: ${({ $type }) => {
-    switch ($type) {
-      case 'success':
-        return '#3f7d52'
-      case 'error':
-        return '#b3382f'
-      case 'warning':
-        return '#ff9800'
-      default:
-        return '#7a6f61'
-    }
-  }};
-`
-
-const WarningBox = styled.div`
-  margin-top: 0.4rem;
-  padding: 0.4rem 0.6rem;
-  background: #f7e8de;
-  border: 1px solid #e0895f;
-  border-radius: ${({ theme }) => theme.borderRadius.small};
-  font-size: 0.7rem;
-  color: #a8512c;
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-`
-
-const PriceSection = styled.div`
-  margin-top: 1.5rem;
-  border: 3px solid ${({ theme }) => theme.colors.textDark};
-  border-radius: ${({ theme }) => theme.borderRadius.medium};
-  padding: 1rem;
-  text-align: center;
-`
-
-const PriceRow = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.8rem;
-  color: ${({ theme }) => theme.colors.textDark};
-  margin-bottom: 0.3rem;
 `
 
 const RegularPriceRow = styled.div`
@@ -379,15 +117,6 @@ const CampaignBadge = styled.span`
   letter-spacing: 0.04em;
   text-transform: uppercase;
   margin-bottom: 0.4rem;
-`
-
-const PriceTotal = styled.div`
-  font-size: 1.3rem;
-  font-weight: 700;
-  color: ${({ theme }) => theme.colors.textDark};
-  margin-top: 0.5rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid #e8e1d7;
 `
 
 const QuantityRow = styled.div`
@@ -440,50 +169,8 @@ const QuantityValue = styled.div`
   line-height: 36px;
 `
 
-const PriceTotalLabel = styled.div`
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: #7a6f61;
-  margin-bottom: 0.15rem;
-`
-
-const AddToBasketButton = styled.button`
-  width: 100%;
-  padding: 0.85rem 1rem;
-  background: ${({ theme }) => theme.colors.textDark};
-  color: #fff;
-  border: none;
-  border-radius: ${({ theme }) => theme.borderRadius.small};
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  margin-top: 1rem;
-  transition: transform ${({ theme }) => theme.transitions.default},
-    box-shadow ${({ theme }) => theme.transitions.default};
-
-  &:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(60, 42, 28, 0.2);
-  }
-
-  &:active {
-    transform: translateY(0);
-  }
-`
-
-const Note = styled.p`
-  font-size: 0.65rem;
-  color: #7a6f61;
-  text-align: center;
-  margin-top: 0.75rem;
-  margin-bottom: 0;
-`
-
 const TooltipWrapper = styled.span`
+  margin-left: 0.4rem;
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -524,27 +211,6 @@ const TooltipContent = styled.div`
     border: 5px solid transparent;
     border-top-color: ${({ theme }) => theme.colors.textDark};
   }
-`
-
-const Toast = styled.div<{ $visible: boolean }>`
-  position: fixed;
-  bottom: 2rem;
-  left: 50%;
-  transform: translateX(-50%) translateY(${({ $visible }) => ($visible ? '0' : '20px')});
-  background: ${({ theme }) => theme.colors.success};
-  color: #fff;
-  padding: 0.75rem 1.5rem;
-  border-radius: ${({ theme }) => theme.borderRadius.pill};
-  font-size: 0.85rem;
-  font-weight: 600;
-  box-shadow: 0 4px 16px rgba(60, 42, 28, 0.2);
-  z-index: ${({ theme }) => theme.zIndex.modal};
-  opacity: ${({ $visible }) => ($visible ? 1 : 0)};
-  transition: opacity 0.3s, transform 0.3s;
-  pointer-events: none;
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
 `
 
 function ShapeIcon({ shape }: { shape: PlantekasseShape }) {
@@ -600,7 +266,6 @@ export default function PlantekassePriceCalculator({
     message: string
   } | null>(null)
   const [isSearching, setIsSearching] = useState(false)
-  const [showToast, setShowToast] = useState(false)
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const syncingFromParent = useRef(false)
@@ -781,26 +446,25 @@ export default function PlantekassePriceCalculator({
       },
       quantity,
     )
-    setShowToast(true)
-    setTimeout(() => setShowToast(false), 2000)
   }
 
   return (
     <CalculatorContainer>
-      <ShapeGrid>
-        <ShapeBtn $active={shape === 'square'} onClick={() => handleShapeChange('square')}>
+      <SectionTitle>Form</SectionTitle>
+      <ShapeGrid role="group" aria-label="Form på plantekassen">
+        <ShapeBtn type="button" aria-pressed={shape === 'square'} $active={shape === 'square'} onClick={() => handleShapeChange('square')}>
           <ShapeIcon shape="square" />
           Kvadratisk
         </ShapeBtn>
-        <ShapeBtn $active={shape === 'rect'} onClick={() => handleShapeChange('rect')}>
+        <ShapeBtn type="button" aria-pressed={shape === 'rect'} $active={shape === 'rect'} onClick={() => handleShapeChange('rect')}>
           <ShapeIcon shape="rect" />
           Rektangulær
         </ShapeBtn>
-        <ShapeBtn $active={shape === 'outside-corner'} onClick={() => handleShapeChange('outside-corner')}>
+        <ShapeBtn type="button" aria-pressed={shape === 'outside-corner'} $active={shape === 'outside-corner'} onClick={() => handleShapeChange('outside-corner')}>
           <ShapeIcon shape="outside-corner" />
           Utvendig hjørne
         </ShapeBtn>
-        <ShapeBtn $active={shape === 'inside-corner'} onClick={() => handleShapeChange('inside-corner')}>
+        <ShapeBtn type="button" aria-pressed={shape === 'inside-corner'} $active={shape === 'inside-corner'} onClick={() => handleShapeChange('inside-corner')}>
           <ShapeIcon shape="inside-corner" />
           Innvendig hjørne
         </ShapeBtn>
@@ -823,113 +487,22 @@ export default function PlantekassePriceCalculator({
         </TooltipWrapper>
       </SectionTitle>
       {shape === 'square' && (
-        <SliderGroup>
-          <SliderLabel>
-            <span>Side</span>
-            <SliderValue>{width} cm</SliderValue>
-          </SliderLabel>
-          <StyledSlider
-            type="range" aria-label="Side"
-            min={30}
-            max={200}
-            step={5}
-            value={width}
-            onChange={(e) => handleSquareSideChange(parseInt(e.target.value, 10))}
-          />
-        </SliderGroup>
+        <MaalSlider navn="Side" verdi={width} min={30} max={200} steg={5} onEndre={handleSquareSideChange} />
       )}
       {shape === 'rect' && (
         <>
-          <SliderGroup>
-            <SliderLabel>
-              <span>Bredde</span>
-              <SliderValue>{width} cm</SliderValue>
-            </SliderLabel>
-            <StyledSlider
-              type="range" aria-label="Bredde"
-              min={30}
-              max={200}
-              step={5}
-              value={width}
-              onChange={(e) => setWidth(parseInt(e.target.value, 10))}
-            />
-          </SliderGroup>
-          <SliderGroup>
-            <SliderLabel>
-              <span>Dybde</span>
-              <SliderValue>{depth} cm</SliderValue>
-            </SliderLabel>
-            <StyledSlider
-              type="range" aria-label="Dybde"
-              min={30}
-              max={200}
-              step={5}
-              value={depth}
-              onChange={(e) => setDepth(parseInt(e.target.value, 10))}
-            />
-          </SliderGroup>
+          <MaalSlider navn="Bredde" verdi={width} min={30} max={200} steg={5} onEndre={setWidth} />
+          <MaalSlider navn="Dybde" verdi={depth} min={30} max={200} steg={5} onEndre={setDepth} />
         </>
       )}
       {isCorner && (
         <>
-          <SliderGroup>
-            <SliderLabel>
-              <span>Lengde A</span>
-              <SliderValue>{width} cm</SliderValue>
-            </SliderLabel>
-            <StyledSlider
-              type="range" aria-label="Lengde A"
-              min={60}
-              max={200}
-              step={5}
-              value={width}
-              onChange={(e) => setWidth(parseInt(e.target.value, 10))}
-            />
-          </SliderGroup>
-          <SliderGroup>
-            <SliderLabel>
-              <span>Lengde B</span>
-              <SliderValue>{depth} cm</SliderValue>
-            </SliderLabel>
-            <StyledSlider
-              type="range" aria-label="Lengde B"
-              min={60}
-              max={200}
-              step={5}
-              value={depth}
-              onChange={(e) => setDepth(parseInt(e.target.value, 10))}
-            />
-          </SliderGroup>
-          <SliderGroup>
-            <SliderLabel>
-              <span>Dybde</span>
-              <SliderValue>{thickness} cm</SliderValue>
-            </SliderLabel>
-            <StyledSlider
-              type="range" aria-label="Dybde"
-              min={30}
-              max={Math.max(30, Math.min(width, depth) - 10)}
-              step={5}
-              value={Math.min(thickness, Math.max(30, Math.min(width, depth) - 10))}
-              onChange={(e) => setThickness(parseInt(e.target.value, 10))}
-            />
-          </SliderGroup>
+          <MaalSlider navn="Lengde A" verdi={width} min={60} max={200} steg={5} onEndre={setWidth} />
+          <MaalSlider navn="Lengde B" verdi={depth} min={60} max={200} steg={5} onEndre={setDepth} />
+          <MaalSlider navn="Dybde" verdi={Math.min(thickness, Math.max(30, Math.min(width, depth) - 10))} min={30} max={Math.max(30, Math.min(width, depth) - 10)} steg={5} onEndre={setThickness} />
         </>
       )}
-      <SliderGroup>
-        <SliderLabel>
-          <span>Høyde</span>
-          <SliderValue>{height} cm</SliderValue>
-        </SliderLabel>
-        <StyledSlider
-          type="range" aria-label="Høyde"
-          min={30}
-          max={80}
-          step={5}
-          value={height}
-          onChange={(e) => setHeight(parseInt(e.target.value, 10))}
-        />
-      </SliderGroup>
+      <MaalSlider navn="Høyde" verdi={height} min={30} max={80} steg={5} onEndre={setHeight} />
 
       <SectionTitle>
         Treverk
@@ -984,15 +557,16 @@ export default function PlantekassePriceCalculator({
       {deliveryChecked && (
         <DeliveryDetails>
           <InputGroup>
-            <InputLabel>Sted / postnummer</InputLabel>
+            <InputLabel htmlFor="levering-sted">Sted eller postnummer</InputLabel>
             <InputWrapper>
               <SearchIcon>
                 {isSearching ? <Icon name="faSpinner" spin /> : <Icon name="faSearch" />}
               </SearchIcon>
               <StyledInput
+                id="levering-sted"
                 $hasIcon
                 type="text"
-                placeholder="Søk etter sted..."
+                placeholder="F.eks. 2615 eller Gjøvik"
                 value={location}
                 onChange={(e) => handleLocationChange(e.target.value)}
               />
@@ -1009,8 +583,9 @@ export default function PlantekassePriceCalculator({
           </InputGroup>
 
           <InputGroup>
-            <InputLabel>Avstand fra Lillehammer (km)</InputLabel>
+            <InputLabel htmlFor="levering-km">Avstand fra Lillehammer (km)</InputLabel>
             <StyledInput
+              id="levering-km"
               type="number"
               min={0}
               max={200}
@@ -1051,45 +626,44 @@ export default function PlantekassePriceCalculator({
         </QuantityControls>
       </QuantityRow>
 
-      <PriceSection>
-        {KAMPANJE_AKTIV && (
-          <>
-            <CampaignBadge>Kampanje – 30%</CampaignBadge>
-            <RegularPriceRow>
-              <span>Ordinær pris per stk</span>
-              <span>{formatPrice(regularPriceExclVat)}</span>
-            </RegularPriceRow>
-          </>
-        )}
-        <PriceRow>
-          <span>Pris eks. mva per stk</span>
-          <span>{formatPrice(priceExclVat)}</span>
-        </PriceRow>
-        <PriceRow>
-          <span>MVA ({VAT_PERCENTAGE}%)</span>
-          <span>{formatPrice(vatAmount)}</span>
-        </PriceRow>
-        {quantity > 1 && (
+      {(KAMPANJE_AKTIV || VAT_PERCENTAGE > 0 || quantity > 1) && (
+        <PriceSection>
+          {KAMPANJE_AKTIV && (
+            <>
+              <CampaignBadge>Kampanje – 30%</CampaignBadge>
+              <RegularPriceRow>
+                <span>Ordinær pris per stk</span>
+                <span>{formatPrice(regularPriceExclVat)}</span>
+              </RegularPriceRow>
+            </>
+          )}
           <PriceRow>
-            <span>Antall</span>
-            <span>× {quantity}</span>
+            <span>Pris per stk{VAT_PERCENTAGE > 0 && ' eks. mva'}</span>
+            <span>{formatPrice(priceExclVat)}</span>
           </PriceRow>
-        )}
-        <PriceTotalLabel>Estimert pris inkl. mva</PriceTotalLabel>
-        <PriceTotal>{formatPrice(totalPrice * quantity)}</PriceTotal>
-      </PriceSection>
+          {VAT_PERCENTAGE > 0 && (
+            <PriceRow>
+              <span>Mva ({VAT_PERCENTAGE} %)</span>
+              <span>{formatPrice(vatAmount)}</span>
+            </PriceRow>
+          )}
+          {quantity > 1 && (
+            <PriceRow>
+              <span>Antall</span>
+              <span>× {quantity}</span>
+            </PriceRow>
+          )}
+        </PriceSection>
+      )}
 
-      <AddToBasketButton onClick={handleAddToBasket}>
-        <Icon name="faPaperPlane" />
-        Legg til i forespørsel
-      </AddToBasketButton>
+      <BestillLinje
+        pris={formatPrice(totalPrice * quantity)}
+        detalj={quantity > 1 ? `for ${quantity} stk` : undefined}
+        onLeggTil={handleAddToBasket}
+      />
 
-      <Note>* Dette er et estimat. Kontakt oss for eksakt tilbud.</Note>
+      <Note>Prisen er et estimat. Du får et endelig tilbud før noe er bestemt.</Note>
 
-      <Toast $visible={showToast}>
-        <Icon name="faCheck" />
-        Lagt til i forespørselen!
-      </Toast>
     </CalculatorContainer>
   )
 }

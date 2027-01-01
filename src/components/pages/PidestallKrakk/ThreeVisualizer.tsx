@@ -13,12 +13,14 @@ const IMPREGNATED_WOOD_COLOR = 0xc1c896
 
 const Wrapper = styled.div`
   width: 100%;
-  margin-bottom: 2rem;
+  height: var(--visning-hoyde, auto);
+  margin-bottom: var(--visning-marg, 2rem);
 `
 
 const Viewport = styled.div`
   width: 100%;
-  aspect-ratio: 4 / 3;
+  height: var(--visning-hoyde, auto);
+  aspect-ratio: var(--visning-forhold, 4 / 3);
   position: relative;
   border-radius: 8px;
   overflow: hidden;
@@ -316,6 +318,10 @@ export default function ThreeVisualizer(props: PidestallConfig) {
     controls.maxDistance = 4
     controls.maxPolarAngle = Math.PI / 2
     controls.enablePan = false
+    // Siden skal scrolle som normalt over modellen: hjulet zoomer ikke (bruk +/−),
+    // og på berøringsskjerm går loddrette sveip til siden mens vannrette dreier.
+    controls.enableZoom = false
+    renderer.domElement.style.touchAction = 'pan-y'
     controls.autoRotate = false
 
     const ambientLight = new THREE.AmbientLight(0xffffff, 0.6)
@@ -408,7 +414,7 @@ export default function ThreeVisualizer(props: PidestallConfig) {
   return (
     <Wrapper>
       <Viewport ref={containerRef}>
-        <Label>Eksempel visualisering – ca. størrelse og proporsjoner</Label>
+        <Label>3D-modell med dine mål</Label>
         <RotateHint>
           <HandIcon>&#9995;</HandIcon>
           Roter

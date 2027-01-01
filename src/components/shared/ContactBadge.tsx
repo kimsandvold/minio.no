@@ -26,6 +26,10 @@ const Wrapper = styled.div<{ $skjulPaMobil?: boolean }>`
   align-items: flex-end;
   gap: 0.4rem;
 
+  /* På produktsidene ligger pris og bestillingsknapp fast nederst (BestillLinje).
+     Merket ville dekket knappen, så det venter til linja er ute av bildet. */
+  [data-bestill-linje] &, [data-fullscreen-preview] & { display: none; }
+
   @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
     /* Samme grunn som på kontaktsiden: der siden ER et verktøy, legger
        merket seg oppå det man holder på med. På bred skjerm ligger det

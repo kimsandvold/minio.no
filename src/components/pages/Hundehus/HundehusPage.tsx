@@ -10,6 +10,7 @@ import AnimalHouseVisualizer from '../../shared/AnimalHouseVisualizer'
 import type { AnimalHouseConfig } from '../../shared/AnimalHouseVisualizer'
 import AnimalHousePriceCalculator from '../../shared/AnimalHousePriceCalculator'
 import RelatedProducts from '../../shared/RelatedProducts'
+import ProduktStudio, { ProduktTekst } from '../../shared/konfigurator/ProduktStudio'
 import KundeOmtaler from '../../shared/KundeOmtaler'
 import Icon from '../../shared/Icon'
 import { useSEO } from '../../../hooks/useSEO'
@@ -93,7 +94,7 @@ const Hero = styled.section`
   ${blueprintGrid}
   color: ${({ theme }) => theme.colors.textLight};
   text-align: center;
-  padding: 6rem 2rem 3rem;
+  padding: 6rem 2rem 2.25rem;
 
   &::after {
     ${blueprintGridVignette}
@@ -131,7 +132,7 @@ const Hero = styled.section`
 `
 
 const Content = styled.section`
-  padding: 4rem 2rem;
+  padding: 3.5rem 2rem;
   background: ${({ theme }) => theme.colors.lightBg};
   position: relative;
   z-index: 10;
@@ -139,22 +140,6 @@ const Content = styled.section`
   @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
     padding: 2rem 1rem;
     overflow-x: hidden;
-  }
-`
-
-const Container = styled.div`
-  max-width: 1200px;
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: 1fr 420px;
-  gap: 2rem;
-  align-items: start;
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
-    grid-template-columns: 1fr;
-    display: flex;
-    flex-direction: column;
-    gap: 2rem;
   }
 `
 
@@ -211,36 +196,9 @@ const Article = styled.article`
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
-    order: 2;
     padding-bottom: 2rem;
     border-bottom: 1px solid #e8e1d7;
   }
-`
-
-const Sidebar = styled.aside`
-  padding: 0 0 0 2rem;
-  height: fit-content;
-  position: sticky;
-  top: 100px;
-  border-left: 1px solid #e8e1d7;
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
-    position: static;
-    padding: 0 0 2rem;
-    border-left: none;
-    border-bottom: 1px solid #e8e1d7;
-    order: 1;
-    width: 100%;
-    max-width: 100%;
-    box-sizing: border-box;
-  }
-`
-
-const SidebarTitle = styled.h3`
-  font-size: 1.05rem;
-  font-weight: 600;
-  margin: 0 0 0.5rem;
-  color: ${({ theme }) => theme.colors.textDark};
 `
 
 const HeroChips = styled.ul`
@@ -270,11 +228,11 @@ const HeroChips = styled.ul`
 `
 
 const SizePicker = styled.div`
-  margin: 0 0 1.25rem;
+  margin: 0 0 1.75rem;
 `
 
 const SizeLabel = styled.div`
-  font-size: 0.85rem;
+  font-size: 1rem;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.textDark};
   margin-bottom: 0.5rem;
@@ -306,12 +264,12 @@ const SizeBtn = styled.button<{ $active: boolean }>`
   &:hover { border-color: ${({ theme }) => theme.colors.accent}; transform: translateY(-1px); }
   &:focus-visible { outline: 2px solid ${({ theme }) => theme.colors.focus}; outline-offset: 2px; }
 
-  strong { font-size: 0.8rem; font-weight: 600; }
-  span { font-size: 0.66rem; color: ${({ $active, theme }) => ($active ? theme.colors.accentInk : '#7a6f61')}; }
+  strong { font-size: 0.88rem; font-weight: 600; }
+  span { font-size: 0.76rem; color: ${({ $active, theme }) => ($active ? theme.colors.accentInk : '#7a6f61')}; }
 `
 
 const SizeExample = styled.p`
-  font-size: 0.72rem;
+  font-size: 0.85rem;
   color: #7a6f61;
   margin: 0.45rem 0 0;
   min-height: 1em;
@@ -532,8 +490,43 @@ export default function HundehusPage() {
             </HeroChips>
           </Hero>
 
+          <ProduktStudio
+            tittel="Tegn hundehuset ditt"
+            visning={<AnimalHouseVisualizer {...config} />}
+          >
+            <SizePicker>
+              <SizeLabel>Hvor stor er hunden?</SizeLabel>
+              <SizeGrid role="group" aria-label="Hundens størrelse">
+                {STORRELSER.map((x) => (
+                  <SizeBtn key={x.key} type="button" $active={storrelse === x.key}
+                    aria-pressed={storrelse === x.key} onClick={() => velgStorrelse(x)}>
+                    <strong>{x.navn}</strong>
+                    <span>{x.hint}</span>
+                  </SizeBtn>
+                ))}
+              </SizeGrid>
+              <SizeExample>
+                {valgt ? `F.eks. ${valgt.eks} – juster gjerne målene under.` : 'Egne mål – velg en størrelse for å starte på nytt.'}
+              </SizeExample>
+            </SizePicker>
+            <AnimalHousePriceCalculator
+              type="Hundehus"
+              basePrice={product?.basePrice ?? DEFAULT_BASE_PRICE}
+              width={{ min: 40, max: 120 }}
+              depth={{ min: 40, max: 120 }}
+              height={{ min: 35, max: 90 }}
+              volumeCostFactor={0.004}
+              arealKrPerM2={KR_PER_M2}
+              finishPrices={{ primed: 600, painted: 1200 }}
+              roofPrices={{ felt: 300 }}
+              roofPitch={{ min: 15, max: 50, standard: 40 }}
+              preset={preset}
+              onConfigChange={onConfigChange}
+            />
+          </ProduktStudio>
+
           <Content>
-            <Container>
+            <ProduktTekst>
               <Article>
                 <h2>Et tørt og lunt sted for hunden</h2>
                 <p>
@@ -619,40 +612,7 @@ export default function HundehusPage() {
                 </FaqList>
               </Article>
 
-              <Sidebar>
-                <AnimalHouseVisualizer {...config} />
-                <SizePicker>
-                  <SizeLabel>Hvor stor er hunden?</SizeLabel>
-                  <SizeGrid role="group" aria-label="Hundens størrelse">
-                    {STORRELSER.map((x) => (
-                      <SizeBtn key={x.key} type="button" $active={storrelse === x.key}
-                        aria-pressed={storrelse === x.key} onClick={() => velgStorrelse(x)}>
-                        <strong>{x.navn}</strong>
-                        <span>{x.hint}</span>
-                      </SizeBtn>
-                    ))}
-                  </SizeGrid>
-                  <SizeExample>
-                    {valgt ? `F.eks. ${valgt.eks} – juster gjerne målene under.` : 'Egne mål – velg en størrelse for å starte på nytt.'}
-                  </SizeExample>
-                </SizePicker>
-                <SidebarTitle>Pris kalkulator</SidebarTitle>
-                <AnimalHousePriceCalculator
-                  type="Hundehus"
-                  basePrice={product?.basePrice ?? DEFAULT_BASE_PRICE}
-                  width={{ min: 40, max: 120 }}
-                  depth={{ min: 40, max: 120 }}
-                  height={{ min: 35, max: 90 }}
-                  volumeCostFactor={0.004}
-                  arealKrPerM2={KR_PER_M2}
-                  finishPrices={{ primed: 600, painted: 1200 }}
-                  roofPrices={{ felt: 300 }}
-                  roofPitch={{ min: 15, max: 50, standard: 40 }}
-                  preset={preset}
-                  onConfigChange={onConfigChange}
-                />
-              </Sidebar>
-            </Container>
+            </ProduktTekst>
 
             <KundeOmtaler kategori="hundehus" produktId="https://minio.no/produkter/hundehus#produkt" produktNavn={product?.title} />
 

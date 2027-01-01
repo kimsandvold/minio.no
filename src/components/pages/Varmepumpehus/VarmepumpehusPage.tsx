@@ -14,6 +14,7 @@ import { useSEO } from '../../../hooks/useSEO'
 import { useProductBySlug } from '../../../hooks/useProducts'
 import { productJsonLd } from '../../../utils/productJsonLd'
 import RelatedProducts from '../../shared/RelatedProducts'
+import ProduktStudio, { ProduktTekst } from '../../shared/konfigurator/ProduktStudio'
 import KundeOmtaler from '../../shared/KundeOmtaler'
 
 const Hero = styled.section`
@@ -28,7 +29,7 @@ const Hero = styled.section`
   position: relative;
   color: ${({ theme }) => theme.colors.textLight};
   text-align: center;
-  padding: 6rem 2rem 4rem;
+  padding: 6rem 2rem 2.25rem;
 
   &::before {
     content: '';
@@ -76,7 +77,7 @@ const HeroContent = styled.div`
 `
 
 const Content = styled.section`
-  padding: 4rem 2rem;
+  padding: 3.5rem 2rem;
   background: ${({ theme }) => theme.colors.lightBg};
   position: relative;
   z-index: 10;
@@ -84,22 +85,6 @@ const Content = styled.section`
   @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
     padding: 2rem 1rem;
     overflow-x: hidden;
-  }
-`
-
-const Container = styled.div`
-  max-width: 1200px;
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: 1fr 420px;
-  gap: 2rem;
-  align-items: start;
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
-    grid-template-columns: 1fr;
-    gap: 2rem;
-    display: flex;
-    flex-direction: column;
   }
 `
 
@@ -177,37 +162,11 @@ const Article = styled.article`
     padding: 0;
     padding-bottom: 2rem;
     border-bottom: 1px solid #e8e1d7;
-    order: 2;
   }
 `
 
 /* Ikke sticky: kalkulatoren er høyere enn skjermen, og en sticky kolonne som
    er høyere enn vinduet henger igjen og hopper når man scroller. */
-const Sidebar = styled.aside`
-  padding: 0 0 0 2rem;
-  height: fit-content;
-  border-left: 1px solid #e8e1d7;
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
-    position: static;
-    padding: 0;
-    padding-bottom: 2rem;
-    border-left: none;
-    border-bottom: 1px solid #e8e1d7;
-    order: 1;
-    width: 100%;
-    max-width: 100%;
-    box-sizing: border-box;
-  }
-`
-
-const SidebarTitle = styled.h3`
-  font-size: 1.05rem;
-  font-weight: 600;
-  margin: 0 0 0.5rem;
-  color: ${({ theme }) => theme.colors.textDark};
-`
-
 const AdvancedCta = styled(Link)`
   display: flex;
   align-items: center;
@@ -504,8 +463,44 @@ export default function VarmepumpehusPage() {
           </HeroContent>
         </Hero>
 
+        <ProduktStudio
+          tittel="Tegn varmepumpehuset ditt"
+          visning={
+            <ThreeVisualizer
+              width={dims.width}
+              height={dims.height}
+              depth={dims.depth}
+              angle={dims.angle}
+              finish={dims.finish}
+              roof={dims.roof}
+              quality={dims.quality}
+              onConfigChange={setDims}
+            />
+          }
+        >
+          <PriceCalculator basePrice={product?.basePrice ?? DEFAULT_BASE_PRICE} config={dims} onDimensionsChange={setDims} />
+
+          <AdvancedCta to="/designverktoy/varmepumpehus">
+            <span className="ac-ico"><Icon name="faCube" /></span>
+            <span className="ac-txt">
+              <strong>Vil du ha flere valg?</strong>
+              <em>Åpne 3D-designverktøyet for avansert design – dra i målene, mal hver del, se byggeplan.</em>
+            </span>
+            <Icon name="faArrowRight" />
+          </AdvancedCta>
+
+          <PlanCta to="/produkter?modell=varmepumpehus#ferdige-design">
+            <span className="ac-ico"><Icon name="faFilePdf" /></span>
+            <span className="ac-txt">
+              <strong>Vil du bygge selv?</strong>
+              <em>Kjøp en ferdig byggeplan som PDF – målsatte tegninger, kappliste og materialliste.</em>
+            </span>
+            <Icon name="faArrowRight" />
+          </PlanCta>
+        </ProduktStudio>
+
         <Content>
-          <Container>
+          <ProduktTekst>
             <Article>
               <h2>Et varmepumpehus som passer din varmepumpe</h2>
               <p>
@@ -631,39 +626,7 @@ export default function VarmepumpehusPage() {
               </FaqList>
             </Article>
 
-            <Sidebar>
-              <ThreeVisualizer
-                width={dims.width}
-                height={dims.height}
-                depth={dims.depth}
-                angle={dims.angle}
-                finish={dims.finish}
-                roof={dims.roof}
-                quality={dims.quality}
-                onConfigChange={setDims}
-              />
-              <SidebarTitle>Priskalkulator</SidebarTitle>
-              <PriceCalculator basePrice={product?.basePrice ?? DEFAULT_BASE_PRICE} config={dims} onDimensionsChange={setDims} />
-
-              <AdvancedCta to="/designverktoy/varmepumpehus">
-                <span className="ac-ico"><Icon name="faCube" /></span>
-                <span className="ac-txt">
-                  <strong>Vil du ha flere valg?</strong>
-                  <em>Åpne 3D-designverktøyet for avansert design – dra i målene, mal hver del, se byggeplan.</em>
-                </span>
-                <Icon name="faArrowRight" />
-              </AdvancedCta>
-
-              <PlanCta to="/produkter?modell=varmepumpehus#ferdige-design">
-                <span className="ac-ico"><Icon name="faFilePdf" /></span>
-                <span className="ac-txt">
-                  <strong>Vil du bygge selv?</strong>
-                  <em>Kjøp en ferdig byggeplan som PDF – målsatte tegninger, kappliste og materialliste.</em>
-                </span>
-                <Icon name="faArrowRight" />
-              </PlanCta>
-            </Sidebar>
-          </Container>
+          </ProduktTekst>
 
           <KundeOmtaler kategori="varmepumpehus" produktId="https://minio.no/produkter/varmepumpehus#produkt" produktNavn={product?.title} faste={REVIEWS} />
 

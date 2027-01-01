@@ -10,6 +10,7 @@ import AnimalHouseVisualizer from '../../shared/AnimalHouseVisualizer'
 import type { AnimalHouseConfig } from '../../shared/AnimalHouseVisualizer'
 import AnimalHousePriceCalculator from '../../shared/AnimalHousePriceCalculator'
 import RelatedProducts from '../../shared/RelatedProducts'
+import ProduktStudio, { ProduktTekst } from '../../shared/konfigurator/ProduktStudio'
 import KundeOmtaler from '../../shared/KundeOmtaler'
 import Icon from '../../shared/Icon'
 import { useSEO } from '../../../hooks/useSEO'
@@ -66,7 +67,7 @@ const Hero = styled.section`
   ${blueprintGrid}
   color: ${({ theme }) => theme.colors.textLight};
   text-align: center;
-  padding: 6rem 2rem 3rem;
+  padding: 6rem 2rem 2.25rem;
 
   &::after {
     ${blueprintGridVignette}
@@ -104,7 +105,7 @@ const Hero = styled.section`
 `
 
 const Content = styled.section`
-  padding: 4rem 2rem;
+  padding: 3.5rem 2rem;
   background: ${({ theme }) => theme.colors.lightBg};
   position: relative;
   z-index: 10;
@@ -112,22 +113,6 @@ const Content = styled.section`
   @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
     padding: 2rem 1rem;
     overflow-x: hidden;
-  }
-`
-
-const Container = styled.div`
-  max-width: 1200px;
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: 1fr 420px;
-  gap: 2rem;
-  align-items: start;
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
-    grid-template-columns: 1fr;
-    display: flex;
-    flex-direction: column;
-    gap: 2rem;
   }
 `
 
@@ -184,28 +169,8 @@ const Article = styled.article`
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
-    order: 2;
     padding-bottom: 2rem;
     border-bottom: 1px solid #e8e1d7;
-  }
-`
-
-const Sidebar = styled.aside`
-  padding: 0 0 0 2rem;
-  height: fit-content;
-  position: sticky;
-  top: 100px;
-  border-left: 1px solid #e8e1d7;
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
-    position: static;
-    padding: 0 0 2rem;
-    border-left: none;
-    border-bottom: 1px solid #e8e1d7;
-    order: 1;
-    width: 100%;
-    max-width: 100%;
-    box-sizing: border-box;
   }
 `
 
@@ -267,13 +232,6 @@ const FaqList = styled.div`
   details[open] summary::after { transform: rotate(45deg); }
 
   && details p { margin: 0 0 1rem; font-size: 1rem; }
-`
-
-const SidebarTitle = styled.h3`
-  font-size: 1.05rem;
-  font-weight: 600;
-  margin: 0 0 0.5rem;
-  color: ${({ theme }) => theme.colors.textDark};
 `
 
 /*
@@ -350,8 +308,31 @@ export default function KattehusPage() {
             </HeroChips>
           </Hero>
 
+          <ProduktStudio
+            tittel="Tegn kattehuset ditt"
+            visning={<AnimalHouseVisualizer {...config} />}
+          >
+            <AnimalHousePriceCalculator
+              type="Kattehus"
+              basePrice={product?.basePrice ?? DEFAULT_BASE_PRICE}
+              width={{ min: 30, max: 60 }}
+              depth={{ min: 30, max: 55 }}
+              height={{ min: 30, max: 55 }}
+              volumeCostFactor={0.006}
+              arealKrPerM2={1121.7}
+              finishPrices={{ primed: 350, painted: 700 }}
+              roofPrices={{ felt: 250 }}
+              showPole
+              pole={{ min: 60, max: 160 }}
+              polePricePerCm={14}
+              rampe={{ pris: 310, perCmStolpe: 2.5 }}
+              klorestolpe={{ pris: 430 }}
+              onConfigChange={setConfig}
+            />
+          </ProduktStudio>
+
           <Content>
-            <Container>
+            <ProduktTekst>
               <Article>
                 <h2>Et trygt utested for katten – hevet over bakken</h2>
                 <p>
@@ -396,7 +377,7 @@ export default function KattehusPage() {
                 </p>
 
                 <p>
-                  Bruk konfiguratoren til høyre for å se kattehuset i 3D mens du justerer – prisen
+                  Bruk konfiguratoren øverst på siden for å se kattehuset i 3D mens du justerer – prisen
                   oppdaterer seg automatisk.
                 </p>
 
@@ -411,28 +392,7 @@ export default function KattehusPage() {
                 </FaqList>
               </Article>
 
-              <Sidebar>
-                <AnimalHouseVisualizer {...config} />
-                <SidebarTitle>Pris kalkulator</SidebarTitle>
-                <AnimalHousePriceCalculator
-                  type="Kattehus"
-                  basePrice={product?.basePrice ?? DEFAULT_BASE_PRICE}
-                  width={{ min: 30, max: 60 }}
-                  depth={{ min: 30, max: 55 }}
-                  height={{ min: 30, max: 55 }}
-                  volumeCostFactor={0.006}
-                  arealKrPerM2={1121.7}
-                  finishPrices={{ primed: 350, painted: 700 }}
-                  roofPrices={{ felt: 250 }}
-                  showPole
-                  pole={{ min: 60, max: 160 }}
-                  polePricePerCm={14}
-                  rampe={{ pris: 310, perCmStolpe: 2.5 }}
-                  klorestolpe={{ pris: 430 }}
-                  onConfigChange={setConfig}
-                />
-              </Sidebar>
-            </Container>
+            </ProduktTekst>
 
             <KundeOmtaler kategori="kattehus" produktId="https://minio.no/produkter/kattehus#produkt" produktNavn={product?.title} />
 

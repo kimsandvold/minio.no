@@ -38,12 +38,14 @@ const ROOF_COLORS: Record<AnimalHouseConfig['roof'], number> = {
 
 const Wrapper = styled.div`
   width: 100%;
-  margin-bottom: 2rem;
+  height: var(--visning-hoyde, auto);
+  margin-bottom: var(--visning-marg, 2rem);
 `
 
 const Viewport = styled.div`
   width: 100%;
-  aspect-ratio: 4 / 3;
+  height: var(--visning-hoyde, auto);
+  aspect-ratio: var(--visning-forhold, 4 / 3);
   position: relative;
   border-radius: 8px;
   overflow: hidden;
@@ -56,9 +58,8 @@ const Viewport = styled.div`
 
 const Label = styled.div`
   position: absolute;
-  top: 12px;
-  left: 50%;
-  transform: translateX(-50%);
+  top: 20px;
+  left: 16px;
   font-size: 0.6rem;
   font-weight: 600;
   color: #888;
@@ -855,6 +856,10 @@ export default function AnimalHouseVisualizer(props: AnimalHouseConfig) {
     controls.dampingFactor = 0.05
     controls.maxPolarAngle = Math.PI / 2
     controls.enablePan = false
+    // Siden skal scrolle som normalt over modellen: hjulet zoomer ikke (bruk +/−),
+    // og på berøringsskjerm går loddrette sveip til siden mens vannrette dreier.
+    controls.enableZoom = false
+    renderer.domElement.style.touchAction = 'pan-y'
 
     // Himmel/bakke-lys gir mykere, mer naturlig skygge enn flatt omgivelseslys.
     scene.add(new THREE.HemisphereLight(0xf4f1ea, 0x8a7d6a, 1.1))
@@ -980,7 +985,7 @@ export default function AnimalHouseVisualizer(props: AnimalHouseConfig) {
         <FullskjermKnapp type="button" onClick={() => setFullskjerm(true)} aria-label="Vis i fullskjerm">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>Fullskjerm
         </FullskjermKnapp>
-        <Label>Eksempel visualisering – ca. størrelse og proporsjoner</Label>
+        <Label>3D-modell med dine mål</Label>
         <RotateHint>
           <span>&#9995;</span> Roter
         </RotateHint>

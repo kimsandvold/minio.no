@@ -13,6 +13,7 @@ import { useSEO } from '../../../hooks/useSEO'
 import { useProductBySlug } from '../../../hooks/useProducts'
 import { productJsonLd } from '../../../utils/productJsonLd'
 import RelatedProducts from '../../shared/RelatedProducts'
+import ProduktStudio, { ProduktTekst } from '../../shared/konfigurator/ProduktStudio'
 import KundeOmtaler from '../../shared/KundeOmtaler'
 
 const PIDESTALL_FAQ = {
@@ -111,7 +112,7 @@ const HeroContent = styled.div`
 `
 
 const Content = styled.section`
-  padding: 4rem 2rem;
+  padding: 3.5rem 2rem;
   background: ${({ theme }) => theme.colors.lightBg};
   position: relative;
   z-index: 10;
@@ -122,31 +123,7 @@ const Content = styled.section`
   }
 `
 
-const Container = styled.div`
-  max-width: 1200px;
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: 1fr 420px;
-  grid-template-areas:
-    'viztitle sidebar'
-    'viz sidebar'
-    'article sidebar';
-  gap: 0 2rem;
-  align-items: start;
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
-    grid-template-columns: 1fr;
-    grid-template-areas:
-      'viztitle'
-      'viz'
-      'sidebar'
-      'article';
-    gap: 0.5rem;
-  }
-`
-
 const Article = styled.article`
-  grid-area: article;
   padding: 0;
 
   h2 {
@@ -223,41 +200,6 @@ const Article = styled.article`
   }
 `
 
-const VisualizerTitle = styled.h2`
-  grid-area: viztitle;
-  font-size: 1.8rem;
-  font-weight: 700;
-  color: ${({ theme }) => theme.colors.textDark};
-  margin: 0 0 1rem;
-  line-height: 1.2;
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
-    font-size: 1.35rem;
-    margin: 0.5rem 0 0.75rem;
-  }
-`
-
-const VisualizerWrap = styled.div`
-  grid-area: viz;
-  margin-bottom: 2rem;
-  animation: fadeInVisualizer 0.4s ease-out;
-
-  @keyframes fadeInVisualizer {
-    from {
-      opacity: 0;
-      transform: translateY(-8px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
-    margin-bottom: 0;
-  }
-`
-
 const ImageWrap = styled.div`
   margin-bottom: 2rem;
 
@@ -285,32 +227,6 @@ const ImageWrap = styled.div`
     object-fit: cover;
     aspect-ratio: 1 / 1;
   }
-`
-
-const Sidebar = styled.aside`
-  grid-area: sidebar;
-  padding: 0 0 0 2rem;
-  height: fit-content;
-  position: sticky;
-  top: 100px;
-  border-left: 1px solid #e8e1d7;
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
-    position: static;
-    padding: 0 0 2rem;
-    border-left: none;
-    border-bottom: 1px solid #e8e1d7;
-    width: 100%;
-    max-width: 100%;
-    box-sizing: border-box;
-  }
-`
-
-const SidebarTitle = styled.h3`
-  font-size: 1.05rem;
-  font-weight: 600;
-  margin: 0 0 0.5rem;
-  color: ${({ theme }) => theme.colors.textDark};
 `
 
 interface PidestallConfig {
@@ -379,18 +295,27 @@ export default function PidestallKrakkPage() {
             </HeroContent>
           </Hero>
 
+          <ProduktStudio
+            tittel="Tegn pidestallen din"
+            visning={
+              <ThreeVisualizer
+                width={config.width}
+                depth={config.depth}
+                height={config.height}
+              />
+            }
+          >
+            <PidestallKrakkPriceCalculator
+              basePrice={product?.basePrice ?? DEFAULT_BASE_PRICE}
+              onConfigChange={handleConfigChange}
+            />
+          </ProduktStudio>
+
           <Content>
-            <Container>
-              <VisualizerTitle>Stilren pidestall i tre – løft fram det du er glad i</VisualizerTitle>
-              <VisualizerWrap>
-                <ThreeVisualizer
-                  width={config.width}
-                  depth={config.depth}
-                  height={config.height}
-                />
-              </VisualizerWrap>
+            <ProduktTekst>
 
               <Article>
+                <h2>Stilren pidestall i tre – løft fram det du er glad i</h2>
                 <p>
                   En pidestall gjør at favorittplanten, krukken eller lykten får den oppmerksomheten den
                   fortjener. Vi bygger hver pidestall for hånd i Lillehammer i <strong>trykkimpregnert
@@ -450,14 +375,7 @@ export default function PidestallKrakkPage() {
                 </p>
               </Article>
 
-              <Sidebar>
-                <SidebarTitle>Pris kalkulator</SidebarTitle>
-                <PidestallKrakkPriceCalculator
-                  basePrice={product?.basePrice ?? DEFAULT_BASE_PRICE}
-                  onConfigChange={handleConfigChange}
-                />
-              </Sidebar>
-            </Container>
+            </ProduktTekst>
 
             <KundeOmtaler kategori="pidestall-krakk" produktId="https://minio.no/produkter/pidestall-krakk#produkt" produktNavn={product?.title} />
 

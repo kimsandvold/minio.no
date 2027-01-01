@@ -4,6 +4,11 @@ import MalingNotis from './MalingNotis'
 import styled from 'styled-components'
 import Icon from './Icon'
 import { useBasketContext } from '../../context/BasketContext'
+import BestillLinje from './konfigurator/BestillLinje'
+import MaalSlider from './konfigurator/MaalSlider'
+import {
+  CalculatorContainer, SectionTitle, ButtonGroup, ButtonGroupBtn, VolumeDisplay, CheckboxBox, HiddenCheckbox, CheckMark, DeliveryDetails, InputLabel, InputWrapper, SearchIcon, StyledInput, InputNote, StatusMessage, WarningBox, Note,
+} from './konfigurator/felter'
 import type { AnimalHouseConfig } from './AnimalHouseVisualizer'
 import { beregnKjoreavstand, LEVERING_KR_PER_KM, LEVERING_MAKS_KM, type AvstandResultat } from '../../utils/leveringsavstand'
 
@@ -46,332 +51,11 @@ export interface AnimalHousePricingProps {
   onConfigChange: (cfg: AnimalHouseConfig) => void
 }
 
-const Container = styled.div`
-  padding: 0;
-`
-
-const SectionTitle = styled.h3`
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: ${({ theme }) => theme.colors.textDark};
-  margin: 1.25rem 0 0.5rem 0;
-
-  &:first-child {
-    margin-top: 0;
-  }
-`
-
-const ButtonGroup = styled.div`
-  display: flex;
-  border-radius: 6px;
-  overflow: hidden;
-  border: 1px solid #e8e1d7;
-  margin-bottom: 1rem;
-`
-
-const ButtonGroupBtn = styled.button<{ $active: boolean }>`
-  flex: 1;
-  padding: 0.45rem 0.3rem;
-  font-size: 0.72rem;
-  border: none;
-  background: ${({ $active }) => ($active ? '#2e2a26' : '#fff')};
-  color: ${({ $active }) => ($active ? '#fff' : '#5a5249')};
-  cursor: pointer;
-  transition: all 0.15s;
-  font-weight: ${({ $active }) => ($active ? '600' : '400')};
-  white-space: nowrap;
-
-  &:not(:last-child) {
-    border-right: 1px solid #e8e1d7;
-  }
-
-  &:hover {
-    background: ${({ $active }) => ($active ? '#2e2a26' : '#f4efe8')};
-  }
-
-  &:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-`
-
-const SliderGroup = styled.div`
-  margin-bottom: 0.75rem;
-`
-
-const SliderLabel = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.78rem;
-  color: ${({ theme }) => theme.colors.textDark};
-  margin-bottom: 0.25rem;
-`
-
-const SliderValue = styled.span`
-  font-weight: 600;
-  font-size: 0.78rem;
-`
-
-const StyledSlider = styled.input`
-  width: 100%;
-  height: 6px;
-  border-radius: 3px;
-  background: #e8e1d7;
-  outline: none;
-  appearance: none;
-  cursor: pointer;
-  touch-action: none;
-
-  &::-webkit-slider-thumb {
-    appearance: none;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: ${({ theme }) => theme.colors.textDark};
-    cursor: pointer;
-    border: 2px solid #fff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-  }
-
-  &::-moz-range-thumb {
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: ${({ theme }) => theme.colors.textDark};
-    cursor: pointer;
-    border: 2px solid #fff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-  }
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
-    height: 8px;
-
-    &::-webkit-slider-thumb {
-      width: 30px;
-      height: 30px;
-      border-width: 3px;
-    }
-
-    &::-moz-range-thumb {
-      width: 30px;
-      height: 30px;
-      border-width: 3px;
-    }
-  }
-`
-
 const Hint = styled.p`
-  font-size: 0.72rem;
-  line-height: 1.45;
-  color: #7a6f61;
-  margin: 0 0 0.5rem;
-`
-
-const VolumeDisplay = styled.div`
-  text-align: center;
-  font-size: 0.75rem;
-  color: #7a6f61;
-  margin-top: 0.25rem;
-`
-
-const CheckboxBox = styled.label<{ $checked?: boolean }>`
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.6rem 0.75rem;
-  border: 2px solid ${({ $checked, theme }) => ($checked ? theme.colors.textDark : '#e8e1d7')};
-  border-radius: ${({ theme }) => theme.borderRadius.small};
-  cursor: pointer;
-  font-size: 0.8rem;
-  color: ${({ theme }) => theme.colors.textDark};
-  transition: border-color 0.15s ease;
-
-  &:has(input:focus-visible) { outline: 2px solid ${({ theme }) => theme.colors.focus}; outline-offset: 2px; }
-
-  small { margin-left: auto; font-size: 0.7rem; color: #7a6f61; }
-`
-
-const TilvalgListe = styled.div`
-  display: grid;
-  gap: 0.5rem;
-`
-
-const HiddenCheckbox = styled.input`
-  position: absolute;
-  opacity: 0;
-  width: 1px;
-  height: 1px;
-`
-
-const CheckMark = styled.span<{ $checked: boolean }>`
-  width: 18px;
-  height: 18px;
-  border: 2px solid ${({ $checked, theme }) => ($checked ? theme.colors.textDark : '#d6ccbe')};
-  border-radius: 3px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  background: ${({ $checked, theme }) => ($checked ? theme.colors.textDark : '#fff')};
-  color: #fff;
-  font-size: 0.6rem;
-`
-
-const DeliveryDetails = styled.div`
-  margin-top: 0.5rem;
-  padding: 0.75rem;
-  background: #faf7f2;
-  border-radius: ${({ theme }) => theme.borderRadius.small};
-  border: 1px solid #eae3d9;
-  display: grid;
-  gap: 0.75rem;
-`
-
-const InputLabel = styled.label`
-  display: block;
-  font-size: 0.72rem;
-  font-weight: 500;
-  color: ${({ theme }) => theme.colors.textDark};
-  margin-bottom: 0.25rem;
-`
-
-const InputWrapper = styled.div`
-  position: relative;
-`
-
-const SearchIcon = styled.span`
-  position: absolute;
-  left: 0.55rem;
-  top: 50%;
-  transform: translateY(-50%);
-  color: #b3a797;
-  font-size: 0.75rem;
-  pointer-events: none;
-`
-
-const StyledInput = styled.input<{ $hasIcon?: boolean }>`
-  width: 100%;
-  padding: 0.5rem 0.6rem;
-  padding-left: ${({ $hasIcon }) => ($hasIcon ? '1.85rem' : '0.6rem')};
-  border: 2px solid #e8e1d7;
-  border-radius: ${({ theme }) => theme.borderRadius.small};
-  font-size: 0.8rem;
-  color: ${({ theme }) => theme.colors.textDark};
-  box-sizing: border-box;
-  background: #fff;
-
-  &:focus { outline: none; border-color: ${({ theme }) => theme.colors.textDark}; }
-`
-
-const InputNote = styled.div`
-  font-size: 0.65rem;
-  color: #7a6f61;
-  margin-top: 0.2rem;
-`
-
-const StatusMessage = styled.div<{ $type: AvstandResultat['type'] }>`
-  font-size: 0.7rem;
-  margin-top: 0.3rem;
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-  color: ${({ $type }) => ($type === 'success' ? '#3f7d52' : $type === 'warning' ? '#b07c1d' : '#b3382f')};
-`
-
-const WarningBox = styled.div`
-  padding: 0.45rem 0.6rem;
-  background: #f7e8de;
-  border: 1px solid #e0895f;
-  border-radius: ${({ theme }) => theme.borderRadius.small};
-  font-size: 0.7rem;
-  color: #a8512c;
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-`
-
-const PriceLine = styled.div`
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.75rem;
-  color: #7a6f61;
-  margin-top: 0.6rem;
-  padding-top: 0.6rem;
-  border-top: 1px solid #ece5db;
-`
-
-const PriceSection = styled.div`
-  margin-top: 1.5rem;
-  border: 3px solid ${({ theme }) => theme.colors.textDark};
-  border-radius: ${({ theme }) => theme.borderRadius.medium};
-  padding: 1rem;
-  text-align: center;
-`
-
-const PriceTotalLabel = styled.div`
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: #7a6f61;
-  margin-bottom: 0.15rem;
-`
-
-const PriceTotal = styled.div`
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: ${({ theme }) => theme.colors.textDark};
-`
-
-const AddToBasketButton = styled.button`
-  width: 100%;
-  padding: 0.85rem 1rem;
-  background: ${({ theme }) => theme.colors.textDark};
-  color: #fff;
-  border: none;
-  border-radius: ${({ theme }) => theme.borderRadius.small};
   font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  margin-top: 1rem;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-
-  &:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(60, 42, 28, 0.2);
-  }
-`
-
-const Note = styled.p`
-  font-size: 0.65rem;
-  color: #7a6f61;
-  text-align: center;
-  margin-top: 0.75rem;
-  margin-bottom: 0;
-`
-
-const Toast = styled.div<{ $visible: boolean }>`
-  position: fixed;
-  bottom: 2rem;
-  left: 50%;
-  transform: translateX(-50%) translateY(${({ $visible }) => ($visible ? '0' : '20px')});
-  background: ${({ theme }) => theme.colors.success};
-  color: #fff;
-  padding: 0.75rem 1.5rem;
-  border-radius: ${({ theme }) => theme.borderRadius.pill};
-  font-size: 0.85rem;
-  font-weight: 600;
-  box-shadow: 0 4px 16px rgba(60, 42, 28, 0.2);
-  z-index: ${({ theme }) => theme.zIndex.modal};
-  opacity: ${({ $visible }) => ($visible ? 1 : 0)};
-  transition: opacity 0.3s, transform 0.3s;
-  pointer-events: none;
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
+  line-height: 1.5;
+  color: ${({ theme }) => theme.colors.inkMuted};
+  margin: 0;
 `
 
 const FINISH_LABEL: Record<Finish, string> = {
@@ -447,7 +131,6 @@ export default function AnimalHousePriceCalculator(props: AnimalHousePricingProp
   // Boolsk, ikke objektet: `roofPitch` er en ny literal ved hver render, og
   // som avhengighet ville den gitt en evig løkke med onConfigChange.
   const medTakvinkel = !!roofPitch
-  const [showToast, setShowToast] = useState(false)
   const [medRampe, setMedRampe] = useState(false)
   const [medKlore, setMedKlore] = useState(false)
 
@@ -475,8 +158,6 @@ export default function AnimalHousePriceCalculator(props: AnimalHousePricingProp
       if (svar && svar.type !== 'error') setKm(svar.distanceKm)
     }, 800)
   }
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current) }, [])
 
   useEffect(() => {
     onConfigChange({
@@ -540,45 +221,22 @@ export default function AnimalHousePriceCalculator(props: AnimalHousePricingProp
       ...(levering ? { lockQuantity: true } : {}),
       price: formatPrice(totalPrice),
     })
-    setShowToast(true)
-    if (toastTimer.current) clearTimeout(toastTimer.current)
-    toastTimer.current = setTimeout(() => setShowToast(false), 2000)
   }
 
 
   return (
-    <Container>
+    <CalculatorContainer>
       <SectionTitle>Innvendig mål</SectionTitle>
-      <SliderGroup>
-        <SliderLabel><span>Bredde</span><SliderValue>{width} cm</SliderValue></SliderLabel>
-        <StyledSlider type="range" aria-label="Bredde" min={wR.min} max={wR.max} step={1} value={width}
-          onChange={(e) => setWidth(parseInt(e.target.value, 10))} />
-      </SliderGroup>
-      <SliderGroup>
-        <SliderLabel><span>Dybde</span><SliderValue>{depth} cm</SliderValue></SliderLabel>
-        <StyledSlider type="range" aria-label="Dybde" min={dR.min} max={dR.max} step={1} value={depth}
-          onChange={(e) => setDepth(parseInt(e.target.value, 10))} />
-      </SliderGroup>
-      <SliderGroup>
-        <SliderLabel><span>Høyde</span><SliderValue>{height} cm</SliderValue></SliderLabel>
-        <StyledSlider type="range" aria-label="Høyde" min={hR.min} max={hR.max} step={1} value={height}
-          onChange={(e) => setHeight(parseInt(e.target.value, 10))} />
-      </SliderGroup>
+      <MaalSlider navn="Bredde" verdi={width} min={wR.min} max={wR.max} onEndre={setWidth} />
+      <MaalSlider navn="Dybde" verdi={depth} min={dR.min} max={dR.max} onEndre={setDepth} />
+      <MaalSlider navn="Høyde" verdi={height} min={hR.min} max={hR.max} onEndre={setHeight} />
       <VolumeDisplay>Volum: {(volumeCm3 / 1000000).toFixed(3)} m³</VolumeDisplay>
 
       {medDor && (
         <>
           <SectionTitle>Inngang</SectionTitle>
-          <SliderGroup>
-            <SliderLabel><span>Bredde på åpningen</span><SliderValue>{dorBredde} cm</SliderValue></SliderLabel>
-            <StyledSlider type="range" aria-label="Bredde på åpningen" min={DOR_MIN_B} max={dorMaksB} step={1} value={dorBredde}
-              onChange={(e) => setDorB(parseInt(e.target.value, 10))} />
-          </SliderGroup>
-          <SliderGroup>
-            <SliderLabel><span>Høyde på åpningen</span><SliderValue>{dorHoyde} cm</SliderValue></SliderLabel>
-            <StyledSlider type="range" aria-label="Høyde på åpningen" min={DOR_MIN_H} max={dorMaksH} step={1} value={dorHoyde}
-              onChange={(e) => setDorH(parseInt(e.target.value, 10))} />
-          </SliderGroup>
+          <MaalSlider navn="Bredde på åpningen" verdi={dorBredde} min={DOR_MIN_B} max={dorMaksB} onEndre={setDorB} />
+          <MaalSlider navn="Høyde på åpningen" verdi={dorHoyde} min={DOR_MIN_H} max={dorMaksH} onEndre={setDorH} />
           <Hint>Åpningen bør være litt høyere enn hundens skulderhøyde, og så bred at den kommer lett inn.</Hint>
         </>
       )}
@@ -586,11 +244,7 @@ export default function AnimalHousePriceCalculator(props: AnimalHousePricingProp
       {showPole && pole && (
         <>
           <SectionTitle>Stolpehøyde</SectionTitle>
-          <SliderGroup>
-            <SliderLabel><span>Høyde til gulv</span><SliderValue>{poleHeight} cm</SliderValue></SliderLabel>
-            <StyledSlider type="range" aria-label="Høyde til gulv" min={pole.min} max={pole.max} step={1} value={poleHeight}
-              onChange={(e) => setPoleHeight(parseInt(e.target.value, 10))} />
-          </SliderGroup>
+          <MaalSlider navn="Høyde til gulv" verdi={poleHeight} min={pole.min} max={pole.max} onEndre={setPoleHeight} />
         </>
       )}
 
@@ -605,15 +259,11 @@ export default function AnimalHousePriceCalculator(props: AnimalHousePricingProp
       {roofPitch && (
         <>
           <SectionTitle>Tak</SectionTitle>
-          <SliderGroup>
-            <SliderLabel><span>Takvinkel</span><SliderValue>{pitch}°</SliderValue></SliderLabel>
-            <StyledSlider type="range" aria-label="Takvinkel" min={roofPitch.min} max={roofPitch.max} step={1} value={pitch}
-              onChange={(e) => setPitch(parseInt(e.target.value, 10))} />
-          </SliderGroup>
+          <MaalSlider navn="Takvinkel" verdi={pitch} min={roofPitch.min} max={roofPitch.max} enhet="°" onEndre={setPitch} />
         </>
       )}
 
-      <SectionTitle>Taktype</SectionTitle>
+      {!roofPitch && <SectionTitle>Taktype</SectionTitle>}
       <ButtonGroup>
         <ButtonGroupBtn $active={roof === 'panel'} onClick={() => setRoof('panel')}>Panel</ButtonGroupBtn>
         <ButtonGroupBtn $active={roof === 'felt'} onClick={() => setRoof('felt')}>Takpapp</ButtonGroupBtn>
@@ -622,7 +272,7 @@ export default function AnimalHousePriceCalculator(props: AnimalHousePricingProp
       {(rampeTilvalg || kloreTilvalg) && (
         <>
           <SectionTitle>Tilvalg</SectionTitle>
-          <TilvalgListe>
+          <div>
             {rampeTilvalg && (
               <CheckboxBox $checked={medRampe}>
                 <HiddenCheckbox type="checkbox" checked={medRampe} onChange={(e) => setMedRampe(e.target.checked)} />
@@ -639,7 +289,7 @@ export default function AnimalHousePriceCalculator(props: AnimalHousePricingProp
                 <small>+{formatPrice(klorePris)}</small>
               </CheckboxBox>
             )}
-          </TilvalgListe>
+          </div>
         </>
       )}
 
@@ -682,28 +332,14 @@ export default function AnimalHousePriceCalculator(props: AnimalHousePricingProp
         </DeliveryDetails>
       )}
 
-      <PriceSection>
-        <PriceTotalLabel>Estimert pris</PriceTotalLabel>
-        <PriceTotal>{formatPrice(totalPrice)}</PriceTotal>
-        {levering && (
-          <PriceLine>
-            <span>Herav levering{km > 0 ? ` (${km} km)` : ''}</span>
-            <span>{forLangt || km <= 0 ? 'Avtales' : formatPrice(leveringCost)}</span>
-          </PriceLine>
-        )}
-      </PriceSection>
+      <BestillLinje
+        pris={formatPrice(totalPrice)}
+        detalj={!levering ? undefined : forLangt || km <= 0 ? 'levering avtales' : `inkl. levering ${formatPrice(leveringCost)}`}
+        onLeggTil={handleAddToBasket}
+      />
 
-      <AddToBasketButton onClick={handleAddToBasket}>
-        <Icon name="faPaperPlane" />
-        Legg til i forespørsel
-      </AddToBasketButton>
+      <Note>Prisen er et estimat. Du får et endelig tilbud før noe er bestemt.</Note>
 
-      <Note>* Dette er et estimat. Kontakt oss for eksakt tilbud.</Note>
-
-      <Toast $visible={showToast}>
-        <Icon name="faCheck" />
-        Lagt til i forespørselen!
-      </Toast>
-    </Container>
+    </CalculatorContainer>
   )
 }

@@ -594,6 +594,9 @@ export default function SoppelboderThreeVisualizer(props: SoppelboderVisualizerP
     controls.maxDistance = 8
     controls.maxPolarAngle = Math.PI / 2
     controls.enablePan = false
+    // Hjul og loddrette sveip går til siden. I fullskjerm slås de på (effekten under).
+    controls.enableZoom = false
+    renderer.domElement.style.touchAction = 'pan-y'
 
     // Lighting
     const ambientLight = new THREE.AmbientLight(0xffffff, 0.6)
@@ -691,6 +694,13 @@ export default function SoppelboderThreeVisualizer(props: SoppelboderVisualizerP
 
   const [isFullscreen, setIsFullscreen] = useState(false)
   useScrollLock(isFullscreen)
+
+  useEffect(() => {
+    const s = sceneRef.current
+    if (!s) return
+    s.controls.enableZoom = isFullscreen
+    s.renderer.domElement.style.touchAction = isFullscreen ? 'none' : 'pan-y'
+  }, [isFullscreen])
 
   useEffect(() => {
     if (!isFullscreen) return
