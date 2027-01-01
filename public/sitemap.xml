@@ -630,6 +630,12 @@
     <changefreq>monthly</changefreq>
   </url>
   <url>
+    <loc>https://minio.no/deler/slangeadapter</loc>
+    <lastmod>2027-01-01</lastmod>
+    <priority>0.8</priority>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
     <loc>https://minio.no/byggeguider/planlegging</loc>
     <lastmod>2026-06-13</lastmod>
     <priority>0.6</priority>
