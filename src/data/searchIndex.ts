@@ -1,6 +1,7 @@
 import { allProducts } from './products'
 import { guideTopics, guideProjects, guideHref, projectHref } from './byggeguider'
 import { MINNE_LANSERT } from './minne'
+import { DELER_LANSERT, SLANGEADAPTER_STI } from '../deler/slangeadapter'
 
 export type SearchGroup = 'Produkter' | 'Design selv' | 'Byggeguider' | 'Planleggere' | 'Sider'
 
@@ -62,6 +63,20 @@ const staticItems: SearchItem[] = [
     icon: 'faCube',
     keywords: [...m.ord, 'designer', 'design selv', '3d', 'byggeplan', 'materialliste', 'tegning'],
   })),
+  ...(DELER_LANSERT
+    ? [{
+        id: 'page-slangeadapter',
+        group: 'Design selv' as const,
+        title: 'Slangeadapter til støvavsug',
+        description: 'Koble støvsugeren til sagen eller fresen, etter dine mål.',
+        href: SLANGEADAPTER_STI,
+        icon: 'faCube',
+        keywords: [
+          'slangeadapter', 'adapter', 'overgang', 'støvsuger', 'støvavsug', 'sponavsug', 'avsug', 'slange', 'bend', 'fordeler', 'blindlokk',
+          'bordsag', 'gjærsag', 'kappsag', 'båndsag', 'overfres', '3d-print', 'bosch', 'makita', 'festool', 'dewalt', 'milwaukee', 'metabo', 'nilfisk', 'kärcher',
+        ],
+      }]
+    : []),
   {
     id: 'page-ferdige-design',
     group: 'Design selv',

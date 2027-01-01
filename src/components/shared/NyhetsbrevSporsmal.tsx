@@ -49,7 +49,7 @@ export default function NyhetsbrevSporsmal() {
   const uid = firebaseUser?.uid
   const epost = firebaseUser?.email ?? ''
   // Ikke midt i admin, handlekurven eller et verktøy der hjørnet er i bruk.
-  const stille = /^\/(admin|handlekurv|designverktoy|3d-design|planleggere|gravering)/.test(pathname)
+  const stille = /^\/(admin|handlekurv|deler|designverktoy|3d-design|planleggere|gravering)/.test(pathname)
 
   useEffect(() => {
     if (!uid || !epost || isAdmin || alleredeSpurt(uid)) return

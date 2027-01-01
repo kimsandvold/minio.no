@@ -15,7 +15,7 @@ export default defineConfig({
   optimizeDeps: {
     // Forhåndsbundle kart-avhengighetene sammen med resten, så dev-serveren
     // ikke må re-optimalisere midt i en lazy import.
-    include: ['leaflet', 'react-leaflet', '@react-leaflet/core'],
+    include: ['leaflet', 'react-leaflet', '@react-leaflet/core', 'manifold-3d'],
   },
   server: {
     fs: {

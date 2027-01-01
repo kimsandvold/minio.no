@@ -1,3 +1,4 @@
+import AdapterTips from '../../../shared/AdapterTips'
 import GuideArticleLayout, {
   Callout,
   H3,
@@ -71,6 +72,7 @@ const sections: ArticleSection[] = [
             <strong>Kapp-/gjærsag</strong> – nøyaktige vinkelkutt på rekke og rad.
           </li>
         </Ul>
+        <AdapterTips />
         <P>Mer om utvalget finner du i guiden om verktøy.</P>
       </>
     ),

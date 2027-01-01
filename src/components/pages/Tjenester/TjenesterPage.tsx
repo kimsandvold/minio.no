@@ -8,6 +8,7 @@ import PageTransition from '../../shared/PageTransition'
 import Icon from '../../shared/Icon'
 import Leveringskart from '../../shared/Leveringskart/Leveringskart'
 import { useSEO } from '../../../hooks/useSEO'
+import { DELER_LANSERT, PRISLISTE, SLANGEADAPTER_STI } from '../../../deler/slangeadapter'
 import { LEVERING_MAKS_KM } from '../../../utils/leveringsavstand'
 import { Eyebrow, Hode, Ingress, Knapp, Reveal, Seksjon, SideHode, Tittel, Wrap } from '../../editorial'
 
@@ -117,6 +118,20 @@ const TJENESTER: Tjeneste[] = [
     lenketekst: 'Åpne skiltdesigneren',
     bilde: '/images/featured/minio_gravering_3.webp',
   },
+  ...(DELER_LANSERT
+    ? [{
+        id: 'slangeadapter',
+        merke: 'Design selv',
+        kortnavn: 'Slangeadapter',
+        tittel: 'Slangeadapter til støvavsug',
+        ingress: 'Passer ikke støvsugeren til sagen? Skriv inn målene og se adapteren i 3D, så lager vi den.',
+        punkter: ['Kobler sammen ulike merker', 'Rett, bend eller fordeler med 2–3 utløp', `Fra ${PRISLISTE[0].priser[0]} kr, sendes i hele Norge`],
+        til: SLANGEADAPTER_STI,
+        lenketekst: 'Lag din adapter',
+        bilde: '/images/products/slangeadapter.webp',
+        render: true,
+      }]
+    : []),
 ]
 
 const BYGGER_VI = ['Plantekasser', 'Varmepumpehus', 'Søppelboder', 'Vedskjul', 'Postkassestativ', 'Utedo', 'Utekjøkken']

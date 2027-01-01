@@ -52,6 +52,9 @@ async function kall<T>(metode: 'GET' | 'POST', sti: string, body?: Record<string
   return data
 }
 
+interface StripeAdresse { line1?: string | null; line2?: string | null; postal_code?: string | null; city?: string | null }
+interface StripeLevering { name?: string | null; address?: StripeAdresse | null }
+
 export interface CheckoutSession {
   id: string
   url: string | null
@@ -61,7 +64,10 @@ export interface CheckoutSession {
   currency: string | null
   payment_intent: string | null
   customer_email?: string | null
-  customer_details?: { email?: string | null; name?: string | null } | null
+  customer_details?: { email?: string | null; name?: string | null; phone?: string | null; address?: StripeAdresse | null } | null
+  /** Leveringsadresse. Nyere API-versjoner har den i collected_information. */
+  shipping_details?: StripeLevering | null
+  collected_information?: { shipping_details?: StripeLevering | null } | null
   /** Unix-sekunder. */
   created?: number
   metadata: Record<string, string>
@@ -77,6 +83,8 @@ export async function opprettCheckout(opts: {
   idemNokkel: string
   /** Sekunder til økten utløper (Stripe krever 30 min–24 t). Standard: Stripes 24 t. */
   utloperOm?: number
+  /** Flere felter til økten, f.eks. leveringsadresse og frakt for fysiske varer. */
+  ekstra?: Record<string, unknown>
 }): Promise<CheckoutSession> {
   return kall<CheckoutSession>(
     'POST',
@@ -100,6 +108,7 @@ export async function opprettCheckout(opts: {
       metadata: opts.metadata,
       payment_intent_data: { metadata: opts.metadata, description: opts.beskrivelse },
       expires_at: opts.utloperOm ? Math.floor(Date.now() / 1000) + Math.max(1800, Math.min(86400, opts.utloperOm)) : undefined,
+      ...opts.ekstra,
     },
     opts.idemNokkel,
   )

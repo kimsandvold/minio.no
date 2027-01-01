@@ -12,7 +12,7 @@
 // Lista brukes videre av scripts/prerender.mjs, som prerenderer nøyaktig de
 // rutene som står i sitemap-en.
 import { readFile, writeFile } from 'node:fs/promises'
-import { transform } from 'esbuild'
+import { build, transform } from 'esbuild'
 
 const SITE_URL = 'https://minio.no'
 const DATA_FILE = 'src/data/byggeguider.ts'
@@ -114,6 +114,22 @@ const minneBlocks = minneSlugs.map(
   </url>`,
 )
 
+// Slangeadapteren (/deler/slangeadapter). Priser, mål og bryteren
+// `DELER_LANSERT` leses rett fra koden, så llms.txt alltid stemmer med siden.
+const delBunt = await build({
+  stdin: { contents: "export * from './src/deler/slangeadapter'; export { VERKTOY } from './src/deler/verktoymaal'", resolveDir: process.cwd(), loader: 'ts' },
+  bundle: true, write: false, format: 'esm',
+})
+const deler = await import(`data:text/javascript;base64,${Buffer.from(delBunt.outputFiles[0].text).toString('base64')}`)
+const delBlock = deler.DELER_LANSERT
+  ? `  <url>
+    <loc>${SITE_URL}${deler.SLANGEADAPTER_STI}</loc>
+    <lastmod>${fallbackDate}</lastmod>
+    <priority>0.8</priority>
+    <changefreq>monthly</changefreq>
+  </url>\n`
+  : ''
+
 const designerBlocks = [
   `  <url>
     <loc>${SITE_URL}/designverktoy</loc>
@@ -166,8 +182,10 @@ sitemap = sitemap.replace(
 sitemap = sitemap.replace(/[ \t]*<url>\s*<loc>https:\/\/minio\.no\/gravering\/[^<]+<\/loc>[\s\S]*?<\/url>\n/g, '')
 sitemap = sitemap.replace(/[ \t]*<url>\s*<loc>https:\/\/minio\.no\/minneskilt-kjaeledyr(?:\/[^<]*)?<\/loc>[\s\S]*?<\/url>\n/g, '')
 
+sitemap = sitemap.replace(/[ \t]*<url>\s*<loc>https:\/\/minio\.no\/deler\/[^<]+<\/loc>[\s\S]*?<\/url>\n/g, '')
+
 // 5. Sett inn de genererte blokkene rett før </urlset>.
-sitemap = sitemap.replace(/(\n?)<\/urlset>/, `\n${designerBlocks}\n${gaveBlocks.join('\n')}\n${minneBlocks.map((b) => `${b}\n`).join('')}${articleBlocks}\n</urlset>`)
+sitemap = sitemap.replace(/(\n?)<\/urlset>/, `\n${designerBlocks}\n${gaveBlocks.join('\n')}\n${minneBlocks.map((b) => `${b}\n`).join('')}${delBlock}${articleBlocks}\n</urlset>`)
 
 await writeFile(SITEMAP_FILE, sitemap)
 console.log(
@@ -202,6 +220,29 @@ if (minneLansert) {
     `- Per dyr: [Katt](${url('katt')}) (ti kattetegninger, også langhåret katt som norsk skogkatt), [Hund](${url('hund')}) (ti hundetegninger, blant annet retriever, schæfer, dachs og spisshund), [Kanin](${url('kanin')}) (også vedder med hengeører), [Marsvin](${url('marsvin')}) (også to marsvin med to navn), [Fugl](${url('fugl')}) (undulat, kanari, papegøye), [Hest](${url('hest')}) (hestehode, hoppe og føll). Hamster, rotte, ilder, skilpadde og gullfisk finnes på hovedsiden.`,
     `- [Gave til noen som har mistet et kjæledyr](${url('gave')}): skiltet sendes rett til mottakeren uten pris eller faktura i pakken, eller gis som gavekort der mottakeren lager skiltet selv.`,
     SLUTT,
+    '',
+    '',
+  ].join('\n')
+  llms = llms.replace('## Produkter i tre', `${del}## Produkter i tre`)
+}
+// 7. Slangeadapteren, på samme måte.
+const DEL_START = '<!-- slangeadapter:start -->'
+const DEL_SLUTT = '<!-- slangeadapter:slutt -->'
+llms = llms.replace(new RegExp(`${DEL_START}[\\s\\S]*?${DEL_SLUTT}\\n\\n?`), '')
+if (deler.DELER_LANSERT) {
+  const { PRIS, PRISLISTE, STORRELSER, D_MIN, D_MAKS, VERKTOY, mm } = deler
+  const kjente = VERKTOY.filter((v) => v.aapninger.length)
+  const del = [
+    DEL_START,
+    '## Slangeadapter til støvavsug',
+    '',
+    `- [Slangeadapter etter mål](${SITE_URL}${deler.SLANGEADAPTER_STI}): Overgang mellom støvsugerslange og elektroverktøy, også mellom ulike merker (for eksempel Makita, DeWalt, Milwaukee eller Metabo til Festool-slange). Rett, bend på 30, 45 eller 90 grader, eller fordeler med 2 eller 3 utløp og blindlokk. Kunden skriver inn målene (${D_MIN}–${D_MAKS} mm), ser adapteren i 3D og betaler med kort uten konto. 3D-printes i PETG, svart eller grå. Sendes bare i Norge.`,
+    ...PRISLISTE.map((r) => `- ${r.navn}: ${r.priser.map((p, i) => `${p} kr opptil ${STORRELSER[i]} mm`).join(', ')}.`),
+    `- Blindlokk ${PRIS.lokk} kr per stk. ${PRIS.flereRabatt * 100} % rabatt fra og med nummer to av samme del. Frakt ${PRIS.fraktLiten} kr (liten pakke) eller ${PRIS.fraktStor} kr (stor).`,
+    '- Slik måles det: utvendig diameter når adapteren skal gå utenpå, innvendig når den skal inn i. Klaring legges på av Minio.',
+    `- Stussmål som utgangspunkt (kunden må måle selv): ${kjente.map((v) => `${v.merke} ${v.modell} ${v.aapninger.map((a) => `${a.side === 'utenpaa' ? 'utvendig' : 'innvendig'} ${mm(a.d)}`).join(' / ')}${v.kilde === 'produsent' ? ' (produsentens mål)' : ''}`).join('; ')}. Mål uten merknad er ikke bekreftet av produsenten.`,
+    '- Brukes til spon og støv fra trearbeid. Ikke til gnister, varm aske, væske eller trykkluft. Plasten er ikke antistatisk.',
+    DEL_SLUTT,
     '',
     '',
   ].join('\n')

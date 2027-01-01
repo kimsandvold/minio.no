@@ -21,6 +21,12 @@ import { aktiveReservasjoner, brukReservasjon, frigiReservasjon } from './kredit
 
 const COLLECTION = 'designerProsjekter'
 
+/**
+ * Kjøpstyper (metadata.type) som registreres utenfra. 3D-printede deler bruker
+ * kode fra nettsiden og finnes bare i Workeren (se api/del/ordre.ts).
+ */
+export const ekstraKjopstyper: Record<string, (s: CheckoutSession) => Promise<boolean>> = {}
+
 export async function behandleStripeSession(
   s: CheckoutSession,
 ): Promise<{ betalt: boolean; tilgangskode?: string; vare?: Vare }> {
@@ -30,6 +36,9 @@ export async function behandleStripeSession(
   }
 
   if (s.metadata?.type === 'pakke') return { betalt: await utstedPakke(s) }
+
+  const ekstra = ekstraKjopstyper[s.metadata?.type ?? '']
+  if (ekstra) return { betalt: await ekstra(s) }
 
   const prosjektId = s.metadata?.prosjektId
   if (!prosjektId) return { betalt: false }

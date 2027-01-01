@@ -1,3 +1,4 @@
+import AdapterTips from '../../../shared/AdapterTips'
 import GuideArticleLayout, {
   Callout,
   DataTable,
@@ -98,6 +99,7 @@ const sections: ArticleSection[] = [
             <strong>Kapp- og gjærsag</strong> – luksus for nøyaktige, gjentatte kapp i vinkel.
           </li>
         </Ul>
+        <AdapterTips />
       </>
     ),
   },

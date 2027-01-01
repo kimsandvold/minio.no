@@ -216,6 +216,9 @@ export default function ContactBadge() {
   // der er meningsløs – og på mobil legger den seg oppå innholdet man jobber i.
   if (pathname.startsWith('/admin')) return null
 
+  // Samme i deldesigneren: merket dekker målene og bestillingsknappen.
+  if (pathname.startsWith('/deler/')) return null
+
   // På /gravering dekker merket forhåndsvisningen i konfiguratoren på mobil –
   // altså nettopp det kunden sitter og ser på mens hun skriver.
   const skjulPaMobil = pathname === '/gravering'

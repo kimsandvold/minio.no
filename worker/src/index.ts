@@ -32,6 +32,12 @@ import gavekortInnlos from '../../functions/src/api/gavekort/innlos'
 import kredittStatus from '../../functions/src/api/kreditt/status'
 import gavekortMine from '../../functions/src/api/gavekort/mine'
 import gavekortSend from '../../functions/src/api/gavekort/send'
+import delKjop from '../../functions/src/api/del/kjop'
+import delStatus from '../../functions/src/api/del/status'
+import { opprettDelOrdre } from '../../functions/src/api/del/ordre'
+import { ekstraKjopstyper } from '../../functions/src/api/_lib/stripeKjop'
+
+ekstraKjopstyper.del = opprettDelOrdre
 
 type Handler = (req: ApiRequest, res: ApiResponse) => unknown
 
@@ -54,6 +60,8 @@ const RUTER: Record<string, Handler> = {
   'kreditt/status': kredittStatus,
   'gavekort/mine': gavekortMine,
   'gavekort/send': gavekortSend,
+  'del/kjop': delKjop,
+  'del/status': delStatus,
 }
 
 /** Samler det handleren skriver (Express-stil) til en Response. */

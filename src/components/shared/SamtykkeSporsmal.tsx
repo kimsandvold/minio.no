@@ -21,7 +21,7 @@ export default function SamtykkeSporsmal() {
   }, [])
 
   // Ikke oppå selve designverktøyet eller i admin.
-  const stille = /^\/(admin|designverktoy\/.+|design\/.+)/.test(pathname)
+  const stille = /^\/(admin|designverktoy\/.+|design\/.+|deler\/.+)/.test(pathname)
   if (!apen || (stille && !bedtOm)) return null
 
   const svar = (s: 'ja' | 'nei') => {

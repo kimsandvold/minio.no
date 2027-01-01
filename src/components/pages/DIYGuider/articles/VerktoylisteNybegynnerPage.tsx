@@ -1,3 +1,4 @@
+import AdapterTips from '../../../shared/AdapterTips'
 import GuideArticleLayout, {
   Callout,
   DataTable,
@@ -109,6 +110,7 @@ const sections: ArticleSection[] = [
             og holde rammer under montering.
           </li>
         </Ul>
+        <AdapterTips />
       </>
     ),
   },

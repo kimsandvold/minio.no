@@ -1,3 +1,4 @@
+import AdapterTips from '../../../shared/AdapterTips'
 import GuideArticleLayout, {
   Callout,
   H3,
@@ -119,6 +120,7 @@ const sections: ArticleSection[] = [
           opp etterpå i stedet for å blåse det rundt. Beis, lim og maling skal brukes med god lufting;
           les anvisningen på boksen.
         </P>
+        <AdapterTips />
         <P>
           Avkapp av impregnert tre skal ikke brennes i bål eller peis. Lever det som restavfall etter
           kommunens regler.

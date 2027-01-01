@@ -1,3 +1,4 @@
+import AdapterTips from '../../../shared/AdapterTips'
 import GuideArticleLayout, {
   Callout,
   DataTable,
@@ -143,6 +144,7 @@ const sections: ArticleSection[] = [
           med en lett fuktig klut. Støv som blir igjen, binder seg inn i behandlingen og gir en ru,
           kornete overflate. Da er du klar for overflatebehandling.
         </P>
+        <AdapterTips />
       </>
     ),
   },

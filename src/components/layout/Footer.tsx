@@ -6,6 +6,7 @@ import { company } from '../../data/company'
 import { apneSamtykke } from '../../utils/samtykke'
 import { socialLinks } from '../../data/socialLinks'
 import type { SocialLink } from '../../types/product'
+import { DELER_LANSERT, SLANGEADAPTER_STI } from '../../deler/slangeadapter'
 
 const StyledFooter = styled.footer`
   background-color: ${({ theme }) => theme.colors.deep};
@@ -390,6 +391,7 @@ export default function Footer() {
             <FooterLink to="/produkter#ferdige-design">Ferdige byggeplaner</FooterLink>
             <FooterLink to="/hagepakke">Hagepakken</FooterLink>
             <FooterLink to="/gavekort">Gavekort på byggeplaner</FooterLink>
+            {DELER_LANSERT && <FooterLink to={SLANGEADAPTER_STI}>Slangeadapter etter mål</FooterLink>}
             <FooterLink to="/planleggere">Planleggere</FooterLink>
             <FooterLink to="/byggeguider">Byggeguider</FooterLink>
             <FooterLink to="/produkter">Produkter</FooterLink>

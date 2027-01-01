@@ -75,7 +75,7 @@ ErrorDocument 404 /404.html
   # publisert etter siste bygg: det tomme skallet, status 200. Ny side som ikke
   # står i sitemap.xml? Legg den til her, ellers svarer den 404.
   RewriteRule ^admin(/.*)?$ /app.html [L]
-  RewriteRule ^(mine-design|mine-bestillinger|min-profil|handlekurv|avmeld|spill-av-leah-noelle|gavekort/takk|gavekort/los-inn)/?$ /app.html [L]
+  RewriteRule ^(mine-design|mine-bestillinger|min-profil|handlekurv|avmeld|spill-av-leah-noelle|gavekort/takk|gavekort/los-inn|deler/slangeadapter|deler/takk)/?$ /app.html [L]
   RewriteRule ^(design|vurdering|ferdige-design)/[^/]+/?$ /app.html [L]
 
   # Alt annet finnes ikke. Før svarte forsiden her med 200, og søkemotorer så

@@ -1,3 +1,4 @@
+import { DELER_LANSERT } from '../../../deler/slangeadapter'
 import { Link } from 'react-router-dom'
 import { useSEO } from '../../../hooks/useSEO'
 import { company } from '../../../data/company'
@@ -135,6 +136,15 @@ export default function SalgsbetingelserPage() {
         Får du av tekniske årsaker ikke tilgang til det du har bestilt, ta kontakt via{' '}
         <Link to="/kontakt">kontaktskjemaet</Link>, så ordner vi det så raskt som mulig.
       </p>
+
+      {DELER_LANSERT && (
+        <p>
+          <strong>Slangeadaptere og andre deler etter mål</strong> er fysiske varer. De lages etter
+          målene du oppgir, og sendes med Posten i Norge. Frakten vises før du betaler. Fordi varen
+          er laget spesielt til deg, gjelder ikke angreretten, jf. angrerettloven § 22. Stemmer ikke
+          varen med målene du oppga, lager vi en ny uten kostnad.
+        </p>
+      )}
 
       <h2>7. Angrerett</h2>
       <p>

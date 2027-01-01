@@ -16,6 +16,8 @@ import ProduktKort, { ProduktKortSkjelett } from '../../editorial/ProduktKort'
 import { sorterEtterSesong } from '../../../data/sesong'
 import { I_DESIGNVERKTOYET } from '../../../data/products'
 import ArsskifteFelt from '../../shared/ArsskifteFelt'
+import AdapterTips from '../../shared/AdapterTips'
+import { DELER_LANSERT } from '../../../deler/slangeadapter'
 import FerdigeDesignSeksjon from '../FerdigeDesign/FerdigeDesignSeksjon'
 import { FERDIGE_DESIGN, planJsonLd, useFerdigeDesign } from '../FerdigeDesign/ferdigeDesignListe'
 
@@ -151,6 +153,12 @@ export default function ProdukterPage() {
                   </Reveal>
                 ))}
               </Grid>
+              {DELER_LANSERT && (
+                <Undertittel>
+                  <h3>Til verkstedet</h3>
+                  <AdapterTips />
+                </Undertittel>
+              )}
             </Wrap>
           </Seksjon>
 

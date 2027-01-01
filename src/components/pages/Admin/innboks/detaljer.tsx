@@ -17,6 +17,8 @@ import type { Byggekalkyle } from '../../../../utils/byggekalkyle'
 import { Radhandlinger } from '../AdminListe'
 import { Primaer, Sekundaer, Sitat, StatusVelg } from '../AdminKort'
 import { t } from '../adminTokens'
+import BambuKnapp from '../../Deler/BambuKnapp'
+import { adapterLenke, SLANGEADAPTER_ID } from '../../../../deler/slangeadapter'
 
 /**
  * Det som folder seg ut når en rad i innboksen åpnes – én komponent per type.
@@ -119,6 +121,8 @@ export function ForesporselDetaljer({
   onOppfolging: (endring: Oppfolging) => Promise<void>
 }) {
   const epost = f.kunde?.epost || f.userEmail
+  /** 3D-printet del: fast pris fra designeren, ingen byggekalkyle. */
+  const erDel = f.produktId === SLANGEADAPTER_ID
   const svar = f.type === 'byggeplan' ? byggeplanSvar(f) : f.type === 'ferdig' && f.kalkyle ? byggeSvar(f, f.kalkyle.pris) : ''
   const mailto = `mailto:${epost}?subject=${encodeURIComponent(
     f.type === 'byggeplan' ? `Byggeplan for ${f.designNavn} – Minio` : `Svar på din forespørsel – ${f.designNavn}`,
@@ -130,14 +134,14 @@ export function ForesporselDetaljer({
 
       <Fakta>
         <div><dt>Mål</dt><dd>{f.maal}</dd></div>
-        <div><dt>Areal</dt><dd>{f.arealM2 != null ? `${f.arealM2.toFixed(1)} m²` : '–'}</dd></div>
+        {!erDel && <div><dt>Areal</dt><dd>{f.arealM2 != null ? `${f.arealM2.toFixed(1)} m²` : '–'}</dd></div>}
         <div><dt>Materialer</dt><dd>{kr(f.estimatKr)}</dd></div>
-        <div><dt>Prisestimat</dt><dd>fra {kr(f.prisEstimatKr)}</dd></div>
+        <div><dt>{f.betalt ? 'Betalt med kort' : erDel ? 'Totalt med frakt' : 'Prisestimat'}</dt><dd>{erDel ? '' : 'fra '}{kr(f.prisEstimatKr)}</dd></div>
       </Fakta>
 
       {f.kunde && (
         <Fakta $boks>
-          <div><dt>Faktureres til</dt><dd>{f.kunde.fulltNavn || '(uten navn)'}</dd></div>
+          <div><dt>{f.betalt ? 'Sendes til' : 'Faktureres til'}</dt><dd>{f.kunde.fulltNavn || '(uten navn)'}</dd></div>
           <div><dt>Mobil</dt><dd>{f.kunde.mobil || '–'}</dd></div>
           <div>
             <dt>Adresse</dt>
@@ -166,7 +170,7 @@ export function ForesporselDetaljer({
         </Advarsel>
       )}
 
-      {f.type === 'ferdig' && f.id && <ByggekalkylePanel key={f.id} f={f} onLagre={onKalkyle} />}
+      {f.type === 'ferdig' && f.id && !erDel && <ByggekalkylePanel key={f.id} f={f} onLagre={onKalkyle} />}
 
       <Spek>{f.sammendrag}</Spek>
       {f.konfigurasjon && <Spek>{f.konfigurasjon}</Spek>}
@@ -175,6 +179,12 @@ export function ForesporselDetaljer({
       {f.id && <AdminOppfolging verdi={f} onLagre={onOppfolging} vurdering={kildeFraForesporsel(f)} />}
 
       <Radhandlinger>
+        {erDel && f.config && <BambuKnapp config={f.config} />}
+        {erDel && f.config && (
+          <Sekundaer as={Link} to={adapterLenke(f.config)}>
+            <Icon name="faCube" /> Åpne i designeren
+          </Sekundaer>
+        )}
         {f.designId && (
           <Sekundaer as={Link} to={`/designverktoy/${f.produktId}?design=${f.designId}`}>
             <Icon name="faFilePdf" /> {f.type === 'byggeplan' ? 'Åpne designet og last ned byggeplanen' : 'Åpne designet'}

@@ -42,6 +42,8 @@ export interface DesignForesporsel extends Oppfolging {
   prisEstimatKr: number
   /** Kundens fritekst til admin. */
   melding: string
+  /** Betalt med kort ved bestilling (3D-printede deler). Settes bare av serveren. */
+  betalt?: boolean
   /** Designets Firestore-id. Settes på 'byggeplan'-forespørsler. */
   designId?: string
   /**
