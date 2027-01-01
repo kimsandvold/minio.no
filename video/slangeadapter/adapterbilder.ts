@@ -43,14 +43,15 @@ const BILDER: Record<string, Bilde> = {
 
 const RUNDER = 240
 
-async function lag(id: string, S: number) {
+/** S = høyden i piksler, B = bredden (kvadratisk uten). */
+async function lag(id: string, S: number, B = S) {
   const b = BILDER[id]
   const w = await (await import('manifold-3d')).default({ locateFile: () => wasmUrl })
   w.setup()
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
   renderer.setPixelRatio(1)
-  renderer.setSize(S, S)
+  renderer.setSize(B, S)
   renderer.setClearColor(0, 0)
   renderer.toneMapping = THREE.NeutralToneMapping
   renderer.shadowMap.enabled = true
@@ -132,7 +133,7 @@ async function lag(id: string, S: number) {
   })
   const del = (Math.max(x1 - x0, y1 - y0) / 2) * b.luft
   const utsnitt = (dx: number, dy: number) =>
-    cam.setViewOffset(S, S, ((x0 + x1) / 4 + 0.5 - del / 2) * S + dx * del, (0.5 - (y0 + y1) / 4 - del / 2 + b.opp * del) * S + dy * del, S * del, S * del)
+    cam.setViewOffset(S, S, ((x0 + x1) / 4 + 0.5 - (del * B) / S / 2) * S + dx * del, (0.5 - (y0 + y1) / 4 - del / 2 + b.opp * del) * S + dy * del, B * del, S * del)
 
   const sol = new THREE.DirectionalLight(0xffffff, 1.5)
   sol.castShadow = true
@@ -144,7 +145,7 @@ async function lag(id: string, S: number) {
   scene.add(sol, sol.target)
 
   const gl = renderer.getContext()
-  const sum = new Float32Array(S * S * 4), px = new Uint8Array(S * S * 4)
+  const sum = new Float32Array(B * S * 4), px = new Uint8Array(B * S * 4)
   for (let i = 0; i < RUNDER; i++) {
     // Jevnt spredte punkter: annenhver på en stor lysboks og på himmelen over,
     // så det også blir mørkt helt inntil delen.
@@ -157,21 +158,22 @@ async function lag(id: string, S: number) {
     sol.position.copy(midt).addScaledVector(d, R * 6)
     utsnitt(((i * 0.7548776662) % 1) - 0.5, ((i * 0.5698402910) % 1) - 0.5)
     renderer.render(scene, cam)
-    gl.readPixels(0, 0, S, S, gl.RGBA, gl.UNSIGNED_BYTE, px)
+    gl.readPixels(0, 0, B, S, gl.RGBA, gl.UNSIGNED_BYTE, px)
     for (let k = 0; k < px.length; k++) sum[k] += px[k]
   }
 
   const ut = document.createElement('canvas')
-  ut.width = ut.height = S
+  ut.width = B
+  ut.height = S
   const g = ut.getContext('2d')!
-  const gr = g.createRadialGradient(S * 0.42, S * 0.36, 0, S * 0.5, S * 0.5, S * 0.8)
+  const gr = g.createRadialGradient(B * 0.42, S * 0.36, 0, B * 0.5, S * 0.5, B * 0.8)
   gr.addColorStop(0, b.bakgrunn[0])
   gr.addColorStop(1, b.bakgrunn[1])
   g.fillStyle = gr
-  g.fillRect(0, 0, S, S)
-  const bilde = g.getImageData(0, 0, S, S)
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const k = (y * S + x) * 4, n = ((S - 1 - y) * S + x) * 4
+  g.fillRect(0, 0, B, S)
+  const bilde = g.getImageData(0, 0, B, S)
+  for (let y = 0; y < S; y++) for (let x = 0; x < B; x++) {
+    const k = (y * B + x) * 4, n = ((S - 1 - y) * B + x) * 4
     const a = sum[n + 3] / RUNDER / 255
     // Litt støy mot striper i overgangene.
     const stoy = Math.random() - 0.5

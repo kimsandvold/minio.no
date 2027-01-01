@@ -128,8 +128,7 @@ const TJENESTER: Tjeneste[] = [
         punkter: ['Kobler sammen ulike merker', 'Rett, bend eller fordeler med 2–3 utløp', `Fra ${PRISLISTE[0].priser[0]} kr, sendes i hele Norge`],
         til: SLANGEADAPTER_STI,
         lenketekst: 'Lag din adapter',
-        bilde: '/images/products/slangeadapter.webp',
-        render: true,
+        bilde: '/images/adapter/bend-90-bred.webp',
       }]
     : []),
 ]

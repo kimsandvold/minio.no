@@ -1,11 +1,12 @@
-// Lager bildene av slangeadapterne på forsiden (slangeadapter/adapterbilder.ts):
+// Lager bildene av slangeadapterne på forsiden og tjenestesiden (slangeadapter/adapterbilder.ts):
 //   node lag-adapterbilder.mjs [id …]      uten id: alle
 // Ut: public/images/adapter/<id>.webp
 import puppeteer from 'puppeteer'
 import { spawn } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 
-const ALLE = { 'bend-90': 1200, rett: 800, 'bend-45': 800, 'bend-30': 800, 'rett-stor': 800 }
+// Navn: [høyde, bredde]. «-bred» er samme adapter i bredformat.
+const ALLE = { 'bend-90': [1200], rett: [800], 'bend-45': [800], 'bend-30': [800], 'rett-stor': [800], 'bend-90-bred': [800, 1280] }
 const url = 'http://localhost:5199/video/adapterbilder.html'
 const UT = '../public/images/adapter'
 mkdirSync(UT, { recursive: true })
@@ -21,7 +22,7 @@ page.on('pageerror', (e) => console.error(e.message))
 const valgt = process.argv.slice(2)
 for (const id of valgt.length ? valgt : Object.keys(ALLE)) {
   await page.goto(url, { waitUntil: 'networkidle0' })
-  await page.evaluate((i, s) => window.lag(i, s), id, ALLE[id])
+  await page.evaluate((i, m) => window.lag(i, ...m), id.replace('-bred', ''), ALLE[id])
   const data = await page.evaluate(() => document.querySelector('canvas').toDataURL('image/webp', 0.93))
   const buf = Buffer.from(data.split(',')[1], 'base64')
   writeFileSync(`${UT}/${id}.webp`, buf)
