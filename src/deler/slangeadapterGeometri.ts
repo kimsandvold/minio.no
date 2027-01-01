@@ -1,5 +1,5 @@
 import type { Manifold, ManifoldToplevel, Vec3 } from 'manifold-3d'
-import { delOpp, LINJE, linjelengde, riller, type Flate } from './merking'
+import { lagMerke, riller, type Flate, type Merke } from './merking'
 import { ender, KONUS, lokkVarenummer, MAKS_MM, PASSFORM, STUSS, varenummer, VEGG, type AdapterConfig, type Ende, type EndeId } from './slangeadapter'
 
 /**
@@ -50,6 +50,8 @@ export interface AdapterModell {
   passer: boolean
   /** Usann når varenummeret ikke fikk plass på alle delene. */
   merket: boolean
+  /** Sann når logoen og minio.no også fikk plass på alle delene. */
+  medLogo: boolean
 }
 
 /** Kanter rundt et rør. Settes per bygg: 96 på skjermen, flere i utskriftsfila. */
@@ -257,11 +259,11 @@ function blindlokk(w: ManifoldToplevel, e: Ende, r: Radier) {
 
 const GRADER = Math.PI / 180
 
-/** Tegnhøyder som er store nok til å skrives ut og leses, største først. */
-const HOYDER = [7, 6, 5, 4.5, 4, 3.5, 3]
-
-const graver = (w: ManifoldToplevel, m: Manifold, linjer: string[], h: number, f: Flate) =>
-  trekkFra(m, samle(w, riller(linjer, h, f).map((p) => hold(w.Manifold.hull(p)))))
+type Merket = Merke & { legeme: Manifold }
+const graver = (w: ManifoldToplevel, m: Manifold, merke: Merke, f: Flate): Merket => ({
+  ...merke,
+  legeme: trekkFra(m, samle(w, riller(merke.blokker, f).map((p) => hold(w.Manifold.hull(p))))),
+})
 
 /** Midten av en stuss, og vinkelen den peker i. */
 interface Stuss { x: number; z: number; v: number; r: ReturnType<typeof radier> }
@@ -278,38 +280,26 @@ function erFri(w: ManifoldToplevel, m: Manifold, { x, z, v, r }: Stuss): boolean
   return hold(m.intersect(plassert)).volume() < 0.01
 }
 
-/** Nummeret rundt en stuss. Helst på forsiden; på smale rør får det gå lenger rundt. */
-function merkStuss(w: ManifoldToplevel, m: Manifold, nr: string, f: Flate): Manifold | null {
-  for (const bue of [170, 250, 330]) {
-    for (const h of HOYDER) {
-      let maks = nr.length
-      while (maks > 0 && linjelengde(maks, h) > f.radius * bue * GRADER) maks--
-      const linjer = delOpp(nr, maks)
-      if (linjer && ((linjer.length - 1) * LINJE + 1.2) * h <= STUSS - 3) return graver(w, m, linjer, h, f)
-    }
+/** Merket rundt en stuss. Helst på forsiden; på smale rør får det gå lenger rundt. */
+function merkStuss(w: ManifoldToplevel, m: Manifold, nr: string, f: Flate): Merket | null {
+  let best: Merke | null = null
+  const poeng = (x: Merke | null) => (x ? 1 + Number(x.adresse) + Number(x.logo) : 0)
+  for (const bue of [150, 250, 330]) {
+    const merke = lagMerke(nr, (blokker) =>
+      blokker[0].y + blokker[0].h / 2 <= (STUSS - 3) / 2 && blokker.every((b) => b.b <= f.radius * bue * GRADER))
+    if (poeng(merke) > poeng(best)) best = merke
   }
-  return null
+  return best && graver(w, m, best, f)
 }
 
-/** Nummeret på den flate toppen av et lokk. */
-function merkTopp(w: ManifoldToplevel, m: Manifold, nr: string, radius: number): Manifold | null {
-  const f: Flate = { midt: [0, 0, 0], opp: [0, 1, 0], ut: [0, 0, -1], radius: 0 }
-  for (const h of HOYDER) {
-    for (let maks = nr.length; maks > 0; maks--) {
-      const linjer = delOpp(nr, maks)
-      if (!linjer) break
-      const plass = linjer.every((l, i) => {
-        const y = Math.abs((linjer.length - 1) / 2 - i) * LINJE * h + h * 0.6
-        return Math.hypot(linjelengde(l.length, h) / 2, y) <= radius - 0.8
-      })
-      if (plass) return graver(w, m, linjer, h, f)
-    }
-  }
-  return null
+/** Merket på den flate toppen av et lokk. */
+function merkTopp(w: ManifoldToplevel, m: Manifold, nr: string, radius: number): Merket | null {
+  const merke = lagMerke(nr, (blokker) => blokker.every((b) => Math.hypot(b.b / 2, Math.abs(b.y) + b.h / 2) <= radius - 0.8))
+  return merke && graver(w, m, merke, { midt: [0, 0, 0], opp: [0, 1, 0], ut: [0, 0, -1], radius: 0 })
 }
 
 interface Byggvalg {
-  /** Graver varenummeret. Tar litt tid, så visningen hopper over det mens man drar. */
+  /** Graver logo, adresse og varenummer. Tar litt tid, så visningen hopper over det mens man drar. */
   merk?: boolean
   segmenter?: number
   /** Til testing: legemene før minnet frigjøres. */
@@ -353,12 +343,14 @@ function bygg(w: ManifoldToplevel, c: AdapterConfig, { merk = true, segmenter = 
     ut: [0, -1, 0],
     radius: (fri.r.munnYtre + fri.r.rotYtre) / 2,
   }) : null
-  const kropp = merketKropp ?? umerket
+  const kropp = merketKropp?.legeme ?? umerket
   let merket = !merk || merketKropp !== null
+  let medLogo = Boolean(merketKropp?.logo)
   if (merk) for (const l of lokk) {
     const m = merkTopp(w, l.legeme, lokkVarenummer(c, l.id), l.rand)
-    if (m) l.legeme = m
+    if (m) l.legeme = m.legeme
     else merket = false
+    medLogo &&= Boolean(m?.logo)
   }
 
   sjekk?.(kropp, lokk.map((l) => l.legeme))
@@ -380,5 +372,6 @@ function bygg(w: ManifoldToplevel, c: AdapterConfig, { merk = true, segmenter = 
     volum,
     passer: maal.every((m) => m <= MAKS_MM),
     merket,
+    medLogo,
   }
 }
