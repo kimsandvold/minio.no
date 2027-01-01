@@ -102,5 +102,6 @@ export function lastNedFil(fil: File): void {
   a.href = url
   a.download = fil.name
   a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  // iPhone spør først om fila skal lastes ned, så lenken må leve en stund.
+  setTimeout(() => URL.revokeObjectURL(url), 120_000)
 }
