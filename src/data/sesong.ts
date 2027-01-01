@@ -55,7 +55,7 @@ export function malingTilbys(dato: Date = naa()): boolean {
 
 interface SesongInnhold {
   /** Rekkefølgen på forsidens seksjoner. Alle vises – bare rekkefølgen endres. */
-  forsideRekkefolge: Array<'veier' | 'gravering' | 'produkter' | 'designer' | 'kompass' | 'guider' | 'spill' | 'levering'>
+  forsideRekkefolge: Array<'veier' | 'gravering' | 'produkter' | 'designer' | 'kompass' | 'adapter' | 'guider' | 'spill' | 'levering'>
   /** Teksten på gravering-seksjonen når den står øverst vs. lenger ned. */
   gravering: {
     eyebrow: string
@@ -90,7 +90,7 @@ export function graveringInnhold(dato: Date = KALENDER_TESTDATO ?? naa()): Seson
 
 export const sesongInnhold: Record<Sesong, SesongInnhold> = {
   vinter: {
-    forsideRekkefolge: ['gravering', 'veier', 'produkter', 'designer', 'kompass', 'guider', 'spill', 'levering'],
+    forsideRekkefolge: ['gravering', 'veier', 'produkter', 'designer', 'kompass', 'adapter', 'guider', 'spill', 'levering'],
     gravering: {
       eyebrow: 'Gravering',
       tittel: 'Tegn den ferdig før vi graverer.',
@@ -99,7 +99,7 @@ export const sesongInnhold: Record<Sesong, SesongInnhold> = {
     },
   },
   sommer: {
-    forsideRekkefolge: ['veier', 'produkter', 'designer', 'kompass', 'gravering', 'guider', 'spill', 'levering'],
+    forsideRekkefolge: ['veier', 'produkter', 'designer', 'kompass', 'gravering', 'adapter', 'guider', 'spill', 'levering'],
     gravering: {
       eyebrow: 'Gravering',
       tittel: 'Sett navnet på det du har bygget.',

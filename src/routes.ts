@@ -18,7 +18,6 @@ export const LAZY_ROUTES: Array<{ path: string; Page: LazyPage }> = [
   { path: '/byggehjelp', Page: lazyPage(() => import('./components/pages/Byggehjelp/ByggehjelpPage')) },
   { path: '/prosjekthjelp', Page: lazyPage(() => import('./components/pages/Prosjekthjelp/ProsjekthjelpPage')) },
   { path: '/3d-design', Page: lazyPage(() => import('./components/pages/TreDDesign/TreDDesignPage')) },
-  // Ikke lansert: noindex, ikke i sitemap, ikke lenket. Se DELER_LANSERT.
   { path: '/deler/takk', Page: lazyPage(() => import('./components/pages/Deler/DelTakkPage')) },
   { path: '/deler/slangeadapter', Page: lazyPage(() => import('./components/pages/Deler/SlangeadapterPage')) },
   { path: '/designverktoy', Page: lazyPage(() => import('./components/pages/Designer/DesignerLandingPage')) },

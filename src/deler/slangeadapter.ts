@@ -15,7 +15,7 @@ import type { DesignConfig } from '../designer/types'
  * Bryteren styrer alt: salget, sitemap.xml, llms.txt, bunnmenyen og vilkårene.
  * FØR DEN SKRUS PÅ: skriv ut og mål en prøve (se PASSFORM), og publiser Workeren.
  */
-export const DELER_LANSERT = false
+export const DELER_LANSERT = true
 
 export const SLANGEADAPTER_ID = 'slangeadapter'
 export const SLANGEADAPTER_STI = '/deler/slangeadapter'

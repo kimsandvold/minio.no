@@ -19,6 +19,7 @@ import ProdukterSection from './components/home/ProdukterSection'
 import DesignerSection from './components/home/DesignerSection'
 import KompassSection from './components/home/KompassSection'
 import GuiderSection from './components/home/GuiderSection'
+import AdapterSection from './components/home/AdapterSection'
 import GraveringSection from './components/home/GraveringSection'
 import SpillSection from './components/home/SpillSection'
 import { gjeldendeSesong, sesongInnhold } from './data/sesong'
@@ -60,6 +61,7 @@ const FORSIDESEKSJONER = {
   produkter: ProdukterSection,
   designer: DesignerSection,
   kompass: KompassSection,
+  adapter: AdapterSection,
   guider: GuiderSection,
   spill: SpillSection,
   levering: LeveringSection,
