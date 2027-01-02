@@ -27,6 +27,7 @@ const NAV: Punkt[] = [
   { to: '/admin/byggetid', label: 'Byggetid', icon: 'faHammer' },
   { to: '/admin/promotering', label: 'Promotering', icon: 'faGift' },
   { to: '/admin/salg', label: 'Salg', icon: 'faChartBar' },
+  { to: '/admin/lager', label: 'Lager', icon: 'faBoxOpen' },
   { to: '/admin/vurderinger', label: 'Vurderinger', icon: 'faStar' },
   {
     to: '/admin/kontakter',

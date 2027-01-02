@@ -601,6 +601,16 @@ service cloud.firestore {
       allow read, write: if erAdmin();
     }
 
+    // Utskrevne deler på hylla, per varenummer (/admin/lager). Nettsalg trekkes
+    // fra av API-et, som ikke går via reglene. Kunden ser ikke beholdningen.
+    match /lager/{nr} {
+      allow read, delete: if erAdmin();
+      allow create, update: if erAdmin()
+                            && request.resource.data.keys().hasOnly(['antall', 'oppdatert'])
+                            && request.resource.data.antall is int
+                            && request.resource.data.antall >= 0;
+    }
+
     // Utdraget kunden ser: om byggeprisen vises, og eventuell kampanje.
     match /byggepriser/{id} {
       allow read: if true;

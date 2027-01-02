@@ -58,7 +58,7 @@ Graverte gaver etter anledning (frister, tekstideer og vanlige spørsmål for hv
 <!-- slangeadapter:start -->
 ## Slangeadapter til støvavsug
 
-- [Slangeadapter etter mål](https://minio.no/deler/slangeadapter): Overgang mellom støvsugerslange og elektroverktøy, også mellom ulike merker (for eksempel Makita, DeWalt, Milwaukee eller Metabo til Festool-slange). Rett, bend på 30, 45 eller 90 grader, eller fordeler med 2 eller 3 utløp og blindlokk. Kunden skriver inn målene (15–125 mm), ser adapteren i 3D og betaler med kort uten konto. 3D-printes i PETG, svart eller grå. Sendes bare i Norge.
+- [Slangeadapter etter mål](https://minio.no/deler/slangeadapter): Overgang mellom støvsugerslange og elektroverktøy, også mellom ulike merker (for eksempel Makita, DeWalt, Milwaukee eller Metabo til Festool-slange). Rett, bend på 30, 45 eller 90 grader, eller fordeler med 2 eller 3 utløp og blindlokk. Kunden skriver inn målene (15–125 mm), ser adapteren i 3D og betaler med kort uten konto. 3D-printes i svart PETG, med blindlokk i grønt. Sendes bare i Norge.
 - Rett adapter: 179 kr opptil 50 mm, 199 kr opptil 75 mm, 229 kr opptil 100 mm, 259 kr opptil 125 mm.
 - Bend: 199 kr opptil 50 mm, 239 kr opptil 75 mm, 279 kr opptil 100 mm, 329 kr opptil 125 mm.
 - Fordeler med 2 utløp: 249 kr opptil 50 mm, 299 kr opptil 75 mm, 349 kr opptil 100 mm, 429 kr opptil 125 mm.

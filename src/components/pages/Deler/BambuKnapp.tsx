@@ -1,14 +1,33 @@
 import { useState } from 'react'
+import styled from 'styled-components'
 import Icon from '../../shared/Icon'
 import { Sekundaer } from '../Admin/AdminKort'
-import { fraFlat } from '../../../deler/slangeadapter'
+import { utskriftsraad } from '../../../deler/utskrift'
+import { fraFlat, lokkListe } from '../../../deler/slangeadapter'
+import type { Utskriftsdel } from '../../../deler/bambu'
 
 /** På mobil og nettbrett kan fila også deles (AirDrop, andre apper), ikke bare lastes ned. */
 const kanDele = () =>
   matchMedia('(pointer: coarse)').matches && Boolean(navigator.canShare?.({ files: [new File([''], 'a.3mf', { type: 'model/3mf' })] }))
 
-/** Utskriftsfila for en del, til Bambu Studio. 3D-motoren hentes først ved klikk. */
+/** Utskriftsfilene for en del, til Bambu Studio: svart adapter, og grønne blindlokk i egen fil. */
 export default function BambuKnapp({ config }: { config: Record<string, unknown> }) {
+  const c = fraFlat(config)
+  const medLokk = lokkListe(c).length > 0
+  return (
+    <>
+      <Filknapp config={config} hva="adapter" navn={medLokk ? 'Last ned adapteren (svart)' : 'Last ned til Bambu Studio'} />
+      {medLokk && <Filknapp config={config} hva="lokk" navn="Last ned lokkene (grønn)" />}
+      <Raad>
+        Innstillingene ligger i fila: {utskriftsraad(c)} Velg «Åpne» i Bambu Studio. Importerer du
+        fila i et åpent prosjekt, blir de borte.
+      </Raad>
+    </>
+  )
+}
+
+/** 3D-motoren hentes først ved klikk. */
+function Filknapp({ config, hva, navn }: { config: Record<string, unknown>; hva: Utskriftsdel; navn: string }) {
   const [status, settStatus] = useState<'klar' | 'lager' | 'feil'>('klar')
   const [deling] = useState(kanDele)
   // Fila venter her når nettleseren krever et nytt trykk for å dele den.
@@ -20,7 +39,7 @@ export default function BambuKnapp({ config }: { config: Record<string, unknown>
     settStatus('lager')
     try {
       const { lagBambuFil, lastNedFil } = await import('../../../deler/bambu')
-      const fil = venter ?? (await lagBambuFil(fraFlat(config)))
+      const fil = venter ?? (await lagBambuFil(fraFlat(config), hva))
       if (!del) lastNedFil(fil)
       else {
         try {
@@ -43,7 +62,7 @@ export default function BambuKnapp({ config }: { config: Record<string, unknown>
     <>
       <Sekundaer as="button" type="button" onClick={() => hent(false)} disabled={status === 'lager'}>
         <Icon name={status === 'lager' ? 'faSpinner' : 'faDownload'} spin={status === 'lager'} />{' '}
-        {status === 'feil' ? 'Prøv igjen' : 'Last ned til Bambu Studio'}
+        {status === 'feil' ? 'Prøv igjen' : navn}
       </Sekundaer>
       {deling && (
         <Sekundaer as="button" type="button" onClick={() => hent(true)} disabled={status === 'lager'}>
@@ -53,3 +72,12 @@ export default function BambuKnapp({ config }: { config: Record<string, unknown>
     </>
   )
 }
+
+const Raad = styled.small`
+  /* Under alle knappene i raden. */
+  order: 1;
+  flex-basis: 100%;
+  font-size: ${({ theme }) => theme.fontSizes.xs};
+  line-height: 1.5;
+  color: ${({ theme }) => theme.colors.inkMuted};
+`

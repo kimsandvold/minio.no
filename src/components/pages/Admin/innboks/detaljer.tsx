@@ -18,6 +18,7 @@ import { Radhandlinger } from '../AdminListe'
 import { Primaer, Sekundaer, Sitat, StatusVelg } from '../AdminKort'
 import { t } from '../adminTokens'
 import BambuKnapp from '../../Deler/BambuKnapp'
+import PlukkPanel from './PlukkPanel'
 import { adapterLenke, SLANGEADAPTER_ID } from '../../../../deler/slangeadapter'
 
 /**
@@ -171,6 +172,8 @@ export function ForesporselDetaljer({
       )}
 
       {f.type === 'ferdig' && f.id && !erDel && <ByggekalkylePanel key={f.id} f={f} onLagre={onKalkyle} />}
+
+      {erDel && f.config && <PlukkPanel plukk={f.plukk} config={f.config} />}
 
       <Spek>{f.sammendrag}</Spek>
       {f.konfigurasjon && <Spek>{f.konfigurasjon}</Spek>}

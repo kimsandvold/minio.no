@@ -125,7 +125,7 @@ const TJENESTER: Tjeneste[] = [
         kortnavn: 'Slangeadapter',
         tittel: 'Slangeadapter til støvavsug',
         ingress: 'Passer ikke støvsugeren til sagen? Skriv inn målene og se adapteren i 3D, så lager vi den.',
-        punkter: ['Kobler sammen ulike merker', 'Rett, bend eller fordeler med 2–3 utløp', `Fra ${PRISLISTE[0].priser[0]} kr, sendes i hele Norge`],
+        punkter: ['Kobler sammen ulike merker', 'Rett, bend, skjøt, flens eller fordeler', `Fra ${PRISLISTE[0].priser[0]} kr, sendes i hele Norge`],
         til: SLANGEADAPTER_STI,
         lenketekst: 'Lag din adapter',
         bilde: '/images/adapter/bend-90-bred.webp',

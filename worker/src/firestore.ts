@@ -113,7 +113,7 @@ class FirestoreFeil extends Error {
 }
 
 // gRPC-kodene firebase-admin bruker (salg.ts sjekker code === 6).
-const GRPC: Record<string, number> = { NOT_FOUND: 5, ALREADY_EXISTS: 6, FAILED_PRECONDITION: 9, PERMISSION_DENIED: 7 }
+const GRPC: Record<string, number> = { NOT_FOUND: 5, ALREADY_EXISTS: 6, FAILED_PRECONDITION: 9, PERMISSION_DENIED: 7, ABORTED: 10 }
 
 const rot = () => `projects/${serviceAccount().project_id}/databases/(default)/documents`
 const URL_ROT = 'https://firestore.googleapis.com/v1/'
@@ -140,7 +140,7 @@ async function commit(...writes: FsVerdi[]): Promise<void> {
 
 // --- Skriveoperasjoner (én per dokument; commit tar én eller flere) ---------
 
-function updateWrite(navn: string, patch: Record<string, unknown>): FsVerdi {
+function updateWrite(navn: string, patch: Record<string, unknown>, sist?: unknown): FsVerdi {
   const fields: Record<string, FsVerdi> = {}
   const maske: string[] = []
   for (const [k, v] of Object.entries(patch)) {
@@ -160,7 +160,7 @@ function updateWrite(navn: string, patch: Record<string, unknown>): FsVerdi {
     update: { name: navn, fields },
     updateMask: { fieldPaths: maske },
     updateTransforms: transformer(patch, [], []),
-    currentDocument: { exists: true },
+    currentDocument: sist ? { updateTime: sist } : { exists: true },
   }
 }
 
@@ -194,8 +194,9 @@ export class WriteBatch {
     this.writes.push(createWrite(ref.fullNavn, data))
     return this
   }
-  update(ref: DocumentReference, patch: Record<string, unknown>): this {
-    this.writes.push(updateWrite(ref.fullNavn, patch))
+  /** Med `lastUpdateTime` feiler hele batchen (code 9) hvis dokumentet er endret siden det ble lest. */
+  update(ref: DocumentReference, patch: Record<string, unknown>, krav?: { lastUpdateTime?: unknown }): this {
+    this.writes.push(updateWrite(ref.fullNavn, patch, krav?.lastUpdateTime))
     return this
   }
   set(ref: DocumentReference, data: Record<string, unknown>, opts?: { merge?: boolean }): this {
@@ -210,7 +211,7 @@ export class WriteBatch {
 // --- Dokumenter og samlinger ------------------------------------------------
 
 export class DocumentSnapshot {
-  constructor(public readonly ref: DocumentReference, private readonly felter: Record<string, unknown> | null) {}
+  constructor(public readonly ref: DocumentReference, private readonly felter: Record<string, unknown> | null, public readonly updateTime?: string) {}
   get id() {
     return this.ref.id
   }
@@ -241,8 +242,8 @@ export class DocumentReference {
   }
 
   async get(): Promise<DocumentSnapshot> {
-    const { status, data } = await kall<{ fields?: Record<string, FsVerdi> }>('GET', this.navn)
-    return new DocumentSnapshot(this, status === 404 ? null : dekodFelter(data.fields ?? {}))
+    const { status, data } = await kall<{ fields?: Record<string, FsVerdi>; updateTime?: string }>('GET', this.navn)
+    return new DocumentSnapshot(this, status === 404 ? null : dekodFelter(data.fields ?? {}), data.updateTime)
   }
 
   /** Delvis oppdatering; nøkler kan være prikk-stier («frosset.kjopt»). Dokumentet må finnes. */

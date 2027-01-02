@@ -72,7 +72,7 @@ const staticItems: SearchItem[] = [
         href: SLANGEADAPTER_STI,
         icon: 'faCube',
         keywords: [
-          'slangeadapter', 'adapter', 'overgang', 'støvsuger', 'støvavsug', 'sponavsug', 'avsug', 'slange', 'bend', 'fordeler', 'blindlokk',
+          'slangeadapter', 'adapter', 'overgang', 'støvsuger', 'støvavsug', 'sponavsug', 'avsug', 'slange', 'bend', 'fordeler', 'blindlokk', 'skjøtestykke', 'skjøt', 'flens',
           'bordsag', 'gjærsag', 'kappsag', 'båndsag', 'overfres', '3d-print', 'bosch', 'makita', 'festool', 'dewalt', 'milwaukee', 'metabo', 'nilfisk', 'kärcher',
         ],
       }]

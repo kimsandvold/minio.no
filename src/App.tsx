@@ -43,6 +43,7 @@ const AdminInnboksPage = lazy(() => import('./components/pages/Admin/AdminInnbok
 const AdminKalenderPage = lazy(() => import('./components/pages/Admin/AdminKalenderPage'))
 const AdminByggetidPage = lazy(() => import('./components/pages/Admin/AdminByggetidPage'))
 const AdminPromoteringPage = lazy(() => import('./components/pages/Admin/AdminPromoteringPage'))
+const AdminLagerPage = lazy(() => import('./components/pages/Admin/AdminLagerPage'))
 const AdminSalgPage = lazy(() => import('./components/pages/Admin/AdminSalgPage'))
 const AdminVurderingerPage = lazy(() => import('./components/pages/Admin/AdminVurderingerPage'))
 const AdminPollsPage = lazy(() => import('./components/pages/Admin/AdminPollsPage'))
@@ -201,6 +202,7 @@ export default function App() {
                   <Route path="byggetid" element={<Suspense fallback={null}><AdminByggetidPage /></Suspense>} />
                   <Route path="promotering" element={<Suspense fallback={null}><AdminPromoteringPage /></Suspense>} />
                   <Route path="salg" element={<Suspense fallback={null}><AdminSalgPage /></Suspense>} />
+                  <Route path="lager" element={<Suspense fallback={null}><AdminLagerPage /></Suspense>} />
                   <Route path="vurderinger" element={<Suspense fallback={null}><AdminVurderingerPage /></Suspense>} />
                   {/* De gamle enkeltsidene er samlet i innboksen. Adressene lever videre – også i e-postvarslene. */}
                   <Route path="bestillinger" element={<Navigate to="/admin/innboks?type=bestilling" replace />} />

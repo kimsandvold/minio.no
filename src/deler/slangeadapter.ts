@@ -20,7 +20,8 @@ export const DELER_LANSERT = true
 export const SLANGEADAPTER_ID = 'slangeadapter'
 export const SLANGEADAPTER_STI = '/deler/slangeadapter'
 
-export type AdapterType = 'rett' | 'bend' | 'fordeler'
+/** `flens` = ett rør på en plate som skrus fast, f.eks. i et fresebord eller en sponkasse. */
+export type AdapterType = 'rett' | 'bend' | 'fordeler' | 'flens'
 /** `utenpaa` = adapteren går utenpå delen (kunden måler utvendig). `inni` = inn i den (innvendig mål). */
 export type Side = 'utenpaa' | 'inni'
 export type Passform = 'tett' | 'normal' | 'los'
@@ -42,7 +43,6 @@ export interface AdapterConfig {
   /** Antall utløp på fordeleren. */
   utlop: 2 | 3
   passform: Passform
-  farge: string
   antall: number
   a: Ende
   b: Ende
@@ -73,10 +73,11 @@ export const PASSFORM: Record<Passform, { navn: string; klaring: number; tekst: 
 }
 export const KONUS = 0.6
 
-export const FARGER = [
-  { id: 'svart', navn: 'Svart', hex: 0x2b2e33 },
-  { id: 'graa', navn: 'Grå', hex: 0x8d949e },
-] as const
+/** Fast: adapteren er alltid svart, og blindlokk og annet tilbehør alltid grønt. Kunden velger ikke. */
+export const FARGE = {
+  adapter: { navn: 'svart', kode: 'SV', hex: 0x2b2e33 },
+  tilbehor: { navn: 'grønn', kode: 'GN', hex: 0x2f9e4f },
+} as const
 
 // --- Pris ------------------------------------------------------------------------
 
@@ -84,16 +85,18 @@ export const FARGER = [
  * Fast prisliste etter type og største diameter. Da ser kunden hvorfor det koster
  * det det koster, og serveren kan regne ut prisen uten 3D-motoren.
  *
- * Regnestykket bak (januar 2027), for en rett adapter opptil 50 mm: ca. 8 kr PETG,
+ * Regnestykket bak (januar 2027), for en rett adapter opptil 50 mm: ca. 11 kr PETG,
  * 10 kr strøm og slitasje, 10 kr emballasje og 6 kr kortgebyr. Resten er arbeidet
- * med å klargjøre, kontrollmåle og pakke. Største del i hver klasse er regnet med.
+ * med å klargjøre, kontrollmåle og pakke. `gram` er målt på modellen med alle ender
+ * på det største målet i klassen, så de fleste deler veier mindre.
  */
 export const STORRELSER = [50, 75, 100, 125] as const
 export const PRISLISTE = [
-  { id: 'rett', navn: 'Rett adapter', priser: [179, 199, 229, 259], gram: [20, 38, 57, 77] },
-  { id: 'bend', navn: 'Bend', priser: [199, 239, 279, 329], gram: [25, 52, 84, 122] },
-  { id: 'fordeler2', navn: 'Fordeler med 2 utløp', priser: [249, 299, 349, 429], gram: [36, 74, 115, 155] },
-  { id: 'fordeler3', navn: 'Fordeler med 3 utløp', priser: [279, 349, 429, 489], gram: [55, 116, 148, 157] },
+  { id: 'rett', navn: 'Rett adapter', priser: [179, 199, 229, 259], gram: [36, 54, 71, 89] },
+  { id: 'bend', navn: 'Bend', priser: [199, 239, 279, 329], gram: [57, 99, 151, 211] },
+  { id: 'flens', navn: 'Flens med skruplate', priser: [199, 219, 249, 289], gram: [53, 79, 106, 135] },
+  { id: 'fordeler2', navn: 'Fordeler med 2 utløp', priser: [249, 299, 349, 429], gram: [83, 136, 198, 268] },
+  { id: 'fordeler3', navn: 'Fordeler med 3 utløp', priser: [279, 349, 429, 489], gram: [141, 242, 366, 512] },
 ] as const
 export const PRIS = {
   lokk: 29,
@@ -145,7 +148,6 @@ export const STANDARD: AdapterConfig = {
   vinkel: 90,
   utlop: 3,
   passform: 'normal',
-  farge: 'svart',
   antall: 1,
   a: { d: 50, side: 'utenpaa', navn: '', lokk: false },
   b: { d: 35, side: 'inni', navn: '', lokk: false },
@@ -155,11 +157,13 @@ export const STANDARD: AdapterConfig = {
 
 /** Endene som er i bruk for den valgte typen. `a` står ned på byggeplata. */
 export function ender(c: AdapterConfig): EndeId[] {
+  if (c.type === 'flens') return ['a']
   if (c.type !== 'fordeler') return ['a', 'b']
   return c.utlop === 3 ? ['a', 'b', 'c', 'd'] : ['a', 'b', 'c']
 }
 
 export function endeNavn(c: AdapterConfig, id: EndeId): string {
+  if (c.type === 'flens') return 'Røret'
   if (c.type !== 'fordeler') return id === 'a' ? 'Ende 1' : 'Ende 2'
   if (id === 'a') return 'Innløp'
   return `Utløp ${{ b: 1, c: 2, d: 3 }[id]}`
@@ -174,7 +178,6 @@ export function tilFlat(c: AdapterConfig): DesignConfig {
   const ut: DesignConfig = {
     type: c.type,
     passform: c.passform,
-    farge: c.farge,
     antall: c.antall,
   }
   if (c.type === 'bend') ut.vinkel = c.vinkel
@@ -197,11 +200,10 @@ export const begrens = (n: number, min: number, maks: number) => Math.min(maks, 
 export function fraFlat(f: Record<string, unknown>): AdapterConfig {
   const s = STANDARD
   const c: AdapterConfig = {
-    type: valgt(f.type, ['rett', 'bend', 'fordeler'] as const, s.type),
+    type: valgt(f.type, ['rett', 'bend', 'fordeler', 'flens'] as const, s.type),
     vinkel: valgt(f.vinkel, [30, 45, 90] as const, s.vinkel),
     utlop: valgt(f.utlop, [2, 3] as const, s.utlop),
     passform: valgt(f.passform, ['tett', 'normal', 'los'] as const, s.passform),
-    farge: valgt(f.farge, FARGER.map((x) => x.id), 'svart'),
     antall: begrens(Math.round(Number(f.antall)) || 1, 1, 20),
     a: s.a, b: s.b, c: s.c, d: s.d,
   }
@@ -229,10 +231,10 @@ export function adapterLenke(f: DesignConfig): string {
  * samme nummer – på tvers av bestillinger, og på det som ligger på lager.
  *
  *   SA-B90-U50-I35-N-SV
- *   │  │   │   │   │ └ farge: SV svart, GR grå
+ *   │  │   │   │   │ └ farge: SV svart (adapter), GN grønn (lokk)
  *   │  │   │   │   └ passform: S stram, N normal, L løs
  *   │  │   └───┴ endene: U går utenpå, I går inni + målt diameter i mm
- *   │  └ R rett · B30/B45/B90 bend · F2/F3 fordeler
+ *   │  └ R rett · B30/B45/B90 bend · F2/F3 fordeler · P flens (plate)
  *   └ SA slangeadapter · BL blindlokk (eget nummer, lagres for seg)
  *
  * ENDRES FORMEN etter lansering (klaring, stusslengde, vegg), øk REVISJON. Da
@@ -244,12 +246,12 @@ const TYPEKODE: Record<AdapterType, (c: AdapterConfig) => string> = {
   rett: () => 'R',
   bend: (c) => `B${c.vinkel}`,
   fordeler: (c) => `F${c.utlop}`,
+  flens: () => 'P',
 }
 const PASSKODE: Record<Passform, string> = { tett: 'S', normal: 'N', los: 'L' }
-const FARGEKODE: Record<string, string> = { svart: 'SV', graa: 'GR' }
 
 const endekode = (e: Ende) => `${e.side === 'utenpaa' ? 'U' : 'I'}${e.d}`
-const hale = (c: AdapterConfig) => `${PASSKODE[c.passform]}-${FARGEKODE[c.farge]}${REVISJON > 1 ? `-V${REVISJON}` : ''}`
+const hale = (c: AdapterConfig, farge: string) => `${PASSKODE[c.passform]}-${farge}${REVISJON > 1 ? `-V${REVISJON}` : ''}`
 const snu = (a: string, b: string) => (Number(a.slice(1)) - Number(b.slice(1)) || a.localeCompare(b)) < 0
 
 /** Adapterens varenummer. Blindlokk, antall og kunde er ikke med. */
@@ -260,10 +262,10 @@ export function varenummer(c: AdapterConfig): string {
   const fra = c.type === 'fordeler' ? 1 : 0
   const til = k.length - 1
   if (snu(k[fra], k[til])) [k[fra], k[til]] = [k[til], k[fra]]
-  return ['SA', TYPEKODE[c.type](c), ...k, hale(c)].join('-')
+  return ['SA', TYPEKODE[c.type](c), ...k, hale(c, FARGE.adapter.kode)].join('-')
 }
 
-export const lokkVarenummer = (c: AdapterConfig, id: EndeId) => `BL-${endekode(c[id])}-${hale(c)}`
+export const lokkVarenummer = (c: AdapterConfig, id: EndeId) => `BL-${endekode(c[id])}-${hale(c, FARGE.tilbehor.kode)}`
 
 /** Lokkene i bestillingen, samlet per varenummer. */
 export function lokkListe(c: AdapterConfig): Array<{ nr: string; antall: number }> {
@@ -282,16 +284,16 @@ const finnKode = <T extends string>(koder: Record<T, string>, kode: string) =>
 
 /** Motsatt vei: bygger delen fra varenummeret, så den kan skrives ut på nytt. Null = ugyldig. */
 export function fraVarenummer(nr: string): AdapterConfig | null {
-  const m = nr.trim().toUpperCase().replace(/,/g, '.').match(/^SA-(R|B30|B45|B90|F2|F3)((?:-[UI]\d+(?:\.\d)?){2,4})-([SNL])-([A-Z]{2})(?:-V(\d+))?$/)
+  const m = nr.trim().toUpperCase().replace(/,/g, '.').match(/^SA-(R|P|B30|B45|B90|F2|F3)((?:-[UI]\d+(?:\.\d)?){1,4})-([SNL])-(?:SV|GR)(?:-V(\d+))?$/)
+  // GR (grå) fantes bare de første dagene. Formen er den samme, så den blir nå svart.
   // En eldre revisjon hadde en annen form og kan ikke bygges med dagens kode.
-  if (!m || Number(m[5] ?? 1) !== REVISJON) return null
+  if (!m || Number(m[4] ?? 1) !== REVISJON) return null
   const koder = m[2].slice(1).split('-')
-  const type: AdapterType = m[1] === 'R' ? 'rett' : m[1][0] === 'B' ? 'bend' : 'fordeler'
-  const utlop = type === 'fordeler' ? Number(m[1][1]) : 1
+  const type: AdapterType = m[1] === 'R' ? 'rett' : m[1] === 'P' ? 'flens' : m[1][0] === 'B' ? 'bend' : 'fordeler'
+  const utlop = type === 'fordeler' ? Number(m[1][1]) : type === 'flens' ? 0 : 1
   const passform = finnKode(PASSKODE, m[3])
-  const farge = finnKode(FARGEKODE, m[4])
-  if (koder.length !== utlop + 1 || !passform || !farge) return null
-  const flat: DesignConfig = { type, passform, farge, antall: 1 }
+  if (koder.length !== utlop + 1 || !passform) return null
+  const flat: DesignConfig = { type, passform, antall: 1 }
   if (type === 'bend') flat.vinkel = Number(m[1].slice(1))
   if (type === 'fordeler') flat.utlop = utlop
   koder.forEach((k, i) => {
@@ -309,7 +311,12 @@ export function fraVarenummer(nr: string): AdapterConfig | null {
 
 export const mm = (n: number) => `${n.toLocaleString('nb-NO', { maximumFractionDigits: 1 })} mm`
 
+/** To like ender: en skjøt mellom to slanger eller rør, med en kant de stopper mot. */
+export const erSkjot = (c: AdapterConfig) => c.type === 'rett' && c.a.d === c.b.d && c.a.side === c.b.side
+
 export function typeNavn(c: AdapterConfig): string {
+  if (erSkjot(c)) return 'Skjøtestykke'
+  if (c.type === 'flens') return 'Flens med skruplate'
   if (c.type === 'rett') return 'Rett adapter'
   if (c.type === 'bend') return `Bend ${c.vinkel}°`
   return `Fordeler med ${c.utlop} utløp`
@@ -326,7 +333,7 @@ export function spesifikasjon(c: AdapterConfig): string {
     `Type: ${typeNavn(c)}`,
     ...ender(c).map((id) => `${endeNavn(c, id)}: ${c[id].navn ? `${c[id].navn}, ` : ''}${endeTekst(c[id])}${c.type === 'fordeler' && id !== 'a' && c[id].lokk ? ' + blindlokk' : ''}`),
     `Passform: ${PASSFORM[c.passform].navn}`,
-    `Materiale: PETG, ${FARGER.find((f) => f.id === c.farge)?.navn.toLowerCase()}`,
+    `Materiale: PETG, ${FARGE.adapter.navn}${lokkListe(c).length ? ` (blindlokk i ${FARGE.tilbehor.navn.replace('grønn', 'grønt')})` : ''}`,
     `Antall: ${c.antall}`,
   ].join('\n')
 }

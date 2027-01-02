@@ -7,8 +7,8 @@ import Icon from '../../shared/Icon'
 import { useAuthContext } from '../../../context/AuthContext'
 import { useSEO } from '../../../hooks/useSEO'
 import {
-  begrens, D_MAKS, D_MIN, DELER_LANSERT, endeNavn, ender, FARGER, fraFlat, GRAM_PER_TIME, MAKS_MM, mm, PASSFORM, PRIS, prisFor, PRISLISTE, STORRELSER, TETTHET,
-  fraVarenummer, lokkListe, SLANGEADAPTER_STI, STUSS, tilFlat, typeNavn, varenummer, VEGG,
+  begrens, D_MAKS, D_MIN, DELER_LANSERT, endeNavn, ender, fraFlat, GRAM_PER_TIME, MAKS_MM, mm, PASSFORM, PRIS, prisFor, PRISLISTE, STORRELSER, TETTHET,
+  erSkjot, fraVarenummer, lokkListe, SLANGEADAPTER_STI, STANDARD, STUSS, tilFlat, typeNavn, varenummer, VEGG,
   type AdapterConfig, type AdapterType, type Ende, type EndeId, type Side,
 } from '../../../deler/slangeadapter'
 import { finnKjent, KOBLINGER, SLAG, VERKTOY } from '../../../deler/verktoymaal'
@@ -21,10 +21,14 @@ import VerktoyVelger from './VerktoyVelger'
 const SITE_URL = 'https://minio.no'
 const kr = (n: number) => `${n.toLocaleString('nb-NO')} kr`
 
-const TYPER: Array<{ id: AdapterType; navn: string; tekst: string }> = [
+/** Skjøtestykket er en rett adapter med to like ender, og har samme pris og slags varenummer. */
+type Valgtype = AdapterType | 'skjot'
+const TYPER: Array<{ id: Valgtype; navn: string; tekst: string }> = [
   { id: 'rett', navn: 'Rett', tekst: 'Fra én størrelse til en annen' },
   { id: 'bend', navn: 'Bend', tekst: '30, 45 eller 90 grader' },
+  { id: 'skjot', navn: 'Skjøt', tekst: 'To like slanger, med stoppkant' },
   { id: 'fordeler', navn: 'Fordeler', tekst: '2 eller 3 utløp med blindlokk' },
+  { id: 'flens', navn: 'Flens', tekst: 'Skrus fast i bord eller kasse' },
 ]
 
 const SIDER: Array<{ id: Side; navn: string; maal: string }> = [
@@ -32,7 +36,13 @@ const SIDER: Array<{ id: Side; navn: string; maal: string }> = [
   { id: 'inni', navn: 'Går inni', maal: 'Mål innvendig' },
 ]
 
+const prisRad = (id: (typeof PRISLISTE)[number]['id']) => PRISLISTE.find((r) => r.id === id)!.priser[0]
+
 const FAQ = [
+  {
+    q: 'Kan dere skjøte to like slanger eller koble en slange til en sponkasse?',
+    a: 'Ja. Velg Skjøt for å koble to like slanger, med en kant på midten som slangene stopper mot. Velg Flens for et rør på en plate med fire skruehull (4,5 mm), som du skrur fast i et fresebord, et skap eller en sponkasse. Hullet i kassen lager du selv.',
+  },
   {
     q: 'Hvordan vet jeg om jeg skal måle utvendig eller innvendig?',
     a: 'Skal adapteren gå utenpå stussen eller slangen, måler du utvendig diameter. Skal den gå inn i stussen eller slangen, måler du innvendig. Bruk skyvelære, og mål to steder: mange stusser er litt ovale eller koniske.',
@@ -51,7 +61,7 @@ const FAQ = [
   },
   {
     q: 'Hva koster en slangeadapter etter mål?',
-    a: `En rett adapter koster fra ${PRISLISTE[0].priser[0]} kr, et bend fra ${PRISLISTE[1].priser[0]} kr og en fordeler fra ${PRISLISTE[2].priser[0]} kr. Prisen følger typen og den største diameteren. Frakt er ${PRIS.fraktLiten} kr for en liten pakke og ${PRIS.fraktStor} kr for en stor. Flere av samme del får ${PRIS.flereRabatt * 100} % rabatt fra og med nummer to.`,
+    a: `En rett adapter koster fra ${PRISLISTE[0].priser[0]} kr, et bend fra ${PRISLISTE[1].priser[0]} kr, en flens med skruplate fra ${prisRad('flens')} kr og en fordeler fra ${prisRad('fordeler2')} kr. Et skjøtestykke koster det samme som en rett adapter. Prisen følger typen og den største diameteren. Frakt er ${PRIS.fraktLiten} kr for en liten pakke og ${PRIS.fraktStor} kr for en stor. Flere av samme del får ${PRIS.flereRabatt * 100} % rabatt fra og med nummer to.`,
   },
   {
     q: 'Hva om adapteren ikke passer?',
@@ -78,7 +88,7 @@ const JSONLD = [
     '@type': 'Product',
     '@id': `${SITE_URL}${SLANGEADAPTER_STI}#product`,
     name: 'Slangeadapter til støvavsug etter mål',
-    description: `Rett adapter, bend eller fordeler med 2 eller 3 utløp, 3D-printet i PETG etter kundens mål. ${D_MIN}–${D_MAKS} mm.`,
+    description: `Rett adapter, bend, skjøtestykke, fordeler med 2 eller 3 utløp eller flens med skruplate, 3D-printet i PETG etter kundens mål. ${D_MIN}–${D_MAKS} mm.`,
     url: `${SITE_URL}${SLANGEADAPTER_STI}`,
     category: 'Tilbehør til støvavsug',
     material: 'PETG',
@@ -201,6 +211,14 @@ export default function SlangeadapterPage() {
 
   const sett = (e: Partial<AdapterConfig>) => { settEndret(true); settConfig((c) => ({ ...c, ...e })) }
   const byttUt = (c: Partial<AdapterConfig>, k: string | null) => { sett(c); settKobling(k); settUtgave((n) => n + 1) }
+  const type: Valgtype = erSkjot(config) ? 'skjot' : config.type
+  const velgType = (id: Valgtype) => {
+    if (id === type) return
+    // Begge endene går inn i slangen, så den kan tres på til den stopper mot kanten.
+    if (id === 'skjot') byttUt({ type: 'rett', a: { ...config.a, side: 'inni', navn: '' }, b: { ...config.b, d: config.a.d, side: 'inni', navn: '' } }, null)
+    else if (type === 'skjot') byttUt({ type: id, a: STANDARD.a, b: STANDARD.b }, null)
+    else sett({ type: id })
+  }
   const visEnde = (id: EndeId) => {
     settValgtEnde(id)
     document.getElementById(`ende-${id}`)?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
@@ -219,8 +237,8 @@ export default function SlangeadapterPage() {
 
   useSEO({
     title: 'Slangeadapter til støvavsug – laget etter mål | Minio',
-    description: `Passer ikke slangen til sagen? Skriv inn målene og få en adapter som passer, fra ${PRIS_FRA} kr. Rett, bend eller fordeler. Makita, Festool, DeWalt, Bosch og flere.`,
-    keywords: 'slangeadapter, støvavsug adapter, overgang støvsuger sag, adapter avsug, overgang Makita til Festool, sponavsug adapter, bend støvavsug, fordeler støvavsug, blindlokk',
+    description: `Passer ikke slangen til sagen? Skriv inn målene og få en adapter som passer, fra ${PRIS_FRA} kr. Rett, bend, skjøt, flens eller fordeler. Makita, Festool, DeWalt, Bosch og flere.`,
+    keywords: 'slangeadapter, støvavsug adapter, overgang støvsuger sag, adapter avsug, overgang Makita til Festool, sponavsug adapter, bend støvavsug, fordeler støvavsug, skjøtestykke slange, slangeflens, blindlokk',
     noindex: !DELER_LANSERT,
     jsonLd: JSONLD,
   })
@@ -263,7 +281,6 @@ export default function SlangeadapterPage() {
             <Lerret aria-label="3D-modell av adapteren">
               <AdapterViewport
                 modell={modell}
-                farge={FARGER.find((f) => f.id === config.farge)?.hex ?? FARGER[0].hex}
                 snitt={snitt}
                 etiketter={etiketter}
                 aktiv={aktiv}
@@ -288,7 +305,7 @@ export default function SlangeadapterPage() {
               <h2>Type</h2>
               <Typer>
                 {TYPER.map((t) => (
-                  <Typeknapp key={t.id} type="button" aria-pressed={config.type === t.id} onClick={() => sett({ type: t.id })}>
+                  <Typeknapp key={t.id} type="button" aria-pressed={type === t.id} onClick={() => velgType(t.id)}>
                     <b>{t.navn}</b>
                     <span>{t.tekst}</span>
                   </Typeknapp>
@@ -350,24 +367,14 @@ export default function SlangeadapterPage() {
               <Hjelp>{PASSFORM[config.passform].tekst}. Stussene er {STUSS} mm lange og svakt koniske.</Hjelp>
             </section>
 
-            <Rad>
-              <section>
-                <h2>Farge</h2>
-                <Segment role="group" aria-label="Farge">
-                  {FARGER.map((f) => (
-                    <button key={f.id} type="button" aria-pressed={config.farge === f.id} onClick={() => sett({ farge: f.id })}>{f.navn}</button>
-                  ))}
-                </Segment>
-              </section>
-              <section>
-                <h2>Antall</h2>
-                <Teller>
-                  <button type="button" aria-label="Færre" disabled={config.antall <= 1} onClick={() => sett({ antall: config.antall - 1 })}><Icon name="faMinus" /></button>
-                  <output aria-live="polite">{config.antall}</output>
-                  <button type="button" aria-label="Flere" disabled={config.antall >= 20} onClick={() => sett({ antall: config.antall + 1 })}><Icon name="faPlus" /></button>
-                </Teller>
-              </section>
-            </Rad>
+            <section>
+              <h2>Antall</h2>
+              <Teller>
+                <button type="button" aria-label="Færre" disabled={config.antall <= 1} onClick={() => sett({ antall: config.antall - 1 })}><Icon name="faMinus" /></button>
+                <output aria-live="polite">{config.antall}</output>
+                <button type="button" aria-label="Flere" disabled={config.antall >= 20} onClick={() => sett({ antall: config.antall + 1 })}><Icon name="faPlus" /></button>
+              </Teller>
+            </section>
 
             {isAdmin && modell && (
               <Admin>
@@ -384,7 +391,7 @@ export default function SlangeadapterPage() {
                   <button type="submit">Åpne</button>
                 </form>
                 {nrFeil && <Feiltekst role="alert">Finner ingen adapter med det nummeret. Det skal se ut som SA-R-U50-I35-N-SV.</Feiltekst>}
-                <p>{typeNavn(config)} · ca. {Math.round(gram)} g · {(gram / GRAM_PER_TIME + 0.2).toFixed(1).replace('.', ',')} t per stk. Stå på ende 1 (innløpet) og skriv ut i PETG. Bend og fordeler trenger støtte under utløpene. {modell.merket ? 'Varenummeret er gravert i delene.' : 'Varenummeret fikk ikke plass på alle delene – merk dem selv.'}</p>
+                <p>{typeNavn(config)} · ca. {Math.round(gram)} g · {(gram / GRAM_PER_TIME + 0.2).toFixed(1).replace('.', ',')} t per stk. Skriv ut i PETG: adapteren i svart, blindlokk i grønt. {modell.merket ? 'Varenummeret er gravert i delene.' : 'Varenummeret fikk ikke plass på alle delene – merk dem selv.'}</p>
                 <p>I fila: {[{ nr: varenummer(config), antall: config.antall }, ...lokkListe(config)].map((d) => `${d.antall} × ${d.nr}`).join(', ')}</p>
               </Admin>
             )}
@@ -609,8 +616,11 @@ const Panel = styled.div`
 
 const Typer = styled.div`
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 0.5rem;
+  /* Tre øverst og to bredere under. */
+  > * { grid-column: span 2; }
+  > :nth-child(n + 4) { grid-column: span 3; }
 `
 
 const Typeknapp = styled.button`
@@ -737,12 +747,6 @@ const Hjelp = styled.p`
   font-size: 0.82rem;
   line-height: 1.5;
   color: var(--d-muted);
-`
-
-const Rad = styled.div`
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
 `
 
 const Teller = styled.div`

@@ -30,13 +30,13 @@ interface Bilde {
 
 const LYS: [string, string] = ['#f7f4ef', '#d9d4cc']
 const KJOLIG: [string, string] = ['#eef1f4', '#c6cdd4']
-const MORK: [string, string] = ['#4a4f56', '#1d2024']
+const GRONN: [string, string] = ['#d3e2d0', '#8fb091']
 const VARM: [string, string] = ['#d98a63', '#a34d28']
 
 const BILDER: Record<string, Bilde> = {
   'bend-90': { deler: [{ id: 'bend-90', vri: -28 }], bakgrunn: KJOLIG, hoyde: 20, luft: 1.28, opp: 0.03 },
   rett: { deler: [{ id: 'rett', vri: 38, ligger: true }], bakgrunn: LYS, hoyde: 26, luft: 1.3, opp: 0.07 },
-  'bend-45': { deler: [{ id: 'bend-45', vri: -30 }], bakgrunn: MORK, hoyde: 18, luft: 1.42, opp: 0.07 },
+  'bend-45': { deler: [{ id: 'bend-45', vri: -30 }], bakgrunn: GRONN, hoyde: 18, luft: 1.42, opp: 0.07 },
   'bend-30': { deler: [{ id: 'bend-30', vri: -145 }], bakgrunn: VARM, hoyde: 20, luft: 1.42, opp: 0.07 },
   'rett-stor': { deler: [{ id: 'rett-stor', vri: 0 }], bakgrunn: KJOLIG, hoyde: 24, luft: 1.45, opp: 0.07 },
 }
@@ -82,7 +82,7 @@ async function lag(id: string, S: number, B = S) {
     g.setAttribute('position', new THREE.BufferAttribute(l.punkter, 3))
     g.setIndex(new THREE.BufferAttribute(l.trekanter, 1))
     const m = new THREE.Mesh(toCreasedNormals(g, 0.5), new THREE.MeshStandardMaterial({
-      color: c.farge === 'svart' ? 0x383c42 : 0xa9b0b9, roughness: 0.42, side: THREE.DoubleSide,
+      color: 0x383c42, roughness: 0.42, side: THREE.DoubleSide,
     }))
     m.castShadow = m.receiveShadow = true
     const del = new THREE.Group()

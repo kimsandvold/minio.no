@@ -1,3 +1,4 @@
+import type { Plukk } from '../deler/lager'
 import type { Oppfolging } from './oppfolging'
 import type { Byggekalkyle } from '../utils/byggekalkyle'
 
@@ -44,6 +45,8 @@ export interface DesignForesporsel extends Oppfolging {
   melding: string
   /** Betalt med kort ved bestilling (3D-printede deler). Settes bare av serveren. */
   betalt?: boolean
+  /** 3D-printede deler: hva som ble tatt fra lageret, og hva som må skrives ut. */
+  plukk?: Plukk
   /** Designets Firestore-id. Settes på 'byggeplan'-forespørsler. */
   designId?: string
   /**

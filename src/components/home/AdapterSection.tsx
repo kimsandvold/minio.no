@@ -4,8 +4,8 @@ import { COLLAGE } from '../../deler/adapterCollage'
 import { adapterLenke, DELER_LANSERT, PRISLISTE, prisFor, SLANGEADAPTER_STI, tilFlat } from '../../deler/slangeadapter'
 import { Eyebrow, Hode, Ingress, Knapp, Reveal, Seksjon, Tittel, Wrap } from '../editorial'
 
-/** Bildene med mørk eller mettet bakgrunn får lys tekst. */
-const LYS_TEKST = ['bend-45', 'bend-30']
+/** Bildene med mettet bakgrunn får lys tekst. */
+const LYS_TEKST = ['bend-30']
 
 /** Slangeadapteren på forsiden: en collage der hver rute åpner den adapteren i designeren. Tom til den er lansert. */
 export default function AdapterSection() {

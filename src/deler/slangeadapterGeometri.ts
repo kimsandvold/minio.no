@@ -1,6 +1,6 @@
 import type { Manifold, ManifoldToplevel, Vec3 } from 'manifold-3d'
 import { lagMerke, riller, type Flate, type Merke } from './merking'
-import { ender, KONUS, lokkVarenummer, MAKS_MM, PASSFORM, STUSS, varenummer, VEGG, type AdapterConfig, type Ende, type EndeId } from './slangeadapter'
+import { ender, erSkjot, KONUS, lokkVarenummer, MAKS_MM, PASSFORM, STUSS, varenummer, VEGG, type AdapterConfig, type Ende, type EndeId } from './slangeadapter'
 
 /**
  * Formen på slangeadapteren, som tette legemer klare for utskrift (mm, z opp).
@@ -81,25 +81,36 @@ function lesUt(m: Manifold): Legeme {
 }
 /** Overgangen fra stussen til det frie løpet. */
 const KRAGE = 4
+/** Kanten slangen stopper mot når den tres utenpå. 45° på begge sider, så den kan skrives ut begge veier. */
+const KANT = 1.6
 
 /** Radiene i en ende. `lop` er det frie løpet innenfor stussen. */
 function radier(e: Ende, klaring: number) {
   if (e.side === 'utenpaa') {
     const inn = (e.d + klaring) / 2
-    return { munnYtre: inn + VEGG, rotYtre: inn + VEGG, munnIndre: inn + KONUS / 2, rotIndre: inn, lop: e.d / 2 - 1.5 }
+    return { munnYtre: inn + VEGG, rotYtre: inn + VEGG, munnIndre: inn + KONUS / 2, rotIndre: inn, lop: e.d / 2 - 1.5, kant: false }
   }
   const ut = (e.d - klaring) / 2
-  return { munnYtre: ut - KONUS / 2, rotYtre: ut, munnIndre: ut - VEGG, rotIndre: ut - VEGG, lop: ut - VEGG }
+  return { munnYtre: ut - KONUS / 2, rotYtre: ut, munnIndre: ut - VEGG, rotIndre: ut - VEGG, lop: ut - VEGG, kant: true }
 }
 type Radier = ReturnType<typeof radier>
 
-function profil(r: Radier): Profil[] {
+function profil(r: Radier, vegg = VEGG): Profil[] {
+  if (r.kant) {
+    return [
+      { s: 0, ytre: r.munnYtre, indre: r.munnIndre },
+      { s: STUSS, ytre: r.rotYtre, indre: r.rotIndre },
+      { s: STUSS + KANT, ytre: r.rotYtre + KANT, indre: r.lop },
+      { s: STUSS + KRAGE - KANT, ytre: r.rotYtre + KANT, indre: r.lop },
+      { s: STUSS + KRAGE, ytre: r.lop + vegg, indre: r.lop },
+    ]
+  }
   return [
     { s: 0, ytre: r.munnYtre, indre: r.munnIndre },
     { s: STUSS, ytre: r.rotYtre, indre: r.rotIndre },
     // 45° anslag som slangen stopper mot, og som kan skrives ut uten støtte.
     { s: STUSS + 1.5, ytre: r.rotYtre, indre: r.lop },
-    { s: STUSS + KRAGE, ytre: r.lop + VEGG, indre: r.lop },
+    { s: STUSS + KRAGE, ytre: r.lop + vegg, indre: r.lop },
   ]
 }
 
@@ -138,12 +149,13 @@ const langs = (x: number, z: number, v: number, s: number) => ({ x: x + Math.sin
 const UTSTIKK = 1
 
 /** Rett adapter og bend: én bane fra A til B. */
-function enkel(w: ManifoldToplevel, a: Radier, b: Radier, vinkel: number) {
+function enkel(w: ManifoldToplevel, a: Radier, b: Radier, vinkel: number, skjot: boolean) {
   const lengde = STUSS + KRAGE
   const storst = Math.max(a.lop, b.lop)
-  // Maks ~40° overheng når løpet endrer diameter.
+  // Maks ~40° overheng når løpet endrer diameter. I et bend gjelder det innersiden,
+  // der veien er kortest – ellers blir veggen tynn og overhenget bratt akkurat der.
   const trengs = Math.max(6, Math.abs(a.lop - b.lop) * 1.3)
-  const krum = vinkel ? Math.max(storst + VEGG + 6, trengs / vinkel) : 0
+  const krum = vinkel ? storst + VEGG + Math.max(6, trengs / vinkel) : 0
   const midt = vinkel ? krum * vinkel : trengs
   const delinger = vinkel ? Math.max(6, Math.round((vinkel * 180) / Math.PI / 4)) : 1
 
@@ -154,19 +166,22 @@ function enkel(w: ManifoldToplevel, a: Radier, b: Radier, vinkel: number) {
       : { x: 0, z: lengde + midt * t, v: 0 }
   }
   const slutt = paaBue(1)
+  // På skrå må veggen måle mer på tvers av røret for å være like tykk rett gjennom.
+  // Et skjøtestykke får én bred kant i stedet for to smale tett i tett.
+  const skraa = (skjot && a.kant ? VEGG + KANT : VEGG) * Math.hypot(1, (a.lop - b.lop) / (vinkel ? (krum - storst) * vinkel : midt))
   const ytre: Stasjon[] = []
   const indre: Stasjon[] = []
-  for (const p of profil(a)) {
+  for (const p of profil(a, skraa)) {
     ytre.push({ x: 0, z: p.s, v: 0, r: p.ytre })
     indre.push({ x: 0, z: p.s === 0 ? -UTSTIKK : p.s, v: 0, r: p.indre })
   }
   for (let i = 1; i < delinger; i++) {
     const t = i / delinger
     const r = a.lop + (b.lop - a.lop) * t
-    ytre.push({ ...paaBue(t), r: r + VEGG })
+    ytre.push({ ...paaBue(t), r: r + skraa })
     indre.push({ ...paaBue(t), r })
   }
-  for (const p of profil(b).reverse()) {
+  for (const p of profil(b, skraa).reverse()) {
     const s = lengde - p.s
     ytre.push({ ...langs(slutt.x, slutt.z, slutt.v, s), v: slutt.v, r: p.ytre })
     indre.push({ ...langs(slutt.x, slutt.z, slutt.v, p.s === 0 ? s + UTSTIKK : s), v: slutt.v, r: p.indre })
@@ -176,6 +191,30 @@ function enkel(w: ManifoldToplevel, a: Radier, b: Radier, vinkel: number) {
     kropp: trekkFra(ror(w, ytre), ror(w, indre)),
     ut: [{ ...munn, v: slutt.v, r: b.munnYtre }],
   }
+}
+
+/** Flens: platetykkelse, avrunding og skruehull (4,5 mm, forsenket). */
+const PLATE = { tykk: 5, hjorne: 8, fot: 3, skrue: 2.25, hode: 4.5 }
+
+/** Rør på en kvadratisk plate. Plata ligger ned på byggeplata, så alt skrives ut uten støtte. */
+function flens(w: ManifoldToplevel, a: Radier) {
+  const { tykk, hjorne, fot, skrue, hode } = PLATE
+  const topp = tykk + fot + 3 + KRAGE + STUSS
+  const ro = Math.max(a.lop + VEGG + fot, a.munnYtre, a.rotYtre)
+  const hull = ro + 5
+  const hjorner = [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([x, y]) => [x * hull, y * hull] as const)
+  const sylinder = (h: number, r0: number, r1: number, x: number, y: number, z: number) =>
+    hold(hold(w.Manifold.cylinder(h, r0, r1, SEG)).translate([x, y, z]))
+  const paa = (z: number, r: number): Stasjon => ({ x: 0, z, v: 0, r })
+  const ned = profil(a).reverse()
+  const ytre = ror(w, [paa(0, a.lop + VEGG + fot), paa(tykk, a.lop + VEGG + fot), paa(tykk + fot, a.lop + VEGG), ...ned.map((p) => paa(topp - p.s, p.ytre))])
+  const indre = ror(w, [paa(-UTSTIKK, a.lop), ...ned.map((p) => paa(p.s === 0 ? topp + UTSTIKK : topp - p.s, p.indre))])
+  const plate = hold(w.Manifold.hull(hjorner.map(([x, y]) => sylinder(tykk, hjorne, hjorne, x, y, 0))))
+  const skruer = hjorner.flatMap(([x, y]) => [
+    sylinder(tykk + 2, skrue, skrue, x, y, -1),
+    sylinder(hode - skrue + 0.01, skrue, hode, x, y, tykk - (hode - skrue)),
+  ])
+  return { kropp: trekkFra(samle(w, [plate, ytre]), samle(w, [indre, ...skruer])), topp }
 }
 
 /** Fordeler: ett innløp, to eller tre utløp i vifte. */
@@ -302,6 +341,8 @@ interface Byggvalg {
   /** Graver logo, adresse og varenummer. Tar litt tid, så visningen hopper over det mens man drar. */
   merk?: boolean
   segmenter?: number
+  /** Slår sammen ørsmå splinter fra graveringen. For utskriftsfila; på skjermen gir det ujevn skygge. */
+  rens?: boolean
   /** Til testing: legemene før minnet frigjøres. */
   sjekk?: (kropp: Manifold, lokk: Manifold[]) => void
 }
@@ -315,15 +356,17 @@ export function byggAdapter(w: ManifoldToplevel, c: AdapterConfig, valg: Byggval
   }
 }
 
-function bygg(w: ManifoldToplevel, c: AdapterConfig, { merk = true, segmenter = 96, sjekk }: Byggvalg): AdapterModell {
+function bygg(w: ManifoldToplevel, c: AdapterConfig, { merk = true, segmenter = 96, rens = false, sjekk }: Byggvalg): AdapterModell {
   SEG = segmenter
   const { klaring } = PASSFORM[c.passform]
   const a = radier(c.a, klaring)
   const utEnder = ender(c).slice(1)
   const utRadier = utEnder.map((id) => radier(c[id], klaring))
 
-  const { kropp: umerket, ut } =
-    c.type === 'fordeler' ? fordeler(w, a, utRadier) : enkel(w, a, utRadier[0], c.type === 'bend' ? c.vinkel * GRADER : 0)
+  const plate = c.type === 'flens' ? flens(w, a) : null
+  const { kropp: umerket, ut } = plate
+    ? { kropp: plate.kropp, ut: [] }
+    : c.type === 'fordeler' ? fordeler(w, a, utRadier) : enkel(w, a, utRadier[0], c.type === 'bend' ? c.vinkel * GRADER : 0, erSkjot(c))
 
   const lokk = c.type === 'fordeler'
     ? utEnder.flatMap((id, i) => (c[id].lokk ? [{ id, ...blindlokk(w, c[id], utRadier[i]) }] : []))
@@ -331,8 +374,8 @@ function bygg(w: ManifoldToplevel, c: AdapterConfig, { merk = true, segmenter = 
 
   // Helst på en stuss som går utenpå: der er yttersiden fri. Ellers i en tapp –
   // nummeret er gravert ned, så det endrer ikke passformen der heller.
-  const stusser: Stuss[] = [{ x: 0, z: STUSS / 2, v: 0, r: a }, ...ut.map((m, i) => ({ ...langs(m.x, m.z, m.v, -STUSS / 2), v: m.v, r: utRadier[i] }))]
-  if (c.type !== 'fordeler' && c.a.side === 'inni' && c.b.side === 'utenpaa') stusser.reverse()
+  const stusser: Stuss[] = [{ x: 0, z: (plate ? plate.topp - STUSS / 2 : STUSS / 2), v: 0, r: a }, ...ut.map((m, i) => ({ ...langs(m.x, m.z, m.v, -STUSS / 2), v: m.v, r: utRadier[i] }))]
+  if (stusser.length === 2 && c.a.side === 'inni' && c.b.side === 'utenpaa') stusser.reverse()
   // Måles før graveringen, så prisen ikke avhenger av hvor mange tegn nummeret har.
   const volum = umerket.volume() + lokk.reduce((sum, l) => sum + l.legeme.volume(), 0)
   // Et stort utløp kan dekke deler av innløpet. Da graveres det på et utløp i stedet.
@@ -353,14 +396,17 @@ function bygg(w: ManifoldToplevel, c: AdapterConfig, { merk = true, segmenter = 
     medLogo &&= Boolean(m?.logo)
   }
 
+  // Høyst 0,001 mm – mer ville flatet ut sirkelen.
+  const ut3d = (m: Manifold) => lesUt(rens ? hold(m.simplify(0.001)) : m)
+
   sjekk?.(kropp, lokk.map((l) => l.legeme))
   const { min, max } = kropp.boundingBox()
   const maal: Vec3 = [max[0] - min[0], max[1] - min[1], max[2] - min[2]]
   return {
-    kropp: lesUt(kropp),
-    lokk: lokk.map((l) => ({ id: l.id, lengde: l.lengde, legeme: lesUt(l.legeme) })),
+    kropp: ut3d(kropp),
+    lokk: lokk.map((l) => ({ id: l.id, lengde: l.lengde, legeme: ut3d(l.legeme) })),
     munninger: [
-      { id: 'a', pos: [0, 0, 0], retning: [0, 0, -1], radius: a.munnYtre },
+      { id: 'a', pos: [0, 0, plate?.topp ?? 0], retning: [0, 0, plate ? 1 : -1], radius: a.munnYtre },
       ...ut.map((m, i): Munning => ({
         id: utEnder[i],
         pos: [m.x, 0, m.z],

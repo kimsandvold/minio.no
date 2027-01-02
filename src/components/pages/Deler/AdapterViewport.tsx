@@ -5,11 +5,10 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { AdapterModell, Legeme } from '../../../deler/slangeadapterGeometri'
-import { begrens, D_MAKS, D_MIN, type EndeId } from '../../../deler/slangeadapter'
+import { begrens, D_MAKS, D_MIN, FARGE, type EndeId } from '../../../deler/slangeadapter'
 
 interface Props {
   modell: AdapterModell | null
-  farge: number
   /** Vis modellen kuttet på langs. */
   snitt: boolean
   etiketter: Partial<Record<EndeId, string>>
@@ -51,7 +50,7 @@ const ENDER: EndeId[] = ['a', 'b', 'c', 'd']
 /** Hvor langt foran åpningen blindlokket svever. */
 const LOKK_AVSTAND = 10
 
-export default function AdapterViewport({ modell, farge, snitt, etiketter, aktiv, onVelg, diametre, onDiameter }: Props) {
+export default function AdapterViewport({ modell, snitt, etiketter, aktiv, onVelg, diametre, onDiameter }: Props) {
   const ramme = useRef<HTMLDivElement>(null)
   const scene = useRef<Scene | null>(null)
   const merker = useRef<Partial<Record<EndeId, HTMLButtonElement | null>>>({})
@@ -86,7 +85,7 @@ export default function AdapterViewport({ modell, farge, snitt, etiketter, aktiv
     s.add(lys)
 
     const materiale = new THREE.MeshStandardMaterial({ roughness: 0.55, side: THREE.DoubleSide })
-    const lokkMateriale = new THREE.MeshStandardMaterial({ roughness: 0.55, color: 0xbf4b1c, side: THREE.DoubleSide })
+    const lokkMateriale = new THREE.MeshStandardMaterial({ roughness: 0.55, color: FARGE.tilbehor.hex, side: THREE.DoubleSide })
     // Geometrien har z opp (som skriveren); scenen har y opp.
     const gruppe = new THREE.Group()
     gruppe.rotation.x = -Math.PI / 2
@@ -219,7 +218,7 @@ export default function AdapterViewport({ modell, farge, snitt, etiketter, aktiv
     const s = scene.current
     if (!s) return
     // Snittet vises i lys grå – i svart plast ser man ikke formen på innsiden.
-    s.materiale.color.setHex(snitt ? 0xc3c8d0 : farge)
+    s.materiale.color.setHex(snitt ? 0xc3c8d0 : FARGE.adapter.hex)
     // Modellens y = 0 er scenens z = 0: behold halvdelen bak.
     const plan = snitt ? [new THREE.Plane(new THREE.Vector3(0, 0, -1), 0)] : []
     for (const m of [s.materiale, s.lokkMateriale]) {
@@ -227,7 +226,7 @@ export default function AdapterViewport({ modell, farge, snitt, etiketter, aktiv
       m.needsUpdate = true
     }
     s.tegn()
-  }, [farge, snitt, modell])
+  }, [snitt, modell])
 
   // Etikettbredden avgjør hvor merkene kan stå.
   useEffect(() => scene.current?.tegn(), [etiketter, aktiv])
