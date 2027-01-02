@@ -22,6 +22,8 @@ export default apenPostHandler(async (req: ApiRequest) => {
   const deler = samle(raa.map((r) => fraFlat(r as Record<string, unknown>)))
   const feil = bestillingsfeil(deler)
   if (feil) throw new HttpError(400, feil)
+  const metadata = tilMetadata(deler)
+  if (!metadata) throw new HttpError(400, 'Bestillingen er for stor. Del den i to, eller ta kontakt.')
   const pris = prisForAlle(deler)
   const opphav = trygtOpphav(req.body?.returnOrigin)
 
@@ -30,7 +32,7 @@ export default apenPostHandler(async (req: ApiRequest) => {
     beskrivelse: deler.length === 1 ? varelinje(deler[0]) : `Slangeadaptere, ${deler.length} typer`,
     successUrl: `${opphav}/deler/takk?session={CHECKOUT_SESSION_ID}`,
     cancelUrl: `${opphav}${deler.length === 1 ? adapterLenke(tilFlat(deler[0])) : `${SLANGEADAPTER_STI}?bestilling=1`}`,
-    metadata: tilMetadata(deler),
+    metadata,
     idemNokkel: `del-${randomUUID()}`,
     ekstra: {
       line_items: deler.map((c) => ({ quantity: 1, price_data: { currency: 'nok', unit_amount: prisFor(c).varer * 100, product_data: { name: varelinje(c) } } })),

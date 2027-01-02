@@ -5,7 +5,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { fyllGruppe } from '../../../deler/adapterMesh'
 import type { AdapterModell } from '../../../deler/slangeadapterGeometri'
-import { begrens, D_MAKS, D_MIN, FARGE, type EndeId } from '../../../deler/slangeadapter'
+import { ALLE, begrens, D_MAKS, D_MIN, FARGE, type EndeId } from '../../../deler/slangeadapter'
 
 interface Props {
   modell: AdapterModell | null
@@ -35,8 +35,6 @@ interface Scene {
   rammeInn: () => void
   tegn: () => void
 }
-
-const ENDER: EndeId[] = ['a', 'b', 'c', 'd']
 
 export default function AdapterViewport({ modell, snitt, etiketter, aktiv, onVelg, diametre, onDiameter }: Props) {
   const ramme = useRef<HTMLDivElement>(null)
@@ -118,7 +116,7 @@ export default function AdapterViewport({ modell, snitt, etiketter, aktiv, onVel
     }
     const tegn = () => {
       renderer.render(s, kamera)
-      for (const id of ENDER) {
+      for (const id of ALLE) {
         const knapp = merker.current[id]
         const p = ankre.current[id]
         if (!knapp || !p) continue

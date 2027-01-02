@@ -2,7 +2,7 @@ import { jsPDF } from 'jspdf'
 import { company } from '../data/company'
 import { tegnBilder } from './adapterMesh'
 import {
-  ender, endeNavn, FARGE, lokkListe, mm, PASSFORM, retningFor, SLANGEADAPTER_STI, stigningFor, STUSS, TETTHET, typeNavn, varenummer, VEGG,
+  ender, endeNavn, FARGE, lokkListe, mm, PASSFORM, retningFor, SIDEUTLOP, SLANGEADAPTER_STI, vinkelFor, stigningFor, STUSS, TETTHET, typeNavn, varenummer, VEGG,
   type AdapterConfig, type EndeId,
 } from './slangeadapter'
 import { byggAdapter, ferdigeMaal, PLATE, type AdapterModell, type Legeme } from './slangeadapterGeometri'
@@ -122,7 +122,8 @@ function tegning(d: jsPDF, c: AdapterConfig, modell: AdapterModell, x0: number, 
   d.fillStrokeEvenOdd()
 
   d.setFont('helvetica', 'normal').setFontSize(7.5)
-  for (const m of modell.munninger) {
+  // Utløpene som peker mot eller fra den som ser, er ikke med i snittet. Målene deres står i tabellen.
+  for (const m of modell.munninger.filter((x) => Math.abs(x.pos[1]) < 0.01)) {
     const r = ferdigeMaal(c, m.id).munn / 2
     const [ux, uz] = [m.retning[0], m.retning[2]]
     const AVST = 5
@@ -147,6 +148,8 @@ function tegning(d: jsPDF, c: AdapterConfig, modell: AdapterModell, x0: number, 
     d.text(navn, Math.min(x0 + b - bn, Math.max(x0, t[0] + ux * (bn / 2) - bn / 2)), t[1] + 0.95 - uz * 1.2 + (uz > 0.1 ? -3.3 : 3.3))
   }
   d.setTextColor(DUS).setFontSize(7.5)
+  const utenfor = [c.d.paa && 'Side B peker mot deg', c.f.paa && 'side D peker bort'].filter(Boolean).join(', ')
+  if (c.type === 'fordeler' && utenfor) d.text(ren(`${storForbokstav(utenfor)}. De er ikke med i snittet.`.replace(/^([^,]*)\. De er/, '$1. Den er')), x0 + b / 2, y0 + h + 6.2, { align: 'center' })
   d.text(ren(`Snitt gjennom midten. Målestokk 1:${String(maalestokk).replace('.', ',')} på A4. Mål ytterst i åpningen.`), x0 + b / 2, y0 + h + 3, { align: 'center' })
 }
 
@@ -171,7 +174,10 @@ function side(d: jsPDF, c: AdapterConfig, modell: AdapterModell, bilde: string |
   strek(25)
 
   const [inn, ...ut] = id.map((e) => tall(c[e].d).replace(',0', ''))
-  tekst(`${typeNavn(c)}, ${inn}${ut.length ? ` til ${ut.join(' + ')}` : ''} mm`, VENSTRE, 37, 20, BLEKK, true)
+  const tittel = ren(`${typeNavn(c)}, ${inn}${ut.length ? ` til ${ut.join(' + ')}` : ''} mm`)
+  d.setFont('helvetica', 'bold')
+  tilpass(d, tittel, BREDDE, 20)
+  d.setTextColor(BLEKK).text(tittel, VENSTRE, 37)
   tekst(`Varenr. ${nr}`, VENSTRE, 44, 11, AKSENT, true)
   const navn = [...new Set(id.map((e) => c[e].navn).filter(Boolean))].join(' – ')
   if (navn) {
@@ -181,12 +187,12 @@ function side(d: jsPDF, c: AdapterConfig, modell: AdapterModell, bilde: string |
   }
 
   // Bilde og tegning
-  const Y = 53, H = 77, HALV = BREDDE / 2 - 3
-  if (bilde) d.addImage(bilde, 'JPEG', VENSTRE, Y, HALV, H)
+  const Y = 53, H = 77 - Math.max(0, id.length - 4) * 6.2, HALV = BREDDE / 2 - 3
+  if (bilde) d.addImage(bilde, 'JPEG', VENSTRE + (HALV - (H * 1000) / 917) / 2, Y, (H * 1000) / 917, H)
   tegning(d, c, modell, bilde ? VENSTRE + HALV + 6 : VENSTRE, Y, bilde ? HALV : BREDDE, H)
 
   // Endene
-  let y = 140
+  let y = Y + H + 10
   const kol = [VENSTRE, 42, 101, 129]
   const rad = (celler: string[], hode = false) => {
     celler.forEach((t, i) => {
@@ -198,7 +204,7 @@ function side(d: jsPDF, c: AdapterConfig, modell: AdapterModell, bilde: string |
     y += 6.2
   }
   rad(['Ende', 'Ditt mål', 'Kobles', 'Ferdig mål på adapteren'], true)
-  for (const e of id) rad([endeNavn(c, e), `${mm(c[e].d)} ${maalemaate[c[e].side]}`, { utenpaa: 'Går utenpå', inni: 'Går inni', gjenger: 'Skrus på slange' }[c[e].side], ferdigTekst(c, e)])
+  for (const e of id) rad([`${endeNavn(c, e)}${c.type === 'fordeler' && SIDEUTLOP.includes(e) ? `, ${vinkelFor(c[e])}°` : ''}`, `${mm(c[e].d)} ${maalemaate[c[e].side]}`, { utenpaa: 'Går utenpå', inni: 'Går inni', gjenger: 'Skrus på slange' }[c[e].side], ferdigTekst(c, e)])
 
   // Fakta
   const lokk = lokkListe({ ...c, antall: 1 })

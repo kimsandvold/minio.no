@@ -12,7 +12,7 @@ const LYS_TEKST = ['bend-30']
 const FLERE: Array<{ navn: string; config: AdapterConfig }> = [
   { navn: 'Skjøt to slanger', config: { ...STANDARD, type: 'rett', a: { ...STANDARD.a, side: 'inni' }, b: { ...STANDARD.b, d: STANDARD.a.d, side: 'inni' } } },
   { navn: 'Flens til fresebord', config: { ...STANDARD, type: 'flens' } },
-  { navn: 'Fordeler med 2–3 utløp', config: { ...STANDARD, type: 'fordeler' } },
+  { navn: 'Fordeler med 2–5 utløp', config: { ...STANDARD, type: 'fordeler' } },
 ]
 
 /** Slangeadapteren på forsiden: en collage der hver rute åpner den adapteren i designeren. Tom til den er lansert. */

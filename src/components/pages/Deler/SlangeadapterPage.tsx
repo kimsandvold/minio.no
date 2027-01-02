@@ -7,8 +7,8 @@ import Icon from '../../shared/Icon'
 import { useAuthContext } from '../../../context/AuthContext'
 import { useSEO } from '../../../hooks/useSEO'
 import {
-  begrens, D_MAKS, D_MIN, DELER_LANSERT, endeNavn, ender, fraFlat, GRAM_PER_TIME, MAKS_MM, mm, PASSFORM, PRIS, prisFor, PRISLISTE, STORRELSER, TETTHET,
-  erSkjot, GJENGER_LANSERT, retningFor, STIGNING, stigningFor, fraVarenummer, lokkListe, SLANGEADAPTER_STI, STANDARD, STUSS, tilFlat, typeNavn, varenummer, VEGG,
+  ALLE, begrens, D_MAKS, D_MIN, DELER_LANSERT, endeNavn, ender, fraFlat, GRAM_PER_TIME, MAKS_MM, mm, PASSFORM, PRIS, prisFor, PRISLISTE, STORRELSER, TETTHET,
+  erSkjot, GJENGER_LANSERT, retningFor, STIGNING, stigningFor, fraVarenummer, lokkListe, SLANGEADAPTER_STI, STANDARD, STUSS, tilFlat, typeNavn, varenummer, VEGG, VINKEL, RETNING, SIDEUTLOP, vinkelFor,
   type AdapterConfig, type AdapterType, type Ende, type EndeId, type Side,
 } from '../../../deler/slangeadapter'
 import { finnKjent, KOBLINGER, SLAG, VERKTOY } from '../../../deler/verktoymaal'
@@ -20,6 +20,7 @@ import BambuKnapp from './BambuKnapp'
 import DelKjopModal from './DelKjopModal'
 import FilKnapp from './FilKnapp'
 import ProduktarkKnapp from './ProduktarkKnapp'
+import Utlopsvelger from './Utlopsvelger'
 import VerktoyVelger from './VerktoyVelger'
 
 const SITE_URL = 'https://minio.no'
@@ -29,9 +30,9 @@ const kr = (n: number) => `${n.toLocaleString('nb-NO')} kr`
 type Valgtype = AdapterType | 'skjot'
 const TYPER: Array<{ id: Valgtype; navn: string; tekst: string }> = [
   { id: 'rett', navn: 'Rett', tekst: 'Fra én størrelse til en annen' },
-  { id: 'bend', navn: 'Bend', tekst: '30, 45 eller 90 grader' },
+  { id: 'bend', navn: 'Bend', tekst: 'Velg vinkelen selv' },
   { id: 'skjot', navn: 'Skjøt', tekst: 'To like slanger, med stoppkant' },
-  { id: 'fordeler', navn: 'Fordeler', tekst: '2 eller 3 utløp med blindlokk' },
+  { id: 'fordeler', navn: 'Fordeler', tekst: '2 til 5 utløp, plassert som du vil' },
   { id: 'flens', navn: 'Flens', tekst: 'Skrus fast i bord eller kasse' },
 ]
 
@@ -69,6 +70,14 @@ const FAQ = [
     a: `En rett adapter koster fra ${PRISLISTE[0].priser[0]} kr, et bend fra ${PRISLISTE[1].priser[0]} kr, en flens med skruplate fra ${prisRad('flens')} kr og en fordeler fra ${prisRad('fordeler2')} kr. Et skjøtestykke koster det samme som en rett adapter. Prisen følger typen og den største diameteren. Frakt er ${PRIS.fraktLiten} kr for en liten pakke og ${PRIS.fraktStor} kr for en stor. Flere av samme del får ${PRIS.flereRabatt * 100} % rabatt fra og med nummer to.`,
   },
   {
+    q: 'Hvilken vinkel kan bendet ha?',
+    a: `Du velger selv, grad for grad fra ${VINKEL.min} til ${VINKEL.maks}. Prisen er den samme uansett vinkel.`,
+  },
+  {
+    q: 'Hvordan kan utløpene på en fordeler plasseres?',
+    a: 'Du velger fra 2 til 5 utløp: ett på toppen og opptil fire rundt siden. Hvert sideutløp kan peke rett fremover som på et eksosrør, på skrå eller rett ut. Løpene går ut i 45 grader og svinger i en myk bue, så luften ikke møter brå hjørner. Steng utløpene du ikke bruker med blindlokk, så beholder du suget.',
+  },
+  {
     q: 'Kan jeg bestille flere ulike adaptere samtidig?',
     a: 'Ja. Trykk «Legg til» for hver adapter du har laget, og betal for alt til slutt. Du betaler én frakt for hele bestillingen.',
   },
@@ -101,7 +110,7 @@ const JSONLD = [
     '@type': 'Product',
     '@id': `${SITE_URL}${SLANGEADAPTER_STI}#product`,
     name: 'Slangeadapter til støvavsug etter mål',
-    description: `Rett adapter, bend, skjøtestykke, fordeler med 2 eller 3 utløp eller flens med skruplate, 3D-printet i PETG etter kundens mål. ${D_MIN}–${D_MAKS} mm.`,
+    description: `Rett adapter, bend, skjøtestykke, fordeler med 2 til 5 utløp eller flens med skruplate, 3D-printet i PETG etter kundens mål. ${D_MIN}–${D_MAKS} mm.`,
     url: `${SITE_URL}${SLANGEADAPTER_STI}`,
     category: 'Tilbehør til støvavsug',
     material: 'PETG',
@@ -164,11 +173,11 @@ function MaalSkisse({ side }: { side: Side }) {
 }
 
 /** Tallfelt som tåler komma og halvskrevne tall, og retter seg når man er ferdig. */
-function Tallfelt({ id, navn, verdi, min, maks, steg, onEndre }: { id: string; navn: string; verdi: number; min: number; maks: number; steg: number; onEndre: (d: number) => void }) {
+function Tallfelt({ id, navn, verdi, min, maks, steg, enhet = 'mm', onEndre }: { enhet?: 'mm' | 'grader'; id: string; navn: string; verdi: number; min: number; maks: number; steg: number; onEndre: (d: number) => void }) {
   const [tekst, settTekst] = useState<string | null>(null)
   const les = (t: string) => Number(t.replace(',', '.'))
   const gyldig = (n: number) => Number.isFinite(n) && n >= min && n <= maks
-  const rund = (n: number) => Math.round(n * 10) / 10
+  const rund = (n: number) => (enhet === 'grader' ? Math.round(n) : Math.round(n * 10) / 10)
   const ugyldig = tekst !== null && !gyldig(les(tekst))
   return (
     <div>
@@ -194,7 +203,7 @@ function Tallfelt({ id, navn, verdi, min, maks, steg, onEndre }: { id: string; n
               settTekst(null)
             }}
           />
-          mm
+          {enhet}
         </span>
       </Tallrad>
       <input
@@ -206,7 +215,7 @@ function Tallfelt({ id, navn, verdi, min, maks, steg, onEndre }: { id: string; n
         value={verdi}
         onChange={(e) => { settTekst(null); onEndre(Number(e.target.value)) }}
       />
-      {ugyldig && <Feiltekst id={`${id}-feil`}>Skriv et mål mellom {min} og {maks} mm.</Feiltekst>}
+      {ugyldig && <Feiltekst id={`${id}-feil`}>Skriv et tall mellom {min} og {maks} {enhet}.</Feiltekst>}
     </div>
   )
 }
@@ -272,7 +281,7 @@ export default function SlangeadapterPage() {
   const gram = ((modell?.volum ?? 0) / 1000) * TETTHET
   const maal = modell ? `${modell.maal.map((m) => Math.ceil(m)).join(' × ')} mm` : ''
   const etiketter = useMemo(
-    () => Object.fromEntries(ender(config).map((id) => [id, `${config[id].navn || endeNavn(config, id)} · ${mm(config[id].d)}`])),
+    () => Object.fromEntries(ender(config).map((id) => [id, `${config.type === 'fordeler' ? endeNavn(config, id).replace('Side ', '') : config[id].navn || endeNavn(config, id)} · ${mm(config[id].d)}`])),
     [config],
   )
   const kanBestille = Boolean(modell?.passer) && !feil
@@ -305,7 +314,7 @@ export default function SlangeadapterPage() {
               <li key={k.id}>
                 <button type="button" aria-pressed={kobling === k.id} onClick={() => byttUt(k.config, k.id)}>
                   <b>{k.fra}</b>
-                  <span>{k.slag} til {k.til} · {k.config.type === 'fordeler' ? `${k.config.utlop} utløp` : k.config.type === 'bend' ? `bend ${k.config.vinkel}°` : 'rett'}</span>
+                  <span>{k.slag} til {k.til} · {k.config.type === 'fordeler' ? `${ALLE.filter((id) => id !== 'a' && k.config[id]?.paa).length} utløp` : k.config.type === 'bend' ? `bend ${k.config.vinkel}°` : 'rett'}</span>
                 </button>
               </li>
             ))}
@@ -322,7 +331,7 @@ export default function SlangeadapterPage() {
                 etiketter={etiketter}
                 aktiv={aktiv}
                 onVelg={visEnde}
-                diametre={{ a: config.a.d, b: config.b.d, c: config.c.d, d: config.d.d }}
+                diametre={Object.fromEntries(ALLE.map((id) => [id, config[id].d])) as Record<EndeId, number>}
                 onDiameter={(id, d) => { settValgtEnde(id); settEnde(id, { d }) }}
               />
               {!modell && !feil && <Melding role="status"><Icon name="faSpinner" spin /> Laster 3D …</Melding>}
@@ -349,18 +358,18 @@ export default function SlangeadapterPage() {
                 ))}
               </Typer>
               {config.type === 'bend' && (
-                <Segment role="group" aria-label="Vinkel">
-                  {([30, 45, 90] as const).map((v) => (
-                    <button key={v} type="button" aria-pressed={config.vinkel === v} onClick={() => sett({ vinkel: v })}>{v}°</button>
-                  ))}
-                </Segment>
+                <Vinkelvalg>
+                  <Tallfelt key={utgave} id="vinkel" navn="Vinkel" enhet="grader" verdi={config.vinkel} min={VINKEL.min} maks={VINKEL.maks} steg={1} onEndre={(v) => sett({ vinkel: v })} />
+                  <Segment role="group" aria-label="Vanlige vinkler">
+                    {[30, 45, 60, 90].map((v) => (
+                      <button key={v} type="button" aria-pressed={config.vinkel === v} onClick={() => sett({ vinkel: v })}>{v}°</button>
+                    ))}
+                  </Segment>
+                  <Hjelp>Hvor mye adapteren svinger. 90 grader er et rett hjørne.</Hjelp>
+                </Vinkelvalg>
               )}
               {config.type === 'fordeler' && (
-                <Segment role="group" aria-label="Antall utløp">
-                  {([2, 3] as const).map((n) => (
-                    <button key={n} type="button" aria-pressed={config.utlop === n} onClick={() => sett({ utlop: n })}>{n} utløp</button>
-                  ))}
-                </Segment>
+                <Utlopsvelger config={config} onEndre={sett} onVelg={settValgtEnde} />
               )}
             </section>
 
@@ -392,6 +401,12 @@ export default function SlangeadapterPage() {
                               <button key={r} type="button" aria-pressed={retningFor(ende) === r} onClick={() => settEnde(id, { retning: r })}>{navn}</button>
                             ))}
                           </Segment>
+                        </Gjenger>
+                      )}
+                      {config.type === 'fordeler' && SIDEUTLOP.includes(id) && (
+                        <Gjenger>
+                          <Tallfelt id={`retning-${id}`} navn="Retning" enhet="grader" verdi={vinkelFor(ende)} min={RETNING.min} maks={RETNING.maks} steg={1} onEndre={(v) => settEnde(id, { vinkel: v })} />
+                          <p>0 er rett fremover, 90 er rett ut til siden.</p>
                         </Gjenger>
                       )}
                       {config.type === 'fordeler' && id !== 'a' && ende.side !== 'gjenger' && (
@@ -832,6 +847,10 @@ const Kryss = styled.label`
   font-size: 0.9rem;
   cursor: pointer;
   input { width: 18px; height: 18px; margin: 0; accent-color: var(--d-accent); }
+`
+
+const Vinkelvalg = styled.div`
+  margin-top: 1rem;
 `
 
 const Hjelp = styled.p`

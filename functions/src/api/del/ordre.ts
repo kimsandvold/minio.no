@@ -11,8 +11,8 @@
  */
 import { FieldValue } from 'firebase-admin/firestore'
 import {
-  adapterLenke, ender, fraFlat, gramFor, MATERIAL_KR_PER_GRAM, SLANGEADAPTER_ID, spesifikasjon, tilFlat, varenummer,
-  type AdapterConfig, type EndeId,
+  adapterLenke, ALLE, ender, fraFlat, gramFor, MATERIAL_KR_PER_GRAM, SLANGEADAPTER_ID, spesifikasjon, tilFlat, varenummer,
+  type AdapterConfig,
 } from '../../../../src/deler/slangeadapter'
 import type { DesignConfig } from '../../../../src/designer/types'
 import { antallDeler, prisForAlle } from '../../../../src/deler/bestilling'
@@ -26,30 +26,25 @@ const SITE_URL = (process.env.SITE_URL ?? 'https://minio.no').replace(/\/$/, '')
 const kr = (n: number) => `${n.toLocaleString('nb-NO')} kr`
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string)
 
-const NAVN: EndeId[] = ['a', 'b', 'c', 'd']
+/** Stripe-metadata tar maks 50 nøkler og 500 tegn per verdi. Bestillingen er én tekst, delt i biter: `deler_0`, `deler_1` … */
+const BIT = 500
+const MAKS_BITER = 45
 
-/**
- * Stripe-metadata tar maks 50 nøkler og 500 tegn per verdi, så hver del har sin egen
- * nøkkel, og navnene på endene ligger for seg: `del_0`, `navn_0`, `del_1` …
- */
-export function tilMetadata(deler: AdapterConfig[]): Record<string, string> {
-  const ut: Record<string, string> = { type: 'del', produkt: SLANGEADAPTER_ID, antallTyper: String(deler.length) }
-  deler.forEach((c, i) => {
-    const flat = tilFlat(c)
-    const navn: Record<string, unknown> = {}
-    for (const id of NAVN) {
-      if (flat[`${id}_navn`]) navn[id] = flat[`${id}_navn`]
-      delete flat[`${id}_navn`]
-    }
-    ut[`del_${i}`] = JSON.stringify(flat)
-    if (Object.keys(navn).length) ut[`navn_${i}`] = JSON.stringify(navn)
-  })
+/** Null når bestillingen har for mange lange navn og valg til å få plass. */
+export function tilMetadata(deler: AdapterConfig[]): Record<string, string> | null {
+  // Mellomrom skrives som kode, så en bit aldri begynner eller slutter med et som kan bli klippet bort.
+  const tekst = JSON.stringify(deler.map(tilFlat)).replace(/ /g, '\\u0020')
+  const biter = Math.ceil(tekst.length / BIT)
+  if (biter > MAKS_BITER) return null
+  const ut: Record<string, string> = { type: 'del', produkt: SLANGEADAPTER_ID, biter: String(biter) }
+  for (let i = 0; i < biter; i++) ut[`deler_${i}`] = tekst.slice(i * BIT, (i + 1) * BIT)
   return ut
 }
 
 export function fraMetadata(m: Record<string, string>): AdapterConfig[] {
-  // Økter startet før flere typer kunne bestilles sammen: én `config`, og `navn_a` til `navn_d`.
-  if (m.config) return [fraFlat({ ...JSON.parse(m.config), ...Object.fromEntries(NAVN.map((id) => [`${id}_navn`, m[`navn_${id}`] ?? ''])) })]
+  if (m.biter) return (JSON.parse(Array.from({ length: Number(m.biter) }, (_, i) => m[`deler_${i}`]).join('')) as Record<string, unknown>[]).map(fraFlat)
+  // Betalinger startet før januar 2027-utgaven: først én `config`, så `del_0` og `navn_0` per type.
+  if (m.config) return [fraFlat({ ...JSON.parse(m.config), ...Object.fromEntries(ALLE.map((id) => [`${id}_navn`, m[`navn_${id}`] ?? ''])) })]
   return Array.from({ length: Number(m.antallTyper) }, (_, i) => {
     const navn = JSON.parse(m[`navn_${i}`] ?? '{}') as Record<string, string>
     return fraFlat({ ...JSON.parse(m[`del_${i}`]), ...Object.fromEntries(Object.entries(navn).map(([id, n]) => [`${id}_navn`, n])) })

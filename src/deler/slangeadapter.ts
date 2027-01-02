@@ -36,7 +36,24 @@ export type Retning = 'venstre' | 'hoyre'
  */
 export const GJENGER_LANSERT = false
 export type Passform = 'tett' | 'normal' | 'los'
-export type EndeId = 'a' | 'b' | 'c' | 'd'
+/**
+ * `a` og `b` er de to endene. På en fordeler er `a` innløpet, `b` utløpet på toppen og
+ * `c` til `f` de fire plassene rundt siden.
+ */
+export type EndeId = 'a' | 'b' | 'c' | 'd' | 'e' | 'f'
+export const ALLE: EndeId[] = ['a', 'b', 'c', 'd', 'e', 'f']
+export const SIDEUTLOP: EndeId[] = ['c', 'd', 'e', 'f']
+/** Plassene på en fordeler, med klokka sett ovenfra. `kode` står i varenummeret. `grader` er hvor på røret, mot klokka fra høyre. */
+export const PLASS: Record<Exclude<EndeId, 'a'>, { navn: string; kode: string; grader: number }> = {
+  b: { navn: 'Topp', kode: 'T', grader: 0 },
+  c: { navn: 'Side A', kode: 'A', grader: 0 },
+  d: { navn: 'Side B', kode: 'B', grader: -90 },
+  e: { navn: 'Side C', kode: 'C', grader: 180 },
+  f: { navn: 'Side D', kode: 'D', grader: 90 },
+}
+/** Hvor et sideutløp peker: 0 er rett fremover, langs innløpet som på et eksosrør. 90 er rett ut til siden. */
+export const RETNING = { standard: 45, min: 0, maks: 90 }
+export const MIN_UTLOP = 2
 
 export interface Ende {
   /** Diameteren kunden målte, i mm. */
@@ -49,24 +66,30 @@ export interface Ende {
   /** Bare for `gjenger`: avstanden mellom rillene på slangen, i mm. */
   stigning?: number
   retning?: Retning
+  /** Bare på en fordeler: er utløpet med? */
+  paa?: boolean
+  /** Bare på sideutløpene: hvor de peker, se RETNING. */
+  vinkel?: number
 }
 
 /** Det finnes ingen standard, så dette er bare et sted å begynne. */
 export const STIGNING = { standard: 5.5, min: 2, maks: 15 }
+export const vinkelFor = (e: Ende) => e.vinkel ?? RETNING.standard
 export const stigningFor = (e: Ende) => e.stigning ?? STIGNING.standard
 export const retningFor = (e: Ende): Retning => e.retning ?? 'venstre'
 
 export interface AdapterConfig {
   type: AdapterType
-  vinkel: 30 | 45 | 90
-  /** Antall utløp på fordeleren. */
-  utlop: 2 | 3
+  /** Hvor mye et bend svinger, i hele grader. */
+  vinkel: number
   passform: Passform
   antall: number
   a: Ende
   b: Ende
   c: Ende
   d: Ende
+  e: Ende
+  f: Ende
 }
 
 // --- Produksjon: Bambu Lab P1S, 0,4 mm dyse ------------------------------------
@@ -79,6 +102,8 @@ export const VEGG = 2.4
 export const STUSS = 30
 export const D_MIN = 15
 export const D_MAKS = 125
+/** Bend, i grader. Over 90 ville utløpet pekt ned mot byggeplata. */
+export const VINKEL = { min: 5, maks: 90 }
 
 /**
  * `klaring` er på diameteren, i mm, innerst i stussen. Under null klemmer den. Stussene
@@ -116,8 +141,10 @@ export const PRISLISTE = [
   { id: 'rett', navn: 'Rett adapter', priser: [179, 199, 229, 259], gram: [36, 54, 71, 89] },
   { id: 'bend', navn: 'Bend', priser: [199, 239, 279, 329], gram: [57, 99, 151, 211] },
   { id: 'flens', navn: 'Flens med skruplate', priser: [199, 219, 249, 289], gram: [53, 79, 106, 135] },
-  { id: 'fordeler2', navn: 'Fordeler med 2 utløp', priser: [249, 299, 349, 429], gram: [83, 136, 198, 268] },
-  { id: 'fordeler3', navn: 'Fordeler med 3 utløp', priser: [279, 349, 429, 489], gram: [141, 242, 366, 512] },
+  { id: 'fordeler2', navn: 'Fordeler med 2 utløp', priser: [249, 299, 349, 429], gram: [129, 233, 370, 539] },
+  { id: 'fordeler3', navn: 'Fordeler med 3 utløp', priser: [279, 349, 429, 489], gram: [192, 345, 540, 773] },
+  { id: 'fordeler4', navn: 'Fordeler med 4 utløp', priser: [329, 449, 549, 649], gram: [239, 428, 664, 952] },
+  { id: 'fordeler5', navn: 'Fordeler med 5 utløp', priser: [379, 529, 649, 769], gram: [308, 554, 866, 1241] },
 ] as const
 export const PRIS = {
   lokk: 29,
@@ -142,7 +169,7 @@ export interface Pris {
 }
 
 const klasse = (c: AdapterConfig) => STORRELSER.findIndex((s) => Math.max(...ender(c).map((id) => c[id].d)) <= s)
-const rad = (c: AdapterConfig) => PRISLISTE.find((r) => r.id === (c.type === 'fordeler' ? `fordeler${c.utlop}` : c.type))!
+const rad = (c: AdapterConfig) => PRISLISTE.find((r) => r.id === (c.type === 'fordeler' ? `fordeler${ender(c).length - 1}` : c.type))!
 const antallLokk = (c: AdapterConfig) => (c.type === 'fordeler' ? ender(c).filter((id) => id !== 'a' && c[id].lokk).length : 0)
 
 /** Omtrentlig vekt på hele bestillingen. */
@@ -151,7 +178,11 @@ export const gramFor = (c: AdapterConfig) => (rad(c).gram[klasse(c)] + antallLok
 /** Hvor stor del av en liten pakke (35 × 25 × 12 cm) én adapter fyller. Over 1 = må sendes som stor pakke. */
 function pakkeplass(c: AdapterConfig): number {
   const k = klasse(c)
-  if (c.type === 'fordeler') return k <= 1 ? 1 : 2
+  if (c.type === 'fordeler') {
+    // Utløp både langs og på tvers stikker for langt ut til å få plass i høyden.
+    const paaTvers = (c.c.paa || c.e.paa) && (c.d.paa || c.f.paa)
+    return k <= 1 && !paaTvers ? 1 : 2
+  }
   return k === 0 ? 0.25 : k <= 2 ? 0.5 : 2
 }
 
@@ -172,34 +203,32 @@ export function prisFor(c: AdapterConfig): Pris {
 export const STANDARD: AdapterConfig = {
   type: 'rett',
   vinkel: 90,
-  utlop: 3,
   passform: 'normal',
   antall: 1,
   a: { d: 50, side: 'utenpaa', navn: '', lokk: false },
-  b: { d: 35, side: 'utenpaa', navn: '', lokk: false },
-  c: { d: 35, side: 'utenpaa', navn: '', lokk: true },
+  b: { d: 35, side: 'utenpaa', navn: '', lokk: false, paa: true },
+  c: { d: 35, side: 'utenpaa', navn: '', lokk: true, paa: true },
   d: { d: 35, side: 'utenpaa', navn: '', lokk: true },
+  e: { d: 35, side: 'utenpaa', navn: '', lokk: true, paa: true },
+  f: { d: 35, side: 'utenpaa', navn: '', lokk: true },
 }
 
 /** Endene som er i bruk for den valgte typen. `a` står ned på byggeplata. */
 export function ender(c: AdapterConfig): EndeId[] {
   if (c.type === 'flens') return ['a']
   if (c.type !== 'fordeler') return ['a', 'b']
-  return c.utlop === 3 ? ['a', 'b', 'c', 'd'] : ['a', 'b', 'c']
+  return ALLE.filter((id) => id === 'a' || c[id].paa)
 }
 
 export function endeNavn(c: AdapterConfig, id: EndeId): string {
   if (c.type === 'flens') return 'Røret'
   if (c.type !== 'fordeler') return id === 'a' ? 'Ende 1' : 'Ende 2'
-  if (id === 'a') return 'Innløp'
-  return `Utløp ${{ b: 1, c: 2, d: 3 }[id]}`
+  return id === 'a' ? 'Innløp' : PLASS[id].navn
 }
 
 export const MAKS_NAVN = 50
 /** Av samme del. */
 export const MAKS_ANTALL = 20
-
-const ALLE: EndeId[] = ['a', 'b', 'c', 'd']
 
 /** Flat form – til adressen og til Firestore. */
 export function tilFlat(c: AdapterConfig): DesignConfig {
@@ -209,7 +238,6 @@ export function tilFlat(c: AdapterConfig): DesignConfig {
     antall: c.antall,
   }
   if (c.type === 'bend') ut.vinkel = c.vinkel
-  if (c.type === 'fordeler') ut.utlop = c.utlop
   for (const id of ender(c)) {
     ut[id] = c[id].d
     ut[`${id}_side`] = c[id].side
@@ -219,6 +247,7 @@ export function tilFlat(c: AdapterConfig): DesignConfig {
     }
     if (c[id].navn) ut[`${id}_navn`] = c[id].navn
     if (c.type === 'fordeler' && id !== 'a') ut[`${id}_lokk`] = c[id].lokk
+    if (c.type === 'fordeler' && SIDEUTLOP.includes(id)) ut[`${id}_vinkel`] = vinkelFor(c[id])
   }
   return ut
 }
@@ -228,27 +257,50 @@ const valgt = <T extends string | number>(v: unknown, lov: readonly T[], reserve
 
 export const begrens = (n: number, min: number, maks: number) => Math.min(maks, Math.max(min, n))
 
+/**
+ * Før kunden kunne plassere utløpene selv, hadde en fordeler `utlop` 2 eller 3 i vifte:
+ * ett på hver side, og eventuelt ett på toppen i midten.
+ */
+function fraVifte(f: Record<string, unknown>): Record<string, unknown> {
+  const plass: Record<string, EndeId> = String(f.utlop) === '2' ? { a: 'a', b: 'e', c: 'c' } : { a: 'a', b: 'e', c: 'b', d: 'c' }
+  const ut: Record<string, unknown> = {}
+  // Mangler målene, brukes standardmålene på de samme plassene.
+  for (const [fra, til] of Object.entries(plass)) ut[til] = f[fra] ?? STANDARD[til].d
+  for (const [k, v] of Object.entries(f)) {
+    const m = /^([a-d])_(.+)$/.exec(k)
+    if (!m) { if (!/^(utlop|[a-d])$/.test(k)) ut[k] = v } else if (plass[m[1]]) ut[`${plass[m[1]]}_${m[2]}`] = v
+  }
+  if (String(f.utlop) === '2') ut.c_vinkel = ut.e_vinkel = 36
+  return ut
+}
+
 /** Leser en flat config. Alt utenfor grensene faller tilbake – adressen er åpen for alle. */
-export function fraFlat(f: Record<string, unknown>): AdapterConfig {
+export function fraFlat(raa: Record<string, unknown>): AdapterConfig {
   const s = STANDARD
+  const f = raa.type === 'fordeler' && raa.utlop !== undefined ? fraVifte(raa) : raa
+  // På en fordeler er utløpene som er nevnt, de som er med.
+  const nevnt = ALLE.filter((id) => id !== 'a' && Number(f[id]) > 0)
+  const egne = f.type === 'fordeler' && nevnt.length >= MIN_UTLOP
   const c: AdapterConfig = {
     type: valgt(f.type, ['rett', 'bend', 'fordeler', 'flens'] as const, s.type),
-    vinkel: valgt(f.vinkel, [30, 45, 90] as const, s.vinkel),
-    utlop: valgt(f.utlop, [2, 3] as const, s.utlop),
+    vinkel: Number(f.vinkel) > 0 ? begrens(Math.round(Number(f.vinkel)), VINKEL.min, VINKEL.maks) : s.vinkel,
     passform: valgt(f.passform, ['tett', 'normal', 'los'] as const, s.passform),
     antall: begrens(Math.round(Number(f.antall)) || 1, 1, MAKS_ANTALL),
-    a: s.a, b: s.b, c: s.c, d: s.d,
+    a: s.a, b: s.b, c: s.c, d: s.d, e: s.e, f: s.f,
   }
   for (const id of ALLE) {
     const d = Number(f[id])
     const side = valgt(f[`${id}_side`], ['utenpaa', 'inni', 'gjenger'] as const, s[id].side)
     const stigning = Number(f[`${id}_stigning`])
+    const vinkel = Number(f[`${id}_vinkel`] ?? RETNING.standard)
     c[id] = {
       d: Number.isFinite(d) && d > 0 ? Math.round(begrens(d, D_MIN, D_MAKS) * 10) / 10 : s[id].d,
       side,
       navn: String(f[`${id}_navn`] ?? '').replace(/\s+/g, ' ').trim().slice(0, MAKS_NAVN),
       // Et blindlokk har ikke gjenger, så det ville ikke sittet.
       lokk: side !== 'gjenger' && (f[`${id}_lokk`] === undefined ? s[id].lokk : String(f[`${id}_lokk`]) === 'true'),
+      ...(id !== 'a' && { paa: egne ? nevnt.includes(id) : Boolean(s[id].paa) }),
+      ...(SIDEUTLOP.includes(id) && { vinkel: Number.isFinite(vinkel) ? begrens(Math.round(vinkel), RETNING.min, RETNING.maks) : RETNING.standard }),
       ...(side === 'gjenger' && {
         stigning: stigning > 0 ? Math.round(begrens(stigning, STIGNING.min, STIGNING.maks) * 10) / 10 : STIGNING.standard,
         retning: valgt(f[`${id}_retning`], ['venstre', 'hoyre'] as const, 'venstre'),
@@ -274,7 +326,8 @@ export function adapterLenke(f: DesignConfig): string {
  *   │  │   │   │   └ passform: S stram, N normal, L løs
  *   │  │   └───┴ endene: U går utenpå, I går inni + målt diameter i mm
  *   │  │         V42P5.5: slangen skrus inn. Venstregjenger (H = høyre), Ø 42, 5,5 mm mellom rillene
- *   │  └ R rett · B30/B45/B90 bend · F2/F3 fordeler · P flens (plate)
+ *   │  └ R rett · B + grader bend · P flens (plate)
+ *   │    FTAC fordeler: T toppen, A–D plassene rundt siden. Tall etter A–D er retningen når den ikke er 45°
  *   └ SA slangeadapter · BL blindlokk (eget nummer, lagres for seg)
  *
  * ENDRES FORMEN etter lansering (klaring, stusslengde, vegg), øk REVISJON. Da
@@ -285,13 +338,16 @@ const REV_HALE = REVISJON > 1 ? `-V${REVISJON}` : ''
 /** Revisjonen i et varenummer. Uten endelse er det den første. */
 export const revisjonAv = (nr: string) => Number(/-(?:SV|GR|GN)-V(\d+)$/.exec(nr)?.[1] ?? 1)
 /** Samme vare i dagens revisjon, f.eks. når en eldre ordre skal skrives ut nå. */
-export const iDag = (nr: string) => nr.replace(/-(SV|GR|GN)(?:-V\d+)?$/, `-$1${REV_HALE}`)
-export const erGammel = (nr: string) => revisjonAv(nr) < REVISJON
+export function iDag(nr: string): string {
+  const c = fraVarenummer(nr)
+  return c ? varenummer(c) : nr.replace(/-(SV|GR|GN)(?:-V\d+)?$/, `-$1${REV_HALE}`)
+}
+/** Eldre passform, eller en fordeler fra før utløpene kunne plasseres (F2 og F3). */
+export const erGammel = (nr: string) => revisjonAv(nr) < REVISJON || /^SA-F\d-/.test(nr)
 
-const TYPEKODE: Record<AdapterType, (c: AdapterConfig) => string> = {
+const TYPEKODE: Record<Exclude<AdapterType, 'fordeler'>, (c: AdapterConfig) => string> = {
   rett: () => 'R',
   bend: (c) => `B${c.vinkel}`,
-  fordeler: (c) => `F${c.utlop}`,
   flens: () => 'P',
 }
 const PASSKODE: Record<Passform, string> = { tett: 'S', normal: 'N', los: 'L' }
@@ -301,14 +357,31 @@ export const endekode = (e: Ende) =>
 const hale = (c: AdapterConfig, farge: string) => `${PASSKODE[c.passform]}-${farge}${REV_HALE}`
 const snu = (a: string, b: string) => (parseFloat(a.slice(1)) - parseFloat(b.slice(1)) || a.localeCompare(b)) < 0
 
+/**
+ * En fordeler kan snus rundt sin egen akse og er fortsatt samme del. Av de fire måtene å
+ * snu den på brukes den som fyller plassene først i alfabetet.
+ */
+function fordelerKoder(c: AdapterConfig): { type: string; ut: string[] } {
+  const topp = c.b.paa ? [{ kode: 'T', ende: endekode(c.b) }] : []
+  const snudd = [0, 1, 2, 3].map((k) => SIDEUTLOP.flatMap((_, i) => {
+    const e = c[SIDEUTLOP[(i + k) % 4]]
+    return e.paa ? [{ kode: `${'ABCD'[i]}${vinkelFor(e) === RETNING.standard ? '' : vinkelFor(e)}`, ende: endekode(e) }] : []
+  }))
+  const rang = (u: (typeof snudd)[number]) => `${u.map((x) => x.kode[0]).join('')} ${u.map((x) => x.kode + x.ende).join(' ')}`
+  const ut = [...topp, ...snudd.reduce((best, u) => (rang(u) < rang(best) ? u : best))]
+  return { type: `F${ut.map((u) => u.kode).join('')}`, ut: ut.map((u) => u.ende) }
+}
+
 /** Adapterens varenummer. Blindlokk, antall og kunde er ikke med. */
 export function varenummer(c: AdapterConfig): string {
+  if (c.type === 'fordeler') {
+    const { type, ut } = fordelerKoder(c)
+    return ['SA', type, endekode(c.a), ...ut, hale(c, FARGE.adapter.kode)].join('-')
+  }
   const k = ender(c).map((id) => endekode(c[id]))
   // En del som er snudd eller speilvendt er samme del, og skal ha samme nummer:
-  // rett og bend kan snus, og ytterutløpene på en fordeler kan bytte plass.
-  const fra = c.type === 'fordeler' ? 1 : 0
-  const til = k.length - 1
-  if (snu(k[fra], k[til])) [k[fra], k[til]] = [k[til], k[fra]]
+  // rett og bend kan snus.
+  if (k.length > 1 && snu(k[0], k[1])) k.reverse()
   return ['SA', TYPEKODE[c.type](c), ...k, hale(c, FARGE.adapter.kode)].join('-')
 }
 
@@ -331,19 +404,24 @@ const finnKode = <T extends string>(koder: Record<T, string>, kode: string) =>
 
 /** Motsatt vei: bygger delen fra varenummeret, så den kan lages på nytt. Et eldre nummer gir samme mål med dagens passform. Null = ugyldig. */
 export function fraVarenummer(nr: string): AdapterConfig | null {
-  const m = nr.trim().toUpperCase().replace(/,/g, '.').match(/^SA-(R|P|B30|B45|B90|F2|F3)((?:-(?:[UI]\d+(?:\.\d)?|[VH]\d+(?:\.\d)?P\d+(?:\.\d)?)){1,4})-([SNL])-(?:SV|GR)(?:-V(\d+))?$/)
+  const m = nr.trim().toUpperCase().replace(/,/g, '.').match(/^SA-(R|P|B\d{1,2}|F[23]|F(?:[TABCD]\d{0,2})+)((?:-(?:[UI]\d+(?:\.\d)?|[VH]\d+(?:\.\d)?P\d+(?:\.\d)?)){1,6})-([SNL])-(?:SV|GR)(?:-V(\d+))?$/)
   // GR (grå) fantes bare de første dagene. Formen er den samme, så den blir nå svart.
   if (!m || Number(m[4] ?? 1) > REVISJON) return null
   const koder = m[2].slice(1).split('-')
   const type: AdapterType = m[1] === 'R' ? 'rett' : m[1] === 'P' ? 'flens' : m[1][0] === 'B' ? 'bend' : 'fordeler'
-  const utlop = type === 'fordeler' ? Number(m[1][1]) : type === 'flens' ? 0 : 1
+  const vifte = /^F\d/.test(m[1])
+  const plasser = type === 'fordeler' && !vifte ? [...m[1].slice(1).matchAll(/([TABCD])(\d*)/g)].map((p) => ({ id: ALLE.find((id) => id !== 'a' && PLASS[id].kode === p[1])!, vinkel: p[2] })) : []
+  if (new Set(plasser.map((p) => p.id)).size !== plasser.length || plasser.some((p) => Number(p.vinkel) > RETNING.maks || (p.id === 'b' && p.vinkel))) return null
+  if (type === 'fordeler' && !vifte && plasser.length < MIN_UTLOP) return null
+  const utlop = vifte ? Number(m[1][1]) : type === 'fordeler' ? plasser.length : type === 'flens' ? 0 : 1
   const passform = finnKode(PASSKODE, m[3])
   if (koder.length !== utlop + 1 || !passform) return null
   const flat: DesignConfig = { type, passform, antall: 1 }
   if (type === 'bend') flat.vinkel = Number(m[1].slice(1))
-  if (type === 'fordeler') flat.utlop = utlop
+  if (vifte) flat.utlop = utlop
+  for (const p of plasser) if (p.vinkel) flat[`${p.id}_vinkel`] = Number(p.vinkel)
   koder.forEach((k, i) => {
-    const id = ALLE[i]
+    const id = i && plasser.length ? plasser[i - 1].id : ALLE[i]
     flat[id] = parseFloat(k.slice(1))
     flat[`${id}_side`] = k[0] === 'U' ? 'utenpaa' : k[0] === 'I' ? 'inni' : 'gjenger'
     if (k.includes('P')) {
@@ -354,7 +432,8 @@ export function fraVarenummer(nr: string): AdapterConfig | null {
   })
   const c = fraFlat(flat)
   // Mål utenfor grensene ville blitt rettet i stillhet og gitt feil del.
-  return ender(c).every((id, i) => endekode(c[id]) === koder[i]) ? c : null
+  if (type === 'fordeler') return ender(c).map((id) => endekode(c[id])).sort().join() === [...koder].sort().join() ? c : null
+  return TYPEKODE[type](c) === m[1] && ender(c).every((id, i) => endekode(c[id]) === koder[i]) ? c : null
 }
 
 // --- Tekst ---------------------------------------------------------------------------
@@ -369,12 +448,14 @@ export function typeNavn(c: AdapterConfig): string {
   if (c.type === 'flens') return 'Flens med skruplate'
   if (c.type === 'rett') return 'Rett adapter'
   if (c.type === 'bend') return `Bend ${c.vinkel}°`
-  return `Fordeler med ${c.utlop} utløp`
+  return `Fordeler med ${ender(c).length - 1} utløp`
 }
 
 export const endeTekst = (e: Ende) =>
   e.side === 'gjenger' ? `slangen skrus inn, Ø ${mm(e.d)} utenpå rillene, ${mm(stigningFor(e))} mellom rillene, stiger mot ${retningFor(e) === 'venstre' ? 'venstre' : 'høyre'}`
   : e.side === 'utenpaa' ? `går utenpå Ø ${mm(e.d)} (utvendig mål)` : `går inni Ø ${mm(e.d)} (innvendig mål)`
+
+export const retningTekst = (v: number) => (v === 0 ? 'rettet fremover' : v === 90 ? 'rett ut til siden' : `skrått ut, ${v}°`)
 
 /** Alle valgene, én per linje – følger med forespørselen. */
 export function spesifikasjon(c: AdapterConfig): string {
@@ -382,7 +463,7 @@ export function spesifikasjon(c: AdapterConfig): string {
     `Varenr.: ${varenummer(c)}`,
     ...lokkListe(c).map((l) => `Blindlokk: ${l.nr} × ${l.antall}`),
     `Type: ${typeNavn(c)}`,
-    ...ender(c).map((id) => `${endeNavn(c, id)}: ${c[id].navn ? `${c[id].navn}, ` : ''}${endeTekst(c[id])}${c.type === 'fordeler' && id !== 'a' && c[id].lokk ? ' + blindlokk' : ''}`),
+    ...ender(c).map((id) => `${endeNavn(c, id)}: ${c[id].navn ? `${c[id].navn}, ` : ''}${endeTekst(c[id])}${c.type === 'fordeler' && SIDEUTLOP.includes(id) ? `, ${retningTekst(vinkelFor(c[id]))}` : ''}${c.type === 'fordeler' && id !== 'a' && c[id].lokk ? ' + blindlokk' : ''}`),
     `Passform: ${PASSFORM[c.passform].navn}`,
     `Materiale: PETG, ${FARGE.adapter.navn}${lokkListe(c).length ? ` (blindlokk i ${FARGE.tilbehor.navn.replace('grønn', 'grønt')})` : ''}`,
     `Antall: ${c.antall}`,

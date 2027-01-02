@@ -11,7 +11,7 @@ export interface CollageDel {
   config: AdapterConfig
 }
 
-const del = (type: 'rett' | 'bend', a: [number, Side], b: [number, Side], vinkel: 30 | 45 | 90 = 90): AdapterConfig => ({
+const del = (type: 'rett' | 'bend', a: [number, Side], b: [number, Side], vinkel = 90): AdapterConfig => ({
   ...STANDARD,
   type,
   vinkel,

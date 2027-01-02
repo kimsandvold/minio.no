@@ -1,14 +1,14 @@
 import type { Manifold, ManifoldToplevel, Vec3 } from 'manifold-3d'
 import { lagMerke, riller, type Flate, type Merke } from './merking'
-import { endekode, ender, erSkjot, KONUS, retningFor, stigningFor, lokkVarenummer, MAKS_MM, PASSFORM, STUSS, varenummer, VEGG, type AdapterConfig, type Ende, type EndeId, type Passform } from './slangeadapter'
+import { endekode, ender, erSkjot, KONUS, retningFor, stigningFor, lokkVarenummer, MAKS_MM, PASSFORM, PLASS, STUSS, vinkelFor, varenummer, VEGG, type AdapterConfig, type Ende, type EndeId, type Passform } from './slangeadapter'
 
 /**
  * Formen på slangeadapteren, som tette legemer klare for utskrift (mm, z opp).
  *
  * Alt er rør langs en bane: hver stasjon har et punkt, en retning i xz-planet og
  * en radius. Ytterformen og hulrommet bygges hver for seg og trekkes fra
- * hverandre med manifold-3d, som garanterer vanntett resultat også der tre rør
- * møtes. Hele modellen ligger symmetrisk om y = 0, så snittvisningen kutter der.
+ * hverandre med manifold-3d, som garanterer vanntett resultat også der flere rør
+ * møtes. Snittvisningen kutter ved y = 0, midt gjennom innløpet.
  */
 
 interface Stasjon {
@@ -53,6 +53,8 @@ export interface AdapterModell {
   /** Sann når logoen og minio.no også fikk plass på alle delene. */
   medLogo: boolean
 }
+
+const GRADER = Math.PI / 180
 
 /** Kanter rundt et rør. Settes per bygg: 96 på skjermen, flere i utskriftsfila. */
 let SEG = 96
@@ -251,7 +253,7 @@ function enkel(w: ManifoldToplevel, a: Radier, b: Radier, vinkel: number, skjot:
   const munn = langs(slutt.x, slutt.z, slutt.v, lengde)
   return {
     kropp: trekkFra(ror(w, ytre), ror(w, indre)),
-    ut: [{ ...munn, v: slutt.v, r: b.munnYtre }],
+    ut: [{ ...munn, v: slutt.v, r: b.munnYtre, dreid: 0 }],
   }
 }
 
@@ -279,23 +281,73 @@ function flens(w: ManifoldToplevel, a: Radier) {
   return { kropp: trekkFra(samle(w, [plate, ytre]), samle(w, [indre, ...skruer])), topp }
 }
 
-/** Fordeler: ett innløp, to eller tre utløp i vifte. */
-function fordeler(w: ManifoldToplevel, a: Radier, utlop: Radier[]) {
-  const vinkler = utlop.length === 3 ? [-Math.PI / 4, 0, Math.PI / 4] : [-Math.PI / 5, Math.PI / 5]
-  const zj = STUSS + KRAGE + 4
+/** En åpning: punktet og retningen i sitt eget plan, og hvor mye planet er dreid om innløpet (grader). */
+interface Aapning extends Stasjon { dreid: number }
 
-  // Så langt ut må stussene begynne for at naboslangene skal gå klar av hverandre.
-  const LUFT = 10
-  let start = a.lop + VEGG + 4
-  for (let i = 0; i < utlop.length; i++) {
-    for (let j = i + 1; j < utlop.length; j++) {
-      const t = vinkler[j] - vinkler[i]
-      const ri = Math.max(utlop[i].munnYtre, utlop[i].rotYtre)
-      const rj = Math.max(utlop[j].munnYtre, utlop[j].rotYtre)
-      start = Math.max(start, (ri + rj * Math.cos(t) + LUFT) / Math.sin(t), (rj + ri * Math.cos(t) + LUFT) / Math.sin(t))
+/** Sideutløpene forlater innløpet i 45°. Det gir luften en myk vei, og skrives ut uten støtte. */
+const UTGANG = Math.PI / 4
+/** Plass mellom naboer, til slangene og lokkene. */
+const LUFT = 10
+
+/** Korteste avstand mellom to linjestykker i rommet. */
+function avstand(p: Vec3, q: Vec3, r: Vec3, s: Vec3): number {
+  const min = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+  const prikk = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+  const klem = (n: number) => Math.min(1, Math.max(0, n))
+  const u = min(q, p), v = min(s, r), w = min(p, r)
+  const a = prikk(u, u), b = prikk(u, v), e = prikk(v, v), c = prikk(u, w), f = prikk(v, w)
+  const n = a * e - b * b
+  let t1 = n > 1e-9 ? klem((b * f - c * e) / n) : 0
+  let t2 = (b * t1 + f) / e
+  if (t2 < 0 || t2 > 1) { t2 = klem(t2); t1 = klem((b * t2 - c) / a) }
+  return Math.hypot(...w.map((x, i) => x + u[i] * t1 - v[i] * t2))
+}
+
+interface Utlop { r: Radier; /** Uten verdi: på toppen. */ side?: { retning: number; dreid: number } }
+
+/**
+ * Fordeler: ett innløp, og utløp på toppen og rundt siden. Et sideutløp går ut i 45° og
+ * svinger så i en myk bue dit kunden vil ha det: fremover som på en eksosmanifold, på
+ * skrå eller rett ut. Alle løp har full åpning hele veien.
+ */
+function fordeler(w: ManifoldToplevel, a: Radier, utlop: Utlop[]) {
+  const zj = STUSS + KRAGE + 4
+  const ytterst = (r: Radier) => Math.max(r.munnYtre, r.rotYtre)
+  const LENGDE = KRAGE + STUSS
+
+  /** Veien til utløpet: rett ut `l` mm, og så buen. Gir også der stussen begynner. */
+  const vei = ({ r, side }: Utlop, l: number) => {
+    const fra = side ? UTGANG : 0
+    const til = side ? side.retning * GRADER : 0
+    const krum = r.lop * 1.5 + VEGG + 2
+    const ut: Array<Omit<Stasjon, 'r'>> = []
+    const start = { ...langs(0, zj, fra, l), v: fra }
+    const n = Math.ceil(Math.abs(til - fra) / (4 * GRADER))
+    const fortegn = Math.sign(til - fra)
+    for (let i = 1; i <= n; i++) {
+      const v = fra + ((til - fra) * i) / n
+      ut.push({ x: start.x + fortegn * krum * (Math.cos(fra) - Math.cos(v)), z: start.z + fortegn * krum * (Math.sin(v) - Math.sin(fra)), v })
     }
+    return { start, bue: ut, rot: ut[ut.length - 1] ?? start }
   }
-  for (const u of utlop) start = Math.max(start, Math.max(0, u.lop - a.lop) * 1.3 + 2)
+  const iRom = (x: number, z: number, dreid: number): Vec3 => [x * Math.cos(dreid * GRADER), x * Math.sin(dreid * GRADER), z]
+
+  // Hvor langt ut må utløpene før stussene, slangene og lokkene går klar av hverandre og av slangen på innløpet?
+  const SLANGE = 60
+  const gaarKlar = (l: number) => {
+    const linjer = utlop.map((u) => {
+      const { rot } = vei(u, l)
+      const ende = langs(rot.x, rot.z, rot.v, LENGDE + SLANGE)
+      const d = u.side?.dreid ?? 0
+      return { fra: iRom(rot.x, rot.z, d), til: iRom(ende.x, ende.z, d), r: ytterst(u.r) }
+    })
+    linjer.push({ fra: [0, 0, zj - KRAGE], til: [0, 0, -SLANGE], r: ytterst(a) })
+    return linjer.every((p, i) => linjer.slice(i + 1).every((q) => avstand(p.fra, p.til, q.fra, q.til) >= p.r + q.r + LUFT))
+  }
+  /** Munningen mot innløpet er litt videre enn løpet, så luften ikke møter en skarp kant. */
+  const trakt = (r: Radier) => ({ r0: Math.min(a.lop, r.lop * 1.2), slutt: Math.max(a.lop * 0.7 + r.lop * 0.6, (r.lop - a.lop) * 1.3 + 1) })
+  let l = Math.max(a.lop + VEGG + 4, ...utlop.map((u) => trakt(u.r).slutt + 1))
+  while (!gaarKlar(l) && l < 400) l += 1
 
   const stamme = profil(a)
   const ytre: Manifold[] = [
@@ -309,21 +361,29 @@ function fordeler(w: ManifoldToplevel, a: Radier, utlop: Radier[]) {
     ]),
     kuppel(w, a.lop, zj),
   ]
-  const ut = utlop.map((u, i) => {
-    const v = vinkler[i]
-    const r0 = Math.min(a.lop, u.lop)
-    const total = start + KRAGE + STUSS
-    const vekst = Math.max(1, (u.lop - r0) * 1.3)
-    const paa = (s: number, r: number): Stasjon => ({ ...langs(0, zj, v, s), v, r })
-    const y = [paa(0, r0 + VEGG), paa(vekst, u.lop + VEGG)]
-    const n = [paa(0, r0), paa(vekst, u.lop)]
-    for (const p of profil(u).reverse()) {
-      y.push(paa(total - p.s, p.ytre))
-      n.push(paa(p.s === 0 ? total + UTSTIKK : total - p.s, p.indre))
+  const ut = utlop.map((u): Aapning => {
+    const { start, bue, rot } = vei(u, l)
+    const dreid = u.side?.dreid ?? 0
+    const { r0, slutt } = trakt(u.r)
+    const fra = start.v
+    const inn: Stasjon[] = [
+      { x: 0, z: zj, v: fra, r: r0 },
+      { ...langs(0, zj, fra, slutt * 0.4), v: fra, r: r0 + (u.r.lop - r0) * 0.15 },
+      { ...langs(0, zj, fra, slutt), v: fra, r: u.r.lop },
+      ...(l > slutt + 0.5 && bue.length ? [{ ...start, r: u.r.lop }] : []),
+      ...bue.slice(0, -1).map((b) => ({ ...b, r: u.r.lop })),
+    ]
+    const y = inn.map((s) => ({ ...s, r: s.r + VEGG }))
+    const n = [...inn]
+    for (const p of profil(u.r).reverse()) {
+      const s = LENGDE - p.s
+      y.push({ ...langs(rot.x, rot.z, rot.v, s), v: rot.v, r: p.ytre })
+      n.push({ ...langs(rot.x, rot.z, rot.v, p.s === 0 ? s + UTSTIKK : s), v: rot.v, r: p.indre })
     }
-    ytre.push(ror(w, y))
-    indre.push(ror(w, n))
-    return { ...langs(0, zj, v, total), v, r: u.munnYtre }
+    const drei = (m: Manifold) => (dreid ? hold(m.rotate([0, 0, dreid])) : m)
+    ytre.push(drei(ror(w, y)))
+    indre.push(drei(ror(w, n)))
+    return { ...langs(rot.x, rot.z, rot.v, LENGDE), v: rot.v, r: u.r.munnYtre, dreid }
   })
   return { kropp: trekkFra(samle(w, ytre), samle(w, indre)), ut }
 }
@@ -358,7 +418,6 @@ function blindlokk(w: ManifoldToplevel, e: Ende, r: Radier) {
   return { legeme: trekkFra(samle(w, [ytre, flik]), hul), lengde, rand }
 }
 
-const GRADER = Math.PI / 180
 
 type Merket = Merke & { legeme: Manifold }
 const graver = (w: ManifoldToplevel, m: Manifold, merke: Merke, f: Flate): Merket => ({
@@ -367,7 +426,7 @@ const graver = (w: ManifoldToplevel, m: Manifold, merke: Merke, f: Flate): Merke
 })
 
 /** Midten av en stuss, og vinkelen den peker i. */
-interface Stuss { x: number; z: number; v: number; r: ReturnType<typeof radier> }
+interface Stuss { x: number; z: number; v: number; r: Radier; dreid?: number }
 
 /** Er det luft rett utenfor stussen hele veien rundt, eller går et annet rør inn i den? */
 function erFri(w: ManifoldToplevel, m: Manifold, { x, z, v, r }: Stuss): boolean {
@@ -449,7 +508,7 @@ function bygg(w: ManifoldToplevel, c: AdapterConfig, { merk = true, segmenter = 
   const plate = c.type === 'flens' ? flens(w, a) : null
   const { kropp: glatt, ut } = plate
     ? { kropp: plate.kropp, ut: [] }
-    : c.type === 'fordeler' ? fordeler(w, a, utRadier) : enkel(w, a, utRadier[0], c.type === 'bend' ? c.vinkel * GRADER : 0, erSkjot(c))
+    : c.type === 'fordeler' ? fordeler(w, a, utEnder.map((id, i) => ({ r: utRadier[i], side: id === 'b' ? undefined : { retning: vinkelFor(c[id]), dreid: PLASS[id as 'c'].grader } }))) : enkel(w, a, utRadier[0], c.type === 'bend' ? c.vinkel * GRADER : 0, erSkjot(c))
 
   const lokk = c.type === 'fordeler'
     ? utEnder.flatMap((id, i) => (c[id].lokk ? [{ id, ...blindlokk(w, c[id], utRadier[i]) }] : []))
@@ -457,17 +516,19 @@ function bygg(w: ManifoldToplevel, c: AdapterConfig, { merk = true, segmenter = 
 
   // Helst på en stuss som går utenpå: der er yttersiden fri. Ellers i en tapp –
   // nummeret er gravert ned, så det endrer ikke passformen der heller.
-  const stusser: Stuss[] = [{ x: 0, z: (plate ? plate.topp - STUSS / 2 : STUSS / 2), v: 0, r: a }, ...ut.map((m, i) => ({ ...langs(m.x, m.z, m.v, -STUSS / 2), v: m.v, r: utRadier[i] }))]
+  const stusser: Stuss[] = [{ x: 0, z: (plate ? plate.topp - STUSS / 2 : STUSS / 2), v: 0, r: a }, ...ut.map((m, i) => ({ ...langs(m.x, m.z, m.v, -STUSS / 2), v: m.v, r: utRadier[i], dreid: m.dreid }))]
   // `v` peker ut av utløpene, men inn i innløpet; på flensen er det motsatt. Gjengene starter alltid i munningen.
   const skrudd = ender(c).flatMap((id, i) => (c[id].side === 'gjenger'
-    ? [gjenger(w, c[id], stusser[i].r, { ...stusser[i], v: stusser[i].v + (i > 0 || plate ? Math.PI : 0) })]
+    ? [hold(gjenger(w, c[id], stusser[i].r, { ...stusser[i], v: stusser[i].v + (i > 0 || plate ? Math.PI : 0) }).rotate([0, 0, stusser[i].dreid ?? 0]))]
     : []))
   const umerket = skrudd.length ? samle(w, [glatt, ...skrudd]) : glatt
   if (stusser.length === 2 && c.a.side === 'inni' && c.b.side === 'utenpaa') stusser.reverse()
   // Måles før graveringen, så prisen ikke avhenger av hvor mange tegn nummeret har.
   const volum = umerket.volume() + lokk.reduce((sum, l) => sum + l.legeme.volume(), 0)
   // Et stort utløp kan dekke deler av innløpet. Da graveres det på et utløp i stedet.
-  const fri = merk ? stusser.find((st) => c.type !== 'fordeler' || erFri(w, umerket, st)) : undefined
+  // Merket leses forfra, så det må stå på et rør som ligger i planet.
+  const iPlanet = stusser.filter((st) => Math.abs(st.dreid ?? 0) !== 90).map((st) => (st.dreid ? { ...st, x: -st.x, v: -st.v } : st))
+  const fri = merk ? iPlanet.find((st) => c.type !== 'fordeler' || erFri(w, umerket, st)) : undefined
   const merketKropp = fri ? merkStuss(w, umerket, varenummer(c), {
     midt: [fri.x, 0, fri.z],
     opp: [Math.sin(fri.v), 0, Math.cos(fri.v)],
@@ -497,8 +558,8 @@ function bygg(w: ManifoldToplevel, c: AdapterConfig, { merk = true, segmenter = 
       { id: 'a', pos: [0, 0, plate?.topp ?? 0], retning: [0, 0, plate ? 1 : -1], radius: a.munnYtre },
       ...ut.map((m, i): Munning => ({
         id: utEnder[i],
-        pos: [m.x, 0, m.z],
-        retning: [Math.sin(m.v), 0, Math.cos(m.v)],
+        pos: [m.x * Math.cos(m.dreid * GRADER), m.x * Math.sin(m.dreid * GRADER), m.z],
+        retning: [Math.sin(m.v) * Math.cos(m.dreid * GRADER), Math.sin(m.v) * Math.sin(m.dreid * GRADER), Math.cos(m.v)],
         radius: m.r,
       })),
     ],

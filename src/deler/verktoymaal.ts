@@ -158,7 +158,8 @@ function kobling(slange: string, modeller: string[], form: Partial<AdapterConfig
   // Forsvinner en modell fra lista, forsvinner koblingen – den skal aldri vise feil mål.
   if (!s || v.some((x) => !x?.aapninger.length)) return []
   const verktoy = v as Verktoy[]
-  const [b, c, d] = verktoy.map((x) => ({ ...x.aapninger[0], navn: fulltNavn(x), lokk: verktoy.length > 1 }))
+  // På en fordeler: toppen, og så de to sidene midt imot hverandre.
+  const [b, c, e] = verktoy.map((x) => ({ ...x.aapninger[0], navn: fulltNavn(x), lokk: verktoy.length > 1, paa: true }))
   return [{
     id: `${slange}|${modeller.join('|')}`,
     fra: verktoy.length > 1 ? verktoy.map((x) => x.merke).filter((m, i, alle) => alle.indexOf(m) === i).join(' + ') : fulltNavn(verktoy[0]),
@@ -170,7 +171,9 @@ function kobling(slange: string, modeller: string[], form: Partial<AdapterConfig
       a: { ...s.aapninger[0], navn: s.navn, lokk: false },
       b,
       c: c ?? STANDARD.c,
-      d: d ?? STANDARD.d,
+      d: STANDARD.d,
+      e: e ?? STANDARD.e,
+      f: STANDARD.f,
     },
   }]
 }
@@ -192,5 +195,5 @@ export const KOBLINGER: Kobling[] = [
   ...kobling(D36, ['M18 FUEL 254 mm (2734)']),
   ...kobling(D36, ['KGS 254 M']),
   ...kobling('Bosch 35 mm', ['Kapex KS 120']),
-  ...kobling(KARCHER, ['GTS 10 XC', 'GCM 8 SJL', 'DRT50'], { type: 'fordeler', utlop: 3 }),
+  ...kobling(KARCHER, ['GTS 10 XC', 'GCM 8 SJL', 'DRT50'], { type: 'fordeler' }),
 ]
