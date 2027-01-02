@@ -26,6 +26,17 @@ const STOTTE = {
 const trengerStotte = (c: AdapterConfig) =>
   c.type === 'bend' ? c.vinkel > 50 : c.type === 'fordeler' && SIDEUTLOP.some((id) => c[id].paa && vinkelFor(c[id]) > 50)
 
+/** Filamentet fila er satt opp for. PETG til det som selges, PLA til prøver. Huskes på enheten. */
+export type Materiale = 'PLA' | 'PETG'
+export const MATERIALER: Materiale[] = ['PLA', 'PETG']
+const LAGRET = 'minio-materiale'
+export const lesMateriale = (): Materiale => {
+  try { return localStorage.getItem(LAGRET) === 'PETG' ? 'PETG' : 'PLA' } catch { return 'PLA' }
+}
+export const lagreMateriale = (m: Materiale) => {
+  try { localStorage.setItem(LAGRET, m) } catch { /* privat modus: valget gjelder til siden lastes på nytt */ }
+}
+
 /** Rådene i klartekst, til knappen og til beskrivelsen i fila. */
 export const UTSKRIFTSRAAD = '0,2 mm lag, 6 vegger, 100 % fyll og 8 mm kant utenpå og inni. Bend og sideutløp over 50° har trestøtte. PETG til salg, PLA til prøver.'
 

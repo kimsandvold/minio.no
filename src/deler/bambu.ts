@@ -1,7 +1,8 @@
 import { strToU8, zipSync } from 'three/examples/jsm/libs/fflate.module.js'
 import { erLokk, type Linje } from './lager'
 import { ender, endekode, FARGE, iDag, lokkListe, lokkVarenummer, varenummer, type AdapterConfig } from './slangeadapter'
-import { innstillingerFor, UTSKRIFT, UTSKRIFTSRAAD } from './utskrift'
+import { innstillingerFor, lesMateriale, UTSKRIFT, UTSKRIFTSRAAD, type Materiale } from './utskrift'
+import prosjekt from './bambuProsjekt.json'
 import type { AdapterModell, Legeme } from './slangeadapterGeometri'
 
 /**
@@ -10,9 +11,10 @@ import type { AdapterModell, Legeme } from './slangeadapterGeometri'
  * 3MF og ikke STL fordi fila sier at målene er i millimeter, og fordi flere deler
  * kan ligge i samme fil, med varenummer og riktig antall. Skriveren tar én farge om
  * gangen, så svart adapter og grønne blindlokk får hver sin fil.
- * Skriver og filament velges i Bambu Studio. Resten av det delen trenger, ligger i
- * fila per del (`UTSKRIFT`). Bambu Studio bruker det når fila åpnes; importeres den
- * inn i et åpent prosjekt, nullstilles det.
+ * Det delen trenger, ligger i fila per del (`UTSKRIFT`). Bambu Studio forkaster det
+ * hvis fila mangler et fullstendig oppsett for skriver og filament, også når den åpnes
+ * som prosjekt. Derfor følger P1S-oppsettet med (`bambuProsjekt.json`, hentet fra Bambu
+ * Studios egne profiler). Importeres fila inn i et åpent prosjekt, nullstilles alt likevel.
  */
 
 /** Byggeplata på P1S. */
@@ -42,12 +44,17 @@ function storstNed({ kropp, munninger }: AdapterModell): Legeme {
   return { punkter, trekanter: kropp.trekanter, bunn }
 }
 
-const innstillingsfil = (deler: Del[]) => [
+const innstillingsfil = (deler: Del[], plassering: Plass[]) => [
   '<?xml version="1.0" encoding="UTF-8"?><config>',
   ...deler.map((d, i) => {
     const navn = `<metadata key="name" value="${d.nr}"/>`
     const valg = Object.entries(d.innstillinger).map(([k, v]) => `<metadata key="${k}" value="${v}"/>`).join('')
     return `<object id="${i + 1}">${navn}${valg}<part id="${i + 1}" subtype="normal_part">${navn}</part></object>`
+  }),
+  ...Array.from({ length: antallPlater(plassering) }, (_, plate) => {
+    const paa = plassering.map((p, i) => (p.plate === plate
+      ? `<model_instance><metadata key="object_id" value="${i + 1}"/><metadata key="instance_id" value="0"/><metadata key="identify_id" value="${i + 1}"/></model_instance>` : '')).join('')
+    return `<plate><metadata key="plater_id" value="${plate + 1}"/><metadata key="plater_name" value=""/><metadata key="locked" value="false"/>${paa}</plate>`
   }),
   '</config>',
 ].join('\n')
@@ -79,11 +86,11 @@ const RADBREDDE = 204
 const RADHOYDE = 236
 
 interface Plass { x: number; y: number; z: number; plate: number }
+const antallPlater = (p: Plass[]) => Math.max(...p.map((q) => q.plate)) + 1
 
 /**
- * Delene i rader, midt på plata. Får ikke alt plass, ligger resten ved siden av, der
- * neste plate ville vært. Plater kan ikke lagres i fila uten å overstyre skriver og
- * filament i Bambu Studio, men «Arranger alle» (A) lager dem.
+ * Delene i rader, midt på plata. Får ikke alt plass, går resten på flere plater. De
+ * ligger der Bambu Studio selv legger dem: i et rutenett, med 20 % luft mellom.
  */
 function plasser(eksemplarer: Del[]): Plass[] {
   type Rad = { deler: Array<{ i: number; min: number[]; b: number }>; bredde: number; dybde: number }
@@ -102,10 +109,11 @@ function plasser(eksemplarer: Del[]): Plass[] {
     else plater.push([rad])
   }
   const ut: Plass[] = []
+  const kolonner = Math.ceil(Math.sqrt(plater.length))
   plater.forEach((rader, plate) => {
-    let y = (PLATE - hoyde(rader)) / 2
+    let y = (PLATE - hoyde(rader)) / 2 - Math.floor(plate / kolonner) * PLATE * 1.2
     for (const r of rader) {
-      let x = plate * PLATE * 1.2 + (PLATE - r.bredde) / 2
+      let x = (plate % kolonner) * PLATE * 1.2 + (PLATE - r.bredde) / 2
       for (const { i, min, b } of r.deler) {
         ut[i] = { x: x - min[0], y: y - min[1], z: -min[2], plate }
         x += b + MELLOM
@@ -117,13 +125,15 @@ function plasser(eksemplarer: Del[]): Plass[] {
 }
 
 /** `deler` har ett innslag per varenummer. Alle har samme farge. */
-export function til3mf(deler: Del[], farge: string): { data: Uint8Array; plater: number } {
+export function til3mf(deler: Del[], farge: string, materiale: Materiale): { data: Uint8Array; plater: number } {
   // Ett objekt per eksemplar: Bambu Studio gir ellers kopiene filnavnet i stedet for varenummeret.
   const eksemplarer = deler.flatMap((d) => Array.from({ length: d.antall }, () => d))
   const plassering = plasser(eksemplarer)
   const xml = [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<model unit="millimeter" xml:lang="nb-NO" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">',
+    '<model unit="millimeter" xml:lang="nb-NO" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021">',
+    // Uten denne leser ikke Bambu Studio oppsettet i fila.
+    `<metadata name="Application">BambuStudio-${prosjekt.felles.version}</metadata><metadata name="BambuStudio:3mfVersion">1</metadata>`,
     `<metadata name="Title">${deler.map((d) => d.nr).join(', ')}</metadata><metadata name="Designer">Minio</metadata><metadata name="Description">Farge: ${farge}. ${UTSKRIFTSRAAD}</metadata>`,
     '<resources>',
     ...eksemplarer.map((d, i) => objekt(i + 1, d)),
@@ -135,9 +145,10 @@ export function til3mf(deler: Del[], farge: string): { data: Uint8Array; plater:
     '[Content_Types].xml': strToU8('<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>'),
     '_rels/.rels': strToU8('<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>'),
     '3D/3dmodel.model': strToU8(xml),
-    'Metadata/model_settings.config': strToU8(innstillingsfil(eksemplarer)),
+    'Metadata/project_settings.config': strToU8(JSON.stringify({ ...prosjekt.felles, ...prosjekt[materiale], filament_colour: [farge === FARGE.adapter.navn ? '#1F1F1F' : '#00AE42'] })),
+    'Metadata/model_settings.config': strToU8(innstillingsfil(eksemplarer, plassering)),
   })
-  return { data, plater: Math.max(...plassering.map((p) => p.plate)) + 1 }
+  return { data, plater: antallPlater(plassering) }
 }
 
 export type Utskriftsdel = 'adapter' | 'lokk'
@@ -154,7 +165,7 @@ export async function lagBambuFil(deler: AdapterConfig[], jobb: Linje[], hva: Ut
   const sum = ut.reduce((n, d) => n + d.antall, 0)
   const farge = FARGE[hva === 'lokk' ? 'tilbehor' : 'adapter'].navn
   const navn = ut.length === 1 ? `${ut[0].nr}${sum > 1 ? `_x${sum}` : ''}` : `Minio_${farge.replace('ø', 'o')}_${sum}-deler${merke && `_${merke}`}`
-  const { data, plater } = til3mf(ut, farge)
+  const { data, plater } = til3mf(ut, farge, lesMateriale())
   return { fil: new File([data as Uint8Array<ArrayBuffer>], `${navn}.3mf`, { type: 'model/3mf' }), plater }
 }
 
@@ -164,7 +175,7 @@ export async function lagPassprove(c: AdapterConfig): Promise<File> {
   const motor = await hentMotor()
   const maal = [...new Map(ender(c).map((id) => [endekode(c[id]), c[id]]))]
   const deler = maal.flatMap(([, e]) => byggPassprover(motor, e, SEGMENTER_UTSKRIFT).map((p): Del => ({ ...p, antall: 1, innstillinger: UTSKRIFT })))
-  const { data } = til3mf(deler, FARGE.adapter.navn)
+  const { data } = til3mf(deler, FARGE.adapter.navn, lesMateriale())
   return new File([data as Uint8Array<ArrayBuffer>], `Passprove_${maal.map(([k]) => k).join('_')}.3mf`, { type: 'model/3mf' })
 }
 

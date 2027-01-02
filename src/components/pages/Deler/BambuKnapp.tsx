@@ -2,7 +2,7 @@ import { useState } from 'react'
 import styled from 'styled-components'
 import Icon from '../../shared/Icon'
 import { Sekundaer } from '../Admin/AdminKort'
-import { UTSKRIFTSRAAD } from '../../../deler/utskrift'
+import { lagreMateriale, lesMateriale, MATERIALER, UTSKRIFTSRAAD, type Materiale } from '../../../deler/utskrift'
 import { behovFor, erLokk, type Linje } from '../../../deler/lager'
 import { tilFlat, type AdapterConfig } from '../../../deler/slangeadapter'
 import type { Utskriftsdel, Utskriftsfil } from '../../../deler/bambu'
@@ -21,6 +21,7 @@ interface Props {
 
 /** Utskriftsfilene til Bambu Studio: alt det svarte i én fil, og alt det grønne i en annen. */
 export default function BambuKnapp({ deler, skrivUt, merke }: Props) {
+  const [materiale, settMateriale] = useState(lesMateriale)
   const jobb = skrivUt ?? behovFor(deler)
   const antall = (lokk: boolean) => jobb.filter((l) => erLokk(l.nr) === lokk).reduce((n, l) => n + l.antall, 0)
   const svarte = antall(false)
@@ -29,23 +30,29 @@ export default function BambuKnapp({ deler, skrivUt, merke }: Props) {
   if (!svarte && !gronne) return <Raad>Alt ligger på lager. Det er ingenting å skrive ut.</Raad>
   return (
     <>
-      {svarte > 0 && <Filknapp deler={deler} jobb={jobb} merke={merke} hva="adapter" navn={`Last ned svart (${stk(svarte)})`} />}
-      {gronne > 0 && <Filknapp deler={deler} jobb={jobb} merke={merke} hva="lokk" navn={`Last ned grønn (${stk(gronne)})`} />}
+      {svarte > 0 && <Filknapp deler={deler} jobb={jobb} merke={merke} materiale={materiale} hva="adapter" navn={`Last ned svart (${stk(svarte)})`} />}
+      {gronne > 0 && <Filknapp deler={deler} jobb={jobb} merke={merke} materiale={materiale} hva="lokk" navn={`Last ned grønn (${stk(gronne)})`} />}
+      <Filament>
+        Filament i skriveren
+        <select value={materiale} onChange={(e) => { const m = e.target.value as Materiale; lagreMateriale(m); settMateriale(m) }}>
+          {MATERIALER.map((m) => <option key={m}>{m}</option>)}
+        </select>
+      </Filament>
       <Raad>
-        Innstillingene ligger i fila: {UTSKRIFTSRAAD} Velg «Åpne» i Bambu Studio. Importerer du
-        fila i et åpent prosjekt, blir de borte.
+        Fila er satt opp for P1S med 0,4 mm dyse og {materiale}. {UTSKRIFTSRAAD} Velg «Open Project»
+        i Bambu Studio. Importerer du fila i et åpent prosjekt, blir innstillingene borte.
       </Raad>
     </>
   )
 }
 
 /** 3D-motoren hentes først ved klikk. */
-function Filknapp({ deler, jobb, hva, navn, merke }: { deler: AdapterConfig[]; jobb: Linje[]; hva: Utskriftsdel; navn: string; merke?: string }) {
+function Filknapp({ deler, jobb, hva, navn, merke, materiale }: { deler: AdapterConfig[]; jobb: Linje[]; hva: Utskriftsdel; navn: string; merke?: string; materiale: Materiale }) {
   const [status, settStatus] = useState<'klar' | 'lager' | 'feil'>('klar')
   const [deling] = useState(kanDele)
   // Husker fila: nettleseren kan kreve et nytt trykk for å dele den.
   const [ferdig, settFerdig] = useState<(Utskriftsfil & { nokkel: string; venter: boolean }) | null>(null)
-  const nokkel = JSON.stringify([deler.map(tilFlat), jobb])
+  const nokkel = JSON.stringify([deler.map(tilFlat), jobb, materiale])
   const laget = ferdig?.nokkel === nokkel ? ferdig : null
 
   const hent = async (del: boolean) => {
@@ -84,12 +91,30 @@ function Filknapp({ deler, jobb, hva, navn, merke }: { deler: AdapterConfig[]; j
       )}
       {laget && laget.plater > 1 && (
         <Raad role="status">
-          <b>{hva === 'lokk' ? 'Den grønne' : 'Den svarte'} fila trenger {laget.plater} plater.</b> Trykk A i Bambu Studio når den er åpnet, så fordeles delene.
+          <b>{hva === 'lokk' ? 'Den grønne' : 'Den svarte'} fila har {laget.plater} plater.</b> Skriv ut én plate om gangen.
         </Raad>
       )}
     </>
   )
 }
+
+const Filament = styled.label`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: ${({ theme }) => theme.fontSizes.sm};
+
+  select {
+    min-height: 44px;
+    padding: 0 12px;
+    font: inherit;
+    font-size: 16px;
+    color: inherit;
+    background: transparent;
+    border: 1px solid currentColor;
+    border-radius: 10px;
+  }
+`
 
 const Raad = styled.small`
   /* Under alle knappene i raden. */
