@@ -50,7 +50,7 @@ export interface PlanArgs {
 let logoCache: Promise<{ data: string; forhold: number } | null> | null = null
 
 /** Minio-logoen i mørk utgave som PNG (navbar-logoen er lys grå). */
-function hentLogo(): Promise<{ data: string; forhold: number } | null> {
+export function hentLogo(): Promise<{ data: string; forhold: number } | null> {
   if (logoCache) return logoCache
   logoCache = (async () => {
     try {

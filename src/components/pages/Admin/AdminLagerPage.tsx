@@ -4,7 +4,7 @@ import styled from 'styled-components'
 import Icon from '../../shared/Icon'
 import { endreLager, fjernVare, folgLager } from '../../../services/lagerService'
 import { lesVare, type Linje } from '../../../deler/lager'
-import { SLANGEADAPTER_STI } from '../../../deler/slangeadapter'
+import { STANDARD, varenummer, SLANGEADAPTER_STI } from '../../../deler/slangeadapter'
 import { AdminPageHead, Card, Empty, LasterListe } from './adminUi'
 import { Primaer } from './AdminKort'
 import LagerTeller from './LagerTeller'
@@ -39,7 +39,7 @@ export function Lagerliste({ varer }: { varer: Linje[] }) {
 
   const leggTil = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!funnet) return settSvar({ ok: false, tekst: 'Finner ikke varenummeret. Det står på delen, og ser ut som SA-R-U50-I35-N-SV eller BL-I35-N-GN.' })
+    if (!funnet) return settSvar({ ok: false, tekst: `Finner ikke varenummeret. Det står på delen, og ser ut som ${varenummer(STANDARD)}.` })
     if (!Number.isInteger(n) || n < 1) return settSvar({ ok: false, tekst: 'Skriv hvor mange du legger på lager.' })
     settLagrer(true)
     try {
@@ -61,7 +61,7 @@ export function Lagerliste({ varer }: { varer: Linje[] }) {
       <Skjema as="form" onSubmit={leggTil} noValidate>
         <label>
           <span>Varenummer</span>
-          <input value={nr} placeholder="SA-R-U50-I35-N-SV" autoCapitalize="characters" autoComplete="off" spellCheck={false} onChange={(e) => { settNr(e.target.value); settSvar(null) }} />
+          <input value={nr} placeholder={varenummer(STANDARD)} autoCapitalize="characters" autoComplete="off" spellCheck={false} onChange={(e) => { settNr(e.target.value); settSvar(null) }} />
         </label>
         <label>
           <span>Antall</span>

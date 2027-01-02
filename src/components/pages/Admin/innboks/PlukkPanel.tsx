@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 import { folgVare } from '../../../../services/lagerService'
 import { behovFor, erLokk, type Plukk } from '../../../../deler/lager'
-import { SLANGEADAPTER_STI, type AdapterConfig } from '../../../../deler/slangeadapter'
+import { iDag, SLANGEADAPTER_STI, type AdapterConfig } from '../../../../deler/slangeadapter'
 import { Card } from '../adminUi'
 import LagerTeller from '../LagerTeller'
 import { t } from '../adminTokens'
@@ -13,8 +13,8 @@ export default function PlukkPanel({ plukk, deler }: { plukk?: Plukk; deler: Ada
   return (
     <Panel>
       {behovFor(deler).map(({ nr, antall }) => {
-        const fra = plukk?.fraLager.find((l) => l.nr === nr)?.antall ?? 0
-        const lag = plukk ? plukk.skrivUt.find((l) => l.nr === nr)?.antall ?? 0 : antall
+        const fra = plukk?.fraLager.find((l) => iDag(l.nr) === nr)?.antall ?? 0
+        const lag = plukk ? plukk.skrivUt.find((l) => iDag(l.nr) === nr)?.antall ?? 0 : antall
         return (
           <li key={nr}>
             <div>

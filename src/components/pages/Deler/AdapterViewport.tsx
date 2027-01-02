@@ -3,8 +3,8 @@ import styled from 'styled-components'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import type { AdapterModell, Legeme } from '../../../deler/slangeadapterGeometri'
+import { fyllGruppe } from '../../../deler/adapterMesh'
+import type { AdapterModell } from '../../../deler/slangeadapterGeometri'
 import { begrens, D_MAKS, D_MIN, FARGE, type EndeId } from '../../../deler/slangeadapter'
 
 interface Props {
@@ -36,19 +36,7 @@ interface Scene {
   tegn: () => void
 }
 
-function geometri(l: Legeme): THREE.BufferGeometry {
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.BufferAttribute(l.punkter, 3))
-  g.setIndex(new THREE.BufferAttribute(l.trekanter, 1))
-  const ut = toCreasedNormals(g, 0.5)
-  if (ut !== g) g.dispose()
-  return ut
-}
-
 const ENDER: EndeId[] = ['a', 'b', 'c', 'd']
-
-/** Hvor langt foran åpningen blindlokket svever. */
-const LOKK_AVSTAND = 10
 
 export default function AdapterViewport({ modell, snitt, etiketter, aktiv, onVelg, diametre, onDiameter }: Props) {
   const ramme = useRef<HTMLDivElement>(null)
@@ -185,25 +173,8 @@ export default function AdapterViewport({ modell, snitt, etiketter, aktiv, onVel
     if (!s || !modell) return
     s.gruppe.traverse((o) => (o as THREE.Mesh).geometry?.dispose())
     s.gruppe.clear()
-    s.gruppe.add(new THREE.Mesh(geometri(modell.kropp), s.materiale))
-    ankre.current = {}
+    ankre.current = fyllGruppe(s.gruppe, modell, s.materiale, s.lokkMateriale)
     munninger.current = modell.munninger
-    for (const m of modell.munninger) {
-      const ut = new THREE.Vector3(...m.retning)
-      const pos = new THREE.Vector3(...m.pos)
-      const lokk = modell.lokk.find((l) => l.id === m.id)
-      let avstand = 16
-      if (lokk) {
-        const mesh = new THREE.Mesh(geometri(lokk.legeme), s.lokkMateriale)
-        // Lokket er bygget med toppen ned; her peker det inn mot åpningen.
-        mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), ut.clone().negate())
-        mesh.position.copy(pos).addScaledVector(ut, lokk.lengde + LOKK_AVSTAND)
-        s.gruppe.add(mesh)
-        avstand += lokk.lengde + LOKK_AVSTAND
-      }
-      ankre.current[m.id] = pos.addScaledVector(ut, avstand)
-    }
-    s.gruppe.updateMatrixWorld(true)
     // Rammer bare inn på nytt når størrelsen faktisk endrer seg merkbart.
     const str = new THREE.Box3().setFromObject(s.gruppe).getSize(new THREE.Vector3()).length()
     // Ikke mens man drar i en pil: da ville modellen glidd unna fingeren.

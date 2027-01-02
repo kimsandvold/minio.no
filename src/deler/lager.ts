@@ -1,4 +1,4 @@
-import { ender, FARGE, fraVarenummer, lokkListe, mm, prisFor, PRIS, typeNavn, varenummer, type AdapterConfig } from './slangeadapter'
+import { ender, FARGE, erGammel, fraVarenummer, lokkListe, mm, prisFor, PRIS, typeNavn, varenummer, type AdapterConfig } from './slangeadapter'
 
 /**
  * Lageret av ferdig utskrevne deler, telt per varenummer (`lager/{varenr}` i Firestore).
@@ -34,7 +34,7 @@ export function plukk(behov: Linje[], beholdning: (nr: string) => number): Plukk
 
 export const linjer = (l: Linje[]) => l.map((x) => `${x.antall} × ${x.nr}`).join(', ')
 
-const LOKK = new RegExp(`^BL-([UI])(\\d+(?:\\.\\d)?)-([SNL])-${FARGE.tilbehor.kode}$`)
+const LOKK = new RegExp(`^BL-([UI])(\\d+(?:\\.\\d)?)-([SNL])-${FARGE.tilbehor.kode}(?:-V\\d+)?$`)
 
 /** «50 → 35 mm», og «50 → 35 + 35 mm» for en fordeler. */
 function maalTekst(c: AdapterConfig): string {
@@ -45,8 +45,10 @@ function maalTekst(c: AdapterConfig): string {
 /** Leser et varenummer slik det er skrevet eller gravert. Null = finnes ikke. */
 export function lesVare(tekst: string): { nr: string; navn: string; kr: number; adapter: boolean } | null {
   const c = fraVarenummer(tekst)
-  if (c) return { nr: varenummer(c), navn: `${typeNavn(c)}, ${maalTekst(c)}`, kr: prisFor(c).perStk, adapter: true }
   const nr = tekst.trim().toUpperCase().replace(/,/g, '.')
+  // Deler fra før en endring ligger på lager under sitt eget nummer, og skal ikke blandes med de nye.
+  const gammel = erGammel(nr) ? ' (gammel passform)' : ''
+  if (c) return { nr: gammel ? nr : varenummer(c), navn: `${typeNavn(c)}, ${maalTekst(c)}${gammel}`, kr: prisFor(c).perStk, adapter: true }
   const m = LOKK.exec(nr)
-  return m ? { nr, navn: `Blindlokk til ${mm(Number(m[2]))}`, kr: PRIS.lokk, adapter: false } : null
+  return m ? { nr, navn: `Blindlokk til ${mm(Number(m[2]))}${gammel}`, kr: PRIS.lokk, adapter: false } : null
 }

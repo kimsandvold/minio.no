@@ -1,4 +1,5 @@
 import { API_BASE } from '../lib/api'
+import type { DesignConfig } from '../designer/types'
 import { tilFlat, type AdapterConfig } from '../deler/slangeadapter'
 
 /** Kjøp av 3D-printede deler – klientdel. Prisen settes av serveren (functions/src/api/del). */
@@ -7,6 +8,7 @@ export interface DelOrdre {
   spesifikasjon: string
   totalKr: number
   epost: string
+  deler?: DesignConfig[]
 }
 
 async function kall<T>(sti: string, body: Record<string, unknown>): Promise<T> {

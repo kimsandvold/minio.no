@@ -241,6 +241,7 @@ if (deler.DELER_LANSERT) {
     `- Blindlokk ${PRIS.lokk} kr per stk. ${PRIS.flereRabatt * 100} % rabatt fra og med nummer to av samme del. Frakt ${PRIS.fraktLiten} kr (liten pakke) eller ${PRIS.fraktStor} kr (stor).`,
     '- Slik måles det: utvendig diameter når adapteren skal gå utenpå, innvendig når den skal inn i. Klaring legges på av Minio.',
     `- Stussmål som utgangspunkt (kunden må måle selv): ${kjente.map((v) => `${v.merke} ${v.modell} ${v.aapninger.map((a) => `${a.side === 'utenpaa' ? 'utvendig' : 'innvendig'} ${mm(a.d)}`).join(' / ')}${v.kilde === 'produsent' ? ' (produsentens mål)' : ''}`).join('; ')}. Mål uten merknad er ikke bekreftet av produsenten.`,
+    '- Hver adapter har et eget produktark (PDF) med varenummer, måltegning, ferdige mål, montering og bruk. Det er gratis å laste ned fra designeren, også før bestilling.',
     '- Brukes til spon og støv fra trearbeid. Ikke til gnister, varm aske, væske eller trykkluft. Plasten er ikke antistatisk.',
     DEL_SLUTT,
     '',

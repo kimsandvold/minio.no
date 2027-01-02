@@ -18,6 +18,7 @@ import { Radhandlinger } from '../AdminListe'
 import { Primaer, Sekundaer, Sitat, StatusVelg } from '../AdminKort'
 import { t } from '../adminTokens'
 import BambuKnapp from '../../Deler/BambuKnapp'
+import ProduktarkKnapp from '../../Deler/ProduktarkKnapp'
 import PlukkPanel from './PlukkPanel'
 import { adapterLenke, fraFlat, SLANGEADAPTER_ID, tilFlat } from '../../../../deler/slangeadapter'
 
@@ -184,6 +185,7 @@ export function ForesporselDetaljer({
 
       <Radhandlinger>
         {erDel && <BambuKnapp deler={deler} skrivUt={f.plukk?.skrivUt} merke={f.id?.slice(-6)} />}
+        {erDel && <ProduktarkKnapp deler={deler} />}
         {deler.length === 1 && (
           <Sekundaer as={Link} to={adapterLenke(tilFlat(deler[0]))}>
             <Icon name="faCube" /> Åpne i designeren

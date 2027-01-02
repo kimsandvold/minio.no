@@ -14,6 +14,7 @@ import {
   adapterLenke, ender, fraFlat, gramFor, MATERIAL_KR_PER_GRAM, SLANGEADAPTER_ID, spesifikasjon, tilFlat, varenummer,
   type AdapterConfig, type EndeId,
 } from '../../../../src/deler/slangeadapter'
+import type { DesignConfig } from '../../../../src/designer/types'
 import { antallDeler, prisForAlle } from '../../../../src/deler/bestilling'
 import { behovFor, LAGER_COLLECTION, linjer, plukk, type Plukk } from '../../../../src/deler/lager'
 import { db } from '../_lib/firebaseAdmin'
@@ -60,11 +61,13 @@ export interface DelKvittering {
   spesifikasjon: string
   totalKr: number
   epost: string
+  /** Adapterne, så kunden kan laste ned produktarket på kvitteringssiden. */
+  deler: DesignConfig[]
 }
 
 export const kvittering = (s: CheckoutSession): DelKvittering => {
   const deler = fraMetadata(s.metadata)
-  return { antall: antallDeler(deler), spesifikasjon: deler.map(spesifikasjon).join('\n\n'), totalKr: (s.amount_total ?? 0) / 100, epost: s.customer_details?.email ?? '' }
+  return { antall: antallDeler(deler), spesifikasjon: deler.map(spesifikasjon).join('\n\n'), totalKr: (s.amount_total ?? 0) / 100, epost: s.customer_details?.email ?? '', deler: deler.map(tilFlat) }
 }
 
 /** «SA-R-U50-I35-N-SV × 2», eller «3 typer, 5 deler». */
@@ -145,7 +148,7 @@ export async function opprettDelOrdre(s: CheckoutSession): Promise<boolean> {
 
   const sendesTil = `${mottaker.fulltNavn}, ${mottaker.adresse}, ${mottaker.postnr} ${mottaker.poststed}`
   const varsel = [`Ny betalt bestilling: ${hva}`, '', `Fra lager: ${linjer(p.fraLager) || 'ingenting'}`, `Skriv ut: ${linjer(p.skrivUt) || 'ingenting'}`, '', sammendrag, '', `Sendes til: ${sendesTil}`, `Telefon: ${mottaker.mobil || '–'}`, `E-post: ${k.epost}`, '', `Ordren: ${SITE_URL}/admin/foresporsler`, '', lenker].join('\n')
-  const svar = ['Takk for bestillingen!', '', k.spesifikasjon, '', `Betalt: ${kr(k.totalKr)} (med frakt)`, `Sendes til: ${sendesTil}`, '', 'Oppdager du en feil i målene? Svar på denne e-posten så fort du kan, så retter vi det før vi skriver ut.', '', 'Trenger du flere senere, finner du målene her:', lenker, '', 'Minio – minio.no'].join('\n')
+  const svar = ['Takk for bestillingen!', '', k.spesifikasjon, '', `Betalt: ${kr(k.totalKr)} (med frakt)`, `Sendes til: ${sendesTil}`, '', 'Oppdager du en feil i målene? Svar på denne e-posten så fort du kan, så retter vi det før vi skriver ut.', '', 'Her finner du målene igjen, og her laster du ned produktarket med tegning, montering og bruk:', lenker, '', 'Minio – minio.no'].join('\n')
   const html = (t: string) => `<pre style="font-family:system-ui,sans-serif;white-space:pre-wrap;line-height:1.5">${esc(t)}</pre>`
   await Promise.all([
     varsleAdmin({ til: process.env.ADMIN_EPOST || undefined, emne: `Betalt: ${hva}`, tekst: varsel, html: html(varsel), svarTil: k.epost || undefined }).catch(() => false),

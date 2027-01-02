@@ -1,6 +1,6 @@
 import { strToU8, zipSync } from 'three/examples/jsm/libs/fflate.module.js'
 import { erLokk, type Linje } from './lager'
-import { FARGE, lokkListe, lokkVarenummer, varenummer, type AdapterConfig } from './slangeadapter'
+import { ender, endekode, FARGE, iDag, lokkListe, lokkVarenummer, varenummer, type AdapterConfig } from './slangeadapter'
 import { innstillingerFor, UTSKRIFT, UTSKRIFTSRAAD } from './utskrift'
 import type { AdapterModell, Legeme } from './slangeadapterGeometri'
 
@@ -158,9 +158,19 @@ export async function lagBambuFil(deler: AdapterConfig[], jobb: Linje[], hva: Ut
   return { fil: new File([data as Uint8Array<ArrayBuffer>], `${navn}.3mf`, { type: 'model/3mf' }), plater }
 }
 
+/** Tre korte ringer per mål: stram, normal og løs. Går fort å skrive ut, og viser hvilken passform som er riktig. */
+export async function lagPassprove(c: AdapterConfig): Promise<File> {
+  const [{ hentMotor }, { byggPassprover }] = await Promise.all([import('./useAdapter'), import('./slangeadapterGeometri')])
+  const motor = await hentMotor()
+  const maal = [...new Map(ender(c).map((id) => [endekode(c[id]), c[id]]))]
+  const deler = maal.flatMap(([, e]) => byggPassprover(motor, e, SEGMENTER_UTSKRIFT).map((p): Del => ({ ...p, antall: 1, innstillinger: UTSKRIFT })))
+  const { data } = til3mf(deler, FARGE.adapter.navn)
+  return new File([data as Uint8Array<ArrayBuffer>], `Passprove_${maal.map(([k]) => k).join('_')}.3mf`, { type: 'model/3mf' })
+}
+
 /** Finner formen til hvert varenummer i jobben, og bygger hver adapter bare én gang. */
 export function samleDeler(deler: AdapterConfig[], jobb: Linje[], hva: Utskriftsdel, bygg: (c: AdapterConfig) => AdapterModell): Del[] {
-  const igjen = new Map(jobb.filter((l) => erLokk(l.nr) === (hva === 'lokk')).map((l) => [l.nr, l.antall]))
+  const igjen = new Map(jobb.filter((l) => erLokk(l.nr) === (hva === 'lokk')).map((l) => [iDag(l.nr), l.antall])) // en eldre ordre skrives ut med dagens passform
   const ut: Del[] = []
   const ta = (nr: string, lag: () => Omit<Del, 'nr' | 'antall'>) => {
     const antall = igjen.get(nr)

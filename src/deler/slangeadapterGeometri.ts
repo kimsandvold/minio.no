@@ -1,6 +1,6 @@
 import type { Manifold, ManifoldToplevel, Vec3 } from 'manifold-3d'
 import { lagMerke, riller, type Flate, type Merke } from './merking'
-import { ender, erSkjot, KONUS, retningFor, stigningFor, lokkVarenummer, MAKS_MM, PASSFORM, STUSS, varenummer, VEGG, type AdapterConfig, type Ende, type EndeId } from './slangeadapter'
+import { endekode, ender, erSkjot, KONUS, retningFor, stigningFor, lokkVarenummer, MAKS_MM, PASSFORM, STUSS, varenummer, VEGG, type AdapterConfig, type Ende, type EndeId, type Passform } from './slangeadapter'
 
 /**
  * Formen på slangeadapteren, som tette legemer klare for utskrift (mm, z opp).
@@ -84,28 +84,40 @@ const KRAGE = 4
 /** Kanten slangen stopper mot når den tres utenpå. 45° på begge sider, så den kan skrives ut begge veier. */
 const KANT = 1.6
 
-/** Ekstra på diameteren der en slange skrus inn: rillene er myke og sjelden helt runde. */
-const GJENGEKLARING = 0.4
+/**
+ * Skrå innføring ytterst, 0,4 mm inn og 0,8 mm opp: delen er lett å få på, og første
+ * lag kan flyte litt ut uten å stjele av målet.
+ */
+const FAS = { inn: 0.4, opp: 0.8 }
 
 /** Radiene i en ende. `lop` er det frie løpet innenfor stussen. */
-function radier(e: Ende, klaring: number) {
+function radier(e: Ende, passform: Passform) {
+  const { klaring, gjenger } = PASSFORM[passform]
   if (e.side === 'gjenger') {
-    const inn = (e.d + klaring + GJENGEKLARING) / 2
-    return { munnYtre: inn + VEGG, rotYtre: inn + VEGG, munnIndre: inn, rotIndre: inn, lop: e.d / 2 - 1.5, kant: false }
+    const inn = (e.d + gjenger) / 2
+    return { munnYtre: inn + VEGG, rotYtre: inn + VEGG, munnIndre: inn, rotIndre: inn, lop: e.d / 2 - 1.5, kant: false, fas: false }
   }
   if (e.side === 'utenpaa') {
     const inn = (e.d + klaring) / 2
-    return { munnYtre: inn + VEGG, rotYtre: inn + VEGG, munnIndre: inn + KONUS / 2, rotIndre: inn, lop: e.d / 2 - 1.5, kant: false }
+    return { munnYtre: inn + VEGG, rotYtre: inn + VEGG, munnIndre: inn + KONUS / 2, rotIndre: inn, lop: e.d / 2 - 1.5, kant: false, fas: true }
   }
   const ut = (e.d - klaring) / 2
-  return { munnYtre: ut - KONUS / 2, rotYtre: ut, munnIndre: ut - VEGG, rotIndre: ut - VEGG, lop: ut - VEGG, kant: true }
+  return { munnYtre: ut - KONUS / 2, rotYtre: ut, munnIndre: ut - VEGG, rotIndre: ut - VEGG, lop: ut - VEGG, kant: true, fas: true }
 }
 type Radier = ReturnType<typeof radier>
+
+/** Diametrene på den ferdige delen, i mm: ytterst i munningen, innerst i stussen, og det trangeste løpet. */
+export function ferdigeMaal(c: AdapterConfig, id: EndeId): { munn: number; rot: number; lop: number } {
+  const r = radier(c[id], c.passform)
+  const ute = c[id].side === 'inni'
+  return { munn: 2 * (ute ? r.munnYtre : r.munnIndre), rot: 2 * (ute ? r.rotYtre : r.rotIndre), lop: 2 * r.lop }
+}
 
 function profil(r: Radier, vegg = VEGG): Profil[] {
   if (r.kant) {
     return [
-      { s: 0, ytre: r.munnYtre, indre: r.munnIndre },
+      { s: 0, ytre: r.munnYtre - FAS.inn, indre: r.munnIndre },
+      { s: FAS.opp, ytre: r.munnYtre, indre: r.munnIndre },
       { s: STUSS, ytre: r.rotYtre, indre: r.rotIndre },
       { s: STUSS + KANT, ytre: r.rotYtre + KANT, indre: r.lop },
       { s: STUSS + KRAGE - KANT, ytre: r.rotYtre + KANT, indre: r.lop },
@@ -113,7 +125,9 @@ function profil(r: Radier, vegg = VEGG): Profil[] {
     ]
   }
   return [
-    { s: 0, ytre: r.munnYtre, indre: r.munnIndre },
+    // Hulrommet begynner UTSTIKK foran munningen, så skråningen forlenges dit.
+    { s: 0, ytre: r.munnYtre, indre: r.munnIndre + (r.fas ? (FAS.inn * (FAS.opp + UTSTIKK)) / FAS.opp : 0) },
+    { s: FAS.opp, ytre: r.munnYtre, indre: r.munnIndre },
     { s: STUSS, ytre: r.rotYtre, indre: r.rotIndre },
     // 45° anslag som slangen stopper mot, og som kan skrives ut uten støtte.
     { s: STUSS + 1.5, ytre: r.rotYtre, indre: r.lop },
@@ -242,7 +256,7 @@ function enkel(w: ManifoldToplevel, a: Radier, b: Radier, vinkel: number, skjot:
 }
 
 /** Flens: platetykkelse, avrunding og skruehull (4,5 mm, forsenket). */
-const PLATE = { tykk: 5, hjorne: 8, fot: 3, skrue: 2.25, hode: 4.5 }
+export const PLATE = { tykk: 5, hjorne: 8, fot: 3, skrue: 2.25, hode: 4.5 }
 
 /** Rør på en kvadratisk plate. Plata ligger ned på byggeplata, så alt skrives ut uten støtte. */
 function flens(w: ManifoldToplevel, a: Radier) {
@@ -385,6 +399,28 @@ function merkTopp(w: ManifoldToplevel, m: Manifold, nr: string, radius: number):
   return merke && graver(w, m, merke, { midt: [0, 0, 0], opp: [0, 1, 0], ut: [0, 0, -1], radius: 0 })
 }
 
+/** Bare stussen, i alle tre passformene, med målet og passformen gravert: «U50-N». Munningen ligger ned, som på en ferdig adapter. */
+export function byggPassprover(w: ManifoldToplevel, e: Ende, segmenter = 96): Array<{ nr: string; legeme: Legeme }> {
+  SEG = segmenter
+  try {
+    return (['tett', 'normal', 'los'] as const).map((p) => {
+      const r = radier(e, p)
+      const nr = `${endekode(e)}-${{ tett: 'S', normal: 'N', los: 'L' }[p]}`
+      const st = profil(r).filter((x) => x.s <= STUSS)
+      const glatt = trekkFra(
+        ror(w, st.map((x) => ({ x: 0, z: x.s, v: 0, r: x.ytre }))),
+        ror(w, st.map((x) => ({ x: 0, z: x.s === 0 ? -UTSTIKK : x.s === STUSS ? STUSS + UTSTIKK : x.s, v: 0, r: x.indre }))),
+      )
+      const ring = e.side === 'gjenger' ? samle(w, [glatt, hold(gjenger(w, e, r, { x: 0, z: STUSS / 2, v: 0 }).trimByPlane([0, 0, -1], -STUSS))]) : glatt
+      const merket = merkStuss(w, ring, nr, { midt: [0, 0, STUSS / 2], opp: [0, 0, 1], ut: [0, -1, 0], radius: (r.munnYtre + r.rotYtre) / 2 })
+      return { nr, legeme: lesUt(hold((merket?.legeme ?? ring).simplify(0.001))) }
+    })
+  } finally {
+    for (const m of iBruk) m.delete()
+    iBruk = []
+  }
+}
+
 interface Byggvalg {
   /** Graver logo, adresse og varenummer. Tar litt tid, så visningen hopper over det mens man drar. */
   merk?: boolean
@@ -406,10 +442,9 @@ export function byggAdapter(w: ManifoldToplevel, c: AdapterConfig, valg: Byggval
 
 function bygg(w: ManifoldToplevel, c: AdapterConfig, { merk = true, segmenter = 96, rens = false, sjekk }: Byggvalg): AdapterModell {
   SEG = segmenter
-  const { klaring } = PASSFORM[c.passform]
-  const a = radier(c.a, klaring)
+  const a = radier(c.a, c.passform)
   const utEnder = ender(c).slice(1)
-  const utRadier = utEnder.map((id) => radier(c[id], klaring))
+  const utRadier = utEnder.map((id) => radier(c[id], c.passform))
 
   const plate = c.type === 'flens' ? flens(w, a) : null
   const { kropp: glatt, ut } = plate

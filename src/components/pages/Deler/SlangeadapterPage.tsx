@@ -18,6 +18,8 @@ import { useAdapter } from '../../../deler/useAdapter'
 import AdapterViewport from './AdapterViewport'
 import BambuKnapp from './BambuKnapp'
 import DelKjopModal from './DelKjopModal'
+import FilKnapp from './FilKnapp'
+import ProduktarkKnapp from './ProduktarkKnapp'
 import VerktoyVelger from './VerktoyVelger'
 
 const SITE_URL = 'https://minio.no'
@@ -73,6 +75,10 @@ const FAQ = [
   {
     q: 'Hva om adapteren ikke passer?',
     a: 'Stemmer ikke adapteren med målene du oppga, lager vi en ny uten kostnad. Er det målet som var feil, kan du ikke angre kjøpet, fordi adapteren er laget spesielt til deg. Mål derfor nøye.',
+  },
+  {
+    q: 'Følger det med dokumentasjon?',
+    a: 'Ja. Hver adapter har et eget produktark (PDF) med varenummer, måltegning, ferdige mål, montering og hva den kan brukes til. Du kan laste det ned gratis før du bestiller, og det ligger klart på kvitteringssiden når du har betalt.',
   },
   {
     q: 'Hvordan betaler jeg?',
@@ -407,7 +413,7 @@ export default function SlangeadapterPage() {
                   <button key={p} type="button" aria-pressed={config.passform === p} onClick={() => sett({ passform: p })}>{PASSFORM[p].navn}</button>
                 ))}
               </Segment>
-              <Hjelp>{PASSFORM[config.passform].tekst}. Stussene er {STUSS} mm lange og svakt koniske.</Hjelp>
+              <Hjelp>{PASSFORM[config.passform].tekst}. Stussene er {STUSS} mm lange og svakt koniske, så de går lett på og strammer underveis.</Hjelp>
             </section>
 
             <section>
@@ -430,14 +436,22 @@ export default function SlangeadapterPage() {
                     if (c) { byttUt(c, null); settSokNr('') }
                   }}
                 >
-                  <input aria-label="Åpne varenummer" placeholder="SA-R-U50-I35-N-SV" value={sokNr} aria-invalid={nrFeil} onChange={(e) => { settSokNr(e.target.value); settNrFeil(false) }} />
+                  <input aria-label="Åpne varenummer" placeholder={varenummer(STANDARD)} value={sokNr} aria-invalid={nrFeil} onChange={(e) => { settSokNr(e.target.value); settNrFeil(false) }} />
                   <button type="submit">Åpne</button>
                 </form>
-                {nrFeil && <Feiltekst role="alert">Finner ingen adapter med det nummeret. Det skal se ut som SA-R-U50-I35-N-SV.</Feiltekst>}
+                {nrFeil && <Feiltekst role="alert">Finner ingen adapter med det nummeret. Det skal se ut som {varenummer(STANDARD)}.</Feiltekst>}
                 <p>{typeNavn(config)} · ca. {Math.round(gram)} g · {(gram / GRAM_PER_TIME + 0.2).toFixed(1).replace('.', ',')} t per stk. Skriv ut i PETG: adapteren i svart, blindlokk i grønt. {modell.merket ? 'Varenummeret er gravert i delene.' : 'Varenummeret fikk ikke plass på alle delene – merk dem selv.'}</p>
+                <FilKnapp navn="Last ned passprøve" lag={async () => (await import('../../../deler/bambu')).lagPassprove(config)} />
+                <p>Tre korte ringer for hvert mål: S stram, N normal, L løs. Prøv dem på slangen og maskinen før du skriver ut hele adapteren.</p>
                 <p>I fila: {[{ nr: varenummer(config), antall: config.antall }, ...lokkListe(config)].map((d) => `${d.antall} × ${d.nr}`).join(', ')}</p>
               </Admin>
             )}
+
+            <section>
+              <h2>Produktark</h2>
+              <ProduktarkKnapp deler={[config]} sperret={!kanBestille} />
+              <Hjelp>Tegning med mål, montering og bruk for akkurat denne adapteren. Gratis, også før du bestiller.</Hjelp>
+            </section>
 
             <Bunn>
               {modell && !modell.passer && (

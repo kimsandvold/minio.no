@@ -81,16 +81,18 @@ export const D_MIN = 15
 export const D_MAKS = 125
 
 /**
- * Klaring på diameteren, i mm, innerst i stussen. Stussene er i tillegg svakt
- * koniske (`KONUS` på diameteren) så de går lett på og strammer mot slutten.
- * STARTVERDIER – juster etter første prøveutskrift i PETG.
+ * `klaring` er på diameteren, i mm, innerst i stussen. Under null klemmer den. Stussene
+ * er svakt koniske: `KONUS` mer klaring ytterst, så de går lett på og strammer underveis.
+ * Normal tar tak etter ca. 18 mm og Stram etter 6. (Revisjon 1 hadde 0,25 og 0, og tok aldri tak.)
+ * `gjenger` er klaringen der en slange skrus inn: rillene er myke og sjelden helt runde.
+ * Justeres etter passprøvene (`byggPassprover`). Øk REVISJON når tallene endres etter salg.
  */
-export const PASSFORM: Record<Passform, { navn: string; klaring: number; tekst: string }> = {
-  tett: { navn: 'Stram', klaring: 0, tekst: 'Skal sitte fast' },
-  normal: { navn: 'Normal', klaring: 0.25, tekst: 'Passer de fleste' },
-  los: { navn: 'Løs', klaring: 0.6, tekst: 'Lett å ta av og på' },
+export const PASSFORM: Record<Passform, { navn: string; klaring: number; gjenger: number; tekst: string }> = {
+  tett: { navn: 'Stram', klaring: -0.4, gjenger: 0.4, tekst: 'Skal sitte fast' },
+  normal: { navn: 'Normal', klaring: -0.2, gjenger: 0.65, tekst: 'Passer de fleste' },
+  los: { navn: 'Løs', klaring: 0.1, gjenger: 1, tekst: 'Lett å ta av og på' },
 }
-export const KONUS = 0.6
+export const KONUS = 0.5
 
 /** Fast: adapteren er alltid svart, og blindlokk og annet tilbehør alltid grønt. Kunden velger ikke. */
 export const FARGE = {
@@ -166,6 +168,7 @@ export function prisFor(c: AdapterConfig): Pris {
 
 // --- Config ------------------------------------------------------------------------
 
+/** Går utenpå i alle ender: slangen inn i adapteren, og adapteren utenpå stussen på maskinen. */
 export const STANDARD: AdapterConfig = {
   type: 'rett',
   vinkel: 90,
@@ -173,9 +176,9 @@ export const STANDARD: AdapterConfig = {
   passform: 'normal',
   antall: 1,
   a: { d: 50, side: 'utenpaa', navn: '', lokk: false },
-  b: { d: 35, side: 'inni', navn: '', lokk: false },
-  c: { d: 35, side: 'inni', navn: '', lokk: true },
-  d: { d: 35, side: 'inni', navn: '', lokk: true },
+  b: { d: 35, side: 'utenpaa', navn: '', lokk: false },
+  c: { d: 35, side: 'utenpaa', navn: '', lokk: true },
+  d: { d: 35, side: 'utenpaa', navn: '', lokk: true },
 }
 
 /** Endene som er i bruk for den valgte typen. `a` står ned på byggeplata. */
@@ -277,7 +280,13 @@ export function adapterLenke(f: DesignConfig): string {
  * ENDRES FORMEN etter lansering (klaring, stusslengde, vegg), øk REVISJON. Da
  * får nye deler «-V2» og kan ikke forveksles med gamle på hylla.
  */
-const REVISJON = 1 as number
+const REVISJON = 2 as number
+const REV_HALE = REVISJON > 1 ? `-V${REVISJON}` : ''
+/** Revisjonen i et varenummer. Uten endelse er det den første. */
+export const revisjonAv = (nr: string) => Number(/-(?:SV|GR|GN)-V(\d+)$/.exec(nr)?.[1] ?? 1)
+/** Samme vare i dagens revisjon, f.eks. når en eldre ordre skal skrives ut nå. */
+export const iDag = (nr: string) => nr.replace(/-(SV|GR|GN)(?:-V\d+)?$/, `-$1${REV_HALE}`)
+export const erGammel = (nr: string) => revisjonAv(nr) < REVISJON
 
 const TYPEKODE: Record<AdapterType, (c: AdapterConfig) => string> = {
   rett: () => 'R',
@@ -287,9 +296,9 @@ const TYPEKODE: Record<AdapterType, (c: AdapterConfig) => string> = {
 }
 const PASSKODE: Record<Passform, string> = { tett: 'S', normal: 'N', los: 'L' }
 
-const endekode = (e: Ende) =>
+export const endekode = (e: Ende) =>
   e.side === 'gjenger' ? `${retningFor(e) === 'venstre' ? 'V' : 'H'}${e.d}P${stigningFor(e)}` : `${e.side === 'utenpaa' ? 'U' : 'I'}${e.d}`
-const hale = (c: AdapterConfig, farge: string) => `${PASSKODE[c.passform]}-${farge}${REVISJON > 1 ? `-V${REVISJON}` : ''}`
+const hale = (c: AdapterConfig, farge: string) => `${PASSKODE[c.passform]}-${farge}${REV_HALE}`
 const snu = (a: string, b: string) => (parseFloat(a.slice(1)) - parseFloat(b.slice(1)) || a.localeCompare(b)) < 0
 
 /** Adapterens varenummer. Blindlokk, antall og kunde er ikke med. */
@@ -320,12 +329,11 @@ export function lokkListe(c: AdapterConfig): Array<{ nr: string; antall: number 
 const finnKode = <T extends string>(koder: Record<T, string>, kode: string) =>
   (Object.keys(koder) as T[]).find((k) => koder[k] === kode)
 
-/** Motsatt vei: bygger delen fra varenummeret, så den kan skrives ut på nytt. Null = ugyldig. */
+/** Motsatt vei: bygger delen fra varenummeret, så den kan lages på nytt. Et eldre nummer gir samme mål med dagens passform. Null = ugyldig. */
 export function fraVarenummer(nr: string): AdapterConfig | null {
   const m = nr.trim().toUpperCase().replace(/,/g, '.').match(/^SA-(R|P|B30|B45|B90|F2|F3)((?:-(?:[UI]\d+(?:\.\d)?|[VH]\d+(?:\.\d)?P\d+(?:\.\d)?)){1,4})-([SNL])-(?:SV|GR)(?:-V(\d+))?$/)
   // GR (grå) fantes bare de første dagene. Formen er den samme, så den blir nå svart.
-  // En eldre revisjon hadde en annen form og kan ikke bygges med dagens kode.
-  if (!m || Number(m[4] ?? 1) !== REVISJON) return null
+  if (!m || Number(m[4] ?? 1) > REVISJON) return null
   const koder = m[2].slice(1).split('-')
   const type: AdapterType = m[1] === 'R' ? 'rett' : m[1] === 'P' ? 'flens' : m[1][0] === 'B' ? 'bend' : 'fordeler'
   const utlop = type === 'fordeler' ? Number(m[1][1]) : type === 'flens' ? 0 : 1
