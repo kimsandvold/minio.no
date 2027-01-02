@@ -85,6 +85,13 @@ const Fase = styled.div`
     padding: 0;
   }
 
+  /* To emner per fase holder på mobil; resten ligger bak «Alle byggeguider». */
+  @media (max-width: 560px) {
+    padding: 1.25rem;
+
+    li:nth-child(n + 3) { display: none; }
+  }
+
   li + li {
     border-top: 1px solid ${({ theme }) => theme.colors.border};
   }

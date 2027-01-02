@@ -2,8 +2,8 @@
  * Sesong – ett sted som bestemmer hva forsiden fremhever.
  *
  * Minio har to arbeidssesonger: verkstedet graverer om vinteren og bygger i tre
- * om sommeren. Sesongen styrer BARE rekkefølgen og teksten på forsidens
- * gravering-seksjon – aldri hva som finnes. Alle sider er tilgjengelige og indekserbare hele året,
+ * om sommeren. Sesongen styrer BARE rekkefølgen på forsiden og teksten i
+ * gravering-seksjonen – aldri hva som finnes. Alle sider er tilgjengelige og indekserbare hele året,
  * ellers mister vi søkerangeringen i halve sesongen vi faktisk skal selge i.
  *
  * Helten på forsiden er bevisst holdt utenfor: bildene der er koblet til hver
@@ -90,7 +90,9 @@ export function graveringInnhold(dato: Date = KALENDER_TESTDATO ?? naa()): Seson
 
 export const sesongInnhold: Record<Sesong, SesongInnhold> = {
   vinter: {
-    forsideRekkefolge: ['gravering', 'veier', 'produkter', 'designer', 'kompass', 'adapter', 'guider', 'spill', 'levering'],
+    // Slangeadapteren er nyheten nå, og står derfor foran gravering. Rekkefølgen
+    // veksler også mellom hvite, lyse og mørke felt – se over forsiden hvis du bytter om.
+    forsideRekkefolge: ['adapter', 'veier', 'gravering', 'designer', 'produkter', 'kompass', 'guider', 'spill', 'levering'],
     gravering: {
       eyebrow: 'Gravering',
       tittel: 'Tegn den ferdig før vi graverer.',

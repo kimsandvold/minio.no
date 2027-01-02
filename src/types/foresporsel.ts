@@ -32,6 +32,8 @@ export interface DesignForesporsel extends Oppfolging {
   konfigurasjon?: string
   /** Rå config + maling, så designet kan gjenskapes nøyaktig. */
   config?: Record<string, number | string | boolean>
+  /** 3D-printede deler: alle typene i bestillingen. Eldre ordrer har bare `config`. */
+  deler?: Array<Record<string, number | string | boolean>>
   overrides?: Record<string, unknown>
   /** Ytre mål, f.eks. «300 × 250 cm». */
   maal: string

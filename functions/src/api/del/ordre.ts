@@ -11,9 +11,10 @@
  */
 import { FieldValue } from 'firebase-admin/firestore'
 import {
-  adapterLenke, ender, fraFlat, gramFor, MATERIAL_KR_PER_GRAM, prisFor, SLANGEADAPTER_ID, spesifikasjon, tilFlat, varenummer,
+  adapterLenke, ender, fraFlat, gramFor, MATERIAL_KR_PER_GRAM, SLANGEADAPTER_ID, spesifikasjon, tilFlat, varenummer,
   type AdapterConfig, type EndeId,
 } from '../../../../src/deler/slangeadapter'
+import { antallDeler, prisForAlle } from '../../../../src/deler/bestilling'
 import { behovFor, LAGER_COLLECTION, linjer, plukk, type Plukk } from '../../../../src/deler/lager'
 import { db } from '../_lib/firebaseAdmin'
 import { sendEpost, varsleAdmin } from '../_lib/email'
@@ -26,27 +27,35 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 const NAVN: EndeId[] = ['a', 'b', 'c', 'd']
 
-/** Stripe-metadata tar maks 500 tegn per verdi, så navnene på endene ligger for seg. */
-export function tilMetadata(c: AdapterConfig): Record<string, string> {
-  const flat = tilFlat(c)
-  const ut: Record<string, string> = { type: 'del', produkt: SLANGEADAPTER_ID, varenr: varenummer(c) }
-  for (const id of NAVN) {
-    const navn = flat[`${id}_navn`]
-    if (navn) ut[`navn_${id}`] = String(navn)
-    delete flat[`${id}_navn`]
-  }
-  ut.config = JSON.stringify(flat)
+/**
+ * Stripe-metadata tar maks 50 nøkler og 500 tegn per verdi, så hver del har sin egen
+ * nøkkel, og navnene på endene ligger for seg: `del_0`, `navn_0`, `del_1` …
+ */
+export function tilMetadata(deler: AdapterConfig[]): Record<string, string> {
+  const ut: Record<string, string> = { type: 'del', produkt: SLANGEADAPTER_ID, antallTyper: String(deler.length) }
+  deler.forEach((c, i) => {
+    const flat = tilFlat(c)
+    const navn: Record<string, unknown> = {}
+    for (const id of NAVN) {
+      if (flat[`${id}_navn`]) navn[id] = flat[`${id}_navn`]
+      delete flat[`${id}_navn`]
+    }
+    ut[`del_${i}`] = JSON.stringify(flat)
+    if (Object.keys(navn).length) ut[`navn_${i}`] = JSON.stringify(navn)
+  })
   return ut
 }
 
-export function fraMetadata(m: Record<string, string>): AdapterConfig {
-  const flat = JSON.parse(m.config) as Record<string, string | number | boolean>
-  for (const id of NAVN) if (m[`navn_${id}`]) flat[`${id}_navn`] = m[`navn_${id}`]
-  return fraFlat(flat)
+export function fraMetadata(m: Record<string, string>): AdapterConfig[] {
+  // Økter startet før flere typer kunne bestilles sammen: én `config`, og `navn_a` til `navn_d`.
+  if (m.config) return [fraFlat({ ...JSON.parse(m.config), ...Object.fromEntries(NAVN.map((id) => [`${id}_navn`, m[`navn_${id}`] ?? ''])) })]
+  return Array.from({ length: Number(m.antallTyper) }, (_, i) => {
+    const navn = JSON.parse(m[`navn_${i}`] ?? '{}') as Record<string, string>
+    return fraFlat({ ...JSON.parse(m[`del_${i}`]), ...Object.fromEntries(Object.entries(navn).map(([id, n]) => [`${id}_navn`, n])) })
+  })
 }
 
 export interface DelKvittering {
-  varenr: string
   antall: number
   spesifikasjon: string
   totalKr: number
@@ -54,9 +63,13 @@ export interface DelKvittering {
 }
 
 export const kvittering = (s: CheckoutSession): DelKvittering => {
-  const c = fraMetadata(s.metadata)
-  return { varenr: varenummer(c), antall: c.antall, spesifikasjon: spesifikasjon(c), totalKr: (s.amount_total ?? 0) / 100, epost: s.customer_details?.email ?? '' }
+  const deler = fraMetadata(s.metadata)
+  return { antall: antallDeler(deler), spesifikasjon: deler.map(spesifikasjon).join('\n\n'), totalKr: (s.amount_total ?? 0) / 100, epost: s.customer_details?.email ?? '' }
 }
+
+/** «SA-R-U50-I35-N-SV × 2», eller «3 typer, 5 deler». */
+const tittel = (deler: AdapterConfig[]) =>
+  deler.length === 1 ? `${varenummer(deler[0])}${deler[0].antall > 1 ? ` × ${deler[0].antall}` : ''}` : `${deler.length} typer, ${antallDeler(deler)} deler`
 
 const kode = (e: unknown) => (e as { code?: number }).code
 
@@ -65,9 +78,9 @@ const kode = (e: unknown) => (e as { code?: number }).code
  * eller ingen. Endrer lageret seg mellom lesing og skriving (et annet salg, eller admin),
  * feiler skrivingen og vi leser på nytt. Returnerer null når ordren alt finnes.
  */
-async function lagreMedLager(id: string, ordre: Record<string, unknown>, c: AdapterConfig): Promise<Plukk | null> {
+async function lagreMedLager(id: string, ordre: Record<string, unknown>, deler: AdapterConfig[]): Promise<Plukk | null> {
   const ref = db.collection('designForesporsler').doc(id)
-  const behov = behovFor(c)
+  const behov = behovFor(deler)
   for (let forsok = 0; forsok < 5; forsok++) {
     try {
       const hylle = await Promise.all(behov.map((b) => db.collection(LAGER_COLLECTION).doc(b.nr).get()))
@@ -98,9 +111,10 @@ async function lagreMedLager(id: string, ordre: Record<string, unknown>, c: Adap
 /** Oppretter ordren for en BETALT økt. Trygg å kalle flere ganger: id-en er økten. */
 export async function opprettDelOrdre(s: CheckoutSession): Promise<boolean> {
   if (s.metadata?.type !== 'del' || s.payment_status !== 'paid') return false
-  const c = fraMetadata(s.metadata)
+  const deler = fraMetadata(s.metadata)
   const k = kvittering(s)
-  const pris = prisFor(c)
+  const pris = prisForAlle(deler)
+  const hva = tittel(deler)
   const kunde = s.customer_details ?? {}
   // Feltet flyttet seg i nyere versjoner av Stripe-API-et.
   const levering = s.collected_information?.shipping_details ?? s.shipping_details ?? null
@@ -110,32 +124,32 @@ export async function opprettDelOrdre(s: CheckoutSession): Promise<boolean> {
     fulltNavn: navn, epost: k.epost, mobil: kunde.phone ?? '',
     adresse: [adr.line1, adr.line2].filter(Boolean).join(', '), postnr: adr.postal_code ?? '', poststed: adr.city ?? '',
   }
-  const lenke = `${SITE_URL}${adapterLenke(tilFlat(c))}`
+  const lenker = deler.map((c) => `${SITE_URL}${adapterLenke(tilFlat(c))}`).join('\n')
   const sammendrag = [k.spesifikasjon, `Varer ${kr(pris.varer)} + frakt ${kr(pris.frakt)}. Betalt med kort: ${kr(k.totalKr)}`].join('\n')
 
   const p = await lagreMedLager(`del_${s.id}`, {
       userId: '', userEmail: k.epost, type: 'ferdig', produktId: SLANGEADAPTER_ID, produktNavn: 'Slangeadapter',
-      designNavn: `${k.varenr}${c.antall > 1 ? ` × ${c.antall}` : ''} – ${navn}`,
-      sammendrag, konfigurasjon: '', config: tilFlat(c), overrides: {}, maal: ender(c).map((id) => `Ø ${c[id].d}`).join(' / '), arealM2: null,
-      estimatKr: Math.round(gramFor(c) * MATERIAL_KR_PER_GRAM), prisEstimatKr: k.totalKr, melding: '', kunde: mottaker,
+      designNavn: `${hva} – ${navn}`,
+      sammendrag, konfigurasjon: '', config: tilFlat(deler[0]), deler: deler.map(tilFlat), overrides: {}, maal: deler.length === 1 ? ender(deler[0]).map((id) => `Ø ${deler[0][id].d}`).join(' / ') : hva, arealM2: null,
+      estimatKr: Math.round(deler.reduce((g, c) => g + gramFor(c), 0) * MATERIAL_KR_PER_GRAM), prisEstimatKr: k.totalKr, melding: '', kunde: mottaker,
       betalt: true, stripeSession: s.id, status: 'ny', createdAt: FieldValue.serverTimestamp(),
-  }, c)
+  }, deler)
   if (!p) return true // webhook eller kvitteringsside rakk det først
 
   // Ordren er trygt lagret. Herfra skal ingen feil velte kjøpet.
   await db.collection(SALG_COLLECTION).doc(`stripe-${s.id}`).create({
     leverandor: 'stripe', referanse: s.id, belopKr: Math.round(k.totalKr), kredittKr: 0, vare: 'del', leveranser: [], prosjektId: '',
-    templateId: SLANGEADAPTER_ID, designNavn: `Slangeadapter ${k.varenr}`, ferdigDesignId: null, ferdigNavn: null, uid: '', epost: k.epost,
+    templateId: SLANGEADAPTER_ID, designNavn: `Slangeadapter ${hva}`, ferdigDesignId: null, ferdigNavn: null, uid: '', epost: k.epost,
     createdAt: FieldValue.serverTimestamp(),
   }).catch((e: unknown) => console.error('[del] Kunne ikke føre salget', s.id, e instanceof Error ? e.message : e))
 
   const sendesTil = `${mottaker.fulltNavn}, ${mottaker.adresse}, ${mottaker.postnr} ${mottaker.poststed}`
-  const varsel = [`Ny betalt bestilling: ${k.varenr} × ${c.antall}`, '', `Fra lager: ${linjer(p.fraLager) || 'ingenting'}`, `Skriv ut: ${linjer(p.skrivUt) || 'ingenting'}`, '', sammendrag, '', `Sendes til: ${sendesTil}`, `Telefon: ${mottaker.mobil || '–'}`, `E-post: ${k.epost}`, '', `Ordren: ${SITE_URL}/admin/foresporsler`, `Delen: ${lenke}`].join('\n')
-  const svar = ['Takk for bestillingen!', '', k.spesifikasjon, '', `Betalt: ${kr(k.totalKr)} (med frakt)`, `Sendes til: ${sendesTil}`, '', 'Oppdager du en feil i målene? Svar på denne e-posten så fort du kan, så retter vi det før vi skriver ut.', '', `Trenger du en til senere, finner du delen her: ${lenke}`, '', 'Minio – minio.no'].join('\n')
+  const varsel = [`Ny betalt bestilling: ${hva}`, '', `Fra lager: ${linjer(p.fraLager) || 'ingenting'}`, `Skriv ut: ${linjer(p.skrivUt) || 'ingenting'}`, '', sammendrag, '', `Sendes til: ${sendesTil}`, `Telefon: ${mottaker.mobil || '–'}`, `E-post: ${k.epost}`, '', `Ordren: ${SITE_URL}/admin/foresporsler`, '', lenker].join('\n')
+  const svar = ['Takk for bestillingen!', '', k.spesifikasjon, '', `Betalt: ${kr(k.totalKr)} (med frakt)`, `Sendes til: ${sendesTil}`, '', 'Oppdager du en feil i målene? Svar på denne e-posten så fort du kan, så retter vi det før vi skriver ut.', '', 'Trenger du flere senere, finner du målene her:', lenker, '', 'Minio – minio.no'].join('\n')
   const html = (t: string) => `<pre style="font-family:system-ui,sans-serif;white-space:pre-wrap;line-height:1.5">${esc(t)}</pre>`
   await Promise.all([
-    varsleAdmin({ til: process.env.ADMIN_EPOST || undefined, emne: `Betalt: ${k.varenr} × ${c.antall}`, tekst: varsel, html: html(varsel), svarTil: k.epost || undefined }).catch(() => false),
-    k.epost ? sendEpost({ til: k.epost, emne: `Bestillingen din: ${k.varenr} – Minio`, tekst: svar, html: html(svar), svarTil: process.env.ADMIN_EPOST || undefined }) : false,
+    varsleAdmin({ til: process.env.ADMIN_EPOST || undefined, emne: `Betalt: ${hva}`, tekst: varsel, html: html(varsel), svarTil: k.epost || undefined }).catch(() => false),
+    k.epost ? sendEpost({ til: k.epost, emne: `Bestillingen din: ${hva} – Minio`, tekst: svar, html: html(svar), svarTil: process.env.ADMIN_EPOST || undefined }) : false,
   ])
   return true
 }

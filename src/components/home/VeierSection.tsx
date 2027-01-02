@@ -114,10 +114,6 @@ const Kort = styled(Link)`
 
   @media (max-width: 900px) {
     flex-direction: row;
-
-    @media (max-width: 560px) {
-      flex-direction: column;
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -140,9 +136,13 @@ const Bilde = styled.div<{ $lys?: boolean }>`
     padding: ${({ $lys }) => ($lys ? '8% 6% 2%' : '0')};
   }
 
-  @media (max-width: 900px) and (min-width: 561px) {
+  @media (max-width: 900px) {
     flex: 0 0 42%;
     aspect-ratio: auto;
+  }
+
+  @media (max-width: 560px) {
+    flex-basis: 34%;
   }
 `
 
@@ -151,6 +151,13 @@ const Tekst = styled.div`
   flex-direction: column;
   flex: 1;
   padding: 1.6rem 1.6rem 1.5rem;
+
+  @media (max-width: 560px) {
+    padding: 1.1rem 1.1rem 1rem;
+
+    && h3 { margin: 0.2rem 0 0.4rem; font-size: 1.3rem; }
+    && p { margin-bottom: 0.9rem; font-size: ${({ theme }) => theme.fontSizes.sm}; }
+  }
 
   h3 {
     margin: 0.35rem 0 0.6rem;

@@ -13,9 +13,9 @@ export const UTSKRIFT = {
   slice_closing_radius: '0.1',
   sparse_infill_density: '100%',
   sparse_infill_pattern: 'zig-zag',
-  // Delene står på en smal ring, så de trenger en kant for å sitte på plata.
-  brim_type: 'outer_only',
-  brim_width: '5',
+  // Delene er høye og står på en ring på 2,4 mm. Kant både utenpå og inni holder dem på plata.
+  brim_type: 'outer_and_inner',
+  brim_width: '8',
 }
 /** Den øvre enden på et 90°-bend ligger vannrett og kan ikke skrives ut i løse lufta. */
 const STOTTE = {
@@ -26,7 +26,6 @@ const STOTTE = {
 const trengerStotte = (c: AdapterConfig) => c.type === 'bend' && c.vinkel > 60
 
 /** Rådene i klartekst, til knappen og til beskrivelsen i fila. */
-export const utskriftsraad = (c: AdapterConfig) =>
-  `0,2 mm lag, 6 vegger, 100 % fyll og 5 mm kant${trengerStotte(c) ? ', med trestøtte fra plata' : ''}. PETG til salg, PLA til prøver.`
+export const UTSKRIFTSRAAD = '0,2 mm lag, 6 vegger, 100 % fyll og 8 mm kant utenpå og inni. Bend på 90° har trestøtte. PETG til salg, PLA til prøver.'
 
 export const innstillingerFor = (c: AdapterConfig): Record<string, string> => (trengerStotte(c) ? { ...UTSKRIFT, ...STOTTE } : UTSKRIFT)

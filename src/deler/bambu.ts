@@ -1,6 +1,7 @@
 import { strToU8, zipSync } from 'three/examples/jsm/libs/fflate.module.js'
-import { FARGE, lokkVarenummer, varenummer, type AdapterConfig } from './slangeadapter'
-import { innstillingerFor, UTSKRIFT, utskriftsraad } from './utskrift'
+import { erLokk, type Linje } from './lager'
+import { FARGE, lokkListe, lokkVarenummer, varenummer, type AdapterConfig } from './slangeadapter'
+import { innstillingerFor, UTSKRIFT, UTSKRIFTSRAAD } from './utskrift'
 import type { AdapterModell, Legeme } from './slangeadapterGeometri'
 
 /**
@@ -14,9 +15,10 @@ import type { AdapterModell, Legeme } from './slangeadapterGeometri'
  * inn i et åpent prosjekt, nullstilles det.
  */
 
-/** Byggeplata på P1S, og luft mellom delene. */
+/** Byggeplata på P1S. */
 const PLATE = 256
-const LUFT = 8
+/** Mellom delene: kanten på 8 mm rundt hver av dem, og litt til, så de kommer løse fra hverandre. */
+const MELLOM = 18
 /** Kanter rundt et rør i utskriftsfila. Avviket fra en ekte sirkel er under 0,01 mm. */
 export const SEGMENTER_UTSKRIFT = 192
 
@@ -72,78 +74,106 @@ function objekt(id: number, { nr, legeme: { punkter: p, trekanter: t } }: Del): 
   return ut.join('')
 }
 
-/** Delene i rader, midt på plata. Får ikke alt plass, blir resten liggende utenfor. */
-function plasser(deler: Del[]): Array<{ id: number; x: number; y: number; z: number }> {
-  const ut: Array<{ id: number; x: number; y: number; z: number }> = []
-  let x = 0, y = 0, rad = 0, bredde = 0
-  let id = 1
-  deler.forEach((d) => {
-    const { min, maks } = grenser(d.legeme)
-    const b = maks[0] - min[0]
-    const dybde = maks[1] - min[1]
-    for (let n = 0; n < d.antall; n++) {
-      if (x > 0 && x + b > PLATE - 2 * LUFT) { x = 0; y += rad + LUFT; rad = 0 }
-      ut.push({ id: id++, x: x - min[0], y: y - min[1], z: -min[2] })
-      x += b + LUFT
-      bredde = Math.max(bredde, x - LUFT)
-      rad = Math.max(rad, dybde)
+/** Skriveren kan ikke bruke hjørnet foran til venstre (18 × 28 mm), så radene holder seg unna sidene. */
+const RADBREDDE = 204
+const RADHOYDE = 236
+
+interface Plass { x: number; y: number; z: number; plate: number }
+
+/**
+ * Delene i rader, midt på plata. Får ikke alt plass, ligger resten ved siden av, der
+ * neste plate ville vært. Plater kan ikke lagres i fila uten å overstyre skriver og
+ * filament i Bambu Studio, men «Arranger alle» (A) lager dem.
+ */
+function plasser(eksemplarer: Del[]): Plass[] {
+  type Rad = { deler: Array<{ i: number; min: number[]; b: number }>; bredde: number; dybde: number }
+  const plater: Rad[][] = [[]]
+  const hoyde = (rader: Rad[]) => rader.reduce((h, r) => h + r.dybde + MELLOM, -MELLOM)
+  // De dypeste først: da blir radene jevne og det går flere på plata.
+  const maal = eksemplarer
+    .map((d, i) => { const { min, maks } = grenser(d.legeme); return { i, min, b: maks[0] - min[0], dybde: maks[1] - min[1] } })
+    .sort((p, q) => q.dybde - p.dybde || q.b - p.b || p.i - q.i)
+  for (const m of maal) {
+    const ledig = plater.flat().find((r) => r.bredde + MELLOM + m.b <= RADBREDDE && m.dybde <= r.dybde)
+    if (ledig) { ledig.deler.push(m); ledig.bredde += MELLOM + m.b; continue }
+    const rad: Rad = { deler: [m], bredde: m.b, dybde: m.dybde }
+    const plate = plater.find((p) => p.length === 0 || hoyde([...p, rad]) <= RADHOYDE)
+    if (plate) plate.push(rad)
+    else plater.push([rad])
+  }
+  const ut: Plass[] = []
+  plater.forEach((rader, plate) => {
+    let y = (PLATE - hoyde(rader)) / 2
+    for (const r of rader) {
+      let x = plate * PLATE * 1.2 + (PLATE - r.bredde) / 2
+      for (const { i, min, b } of r.deler) {
+        ut[i] = { x: x - min[0], y: y - min[1], z: -min[2], plate }
+        x += b + MELLOM
+      }
+      y += r.dybde + MELLOM
     }
   })
-  const flyttY = Math.max(LUFT, (PLATE - y - rad) / 2)
-  return ut.map((p) => ({ ...p, x: p.x + (PLATE - bredde) / 2, y: p.y + flyttY }))
+  return ut
 }
 
-function adapterDeler(c: AdapterConfig, modell: AdapterModell): Del[] {
-  return [{
-    nr: varenummer(c),
-    legeme: storstNed(modell),
-    antall: c.antall,
-    innstillinger: innstillingerFor(c),
-  }]
-}
-
-/** Like lokk er samme vare og telles sammen. */
-function lokkDeler(c: AdapterConfig, modell: AdapterModell): Del[] {
-  const deler: Del[] = []
-  for (const l of modell.lokk) {
-    const nr = lokkVarenummer(c, l.id)
-    const fins = deler.find((d) => d.nr === nr)
-    if (fins) fins.antall += c.antall
-    else deler.push({ nr, legeme: l.legeme, antall: c.antall, innstillinger: UTSKRIFT })
-  }
-  return deler
-}
-
-export type Utskriftsdel = 'adapter' | 'lokk'
-
-export function til3mf(c: AdapterConfig, modell: AdapterModell, hva: Utskriftsdel = 'adapter'): Uint8Array {
-  const deler = hva === 'lokk' ? lokkDeler(c, modell) : adapterDeler(c, modell)
+/** `deler` har ett innslag per varenummer. Alle har samme farge. */
+export function til3mf(deler: Del[], farge: string): { data: Uint8Array; plater: number } {
   // Ett objekt per eksemplar: Bambu Studio gir ellers kopiene filnavnet i stedet for varenummeret.
   const eksemplarer = deler.flatMap((d) => Array.from({ length: d.antall }, () => d))
+  const plassering = plasser(eksemplarer)
   const xml = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<model unit="millimeter" xml:lang="nb-NO" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">',
-    `<metadata name="Title">${deler[0].nr}</metadata><metadata name="Designer">Minio</metadata><metadata name="Description">Farge: ${FARGE[hva === 'lokk' ? 'tilbehor' : 'adapter'].navn}. ${utskriftsraad(c)}</metadata>`,
+    `<metadata name="Title">${deler.map((d) => d.nr).join(', ')}</metadata><metadata name="Designer">Minio</metadata><metadata name="Description">Farge: ${farge}. ${UTSKRIFTSRAAD}</metadata>`,
     '<resources>',
     ...eksemplarer.map((d, i) => objekt(i + 1, d)),
     '</resources><build>',
-    ...plasser(deler).map((p) => `<item objectid="${p.id}" transform="1 0 0 0 1 0 0 0 1 ${tall(p.x)} ${tall(p.y)} ${tall(p.z)}"/>`),
+    ...plassering.map((p, i) => `<item objectid="${i + 1}" transform="1 0 0 0 1 0 0 0 1 ${tall(p.x)} ${tall(p.y)} ${tall(p.z)}"/>`),
     '</build></model>',
   ].join('\n')
-  return zipSync({
+  const data = zipSync({
     '[Content_Types].xml': strToU8('<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>'),
     '_rels/.rels': strToU8('<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>'),
     '3D/3dmodel.model': strToU8(xml),
     'Metadata/model_settings.config': strToU8(innstillingsfil(eksemplarer)),
   })
+  return { data, plater: Math.max(...plassering.map((p) => p.plate)) + 1 }
 }
 
-/** Bygger delene på nytt i full oppløsning. */
-export async function lagBambuFil(c: AdapterConfig, hva: Utskriftsdel = 'adapter'): Promise<File> {
+export type Utskriftsdel = 'adapter' | 'lokk'
+export interface Utskriftsfil { fil: File; plater: number }
+
+/**
+ * Én fil med alt i samme farge. `jobb` sier hvor mange av hvert varenummer som skal
+ * skrives ut; `deler` er adapterne de hører til. Alt bygges på nytt i full oppløsning.
+ */
+export async function lagBambuFil(deler: AdapterConfig[], jobb: Linje[], hva: Utskriftsdel, merke = ''): Promise<Utskriftsfil> {
   const [{ hentMotor }, { byggAdapter }] = await Promise.all([import('./useAdapter'), import('./slangeadapterGeometri')])
-  const modell = byggAdapter(await hentMotor(), c, { segmenter: SEGMENTER_UTSKRIFT, rens: true })
-  const navn = `${varenummer(c)}${hva === 'lokk' ? '_lokk-GN' : ''}${c.antall > 1 ? `_x${c.antall}` : ''}.3mf`
-  return new File([til3mf(c, modell, hva) as Uint8Array<ArrayBuffer>], navn, { type: 'model/3mf' })
+  const motor = await hentMotor()
+  const ut = samleDeler(deler, jobb, hva, (c) => byggAdapter(motor, c, { segmenter: SEGMENTER_UTSKRIFT, rens: true }))
+  const sum = ut.reduce((n, d) => n + d.antall, 0)
+  const farge = FARGE[hva === 'lokk' ? 'tilbehor' : 'adapter'].navn
+  const navn = ut.length === 1 ? `${ut[0].nr}${sum > 1 ? `_x${sum}` : ''}` : `Minio_${farge.replace('ø', 'o')}_${sum}-deler${merke && `_${merke}`}`
+  const { data, plater } = til3mf(ut, farge)
+  return { fil: new File([data as Uint8Array<ArrayBuffer>], `${navn}.3mf`, { type: 'model/3mf' }), plater }
+}
+
+/** Finner formen til hvert varenummer i jobben, og bygger hver adapter bare én gang. */
+export function samleDeler(deler: AdapterConfig[], jobb: Linje[], hva: Utskriftsdel, bygg: (c: AdapterConfig) => AdapterModell): Del[] {
+  const igjen = new Map(jobb.filter((l) => erLokk(l.nr) === (hva === 'lokk')).map((l) => [l.nr, l.antall]))
+  const ut: Del[] = []
+  const ta = (nr: string, lag: () => Omit<Del, 'nr' | 'antall'>) => {
+    const antall = igjen.get(nr)
+    if (!antall) return
+    igjen.delete(nr)
+    ut.push({ nr, antall, ...lag() })
+  }
+  for (const c of deler) {
+    if (hva === 'adapter') ta(varenummer(c), () => ({ legeme: storstNed(bygg(c)), innstillinger: innstillingerFor(c) }))
+    else if (lokkListe(c).some((l) => igjen.has(l.nr))) for (const l of bygg(c).lokk) ta(lokkVarenummer(c, l.id), () => ({ legeme: l.legeme, innstillinger: UTSKRIFT }))
+  }
+  if (igjen.size) throw new Error(`Mangler formen til ${[...igjen.keys()].join(', ')}`)
+  return ut
 }
 
 export function lastNedFil(fil: File): void {

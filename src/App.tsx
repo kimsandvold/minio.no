@@ -86,7 +86,7 @@ function HomePage() {
   useHashNavigation()
   useSEO({
     title: 'Minio – uteprosjekter i tre, designet i 3D med materialliste',
-    description: 'Tegn carport, terrasse, pergola, drivhus og mer i 3D – gratis. Få materialliste, prisestimat og byggeplan som PDF. Pluss byggeguider og gravering.',
+    description: 'Tegn carport, terrasse, pergola, drivhus og mer i 3D – gratis. Få materialliste, prisestimat og byggeplan som PDF. Pluss 3D-printede slangeadaptere og gravering.',
     ogImage: '/images/hero/carport-elbil-forside.webp',
     ogImageAlt: 'Skreddersydd carport i tre med elbil parkert under',
     jsonLd: [

@@ -1,23 +1,24 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 import { folgVare } from '../../../../services/lagerService'
-import { behovFor, type Plukk } from '../../../../deler/lager'
-import { fraFlat } from '../../../../deler/slangeadapter'
+import { behovFor, erLokk, type Plukk } from '../../../../deler/lager'
+import { SLANGEADAPTER_STI, type AdapterConfig } from '../../../../deler/slangeadapter'
 import { Card } from '../adminUi'
 import LagerTeller from '../LagerTeller'
 import { t } from '../adminTokens'
 
 /** Hva som ble tatt fra hylla, hva som må skrives ut, og en teller for ekstra deler du lager samtidig. */
-export default function PlukkPanel({ plukk, config }: { plukk?: Plukk; config: Record<string, unknown> }) {
+export default function PlukkPanel({ plukk, deler }: { plukk?: Plukk; deler: AdapterConfig[] }) {
   return (
     <Panel>
-      {behovFor(fraFlat(config)).map(({ nr, antall }) => {
+      {behovFor(deler).map(({ nr, antall }) => {
         const fra = plukk?.fraLager.find((l) => l.nr === nr)?.antall ?? 0
         const lag = plukk ? plukk.skrivUt.find((l) => l.nr === nr)?.antall ?? 0 : antall
         return (
           <li key={nr}>
             <div>
-              <b>{nr}</b>
+              {erLokk(nr) ? <b>{nr}</b> : <Link to={`${SLANGEADAPTER_STI}?nr=${nr}`}>{nr}</Link>}
               <span>{[fra && `Ta ${fra} fra lager`, lag && `Skriv ut ${lag}`].filter(Boolean).join(' · ')}</span>
             </div>
             <Paa nr={nr} />
@@ -45,7 +46,7 @@ const Panel = styled(Card).attrs({ as: 'ul' })`
   li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.6rem 0; }
   li + li { border-top: 1px solid ${t.kantSvak}; }
   li > div:first-child { display: grid; gap: 0.1rem; }
-  b { font-size: 0.92rem; color: ${t.blekk}; overflow-wrap: anywhere; }
+  b, a { font-size: 0.92rem; font-weight: 600; color: ${t.blekk}; overflow-wrap: anywhere; }
   span { font-size: 0.84rem; color: ${t.dempet}; }
   label { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 `

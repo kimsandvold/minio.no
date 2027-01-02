@@ -224,7 +224,7 @@ const Rad = styled.div`
   }
 
   @media (max-width: 760px) {
-    grid-template-columns: 1fr;
+    gap: 0.75rem;
   }
 `
 
@@ -277,6 +277,12 @@ const Rute = styled.div`
     max-height: 240px;
     overflow: visible;
   }
+
+  @media (max-width: 560px) {
+    padding: 1rem 0.9rem 0.75rem;
+
+    svg { max-height: 130px; }
+  }
 `
 
 const Fot = styled.div`
@@ -306,6 +312,13 @@ const Fot = styled.div`
     color: ${({ theme }) => theme.colors.inkMuted};
     font-variant-numeric: tabular-nums;
   }
+
+  @media (max-width: 560px) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
+    padding: 0 0.9rem;
+  }
 `
 
 const Handling = styled.span`
@@ -316,6 +329,10 @@ const Handling = styled.span`
   color: ${({ theme }) => theme.colors.accent};
   font-size: ${({ theme }) => theme.fontSizes.sm};
   font-weight: 500;
+
+  @media (max-width: 560px) {
+    padding: 0.6rem 0.9rem 0.9rem;
+  }
 
   svg {
     transition: transform 0.25s ease;

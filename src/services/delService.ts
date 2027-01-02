@@ -3,7 +3,6 @@ import { tilFlat, type AdapterConfig } from '../deler/slangeadapter'
 
 /** Kjøp av 3D-printede deler – klientdel. Prisen settes av serveren (functions/src/api/del). */
 export interface DelOrdre {
-  varenr: string
   antall: number
   spesifikasjon: string
   totalKr: number
@@ -17,7 +16,7 @@ async function kall<T>(sti: string, body: Record<string, unknown>): Promise<T> {
   return data
 }
 
-export const startDelKjop = (c: AdapterConfig) =>
-  kall<{ redirectUrl: string }>('kjop', { config: tilFlat(c), maalt: true, returnOrigin: window.location.origin })
+export const startDelKjop = (deler: AdapterConfig[]) =>
+  kall<{ redirectUrl: string }>('kjop', { deler: deler.map(tilFlat), maalt: true, returnOrigin: window.location.origin })
 
 export const hentDelOrdre = (sessionId: string) => kall<{ betalt: boolean; ordre?: DelOrdre }>('status', { sessionId })

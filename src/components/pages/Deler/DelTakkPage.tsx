@@ -4,6 +4,7 @@ import styled from 'styled-components'
 import Navbar from '../../layout/Navbar'
 import Footer from '../../layout/Footer'
 import { useSEO } from '../../../hooks/useSEO'
+import { tomBestilling } from '../../../deler/useBestilling'
 import { hentDelOrdre, type DelOrdre } from '../../../services/delService'
 import { SLANGEADAPTER_STI } from '../../../deler/slangeadapter'
 
@@ -24,7 +25,10 @@ export default function DelTakkPage() {
     const spor = async (forsok: number) => {
       const svar = await hentDelOrdre(sessionId).catch(() => null)
       if (!aktiv) return
-      if (svar?.betalt && svar.ordre) return sett({ t: 'klar', ordre: svar.ordre })
+      if (svar?.betalt && svar.ordre) {
+        tomBestilling()
+        return sett({ t: 'klar', ordre: svar.ordre })
+      }
       if (forsok < 5) timer = setTimeout(() => void spor(forsok + 1), 2000)
       else sett({ t: svar ? 'ubetalt' : 'feil' })
     }

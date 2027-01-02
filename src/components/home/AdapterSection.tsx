@@ -1,27 +1,36 @@
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 import { COLLAGE } from '../../deler/adapterCollage'
-import { adapterLenke, DELER_LANSERT, PRISLISTE, prisFor, SLANGEADAPTER_STI, tilFlat } from '../../deler/slangeadapter'
+import { adapterLenke, DELER_LANSERT, PRISLISTE, prisFor, SLANGEADAPTER_STI, STANDARD, tilFlat, type AdapterConfig } from '../../deler/slangeadapter'
+import { gjeldendeSesong } from '../../data/sesong'
 import { Eyebrow, Hode, Ingress, Knapp, Reveal, Seksjon, Tittel, Wrap } from '../editorial'
 
 /** Bildene med mettet bakgrunn får lys tekst. */
 const LYS_TEKST = ['bend-30']
 
+/** Typene som ikke er i collagen. */
+const FLERE: Array<{ navn: string; config: AdapterConfig }> = [
+  { navn: 'Skjøt to slanger', config: { ...STANDARD, type: 'rett', a: { ...STANDARD.a, side: 'inni' }, b: { ...STANDARD.b, d: STANDARD.a.d, side: 'inni' } } },
+  { navn: 'Flens til fresebord', config: { ...STANDARD, type: 'flens' } },
+  { navn: 'Fordeler med 2–3 utløp', config: { ...STANDARD, type: 'fordeler' } },
+]
+
 /** Slangeadapteren på forsiden: en collage der hver rute åpner den adapteren i designeren. Tom til den er lansert. */
 export default function AdapterSection() {
   if (!DELER_LANSERT) return null
   return (
-    <Seksjon id="slangeadapter">
+    // Hvit om vinteren, der den står mellom to lyse felt; om sommeren er naboene hvite.
+    <Seksjon id="slangeadapter" $flate={gjeldendeSesong() === 'vinter' ? 'surface' : 'paper'}>
       <Wrap>
         <Reveal>
           <Hode>
             <div>
-              <Eyebrow>Til verkstedet</Eyebrow>
+              <Eyebrow>Nyhet · 3D-printet etter dine mål</Eyebrow>
               <Tittel>Få støvsugeren til å passe på sagen.</Tittel>
             </div>
             <div>
               <Ingress>
-                Lag en slangeadapter etter dine mål og se den i 3D. Den kobler sammen Bosch, Makita, DeWalt,
+                Skriv inn målene og se slangeadapteren i 3D, så printer vi den. Den kobler sammen Bosch, Makita, DeWalt,
                 Festool, Kärcher og andre merker. Fra {PRISLISTE[0].priser[0]} kr pluss frakt, sendt i hele Norge.
               </Ingress>
               <Handling>
@@ -44,6 +53,14 @@ export default function AdapterSection() {
               </Rute>
             ))}
           </Collage>
+          <Bunn>
+            <ul>
+              {FLERE.map(({ navn, config }) => (
+                <li key={navn}><Link to={adapterLenke(tilFlat(config))}>{navn}</Link></li>
+              ))}
+            </ul>
+            <small>Stemmer den ikke med målene du oppga, lager vi en ny uten kostnad.</small>
+          </Bunn>
         </Reveal>
       </Wrap>
     </Seksjon>
@@ -52,6 +69,45 @@ export default function AdapterSection() {
 
 const Handling = styled.div`
   margin-top: 1.75rem;
+`
+
+const Bunn = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  margin-top: 1.5rem;
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 1.1rem;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px ${({ theme }) => theme.colors.borderStrong};
+    font-size: ${({ theme }) => theme.fontSizes.sm};
+    font-weight: 500;
+    color: ${({ theme }) => theme.colors.ink};
+    text-decoration: none;
+
+    &:hover { box-shadow: inset 0 0 0 1px ${({ theme }) => theme.colors.ink}; }
+    &:focus-visible { outline: 2px solid ${({ theme }) => theme.colors.focus}; outline-offset: 2px; }
+  }
+
+  small {
+    font-size: ${({ theme }) => theme.fontSizes.sm};
+    color: ${({ theme }) => theme.colors.inkMuted};
+  }
 `
 
 /** Første rute er stor; de fire andre fyller to rader ved siden av. */

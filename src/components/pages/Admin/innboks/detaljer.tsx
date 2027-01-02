@@ -19,7 +19,7 @@ import { Primaer, Sekundaer, Sitat, StatusVelg } from '../AdminKort'
 import { t } from '../adminTokens'
 import BambuKnapp from '../../Deler/BambuKnapp'
 import PlukkPanel from './PlukkPanel'
-import { adapterLenke, SLANGEADAPTER_ID } from '../../../../deler/slangeadapter'
+import { adapterLenke, fraFlat, SLANGEADAPTER_ID, tilFlat } from '../../../../deler/slangeadapter'
 
 /**
  * Det som folder seg ut når en rad i innboksen åpnes – én komponent per type.
@@ -124,6 +124,7 @@ export function ForesporselDetaljer({
   const epost = f.kunde?.epost || f.userEmail
   /** 3D-printet del: fast pris fra designeren, ingen byggekalkyle. */
   const erDel = f.produktId === SLANGEADAPTER_ID
+  const deler = erDel ? (f.deler ?? [f.config ?? {}]).map(fraFlat) : []
   const svar = f.type === 'byggeplan' ? byggeplanSvar(f) : f.type === 'ferdig' && f.kalkyle ? byggeSvar(f, f.kalkyle.pris) : ''
   const mailto = `mailto:${epost}?subject=${encodeURIComponent(
     f.type === 'byggeplan' ? `Byggeplan for ${f.designNavn} – Minio` : `Svar på din forespørsel – ${f.designNavn}`,
@@ -173,7 +174,7 @@ export function ForesporselDetaljer({
 
       {f.type === 'ferdig' && f.id && !erDel && <ByggekalkylePanel key={f.id} f={f} onLagre={onKalkyle} />}
 
-      {erDel && f.config && <PlukkPanel plukk={f.plukk} config={f.config} />}
+      {erDel && <PlukkPanel plukk={f.plukk} deler={deler} />}
 
       <Spek>{f.sammendrag}</Spek>
       {f.konfigurasjon && <Spek>{f.konfigurasjon}</Spek>}
@@ -182,9 +183,9 @@ export function ForesporselDetaljer({
       {f.id && <AdminOppfolging verdi={f} onLagre={onOppfolging} vurdering={kildeFraForesporsel(f)} />}
 
       <Radhandlinger>
-        {erDel && f.config && <BambuKnapp config={f.config} />}
-        {erDel && f.config && (
-          <Sekundaer as={Link} to={adapterLenke(f.config)}>
+        {erDel && <BambuKnapp deler={deler} skrivUt={f.plukk?.skrivUt} merke={f.id?.slice(-6)} />}
+        {deler.length === 1 && (
+          <Sekundaer as={Link} to={adapterLenke(tilFlat(deler[0]))}>
             <Icon name="faCube" /> Åpne i designeren
           </Sekundaer>
         )}

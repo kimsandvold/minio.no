@@ -1,6 +1,6 @@
 import type { Manifold, ManifoldToplevel, Vec3 } from 'manifold-3d'
 import { lagMerke, riller, type Flate, type Merke } from './merking'
-import { ender, erSkjot, KONUS, lokkVarenummer, MAKS_MM, PASSFORM, STUSS, varenummer, VEGG, type AdapterConfig, type Ende, type EndeId } from './slangeadapter'
+import { ender, erSkjot, KONUS, retningFor, stigningFor, lokkVarenummer, MAKS_MM, PASSFORM, STUSS, varenummer, VEGG, type AdapterConfig, type Ende, type EndeId } from './slangeadapter'
 
 /**
  * Formen på slangeadapteren, som tette legemer klare for utskrift (mm, z opp).
@@ -84,8 +84,15 @@ const KRAGE = 4
 /** Kanten slangen stopper mot når den tres utenpå. 45° på begge sider, så den kan skrives ut begge veier. */
 const KANT = 1.6
 
+/** Ekstra på diameteren der en slange skrus inn: rillene er myke og sjelden helt runde. */
+const GJENGEKLARING = 0.4
+
 /** Radiene i en ende. `lop` er det frie løpet innenfor stussen. */
 function radier(e: Ende, klaring: number) {
+  if (e.side === 'gjenger') {
+    const inn = (e.d + klaring + GJENGEKLARING) / 2
+    return { munnYtre: inn + VEGG, rotYtre: inn + VEGG, munnIndre: inn, rotIndre: inn, lop: e.d / 2 - 1.5, kant: false }
+  }
   if (e.side === 'utenpaa') {
     const inn = (e.d + klaring) / 2
     return { munnYtre: inn + VEGG, rotYtre: inn + VEGG, munnIndre: inn + KONUS / 2, rotIndre: inn, lop: e.d / 2 - 1.5, kant: false }
@@ -140,6 +147,47 @@ function ror(w: ManifoldToplevel, st: Stasjon[]): Manifold {
     tri.push(bunn, k, j, topp, o + j, o + k)
   }
   return hold(new w.Manifold(new w.Mesh({ numProp: 3, vertProperties: punkter, triVerts: new Uint32Array(tri) })))
+}
+
+/**
+ * Gjengene en riflet slange skrus inn i: en rygg som følger dalen mellom rillene.
+ * Flankene er 45°, så de kan skrives ut uten støtte begge veier. Ryggen vokser fram
+ * fra munningen, så slangen er lett å få på plass.
+ */
+function gjenger(w: ManifoldToplevel, e: Ende, r: Radier, { x, z, v }: Omit<Stuss, 'r'>): Manifold {
+  const p = stigningFor(e)
+  const hoyde = Math.min(1.5, Math.max(0.6, p * 0.22))
+  const topp = p * 0.15
+  const vei = retningFor(e) === 'hoyre' ? -1 : 1
+  const fra = 0.5, til = STUSS + 0.5
+  const n = Math.ceil((til - fra) / Math.min(0.5, p / 14))
+  const punkter = new Float32Array((n + 1) * SEG * 2 * 3)
+  const tri: number[] = []
+  for (let i = 0; i <= n; i++) {
+    const s = fra + ((til - fra) * i) / n
+    for (let j = 0; j < SEG; j++) {
+      const runde = j / SEG
+      // Avstanden til midten av nærmeste rygg, målt langs røret.
+      const fase = s / p + vei * runde
+      const d = Math.abs(fase - Math.round(fase)) * p
+      const rygg = Math.min(hoyde, Math.max(0, hoyde + topp / 2 - d)) * Math.min(1, (s - fra) / (p * 0.6))
+      const cos = Math.cos(runde * Math.PI * 2), sin = Math.sin(runde * Math.PI * 2)
+      // Yttersiden ligger inne i veggen, så ryggen blir ett med den.
+      for (const [lag, rad] of [[0, r.rotIndre + 1], [1, r.rotIndre + 0.02 - rygg]]) punkter.set([cos * rad, sin * rad, s - STUSS / 2], (lag * (n + 1) * SEG + i * SEG + j) * 3)
+    }
+  }
+  const o = (n + 1) * SEG
+  for (let j = 0; j < SEG; j++) {
+    const k = (j + 1) % SEG
+    for (let i = 0; i < n; i++) {
+      const a = i * SEG + j, b = i * SEG + k, c = a + SEG, d = b + SEG
+      tri.push(a, b, d, a, d, c, o + a, o + d, o + b, o + a, o + c, o + d)
+    }
+    const t = n * SEG
+    tri.push(j, o + j, o + k, j, o + k, k, t + j, t + k, o + t + k, t + j, o + t + k, o + t + j)
+  }
+  const hylse = hold(new w.Manifold(new w.Mesh({ numProp: 3, vertProperties: punkter, triVerts: new Uint32Array(tri) })))
+  return hold(hold(hylse.rotate([0, v / GRADER, 0])).translate([x, 0, z]))
 }
 
 /** Flytter et punkt langs en retning. */
@@ -364,7 +412,7 @@ function bygg(w: ManifoldToplevel, c: AdapterConfig, { merk = true, segmenter = 
   const utRadier = utEnder.map((id) => radier(c[id], klaring))
 
   const plate = c.type === 'flens' ? flens(w, a) : null
-  const { kropp: umerket, ut } = plate
+  const { kropp: glatt, ut } = plate
     ? { kropp: plate.kropp, ut: [] }
     : c.type === 'fordeler' ? fordeler(w, a, utRadier) : enkel(w, a, utRadier[0], c.type === 'bend' ? c.vinkel * GRADER : 0, erSkjot(c))
 
@@ -375,6 +423,11 @@ function bygg(w: ManifoldToplevel, c: AdapterConfig, { merk = true, segmenter = 
   // Helst på en stuss som går utenpå: der er yttersiden fri. Ellers i en tapp –
   // nummeret er gravert ned, så det endrer ikke passformen der heller.
   const stusser: Stuss[] = [{ x: 0, z: (plate ? plate.topp - STUSS / 2 : STUSS / 2), v: 0, r: a }, ...ut.map((m, i) => ({ ...langs(m.x, m.z, m.v, -STUSS / 2), v: m.v, r: utRadier[i] }))]
+  // `v` peker ut av utløpene, men inn i innløpet; på flensen er det motsatt. Gjengene starter alltid i munningen.
+  const skrudd = ender(c).flatMap((id, i) => (c[id].side === 'gjenger'
+    ? [gjenger(w, c[id], stusser[i].r, { ...stusser[i], v: stusser[i].v + (i > 0 || plate ? Math.PI : 0) })]
+    : []))
+  const umerket = skrudd.length ? samle(w, [glatt, ...skrudd]) : glatt
   if (stusser.length === 2 && c.a.side === 'inni' && c.b.side === 'utenpaa') stusser.reverse()
   // Måles før graveringen, så prisen ikke avhenger av hvor mange tegn nummeret har.
   const volum = umerket.volume() + lokk.reduce((sum, l) => sum + l.legeme.volume(), 0)

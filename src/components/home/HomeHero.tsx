@@ -3,6 +3,7 @@ import styled, { css, keyframes } from 'styled-components'
 import { Link } from 'react-router-dom'
 import Icon from '../shared/Icon'
 import { Knapp } from '../editorial'
+import { DELER_LANSERT, PRISLISTE, SLANGEADAPTER_STI } from '../../deler/slangeadapter'
 
 /**
  * Fullskjerms helt. Ett budskap, to valg, og bildene gjør resten. Hvert bilde
@@ -55,7 +56,15 @@ export default function HomeHero() {
       <Skygge />
 
       <Innhold>
-        <Topptekst>Uteprosjekter i tre · designet i 3D</Topptekst>
+        {DELER_LANSERT ? (
+          <Nyhet to={SLANGEADAPTER_STI}>
+            <b>Nyhet</b>
+            <span>3D-printet slangeadapter fra {PRISLISTE[0].priser[0]} kr</span>
+            <Icon name="faArrowRight" />
+          </Nyhet>
+        ) : (
+          <Topptekst>Uteprosjekter i tre · designet i 3D</Topptekst>
+        )}
         <h1>
           Tegn det.<br />
           Bygg det.
@@ -181,6 +190,46 @@ const Topptekst = styled.span`
   color: rgba(250, 247, 242, 0.72);
 `
 
+/** Snarvei til det nyeste produktet, over overskriften. */
+const Nyhet = styled(Link)`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  margin-bottom: 1.25rem;
+  padding: 0.35rem 1rem 0.35rem 0.4rem;
+  border-radius: 999px;
+  background: rgba(20, 18, 16, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(250, 247, 242, 0.24);
+  backdrop-filter: blur(14px);
+  font-size: ${({ theme }) => theme.fontSizes.sm};
+  font-weight: 500;
+  color: ${({ theme }) => theme.colors.inkInverted};
+  text-decoration: none;
+
+  b {
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    background: ${({ theme }) => theme.colors.accent};
+    font-weight: 600;
+  }
+
+  svg {
+    flex: none;
+    font-size: 0.8em;
+    transition: transform ${({ theme }) => theme.transitions.default};
+  }
+
+  &:hover svg {
+    transform: translateX(4px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.inkInverted};
+    outline-offset: 3px;
+  }
+`
+
 const Knapper = styled.div`
   display: flex;
   flex-wrap: wrap;
@@ -200,7 +249,8 @@ const Bunn = styled.div`
   gap: 2.5rem;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
-    padding: 0 1rem 1.25rem;
+    /* «Ta kontakt»-knappen ligger fast nede til høyre. */
+    padding: 0 8.75rem 1.25rem 1rem;
   }
 `
 

@@ -11,8 +11,15 @@ export interface Linje { nr: string; antall: number }
 /** Hva som tas fra hylla, og hva som må skrives ut, for én ordre. */
 export interface Plukk { fraLager: Linje[]; skrivUt: Linje[] }
 
-/** Alle delene i en bestilling: adapteren, og blindlokkene for seg. */
-export const behovFor = (c: AdapterConfig): Linje[] => [{ nr: varenummer(c), antall: c.antall }, ...lokkListe(c)]
+/** Alle delene i en bestilling, én linje per varenummer: adapterne først, så blindlokkene. */
+export function behovFor(deler: AdapterConfig[]): Linje[] {
+  const ut = new Map<string, number>()
+  for (const { nr, antall } of [...deler.map((c) => ({ nr: varenummer(c), antall: c.antall })), ...deler.flatMap(lokkListe)]) ut.set(nr, (ut.get(nr) ?? 0) + antall)
+  return [...ut].map(([nr, antall]) => ({ nr, antall }))
+}
+
+/** Lokkene er grønne og skrives ut for seg. Alt annet er svart. */
+export const erLokk = (nr: string) => nr.startsWith('BL-')
 
 /** Tar det som finnes på lager. Resten må skrives ut – beholdningen går aldri under null. */
 export function plukk(behov: Linje[], beholdning: (nr: string) => number): Plukk {

@@ -8,10 +8,12 @@ import { useAuthContext } from '../../../context/AuthContext'
 import { useSEO } from '../../../hooks/useSEO'
 import {
   begrens, D_MAKS, D_MIN, DELER_LANSERT, endeNavn, ender, fraFlat, GRAM_PER_TIME, MAKS_MM, mm, PASSFORM, PRIS, prisFor, PRISLISTE, STORRELSER, TETTHET,
-  erSkjot, fraVarenummer, lokkListe, SLANGEADAPTER_STI, STANDARD, STUSS, tilFlat, typeNavn, varenummer, VEGG,
+  erSkjot, GJENGER_LANSERT, retningFor, STIGNING, stigningFor, fraVarenummer, lokkListe, SLANGEADAPTER_STI, STANDARD, STUSS, tilFlat, typeNavn, varenummer, VEGG,
   type AdapterConfig, type AdapterType, type Ende, type EndeId, type Side,
 } from '../../../deler/slangeadapter'
 import { finnKjent, KOBLINGER, SLAG, VERKTOY } from '../../../deler/verktoymaal'
+import { antallDeler, nokkel } from '../../../deler/bestilling'
+import { useBestilling } from '../../../deler/useBestilling'
 import { useAdapter } from '../../../deler/useAdapter'
 import AdapterViewport from './AdapterViewport'
 import BambuKnapp from './BambuKnapp'
@@ -34,6 +36,7 @@ const TYPER: Array<{ id: Valgtype; navn: string; tekst: string }> = [
 const SIDER: Array<{ id: Side; navn: string; maal: string }> = [
   { id: 'utenpaa', navn: 'Går utenpå', maal: 'Mål utvendig' },
   { id: 'inni', navn: 'Går inni', maal: 'Mål innvendig' },
+  { id: 'gjenger', navn: 'Skrus på slange', maal: 'For slanger med riller' },
 ]
 
 const prisRad = (id: (typeof PRISLISTE)[number]['id']) => PRISLISTE.find((r) => r.id === id)!.priser[0]
@@ -62,6 +65,10 @@ const FAQ = [
   {
     q: 'Hva koster en slangeadapter etter mål?',
     a: `En rett adapter koster fra ${PRISLISTE[0].priser[0]} kr, et bend fra ${PRISLISTE[1].priser[0]} kr, en flens med skruplate fra ${prisRad('flens')} kr og en fordeler fra ${prisRad('fordeler2')} kr. Et skjøtestykke koster det samme som en rett adapter. Prisen følger typen og den største diameteren. Frakt er ${PRIS.fraktLiten} kr for en liten pakke og ${PRIS.fraktStor} kr for en stor. Flere av samme del får ${PRIS.flereRabatt * 100} % rabatt fra og med nummer to.`,
+  },
+  {
+    q: 'Kan jeg bestille flere ulike adaptere samtidig?',
+    a: 'Ja. Trykk «Legg til» for hver adapter du har laget, og betal for alt til slutt. Du betaler én frakt for hele bestillingen.',
   },
   {
     q: 'Hva om adapteren ikke passer?',
@@ -130,6 +137,14 @@ const JSONLD = [
 
 /** Skisse av hvor skyvelæret skal stå. Den mørke ringen er kundens del. */
 function MaalSkisse({ side }: { side: Side }) {
+  if (side === 'gjenger') {
+    return (
+      <svg viewBox="0 0 64 56" width="64" height="56" aria-hidden="true">
+        <path d="M14 6V50M50 6V50" stroke="var(--d-faint)" strokeWidth="5" />
+        <path d="M20 8L44 16M20 18L44 26M20 28L44 36M20 38L44 46" stroke="var(--d-accent)" strokeWidth="2.4" strokeLinecap="round" />
+      </svg>
+    )
+  }
   const r = side === 'utenpaa' ? 19 : 13
   return (
     <svg viewBox="0 0 64 56" width="64" height="56" aria-hidden="true">
@@ -143,16 +158,16 @@ function MaalSkisse({ side }: { side: Side }) {
 }
 
 /** Tallfelt som tåler komma og halvskrevne tall, og retter seg når man er ferdig. */
-function Diameter({ id, verdi, onEndre }: { id: string; verdi: number; onEndre: (d: number) => void }) {
+function Tallfelt({ id, navn, verdi, min, maks, steg, onEndre }: { id: string; navn: string; verdi: number; min: number; maks: number; steg: number; onEndre: (d: number) => void }) {
   const [tekst, settTekst] = useState<string | null>(null)
   const les = (t: string) => Number(t.replace(',', '.'))
-  const gyldig = (n: number) => Number.isFinite(n) && n >= D_MIN && n <= D_MAKS
+  const gyldig = (n: number) => Number.isFinite(n) && n >= min && n <= maks
   const rund = (n: number) => Math.round(n * 10) / 10
   const ugyldig = tekst !== null && !gyldig(les(tekst))
   return (
     <div>
       <Tallrad>
-        <label htmlFor={id}>Diameter</label>
+        <label htmlFor={id}>{navn}</label>
         <span>
           <input
             id={id}
@@ -169,7 +184,7 @@ function Diameter({ id, verdi, onEndre }: { id: string; verdi: number; onEndre: 
             onFocus={(e) => e.target.select()}
             onBlur={() => {
               const n = les(tekst ?? '')
-              if (tekst?.trim() && Number.isFinite(n)) onEndre(rund(begrens(n, D_MIN, D_MAKS)))
+              if (tekst?.trim() && Number.isFinite(n)) onEndre(rund(begrens(n, min, maks)))
               settTekst(null)
             }}
           />
@@ -178,14 +193,14 @@ function Diameter({ id, verdi, onEndre }: { id: string; verdi: number; onEndre: 
       </Tallrad>
       <input
         type="range"
-        aria-label="Juster diameter"
-        min={D_MIN}
-        max={D_MAKS}
-        step={0.5}
+        aria-label={`Juster ${navn.toLowerCase()}`}
+        min={min}
+        max={maks}
+        step={steg}
         value={verdi}
         onChange={(e) => { settTekst(null); onEndre(Number(e.target.value)) }}
       />
-      {ugyldig && <Feiltekst id={`${id}-feil`}>Skriv et mål mellom {D_MIN} og {D_MAKS} mm.</Feiltekst>}
+      {ugyldig && <Feiltekst id={`${id}-feil`}>Skriv et mål mellom {min} og {maks} mm.</Feiltekst>}
     </div>
   )
 }
@@ -202,7 +217,11 @@ export default function SlangeadapterPage() {
   const [snitt, settSnitt] = useState(false)
   const [sokNr, settSokNr] = useState('')
   const [nrFeil, settNrFeil] = useState(false)
-  const [bestiller, settBestiller] = useState(false)
+  const [kurv, settKurv] = useBestilling()
+  // Tilbake fra en avbrutt betaling med flere typer: vis bestillingen igjen.
+  const [bestiller, settBestiller] = useState(() => params.has('bestilling') && kurv.length > 0)
+  // Adapteren i bestillingen som er åpnet for endring.
+  const [endrer, settEndrer] = useState<number | null>(null)
   const { modell, feil } = useAdapter(config)
 
   const iBruk = ender(config)
@@ -251,6 +270,18 @@ export default function SlangeadapterPage() {
     [config],
   )
   const kanBestille = Boolean(modell?.passer) && !feil
+  const iKurven = kurv.some((k) => nokkel(k) === nokkel(config))
+  const leggTil = () => settKurv([...kurv, config])
+  const lagreEndring = () => {
+    settKurv(kurv.map((k, i) => (i === endrer ? config : k)))
+    settEndrer(null)
+    settBestiller(true)
+  }
+  const nyType = () => {
+    if (kurv.length === 0) leggTil()
+    settBestiller(false)
+    document.getElementById('type')?.scrollIntoView({ block: 'center' })
+  }
 
   return (
     <Side_>
@@ -294,7 +325,7 @@ export default function SlangeadapterPage() {
             <Visningsbunn>
               <span>{maal && `Ytre mål ${maal}`}<br />Varenr. <Nr>{varenummer(config)}</Nr></span>
               <Knapper>
-                {isAdmin && modell && <BambuKnapp config={tilFlat(config)} />}
+                {isAdmin && modell && <BambuKnapp deler={[config]} />}
                 <Bryter type="button" aria-pressed={snitt} onClick={() => settSnitt((s) => !s)}>Se innsiden</Bryter>
               </Knapper>
             </Visningsbunn>
@@ -302,7 +333,7 @@ export default function SlangeadapterPage() {
 
           <Panel>
             <section>
-              <h2>Type</h2>
+              <h2 id="type">Type</h2>
               <Typer>
                 {TYPER.map((t) => (
                   <Typeknapp key={t.id} type="button" aria-pressed={type === t.id} onClick={() => velgType(t.id)}>
@@ -336,16 +367,28 @@ export default function SlangeadapterPage() {
                     <fieldset key={`${id}-${utgave}`} id={`ende-${id}`} onFocus={() => settValgtEnde(id)} data-aktiv={aktiv === id}>
                       <legend>{endeNavn(config, id)}</legend>
                       <VerktoyVelger navn={ende.navn} onVelg={(e) => settEnde(id, e)} />
-                      <Diameter id={`diameter-${id}`} verdi={ende.d} onEndre={(d) => settEnde(id, { d })} />
+                      <Tallfelt id={`diameter-${id}`} navn="Diameter" verdi={ende.d} min={D_MIN} maks={D_MAKS} steg={0.5} onEndre={(d) => settEnde(id, { d })} />
                       <Sider role="group" aria-label="Hvordan adapteren skal sitte">
-                        {SIDER.map((s) => (
-                          <button key={s.id} type="button" aria-pressed={ende.side === s.id} onClick={() => settEnde(id, { side: s.id, ...finnKjent(ende.navn)?.aapninger.find((a) => a.side === s.id) })}>
+                        {SIDER.filter((s) => s.id !== 'gjenger' || GJENGER_LANSERT || isAdmin || ende.side === 'gjenger').map((s) => (
+                          <button key={s.id} type="button" aria-pressed={ende.side === s.id} onClick={() => settEnde(id, { side: s.id, ...(s.id === 'gjenger' && { lokk: false }), ...finnKjent(ende.navn)?.aapninger.find((a) => a.side === s.id) })}>
                             <MaalSkisse side={s.id} />
                             <span><b>{s.navn}</b>{s.maal}</span>
                           </button>
                         ))}
                       </Sider>
-                      {config.type === 'fordeler' && id !== 'a' && (
+                      {ende.side === 'gjenger' && (
+                        <Gjenger>
+                          <p>Mål diameteren utenpå rillene. Mål så fra toppen av én rille til den tiende etter, og del på 10.</p>
+                          <Tallfelt id={`stigning-${id}`} navn="Mellom rillene" verdi={stigningFor(ende)} min={STIGNING.min} maks={STIGNING.maks} steg={0.1} onEndre={(n) => settEnde(id, { stigning: n })} />
+                          <p>Hold slangen loddrett. Hvilken vei stiger rillene?</p>
+                          <Segment role="group" aria-label="Hvilken vei rillene stiger">
+                            {([['venstre', 'Mot venstre'], ['hoyre', 'Mot høyre']] as const).map(([r, navn]) => (
+                              <button key={r} type="button" aria-pressed={retningFor(ende) === r} onClick={() => settEnde(id, { retning: r })}>{navn}</button>
+                            ))}
+                          </Segment>
+                        </Gjenger>
+                      )}
+                      {config.type === 'fordeler' && id !== 'a' && ende.side !== 'gjenger' && (
                         <Kryss>
                           <input type="checkbox" checked={ende.lokk} onChange={(e) => settEnde(id, { lokk: e.target.checked })} />
                           <span>Ta med blindlokk</span>
@@ -405,9 +448,23 @@ export default function SlangeadapterPage() {
               <div>
                 <Pris>
                   <b>{kr(pris.varer)}</b>
-                  <span>+ {kr(pris.frakt)} frakt</span>
+                  <span>{kurv.length > 0 ? 'for denne' : `+ ${kr(pris.frakt)} frakt`}</span>
                 </Pris>
-                <Bestill type="button" disabled={!kanBestille} onClick={() => settBestiller(true)}>Kjøp</Bestill>
+                <Knapper>
+                  {endrer !== null ? (
+                    <>
+                      <Leggtil type="button" onClick={() => { settEndrer(null); settBestiller(true) }}>Avbryt</Leggtil>
+                      <Bestill type="button" disabled={!kanBestille} onClick={lagreEndring}>Lagre</Bestill>
+                    </>
+                  ) : (
+                    <>
+                      <Leggtil type="button" disabled={!kanBestille || iKurven} onClick={leggTil}>{iKurven ? 'Lagt til' : 'Legg til'}</Leggtil>
+                      {kurv.length > 0
+                        ? <Bestill type="button" onClick={() => settBestiller(true)}>Til betaling ({antallDeler(kurv)})</Bestill>
+                        : <Bestill type="button" disabled={!kanBestille} onClick={() => settBestiller(true)}>Kjøp</Bestill>}
+                    </>
+                  )}
+                </Knapper>
               </div>
             </Bunn>
           </Panel>
@@ -460,7 +517,19 @@ export default function SlangeadapterPage() {
         </Sporsmal>
       </main>
       <Footer />
-      {bestiller && <DelKjopModal config={config} pris={pris} onClose={() => settBestiller(false)} />}
+      {bestiller && (
+        <DelKjopModal
+          deler={kurv.length > 0 ? kurv : [config]}
+          onEndre={(d) => (kurv.length > 0 ? settKurv(d) : sett({ antall: d[0].antall }))}
+          onRediger={(i) => {
+            if (kurv.length > 0) { byttUt(kurv[i], null); settEndrer(i) }
+            settBestiller(false)
+          }}
+          onTaMed={kurv.length > 0 && endret && !iKurven && kanBestille ? leggTil : undefined}
+          onFlere={nyType}
+          onClose={() => settBestiller(false)}
+        />
+      )}
     </Side_>
   )
 }
@@ -695,9 +764,18 @@ const Sider = styled.div`
     font-size: 0.78rem;
     color: var(--d-muted);
   }
+  /* Tredje valg får hele bredden. */
+  button:nth-child(3) { grid-column: 1 / -1; }
   svg { flex-shrink: 0; width: 40px; height: 36px; }
   b { display: block; font-size: 0.88rem; font-weight: 600; color: var(--d-ink); }
   button[aria-pressed='true'] { border-color: var(--d-accent); background: var(--d-accent-soft); color: var(--d-accent-ink); }
+`
+
+const Gjenger = styled.div`
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+  p { margin: 0; font-size: 0.86rem; line-height: 1.45; color: var(--d-ink-2); }
 `
 
 const Tallrad = styled.div`
@@ -806,6 +884,17 @@ const Bestill = styled.button`
   font-weight: 600;
   &:hover:not(:disabled) { background: var(--d-accent-hover); }
   &:disabled { opacity: 0.45; }
+`
+
+const Leggtil = styled.button`
+  height: 50px;
+  padding: 0 1rem;
+  border: 1px solid var(--d-line-strong);
+  border-radius: 16px;
+  background: var(--d-surface);
+  font-weight: 600;
+  &:hover:not(:disabled) { border-color: var(--d-accent); }
+  &:disabled { color: var(--d-muted); }
 `
 
 const Admin = styled.section`

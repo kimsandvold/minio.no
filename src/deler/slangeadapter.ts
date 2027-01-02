@@ -22,8 +22,19 @@ export const SLANGEADAPTER_STI = '/deler/slangeadapter'
 
 /** `flens` = ett rør på en plate som skrus fast, f.eks. i et fresebord eller en sponkasse. */
 export type AdapterType = 'rett' | 'bend' | 'fordeler' | 'flens'
-/** `utenpaa` = adapteren går utenpå delen (kunden måler utvendig). `inni` = inn i den (innvendig mål). */
-export type Side = 'utenpaa' | 'inni'
+/**
+ * `utenpaa` = adapteren går utenpå delen (kunden måler utvendig). `inni` = inn i den (innvendig mål).
+ * `gjenger` = en riflet slange skrus inn i adapteren, som i muffene slangene leveres med.
+ */
+export type Side = 'utenpaa' | 'inni' | 'gjenger'
+/** Hvilken vei rillene stiger når slangen holdes loddrett. Mot venstre er venstregjenger, som er det vanlige. */
+export type Retning = 'venstre' | 'hoyre'
+
+/**
+ * Gjengene er ikke prøvd mot en ekte slange ennå. Til det er gjort, ser bare admin valget.
+ * Sett til true etter en vellykket prøve, og nevn det i teksten på siden og i llms.txt.
+ */
+export const GJENGER_LANSERT = false
 export type Passform = 'tett' | 'normal' | 'los'
 export type EndeId = 'a' | 'b' | 'c' | 'd'
 
@@ -35,7 +46,15 @@ export interface Ende {
   navn: string
   /** Blindlokk til denne åpningen (bare utløpene på en fordeler). */
   lokk: boolean
+  /** Bare for `gjenger`: avstanden mellom rillene på slangen, i mm. */
+  stigning?: number
+  retning?: Retning
 }
+
+/** Det finnes ingen standard, så dette er bare et sted å begynne. */
+export const STIGNING = { standard: 5.5, min: 2, maks: 15 }
+export const stigningFor = (e: Ende) => e.stigning ?? STIGNING.standard
+export const retningFor = (e: Ende): Retning => e.retning ?? 'venstre'
 
 export interface AdapterConfig {
   type: AdapterType
@@ -127,17 +146,21 @@ const antallLokk = (c: AdapterConfig) => (c.type === 'fordeler' ? ender(c).filte
 /** Omtrentlig vekt på hele bestillingen. */
 export const gramFor = (c: AdapterConfig) => (rad(c).gram[klasse(c)] + antallLokk(c) * 15) * c.antall
 
-/** Går alt i en pakke på 35 × 25 × 12 cm? Ellers må den sendes som stor pakke. */
-function litenPakke(c: AdapterConfig): boolean {
+/** Hvor stor del av en liten pakke (35 × 25 × 12 cm) én adapter fyller. Over 1 = må sendes som stor pakke. */
+function pakkeplass(c: AdapterConfig): number {
   const k = klasse(c)
-  if (c.type === 'fordeler') return k <= 1 && c.antall === 1
-  return (k === 0 && c.antall <= 4) || (k <= 2 && c.antall <= 2)
+  if (c.type === 'fordeler') return k <= 1 ? 1 : 2
+  return k === 0 ? 0.25 : k <= 2 ? 0.5 : 2
 }
+
+/** Én frakt for hele bestillingen. */
+export const fraktFor = (deler: AdapterConfig[]): number =>
+  deler.reduce((sum, c) => sum + pakkeplass(c) * c.antall, 0) <= 1 ? PRIS.fraktLiten : PRIS.fraktStor
 
 export function prisFor(c: AdapterConfig): Pris {
   const perStk = rad(c).priser[klasse(c)] + antallLokk(c) * PRIS.lokk
   const varer = perStk + Math.round(perStk * (1 - PRIS.flereRabatt)) * (c.antall - 1)
-  const frakt = litenPakke(c) ? PRIS.fraktLiten : PRIS.fraktStor
+  const frakt = fraktFor([c])
   return { perStk, varer, frakt, total: varer + frakt }
 }
 
@@ -170,6 +193,8 @@ export function endeNavn(c: AdapterConfig, id: EndeId): string {
 }
 
 export const MAKS_NAVN = 50
+/** Av samme del. */
+export const MAKS_ANTALL = 20
 
 const ALLE: EndeId[] = ['a', 'b', 'c', 'd']
 
@@ -185,6 +210,10 @@ export function tilFlat(c: AdapterConfig): DesignConfig {
   for (const id of ender(c)) {
     ut[id] = c[id].d
     ut[`${id}_side`] = c[id].side
+    if (c[id].side === 'gjenger') {
+      ut[`${id}_stigning`] = stigningFor(c[id])
+      ut[`${id}_retning`] = retningFor(c[id])
+    }
     if (c[id].navn) ut[`${id}_navn`] = c[id].navn
     if (c.type === 'fordeler' && id !== 'a') ut[`${id}_lokk`] = c[id].lokk
   }
@@ -204,16 +233,23 @@ export function fraFlat(f: Record<string, unknown>): AdapterConfig {
     vinkel: valgt(f.vinkel, [30, 45, 90] as const, s.vinkel),
     utlop: valgt(f.utlop, [2, 3] as const, s.utlop),
     passform: valgt(f.passform, ['tett', 'normal', 'los'] as const, s.passform),
-    antall: begrens(Math.round(Number(f.antall)) || 1, 1, 20),
+    antall: begrens(Math.round(Number(f.antall)) || 1, 1, MAKS_ANTALL),
     a: s.a, b: s.b, c: s.c, d: s.d,
   }
   for (const id of ALLE) {
     const d = Number(f[id])
+    const side = valgt(f[`${id}_side`], ['utenpaa', 'inni', 'gjenger'] as const, s[id].side)
+    const stigning = Number(f[`${id}_stigning`])
     c[id] = {
       d: Number.isFinite(d) && d > 0 ? Math.round(begrens(d, D_MIN, D_MAKS) * 10) / 10 : s[id].d,
-      side: valgt(f[`${id}_side`], ['utenpaa', 'inni'] as const, s[id].side),
+      side,
       navn: String(f[`${id}_navn`] ?? '').replace(/\s+/g, ' ').trim().slice(0, MAKS_NAVN),
-      lokk: f[`${id}_lokk`] === undefined ? s[id].lokk : String(f[`${id}_lokk`]) === 'true',
+      // Et blindlokk har ikke gjenger, så det ville ikke sittet.
+      lokk: side !== 'gjenger' && (f[`${id}_lokk`] === undefined ? s[id].lokk : String(f[`${id}_lokk`]) === 'true'),
+      ...(side === 'gjenger' && {
+        stigning: stigning > 0 ? Math.round(begrens(stigning, STIGNING.min, STIGNING.maks) * 10) / 10 : STIGNING.standard,
+        retning: valgt(f[`${id}_retning`], ['venstre', 'hoyre'] as const, 'venstre'),
+      }),
     }
   }
   return c
@@ -234,6 +270,7 @@ export function adapterLenke(f: DesignConfig): string {
  *   │  │   │   │   │ └ farge: SV svart (adapter), GN grønn (lokk)
  *   │  │   │   │   └ passform: S stram, N normal, L løs
  *   │  │   └───┴ endene: U går utenpå, I går inni + målt diameter i mm
+ *   │  │         V42P5.5: slangen skrus inn. Venstregjenger (H = høyre), Ø 42, 5,5 mm mellom rillene
  *   │  └ R rett · B30/B45/B90 bend · F2/F3 fordeler · P flens (plate)
  *   └ SA slangeadapter · BL blindlokk (eget nummer, lagres for seg)
  *
@@ -250,9 +287,10 @@ const TYPEKODE: Record<AdapterType, (c: AdapterConfig) => string> = {
 }
 const PASSKODE: Record<Passform, string> = { tett: 'S', normal: 'N', los: 'L' }
 
-const endekode = (e: Ende) => `${e.side === 'utenpaa' ? 'U' : 'I'}${e.d}`
+const endekode = (e: Ende) =>
+  e.side === 'gjenger' ? `${retningFor(e) === 'venstre' ? 'V' : 'H'}${e.d}P${stigningFor(e)}` : `${e.side === 'utenpaa' ? 'U' : 'I'}${e.d}`
 const hale = (c: AdapterConfig, farge: string) => `${PASSKODE[c.passform]}-${farge}${REVISJON > 1 ? `-V${REVISJON}` : ''}`
-const snu = (a: string, b: string) => (Number(a.slice(1)) - Number(b.slice(1)) || a.localeCompare(b)) < 0
+const snu = (a: string, b: string) => (parseFloat(a.slice(1)) - parseFloat(b.slice(1)) || a.localeCompare(b)) < 0
 
 /** Adapterens varenummer. Blindlokk, antall og kunde er ikke med. */
 export function varenummer(c: AdapterConfig): string {
@@ -284,7 +322,7 @@ const finnKode = <T extends string>(koder: Record<T, string>, kode: string) =>
 
 /** Motsatt vei: bygger delen fra varenummeret, så den kan skrives ut på nytt. Null = ugyldig. */
 export function fraVarenummer(nr: string): AdapterConfig | null {
-  const m = nr.trim().toUpperCase().replace(/,/g, '.').match(/^SA-(R|P|B30|B45|B90|F2|F3)((?:-[UI]\d+(?:\.\d)?){1,4})-([SNL])-(?:SV|GR)(?:-V(\d+))?$/)
+  const m = nr.trim().toUpperCase().replace(/,/g, '.').match(/^SA-(R|P|B30|B45|B90|F2|F3)((?:-(?:[UI]\d+(?:\.\d)?|[VH]\d+(?:\.\d)?P\d+(?:\.\d)?)){1,4})-([SNL])-(?:SV|GR)(?:-V(\d+))?$/)
   // GR (grå) fantes bare de første dagene. Formen er den samme, så den blir nå svart.
   // En eldre revisjon hadde en annen form og kan ikke bygges med dagens kode.
   if (!m || Number(m[4] ?? 1) !== REVISJON) return null
@@ -298,13 +336,17 @@ export function fraVarenummer(nr: string): AdapterConfig | null {
   if (type === 'fordeler') flat.utlop = utlop
   koder.forEach((k, i) => {
     const id = ALLE[i]
-    flat[id] = Number(k.slice(1))
-    flat[`${id}_side`] = k[0] === 'U' ? 'utenpaa' : 'inni'
+    flat[id] = parseFloat(k.slice(1))
+    flat[`${id}_side`] = k[0] === 'U' ? 'utenpaa' : k[0] === 'I' ? 'inni' : 'gjenger'
+    if (k.includes('P')) {
+      flat[`${id}_stigning`] = Number(k.split('P')[1])
+      flat[`${id}_retning`] = k[0] === 'V' ? 'venstre' : 'hoyre'
+    }
     flat[`${id}_lokk`] = false
   })
   const c = fraFlat(flat)
   // Mål utenfor grensene ville blitt rettet i stillhet og gitt feil del.
-  return ender(c).every((id, i) => c[id].d === Number(koder[i].slice(1))) ? c : null
+  return ender(c).every((id, i) => endekode(c[id]) === koder[i]) ? c : null
 }
 
 // --- Tekst ---------------------------------------------------------------------------
@@ -312,7 +354,7 @@ export function fraVarenummer(nr: string): AdapterConfig | null {
 export const mm = (n: number) => `${n.toLocaleString('nb-NO', { maximumFractionDigits: 1 })} mm`
 
 /** To like ender: en skjøt mellom to slanger eller rør, med en kant de stopper mot. */
-export const erSkjot = (c: AdapterConfig) => c.type === 'rett' && c.a.d === c.b.d && c.a.side === c.b.side
+export const erSkjot = (c: AdapterConfig) => c.type === 'rett' && c.a.d === c.b.d && c.a.side === c.b.side && (c.a.side !== 'gjenger' || endekode(c.a) === endekode(c.b))
 
 export function typeNavn(c: AdapterConfig): string {
   if (erSkjot(c)) return 'Skjøtestykke'
@@ -323,7 +365,8 @@ export function typeNavn(c: AdapterConfig): string {
 }
 
 export const endeTekst = (e: Ende) =>
-  e.side === 'utenpaa' ? `går utenpå Ø ${mm(e.d)} (utvendig mål)` : `går inni Ø ${mm(e.d)} (innvendig mål)`
+  e.side === 'gjenger' ? `slangen skrus inn, Ø ${mm(e.d)} utenpå rillene, ${mm(stigningFor(e))} mellom rillene, stiger mot ${retningFor(e) === 'venstre' ? 'venstre' : 'høyre'}`
+  : e.side === 'utenpaa' ? `går utenpå Ø ${mm(e.d)} (utvendig mål)` : `går inni Ø ${mm(e.d)} (innvendig mål)`
 
 /** Alle valgene, én per linje – følger med forespørselen. */
 export function spesifikasjon(c: AdapterConfig): string {
